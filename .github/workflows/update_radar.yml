@@ -1,0 +1,55 @@
+name: Auto Update Stock Radar
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 港股開市前 45 分鐘：08:45 HKT (00:45 UTC) 週一至週五
+    - cron: '45 0 * * 1-5'
+    # 美股夏令開市前 45 分鐘：20:45 HKT (12:45 UTC) 週一至週五
+    - cron: '45 12 * * 1-5'
+    # 美股冬令開市前 45 分鐘：21:45 HKT (13:45 UTC) 週一至週五
+    - cron: '45 13 * * 1-5'
+
+permissions:
+  contents: write
+
+jobs:
+  scan-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run HK Scanner
+        if: github.event.schedule == '45 0 * * 1-5'
+        run: |
+          python -c 'p="daily_scanner.py"; s=open(p,encoding="utf-8").read().replace("r\"C:\\stock_radar\"","\".\""); open(p,"w",encoding="utf-8").write(s)'
+          python daily_scanner.py --market HK
+
+      - name: Run US Scanner (Auto EDT/EST check)
+        if: github.event.schedule == '45 12 * * 1-5' || github.event.schedule == '45 13 * * 1-5'
+        run: |
+          python -c 'p="daily_scanner.py"; s=open(p,encoding="utf-8").read().replace("r\"C:\\stock_radar\"","\".\""); open(p,"w",encoding="utf-8").write(s)'
+          python daily_scanner.py --market US
+
+      - name: Manual Force Test Run
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          python -c 'p="daily_scanner.py"; s=open(p,encoding="utf-8").read().replace("r\"C:\\stock_radar\"","\".\""); open(p,"w",encoding="utf-8").write(s)'
+          python daily_scanner.py --market ALL --force
+
+      - name: Commit and push updated report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html scan_cache.json
+          git diff --quiet && git diff --staged --quiet || git commit -m "Auto update stock radar"
+          git push
