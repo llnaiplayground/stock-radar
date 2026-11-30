@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """
 analyzer.py - 核心技術指標計算、港股中文名稱解析、10分制評分、防盤中騙線驗證、持倉關鍵價位及互動圖表生成引擎
-（此模組可同時供每日自動掃描器 daily_scanner.py 及未來互動網頁 app.py 共用）
 """
 
 import time
@@ -31,7 +30,7 @@ KDJ_M1 = 3
 KDJ_M2 = 3
 RSI_PERIODS = (6, 12, 24)
 
-# 常用港股中文名稱對照表 (確保自選及主要藍籌/科指股即時顯示清晰中文名稱)
+# 常用港股中文名稱對照表
 HK_STOCK_CN_NAMES = {
     "0001.HK": "長和",
     "0002.HK": "中電控股",
@@ -131,29 +130,28 @@ HK_STOCK_CN_NAMES = {
 
 
 def normalize_ticker_for_yf(ticker: str) -> str:
-    """將 TradingView 或簡寫代號轉換為 yfinance 格式 (例如 HKEX:700 -> 0700.HK)"""
+    """將 TradingView 或簡寫代號轉換為 yfinance 格式 (例如 HKEX:700 -> 0700.HK, 03988 -> 3988.HK)"""
     t = ticker.strip().upper()
     if ":" in t:
         exchange, sym = t.split(":", 1)
         if exchange == "HKEX":
-            return f"{sym.zfill(4)}.HK"
+            digits = sym.lstrip("0") or "0"
+            return f"{digits.zfill(4)}.HK"
         return sym.replace(".", "-")
     if t.endswith(".HK"):
         code = t.replace(".HK", "")
+        if code.isdigit():
+            digits = code.lstrip("0") or "0"
+            return f"{digits.zfill(4)}.HK"
         return f"{code.zfill(4)}.HK"
     if t.isdigit():
-        return f"{t.zfill(4)}.HK"
+        digits = t.lstrip("0") or "0"
+        return f"{digits.zfill(4)}.HK"
     return t.replace(".", "-")
 
 
 def resolve_stock_name(yf_ticker: str, market: str = "HK", raw_name: str = "", name_cache: dict = None) -> str:
-    """
-    智能解析股票名稱：
-    1. 港股優先匹配內置中文名稱字典 (HK_STOCK_CN_NAMES)
-    2. 其次檢查本地名稱快取 (name_cache)
-    3. 再次採用 TradingView 回傳名稱
-    4. 若仍僅為股票編號，自動透過 yfinance 查詢並寫入快取
-    """
+    """智能解析股票名稱"""
     yf_sym = normalize_ticker_for_yf(yf_ticker)
 
     if market == "HK" and yf_sym in HK_STOCK_CN_NAMES:
@@ -220,7 +218,7 @@ def calculate_indicators(df: pd.DataFrame) -> pd.DataFrame:
     data["DEA"] = data["DIF"].ewm(span=MACD_SIGNAL, adjust=False).mean()
     data["MACD_HIST"] = (data["DIF"] - data["DEA"]) * 2
 
-    # 3. KDJ (9, 3, 3) - 採用標準 SMA(1/3) 遞推算法對齊富途牛牛
+    # 3. KDJ (9, 3, 3)
     low_n = low.rolling(window=KDJ_N, min_periods=1).min()
     high_n = high.rolling(window=KDJ_N, min_periods=1).max()
     rsv = ((close - low_n) / (high_n - low_n).replace(0, np.nan) * 100).fillna(50.0)
@@ -239,7 +237,7 @@ def calculate_indicators(df: pd.DataFrame) -> pd.DataFrame:
     data["D"] = d_vals
     data["J"] = 3 * data["K"] - 2 * data["D"]
 
-    # 4. RSI (6, 12, 24) - Wilder's Smoothing
+    # 4. RSI (6, 12, 24)
     delta = close.diff()
     gain = delta.clip(lower=0)
     loss = (-delta).clip(lower=0)
@@ -249,7 +247,7 @@ def calculate_indicators(df: pd.DataFrame) -> pd.DataFrame:
         rs = avg_gain / avg_loss.replace(0, np.nan)
         data[f"RSI{idx}"] = (100 - (100 / (1 + rs))).fillna(50.0)
 
-    # 5. 20日平均成交量 (用作量比 RVOL 基準)
+    # 5. 20日平均成交量
     if "Volume" in data.columns:
         data["VOL_MA20"] = data["Volume"].shift(1).rolling(window=20, min_periods=5).mean()
     else:
@@ -281,10 +279,7 @@ def detect_rsi_divergence(df: pd.DataFrame, lookback: int = 25) -> str:
 
 
 def check_hk_session_status() -> tuple[bool, float]:
-    """
-    判斷港股目前是否處於盤中交易時段，並計算已開市時間比例（用於推算全日預計成交量）
-    港股交易時間：09:30-12:00 (150分鐘) + 13:00-16:00 (180分鐘) = 330分鐘
-    """
+    """判斷港股目前是否處於盤中交易時段，並計算已開市時間比例"""
     now_hk = datetime.now(ZoneInfo("Asia/Hong_Kong"))
     if now_hk.weekday() >= 5:
         return False, 1.0
@@ -305,7 +300,7 @@ def check_hk_session_status() -> tuple[bool, float]:
 
 
 def _score_snapshot(df_slice: pd.DataFrame, divergence: str) -> tuple[float, dict]:
-    """針對指定 K 線截面計算 10 分制分數，方便對比『最新狀態』與『上日收市確認狀態』"""
+    """針對指定 K 線截面計算 10 分制分數"""
     curr = df_slice.iloc[-1]
     prev = df_slice.iloc[-2]
 
@@ -328,7 +323,7 @@ def _score_snapshot(df_slice: pd.DataFrame, divergence: str) -> tuple[float, dic
     prev_d = float(prev["D"])
     rsi1 = float(curr["RSI1"])
 
-    # 1. BOLL (2.0) - 加入 0.3% 突破緩衝減低盤中貼線假突破
+    # 1. BOLL (2.0)
     if close >= boll_mid * 1.003 and close <= boll_up * 1.01:
         boll_score = 2.0
         boll_tag = "企穩中軌強勢區"
@@ -359,7 +354,7 @@ def _score_snapshot(df_slice: pd.DataFrame, divergence: str) -> tuple[float, dic
     elif dif > 0 and dea > 0 and dif <= dea and hist > float(prev["MACD_HIST"]):
         macd_score = 2.0
         macd_tag = "零軸上回調靠攏"
-        macd_note = f"兩線仍企穩 0 軸以上強勢區，紅柱收窄準備再次金叉（典型強勢股空中加油）。"
+        macd_note = "兩線仍企穩 0 軸以上強勢區，紅柱收窄準備再次金叉（典型強勢股空中加油）。"
     elif dif <= 0 and (macd_golden_cross or (dif > dea and hist > 0)):
         macd_score = 1.0
         macd_tag = "零軸下超賣反彈"
@@ -425,7 +420,8 @@ def _score_snapshot(df_slice: pd.DataFrame, divergence: str) -> tuple[float, dic
 
 
 def evaluate_stock(yf_ticker: str, display_name: str = "", market: str = "US", name_cache: dict = None) -> dict:
-    """執行完整流水線評分 (10分制)、名稱解析、防騙線量比驗證、持倉關鍵價位與粵語教學評語生成"""
+    """執行完整流水線評分 (10分制)、名稱解析、防騙線量比驗證、持倉關鍵價位與評語生成"""
+    yf_ticker = normalize_ticker_for_yf(yf_ticker)
     df_raw = fetch_ohlcv(yf_ticker)
     if df_raw.empty:
         return {}
@@ -457,14 +453,10 @@ def evaluate_stock(yf_ticker: str, display_name: str = "", market: str = "US", n
     divergence = detect_rsi_divergence(df)
     prev_divergence = detect_rsi_divergence(df.iloc[:-1])
 
-    # 計算最新評分與上日收市確認評分（用於對比盤中變化）
     total_score, det = _score_snapshot(df, divergence)
     prev_score, _ = _score_snapshot(df.iloc[:-1], prev_divergence)
     score_diff = round(total_score - prev_score, 1)
 
-    # ==========================================
-    # 防盤中騙線檢查：成交量比 (RVOL) + 時段狀態
-    # ==========================================
     is_intraday = False
     session_fraction = 1.0
     if market == "HK":
@@ -508,9 +500,6 @@ def evaluate_stock(yf_ticker: str, display_name: str = "", market: str = "US", n
             fakeout_cls = "vol-neutral"
             fakeout_note = f"【已收市確認】日線已正式定型（量比 {rvol:.2f}x），指標無盤中變動風險。"
 
-    # ==========================================
-    # 持倉關鍵參考價位（上行壓力 vs 下行心理支持）
-    # ==========================================
     swing_high_60 = float(df["High"].tail(60).max())
     swing_low_30 = float(df["Low"].tail(30).min())
 
@@ -610,7 +599,7 @@ def evaluate_stock(yf_ticker: str, display_name: str = "", market: str = "US", n
 
 
 def build_plotly_html_snippet(result: dict) -> str:
-    """生成單隻股票嘅四合一互動 Plotly 圖表 HTML 片段（附帶壓力與支持水平線）"""
+    """生成單隻股票嘅四合一互動 Plotly 圖表 HTML 片段"""
     df = result["df"]
     dates = df.index.strftime("%Y-%m-%d")
     title_name = f"{result['ticker']} {result['name']}" if result["name"] != result["ticker"] else result["ticker"]
@@ -647,20 +636,17 @@ def build_plotly_html_snippet(result: dict) -> str:
     fig.add_trace(go.Scatter(x=dates, y=df["BOLL_MID"], line=dict(color="#ce93d8", width=1.3), name="BOLL中軌"), row=1, col=1)
     fig.add_trace(go.Scatter(x=dates, y=df["BOLL_LOWER"], line=dict(color="#4fc3f7", width=1), name="BOLL下軌"), row=1, col=1)
 
-    # Row 2: MACD
     hist_colors = ["#00c853" if v >= 0 else "#ff5252" for v in df["MACD_HIST"]]
     fig.add_trace(go.Bar(x=dates, y=df["MACD_HIST"], marker_color=hist_colors, name="MACD柱"), row=2, col=1)
     fig.add_trace(go.Scatter(x=dates, y=df["DIF"], line=dict(color="#ffb74d", width=1.2), name="DIF"), row=2, col=1)
     fig.add_trace(go.Scatter(x=dates, y=df["DEA"], line=dict(color="#4fc3f7", width=1.2), name="DEA"), row=2, col=1)
 
-    # Row 3: KDJ
     fig.add_trace(go.Scatter(x=dates, y=df["K"], line=dict(color="#ffd54f", width=1.2), name="K"), row=3, col=1)
     fig.add_trace(go.Scatter(x=dates, y=df["D"], line=dict(color="#4fc3f7", width=1.2), name="D"), row=3, col=1)
     fig.add_trace(go.Scatter(x=dates, y=df["J"], line=dict(color="#ce93d8", width=1.2), name="J"), row=3, col=1)
     fig.add_hline(y=80, line_dash="dot", line_color="rgba(255,255,255,0.3)", row=3, col=1)
     fig.add_hline(y=20, line_dash="dot", line_color="rgba(255,255,255,0.3)", row=3, col=1)
 
-    # Row 4: RSI
     fig.add_trace(go.Scatter(x=dates, y=df["RSI1"], line=dict(color="#ffd54f", width=1.3), name="RSI1(6)"), row=4, col=1)
     fig.add_trace(go.Scatter(x=dates, y=df["RSI2"], line=dict(color="#4fc3f7", width=1.0), name="RSI2(12)"), row=4, col=1)
     fig.add_hline(y=70, line_dash="dot", line_color="rgba(255,82,82,0.4)", row=4, col=1)
