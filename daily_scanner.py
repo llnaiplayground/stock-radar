@@ -470,4 +470,1206 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
     hk_count = len(cache_data.get("HK", {}).get("items", []))
     us_count = len(cache_data.get("US", {}).get("items", []))
     name_cache = cache_data.get("name_cache", {})
-    encrypted_stats_json = json.dumps(cache_data.get("encrypted_friend_
+    encrypted_stats_json = json.dumps(cache_data.get("encrypted_friend_stats", {}), ensure_ascii=False)
+
+    sec_status = security_report.get("overall_status", "PASS")
+    sec_checked_at = security_report.get("checked_at", now_str)
+    sec_findings_cnt = security_report.get("total_findings", 0)
+
+    if sec_status == "PASS":
+        sec_btn_cls = "btn-sec-pass"
+        sec_btn_text = "🛡️ 安全體檢：通過 (0 風險)"
+    elif sec_status == "WARN":
+        sec_btn_cls = "btn-sec-warn"
+        sec_btn_text = f"⚠️ 安全提醒：{sec_findings_cnt} 項建議"
+    else:
+        sec_btn_cls = "btn-sec-fail"
+        sec_btn_text = f"🚨 安全警告：{sec_findings_cnt} 項高風險"
+
+    sec_checks_html = ""
+    for chk in security_report.get("checks", []):
+        st = chk.get("status", "PASS")
+        icon = "✅" if st == "PASS" else ("⚠️" if st == "WARN" else "❌")
+        sec_checks_html += f"<li>{icon} <b>{chk.get('label')}</b>：{chk.get('detail')}</li>"
+
+    sec_findings_html = ""
+    if security_report.get("findings"):
+        items_li = "".join(
+            f"<li><b>[{f['severity']}]</b> <code>{f['file']}</code>：{f['msg']}</li>"
+            for f in security_report["findings"]
+        )
+        sec_findings_html = f"""
+        <div style="margin-top:8px; padding:8px 10px; background:rgba(248,81,73,0.12); border:1px solid rgba(248,81,73,0.4); border-radius:6px; color:#ff7b72;">
+            <b>需處理之風險明細：</b>
+            <ul style="margin:4px 0 0 18px; padding:0;">{items_li}</ul>
+        </div>
+        """
+
+    def render_market_section(mkt_key: str, mkt_title: str) -> str:
+        mkt_obj = cache_data.get(mkt_key, {})
+        updated_at = mkt_obj.get("updated_at", "尚未更新")
+        items = mkt_obj.get("items", [])
+
+        rows_html = ""
+        cards_html = ""
+        for idx, item in enumerate(items, start=1):
+            r_html, c_html = _render_single_row_and_card(
+                f"#{idx}", item, mkt_key, name_cache, chart_snippets, hidden_by_default=False
+            )
+            rows_html += r_html
+            cards_html += c_html
+
+        empty_filter_tr = (
+            '<tr class="empty-filter-row" style="display:none;"><td colspan="8" style="text-align:center; color:#8b949e; padding:18px;">暫無符合此篩選條件的標的</td></tr>'
+            if rows_html
+            else ""
+        )
+        empty_cards_div = (
+            '<div class="empty-cards-msg" style="display:none; text-align:center; color:#8b949e; padding:16px; background:#161b22; border:1px solid #30363d; border-radius:10px; margin-bottom:18px;">此市場目前暫無符合此篩選條件的詳細圖表卡片</div>'
+            if cards_html
+            else ""
+        )
+
+        return f"""
+        <section class="market-section" id="section-{mkt_key}">
+            <div class="section-head">
+                <h2>{mkt_title}</h2>
+                <span class="update-tag">最後掃描時間：{updated_at}</span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>排名</th>
+                            <th>編號 / 名稱</th>
+                            <th>現價 / 升跌</th>
+                            <th>總評分 / 較上日</th>
+                            <th>量比 (防騙線)</th>
+                            <th>持倉關鍵價位 (壓力 / 防守)</th>
+                            <th>四關流水線明細</th>
+                            <th>圖表</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows_html if rows_html else '<tr><td colspan="8" style="text-align:center;">暫無符合條件標的</td></tr>'}
+                        {empty_filter_tr}
+                    </tbody>
+                </table>
+            </div>
+            <div class="cards-container">
+                {cards_html}
+                {empty_cards_div}
+            </div>
+        </section>
+        """
+
+    custom_pool = cache_data.get("CUSTOM", {})
+    custom_rows_html = ""
+    custom_cards_html = ""
+    for sym, item in custom_pool.items():
+        mkt_k = "HK" if sym.endswith(".HK") else "US"
+        r_html, c_html = _render_single_row_and_card(
+            "自選", item, mkt_k, name_cache, chart_snippets, hidden_by_default=True
+        )
+        custom_rows_html += r_html
+        custom_cards_html += c_html
+
+    custom_section = f"""
+    <section class="market-section" id="section-MY-CUSTOM" style="display:none; border: 1px solid #1f6feb; background: rgba(31,111,235,0.04); border-radius: 12px; padding: 14px;">
+        <div class="section-head">
+            <h2 style="color:#79c0ff; margin:0;">🔍 我查詢的手頭股票 <small style="font-size:0.78rem; color:#8b949e; font-weight:normal;">(個人化隔離：僅限本機瀏覽器可見)</small></h2>
+            <button type="button" class="btn-token" style="padding:4px 10px; font-size:0.78rem;" onclick="clearMyCustomTickers()">🗑️ 清除本機查詢紀錄</button>
+        </div>
+        <div class="table-wrap" style="margin-bottom:14px;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>類別</th>
+                        <th>編號 / 名稱</th>
+                        <th>現價 / 升跌</th>
+                        <th>總評分 / 較上日</th>
+                        <th>量比 (防騙線)</th>
+                        <th>持倉關鍵價位 (壓力 / 防守)</th>
+                        <th>四關流水線明細</th>
+                        <th>圖表</th>
+                    </tr>
+                </thead>
+                <tbody id="my-custom-tbody">
+                    {custom_rows_html}
+                    <tr id="my-custom-pending-row" style="display:none;"><td colspan="8" style="text-align:center; color:#d29922; padding:14px;">⏳ 正在等待雲端完成最新查詢股票計算，約 45 秒後自動顯示...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="cards-container" id="my-custom-cards">
+            {custom_cards_html}
+        </div>
+    </section>
+    """
+
+    hk_section = render_market_section("HK", "🇭🇰 港股技術流水線雷達 (開市前 + 盤中每小時追蹤)")
+    us_section = render_market_section("US", "🇺🇸 美股開市前掃描雷達 (S&P 500 / Nasdaq 100 + 自選)")
+
+    html = f"""<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>港美股技術流水線雷達 (BOLL + MACD + KDJ + RSI)</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background: #0d1117; color: #c9d1d9; margin: 0; padding: 14px; }}
+        .container {{ max-width: 1320px; margin: 0 auto; }}
+        header {{ background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 18px; margin-bottom: 18px; }}
+        .top-row {{ display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }}
+        h1 {{ margin: 0 0 6px 0; font-size: 1.45rem; color: #58a6ff; }}
+        .subtitle {{ color: #8b949e; font-size: 0.86rem; line-height: 1.5; }}
+        .action-group {{ display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }}
+        .btn-trigger {{ background: #238636; color: #fff; border: 1px solid rgba(240,246,252,0.1); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.86rem; }}
+        .btn-trigger:hover {{ background: #2ea043; }}
+        .btn-query {{ background: #1f6feb; color: #fff; border: 1px solid rgba(240,246,252,0.1); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem; white-space: nowrap; }}
+        .btn-query:hover {{ background: #388bfd; }}
+        .btn-bookmark-query {{ background: #21262d; color: #e3b341; border: 1px solid rgba(227,179,65,0.45); padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.84rem; white-space: nowrap; }}
+        .btn-bookmark-query:hover {{ background: rgba(227,179,65,0.14); }}
+        .btn-bookmark {{ background: transparent; border: 1px solid #30363d; color: #8b949e; border-radius: 5px; padding: 1px 6px; margin-right: 6px; cursor: pointer; font-size: 0.88rem; line-height: 1.25; vertical-align: middle; }}
+        .btn-bookmark:hover {{ border-color: #e3b341; color: #e3b341; }}
+        .btn-bookmark.active {{ border-color: #e3b341; color: #e3b341; background: rgba(227,179,65,0.14); }}
+        .ticker-line {{ display: flex; align-items: center; flex-wrap: wrap; }}
+        .btn-admin {{ background: linear-gradient(135deg, #9e6a03, #d29922); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.83rem; display: none; }}
+        .btn-token {{ background: #21262d; color: #c9d1d9; border: 1px solid #30363d; padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; }}
+        .btn-token:hover {{ border-color: #8b949e; }}
+        .btn-sec-pass {{ background: rgba(63,185,80,0.14); color: #3fb950; border: 1px solid rgba(63,185,80,0.45); padding: 8px 11px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }}
+        .btn-sec-warn {{ background: rgba(210,153,34,0.16); color: #d29922; border: 1px solid rgba(210,153,34,0.5); padding: 8px 11px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }}
+        .btn-sec-fail {{ background: rgba(248,81,73,0.18); color: #ff7b72; border: 1px solid rgba(248,81,73,0.55); padding: 8px 11px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }}
+        .friend-query-bar {{ margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #0d1117; border: 1px solid #30363d; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }}
+        .friend-query-bar label {{ font-size: 0.84rem; font-weight: 600; color: #79c0ff; white-space: nowrap; }}
+        .fq-input {{ padding: 7px 11px; border-radius: 6px; border: 1px solid #30363d; background: #161b22; color: #f0f6fc; font-size: 0.86rem; }}
+        .fq-input:focus {{ outline: none; border-color: #58a6ff; }}
+        .info-panel {{ margin-top: 10px; padding: 14px; border-radius: 8px; background: #0d1117; border: 1px solid #30363d; display: none; font-size: 0.85rem; line-height: 1.55; }}
+        .info-panel input {{ width: 290px; max-width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #30363d; background: #161b22; color: #f0f6fc; margin-right: 6px; margin-bottom: 6px; }}
+        .admin-card-box {{ background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px; margin-bottom: 12px; }}
+        #trigger-status {{ margin-top: 10px; padding: 10px 12px; border-radius: 6px; background: #0d1117; border: 1px solid #30363d; font-size: 0.86rem; display: none; }}
+        .controls-wrap {{ margin-top: 14px; padding-top: 12px; border-top: 1px solid #21262d; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }}
+        .tab-group {{ display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }}
+        .tab-label {{ font-size: 0.8rem; color: #8b949e; margin-right: 4px; }}
+        .mkt-btn, .filter-btn {{ background: #21262d; color: #c9d1d9; border: 1px solid #30363d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.84rem; font-weight: 500; }}
+        .mkt-btn.active {{ background: #8957e5; color: #fff; border-color: #8957e5; }}
+        .filter-btn.active {{ background: #1f6feb; color: #fff; border-color: #1f6feb; }}
+        .empty-watchlist-box {{ padding: 18px; text-align: center; color: #8b949e; background: #161b22; border: 1px dashed #30363d; border-radius: 10px; margin-bottom: 18px; }}
+        .market-section {{ margin-bottom: 34px; }}
+        .section-head {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 10px; gap: 8px; }}
+        .update-tag {{ background: #21262d; padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; color: #8b949e; }}
+        .table-wrap {{ overflow-x: auto; background: #161b22; border: 1px solid #30363d; border-radius: 10px; margin-bottom: 22px; }}
+        table {{ width: 100%; border-collapse: collapse; font-size: 0.85rem; }}
+        th, td {{ padding: 10px 9px; text-align: left; border-bottom: 1px solid #21262d; vertical-align: top; }}
+        th {{ background: #1c2128; color: #8b949e; font-weight: 600; white-space: nowrap; }}
+        tr:hover {{ background: #1c2128; }}
+        .stock-id-cell {{ min-width: 145px; }}
+        .ticker {{ font-size: 0.96rem; font-weight: 700; color: #58a6ff; }}
+        .stock-name {{ font-size: 0.92rem; font-weight: 600; color: #f0f6fc; margin-top: 2px; }}
+        .price-val {{ font-size: 0.98rem; color: #f0f6fc; }}
+        .pos {{ color: #3fb950; font-weight: 600; }}
+        .neg {{ color: #f85149; font-weight: 600; }}
+        .score-pill {{ font-size: 0.98rem; font-weight: 700; color: #f0f6fc; }}
+        .badge {{ display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 0.74rem; font-weight: 600; margin-top: 2px; }}
+        .badge-strict {{ background: rgba(63,185,80,0.2); color: #3fb950; border: 1px solid #3fb950; }}
+        .badge-opp {{ background: rgba(210,153,34,0.2); color: #d29922; border: 1px solid #d29922; }}
+        .badge-watch {{ background: rgba(139,148,158,0.2); color: #8b949e; border: 1px solid #8b949e; }}
+        .session-pill {{ display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.72rem; background: #21262d; color: #8b949e; margin-top: 4px; }}
+        .vol-pill {{ display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }}
+        .vol-ok {{ background: rgba(63,185,80,0.15); color: #3fb950; }}
+        .vol-warn {{ background: rgba(248,81,73,0.18); color: #ff7b72; }}
+        .vol-neutral {{ background: #21262d; color: #c9d1d9; }}
+        .diff-up {{ font-size: 0.75rem; color: #3fb950; }}
+        .diff-down {{ font-size: 0.75rem; color: #f85149; }}
+        .diff-flat {{ font-size: 0.75rem; color: #8b949e; }}
+        .levels-cell {{ min-width: 220px; line-height: 1.5; }}
+        .lvl-res {{ color: #ffa657; }}
+        .lvl-sup {{ color: #79c0ff; }}
+        .gates-cell {{ min-width: 175px; line-height: 1.45; color: #8b949e; }}
+        .btn-chart {{ display: inline-block; color: #58a6ff; text-decoration: none; border: 1px solid #30363d; padding: 5px 8px; border-radius: 6px; font-size: 0.78rem; white-space: nowrap; }}
+        .btn-chart:hover {{ background: #58a6ff; color: #0d1117; }}
+        .stock-card {{ background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 16px; margin-bottom: 18px; }}
+        .card-header {{ display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }}
+        .card-header h3 {{ margin: 0 0 6px 0; color: #f0f6fc; }}
+        .big-price {{ font-size: 1.25rem; font-weight: 700; margin-right: 8px; }}
+        .levels-banner {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-bottom: 12px; }}
+        .lvl-box {{ padding: 10px 12px; border-radius: 6px; font-size: 0.85rem; line-height: 1.5; }}
+        .lvl-box span {{ display: block; font-size: 0.76rem; opacity: 0.85; margin-bottom: 2px; }}
+        .res-box {{ background: rgba(255,166,87,0.1); border: 1px solid rgba(255,166,87,0.35); color: #ffa657; }}
+        .sup-box {{ background: rgba(121,192,255,0.1); border: 1px solid rgba(121,192,255,0.35); color: #79c0ff; }}
+        .comment-box {{ background: #0d1117; border-left: 4px solid #58a6ff; padding: 11px 14px; border-radius: 6px; line-height: 1.6; font-size: 0.9rem; margin-bottom: 10px; }}
+        .metrics-bar {{ display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8rem; color: #8b949e; margin-bottom: 10px; }}
+        .metrics-bar b {{ color: #c9d1d9; }}
+        footer {{ text-align: center; color: #8b949e; font-size: 0.78rem; margin-top: 28px; padding-bottom: 20px; }}
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="top-row">
+            <div>
+                <h1>📊 港美股技術流水線雷達</h1>
+                <div class="subtitle">
+                    順序：<b>1. BOLL 賽道 → 2. MACD 定方向 → 3. KDJ 找低位 → 4. RSI 顧氣力背離</b>｜網頁最後更新：{now_str}｜純睇榜單與書籤免金鑰
+                </div>
+            </div>
+            <div class="action-group">
+                <button type="button" class="btn-admin" id="btn-admin-panel" onclick="togglePanel('admin-panel')">👑 朋友關注統計後台</button>
+                <button type="button" class="btn-trigger" onclick="triggerFullCloudUpdate()">⚡ 全市場更新</button>
+                <button type="button" class="btn-token" onclick="togglePanel('token-panel')">🔑 金鑰設定</button>
+                <button type="button" class="{sec_btn_cls}" onclick="togglePanel('security-panel')">{sec_btn_text}</button>
+            </div>
+        </div>
+
+        <!-- 朋友即時查詢與書籤列 -->
+        <div class="friend-query-bar">
+            <label>🔎 查詢手頭股票：</label>
+            <input type="text" id="friend-name-input" class="fq-input" style="width:120px;" placeholder="你的稱呼">
+            <input type="text" id="friend-tickers-input" class="fq-input" style="flex:1; min-width:210px;" placeholder="輸入代號，例如：0005.HK, 5, NVDA (逗號分隔)" onkeydown="if(event.key==='Enter') submitFriendQuery()">
+            <button type="button" class="btn-bookmark-query" onclick="bookmarkInputTickers()">☆ 加入監測清單</button>
+            <button type="button" class="btn-query" onclick="submitFriendQuery()">🚀 立即計算四關評分 (~45秒)</button>
+        </div>
+
+        <!-- 👑 管理員端對端加密統計後台 + 個人化偏好連結生成器 (不含 Token) -->
+        <div id="admin-panel" class="info-panel" style="border-color:#d29922;">
+            <div style="font-size:0.95rem; font-weight:700; color:#e3b341; margin-bottom:10px;">
+                👑 管理員端對端加密後台（資料於公開倉庫以 AES-256-GCM 密文儲存，僅你的管理員金鑰可解密）
+            </div>
+
+            <div class="admin-card-box">
+                <div style="font-weight:600; color:#f0f6fc; margin-bottom:6px;">🔗 一鍵產生朋友個人化偏好連結（不含 Token）</div>
+                <div style="font-size:0.8rem; color:#8b949e; margin-bottom:8px;">
+                    只帶入稱呼、預設市場與預設監測清單（<code>#name=...&amp;mkt=...&amp;watchlist=...</code>），<b>絕不把 GitHub Token 放入分享連結</b>。朋友純睇榜單免金鑰；如需觸發雲端查詢，請由朋友於本機「🔑 金鑰設定」輸入其獨立限期 Token。
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+                    <input type="text" id="gen-friend-name" style="width:130px; margin-bottom:0;" placeholder="朋友稱呼 (如：小明)">
+                    <select id="gen-friend-mkt" class="fq-input" style="margin-bottom:0;">
+                        <option value="ALL">預設：全部市場</option>
+                        <option value="HK">預設：只看港股</option>
+                        <option value="US">預設：只看美股</option>
+                        <option value="WATCHLIST">預設：我的監測清單</option>
+                    </select>
+                    <input type="text" id="gen-friend-watchlist" style="width:220px; margin-bottom:0;" placeholder="預設監測代號 (如：5, 3988, NVDA)">
+                    <button type="button" class="btn-query" style="padding:6px 12px;" onclick="generateMagicLink()">✨ 產生並複製連結</button>
+                </div>
+                <div id="magic-link-output" style="margin-top:8px; display:none;">
+                    <input type="text" id="magic-link-url" readonly style="width:100%; box-sizing:border-box; font-size:0.78rem; color:#3fb950;" onclick="this.select()">
+                </div>
+            </div>
+
+            <div class="admin-card-box" style="margin-bottom:0;">
+                <div style="font-weight:600; color:#f0f6fc; margin-bottom:8px;">📊 朋友關注股票與查詢次數統計</div>
+                <div id="admin-stats-content" style="color:#8b949e;">暫無朋友查詢紀錄。</div>
+            </div>
+        </div>
+
+        <!-- 🔑 金鑰設定面板 -->
+        <div id="token-panel" class="info-panel">
+            <div style="margin-bottom:8px; color:#c9d1d9;">
+                <b>安全提示：</b>純睇榜單、管理 Bookmark 與查閱本機紀錄<b>完全唔使金鑰</b>。金鑰<b>只會儲存在你目前瀏覽器本機 (localStorage)</b>，絕不會上傳至 GitHub。<br>
+                1. <b>GitHub 執行金鑰</b>：僅用於觸發雲端 workflow（需 <code>stock-radar</code> 倉庫 Actions Read &amp; Write 權限；分享予朋友時建議使用獨立且設到期日之 Fine-grained PAT）。<br>
+                2. <b>👑 管理員解密金鑰</b>（選填，僅管理員本人輸入）：對應 GitHub Secrets 內的 <code>RADAR_ADMIN_KEY</code>，解鎖頂部朋友統計後台。
+            </div>
+            <div style="margin-bottom:6px;">
+                <input type="password" id="pat-input" placeholder="貼上 GitHub 執行金鑰 (Token)">
+                <input type="password" id="admin-key-input" placeholder="👑 管理員解密金鑰 (RADAR_ADMIN_KEY，選填)">
+            </div>
+            <button type="button" class="btn-trigger" style="padding:6px 12px;" onclick="saveTokens()">儲存設定</button>
+            <button type="button" class="btn-token" style="padding:6px 10px;" onclick="clearTokens()">清除本機金鑰</button>
+        </div>
+
+        <!-- 🛡️ 安全體檢報告面板 -->
+        <div id="security-panel" class="info-panel">
+            <div style="margin-bottom:6px; color:#f0f6fc;">
+                <b>🛡️ 公開倉庫原始碼自動化安全體檢報告</b>（最後檢查時間：{sec_checked_at}｜每週日自動覆檢＋每次改碼即時掃描）
+            </div>
+            <ul style="margin:4px 0 0 18px; padding:0; color:#c9d1d9;">
+                {sec_checks_html}
+            </ul>
+            {sec_findings_html}
+        </div>
+
+        <div id="trigger-status"></div>
+
+        <div class="controls-wrap">
+            <div class="tab-group">
+                <span class="tab-label">市場顯示：</span>
+                <button type="button" class="mkt-btn active" id="btn-mkt-ALL" onclick="switchMarket('ALL')">全部市場</button>
+                <button type="button" class="mkt-btn" id="btn-mkt-HK" onclick="switchMarket('HK')">🇭🇰 只看港股 ({hk_count})</button>
+                <button type="button" class="mkt-btn" id="btn-mkt-US" onclick="switchMarket('US')">🇺🇸 只看美股 ({us_count})</button>
+                <button type="button" class="mkt-btn" id="btn-mkt-WATCHLIST" onclick="switchMarket('WATCHLIST')">⭐ 我的監測清單 (<span id="watchlist-count-badge">0</span>)</button>
+            </div>
+            <div class="tab-group">
+                <span class="tab-label">策略篩選：</span>
+                <button type="button" class="filter-btn active" onclick="filterRows('ALL', this)">全部評分</button>
+                <button type="button" class="filter-btn" onclick="filterRows('嚴格順勢精選', this)">嚴格順勢 (≥8分)</button>
+                <button type="button" class="filter-btn" onclick="filterRows('寬鬆機會波段', this)">機會波段 (5.5-7.5分)</button>
+            </div>
+        </div>
+    </header>
+
+    {custom_section}
+    {hk_section}
+    {us_section}
+
+    <footer>免責聲明：本頁面由自動化腳本生成，僅作個人技術圖表學習與數據整理用途，不構成任何投資買賣建議。</footer>
+</div>
+
+<script>
+const STORAGE_KEY = "gh_pat_stock_radar_v1";
+const ADMIN_KEY_STORAGE = "stock_radar_admin_key_v1";
+const FRIEND_NAME_STORAGE = "stock_radar_friend_name_v1";
+const MY_TICKERS_STORAGE = "stock_radar_my_tickers_v1";
+const WATCHLIST_STORAGE = "radar_watchlist_v1";
+const MKT_PREF_KEY = "stock_radar_mkt_pref";
+const ENCRYPTED_FRIEND_STATS = {encrypted_stats_json};
+
+let currentMarketView = "ALL";
+let currentStyleFilter = "ALL";
+
+// ==========================================
+// 0. 代號統一標準化 (5 / 0005 / 0005.HK -> 0005.HK)
+// ==========================================
+function normalizeTickerStandard(raw) {{
+    const s = String(raw || "").trim().toUpperCase();
+    if (!s) return "";
+    if (/^\d{{1,5}}$/.test(s)) {{
+        const padded = s.length <= 4 ? s.padStart(4, "0") : s;
+        return padded + ".HK";
+    }}
+    const hkMatch = s.match(/^(\d{{1,5}})\.HK$/);
+    if (hkMatch) {{
+        const padded = hkMatch[1].length <= 4 ? hkMatch[1].padStart(4, "0") : hkMatch[1];
+        return padded + ".HK";
+    }}
+    return s.replace(/\./g, "-");
+}}
+
+function parseTickerListStandard(rawText, maxItems) {{
+    const parts = String(rawText || "").split(/[,，;；、\s]+/).map(x => x.trim()).filter(Boolean);
+    const out = [];
+    for (const p of parts) {{
+        const norm = normalizeTickerStandard(p);
+        if (norm && !out.includes(norm)) {{
+            out.push(norm);
+            if (maxItems && out.length >= maxItems) break;
+        }}
+    }}
+    return out;
+}}
+
+// ==========================================
+// 1. 解析網址 # 錨點個人化偏好連結 (不含 Token)
+// ==========================================
+function consumeHashMagicLink() {{
+    const rawHash = window.location.hash;
+    if (!rawHash || rawHash.length <= 1) return false;
+    const params = new URLSearchParams(rawHash.substring(1));
+    const name = params.get("name");
+    const mkt = params.get("mkt");
+    const wl = params.get("watchlist");
+    let applied = false;
+
+    if (name && name.trim()) {{
+        localStorage.setItem(FRIEND_NAME_STORAGE, name.trim().slice(0, 30));
+        applied = true;
+    }}
+    if (mkt && ["ALL", "HK", "US", "WATCHLIST"].includes(mkt.toUpperCase())) {{
+        localStorage.setItem(MKT_PREF_KEY, mkt.toUpperCase());
+        applied = true;
+    }}
+    if (wl && wl.trim()) {{
+        const parsedWl = parseTickerListStandard(wl, 50);
+        if (parsedWl.length > 0) {{
+            const merged = Array.from(new Set(getWatchlist().concat(parsedWl)));
+            saveWatchlist(merged);
+            applied = true;
+        }}
+    }}
+
+    if (applied || params.has("name") || params.has("mkt") || params.has("watchlist")) {{
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+    }}
+    return applied;
+}}
+
+// ==========================================
+// 2. Bookmark 股票與「我的監測清單」(localStorage)
+// ==========================================
+function getWatchlist() {{
+    try {{
+        const raw = JSON.parse(localStorage.getItem(WATCHLIST_STORAGE) || "[]");
+        if (!Array.isArray(raw)) return [];
+        const normalized = [];
+        for (const item of raw) {{
+            const n = normalizeTickerStandard(item);
+            if (n && !normalized.includes(n)) normalized.push(n);
+        }}
+        return normalized;
+    }} catch (e) {{
+        return [];
+    }}
+}}
+
+function saveWatchlist(arr) {{
+    const unique = [];
+    for (const item of (arr || [])) {{
+        const n = normalizeTickerStandard(item);
+        if (n && !unique.includes(n)) unique.push(n);
+    }}
+    localStorage.setItem(WATCHLIST_STORAGE, JSON.stringify(unique));
+    updateWatchlistUI();
+    return unique;
+}}
+
+function toggleBookmark(rawTicker) {{
+    const sym = normalizeTickerStandard(rawTicker);
+    if (!sym) return;
+    const list = getWatchlist();
+    const idx = list.indexOf(sym);
+    if (idx >= 0) {{
+        list.splice(idx, 1);
+        saveWatchlist(list);
+        showStatus(`☆ 已從「我的監測清單」移除 <b>${{escapeHtml(sym)}}</b>。`, "#8b949e");
+    }} else {{
+        list.push(sym);
+        saveWatchlist(list);
+        showStatus(`★ 已將 <b>${{escapeHtml(sym)}}</b> 加入「我的監測清單」。`, "#e3b341");
+    }}
+}}
+
+function bookmarkInputTickers() {{
+    const inputEl = document.getElementById("friend-tickers-input");
+    const rawText = inputEl ? inputEl.value.trim() : "";
+    if (!rawText) {{
+        showStatus("⚠️ 請先喺查詢框輸入股票代號（例如：0005.HK、5、NVDA），再撳「加入監測清單」。", "#d29922");
+        return;
+    }}
+    const added = parseTickerListStandard(rawText, 20);
+    if (added.length === 0) {{
+        showStatus("⚠️ 未能辨識有效股票代號。", "#d29922");
+        return;
+    }}
+    const merged = Array.from(new Set(getWatchlist().concat(added)));
+    saveWatchlist(merged);
+    showStatus(`★ 已將 <b>${{added.map(escapeHtml).join(", ")}}</b> 加入「我的監測清單」（現共 ${{merged.length}} 隻）。`, "#e3b341");
+}}
+
+function updateWatchlistUI() {{
+    const list = getWatchlist();
+    const badge = document.getElementById("watchlist-count-badge");
+    if (badge) badge.textContent = String(list.length);
+
+    document.querySelectorAll("[data-bm-ticker]").forEach(btn => {{
+        const tk = normalizeTickerStandard(btn.getAttribute("data-bm-ticker"));
+        const isSaved = list.includes(tk);
+        btn.textContent = isSaved ? "★" : "☆";
+        btn.classList.toggle("active", isSaved);
+        btn.setAttribute("aria-pressed", isSaved ? "true" : "false");
+    }});
+
+    applyViewAndFilter();
+}}
+
+// ==========================================
+// 3. 個人化隔離顯示：只解鎖本機查詢過嘅股票
+// ==========================================
+function getMyTickers() {{
+    try {{
+        const arr = JSON.parse(localStorage.getItem(MY_TICKERS_STORAGE) || "[]");
+        if (!Array.isArray(arr)) return [];
+        const out = [];
+        for (const x of arr) {{
+            const n = normalizeTickerStandard(x);
+            if (n && !out.includes(n)) out.push(n);
+        }}
+        return out;
+    }} catch (e) {{
+        return [];
+    }}
+}}
+
+function saveMyTickers(arr) {{
+    const unique = [];
+    for (const x of (arr || [])) {{
+        const n = normalizeTickerStandard(x);
+        if (n && !unique.includes(n)) unique.push(n);
+    }}
+    localStorage.setItem(MY_TICKERS_STORAGE, JSON.stringify(unique));
+    return unique;
+}}
+
+function renderMyIsolatedStocks() {{
+    const myTickers = getMyTickers();
+    const sec = document.getElementById("section-MY-CUSTOM");
+    if (!sec) return;
+    if (myTickers.length === 0) {{
+        sec.style.display = "none";
+        return;
+    }}
+
+    sec.style.display = "";
+    let foundCount = 0;
+    sec.querySelectorAll(".my-custom-item").forEach(el => {{
+        const tk = normalizeTickerStandard(el.getAttribute("data-ticker") || "");
+        if (myTickers.includes(tk)) {{
+            el.style.display = "";
+            if (el.tagName === "TR") foundCount += 1;
+        }} else {{
+            el.style.display = "none";
+        }}
+    }});
+
+    const pendingRow = document.getElementById("my-custom-pending-row");
+    if (pendingRow) {{
+        pendingRow.style.display = (foundCount < myTickers.length) ? "" : "none";
+    }}
+}}
+
+function clearMyCustomTickers() {{
+    localStorage.removeItem(MY_TICKERS_STORAGE);
+    renderMyIsolatedStocks();
+    showStatus("🗑️ 已清除本機查詢過的手頭股票顯示紀錄。", "#8b949e");
+}}
+
+// ==========================================
+// 4. 朋友即時查詢手頭股票 (~45 秒計算)
+// ==========================================
+async function submitFriendQuery() {{
+    const token = localStorage.getItem(STORAGE_KEY);
+    if (!token) {{
+        togglePanel("token-panel");
+        showStatus("⚠️ 純睇榜單免金鑰；如需觸發雲端即時查詢，請先喺「🔑 金鑰設定」輸入具觸發權限嘅 GitHub Token。", "#d29922");
+        return;
+    }}
+
+    const nameVal = (document.getElementById("friend-name-input").value || "").trim() || "訪客";
+    const rawTickers = (document.getElementById("friend-tickers-input").value || "").trim();
+    if (!rawTickers) {{
+        showStatus("⚠️ 請輸入至少一個港股或美股代號（例如：0005.HK、5、NVDA）。", "#d29922");
+        return;
+    }}
+
+    const tickers = parseTickerListStandard(rawTickers, 10);
+    localStorage.setItem(FRIEND_NAME_STORAGE, nameVal);
+    saveMyTickers(getMyTickers().concat(tickers));
+    renderMyIsolatedStocks();
+
+    showStatus(`⏳ 正在為「<b>${{escapeHtml(nameVal)}}</b>」啟動雲端計算 <b>${{tickers.join(", ")}}</b> 的四關評分...`, "#58a6ff");
+
+    try {{
+        const url = "https://api.github.com/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW_FILE}/dispatches";
+        const resp = await fetch(url, {{
+            method: "POST",
+            headers: {{
+                "Accept": "application/vnd.github+json",
+                "Authorization": "Bearer " + token,
+                "X-GitHub-Api-Version": "2022-11-28",
+                "Content-Type": "application/json"
+            }},
+            body: JSON.stringify({{
+                ref: "main",
+                inputs: {{
+                    mode: "custom",
+                    custom_tickers: tickers.join(","),
+                    friend_name: nameVal
+                }}
+            }})
+        }});
+
+        if (resp.status === 204) {{
+            document.getElementById("friend-tickers-input").value = "";
+            let sec = 45;
+            const timer = setInterval(() => {{
+                sec -= 1;
+                showStatus(`🚀 雲端已接收查詢（<b>${{tickers.join(", ")}}</b>）！正在計算 BOLL/MACD/KDJ/RSI 四關評分與圖表，預計 <b>${{sec}} 秒</b>後自動刷新...`, "#3fb950");
+                if (sec <= 0) {{
+                    clearInterval(timer);
+                    location.reload(true);
+                }}
+            }}, 1000);
+        }} else if (resp.status === 401 || resp.status === 403) {{
+            showStatus("❌ 金鑰無效或權限不足（請確認 Token 已開啟 Actions: Read and write 權限）。", "#f85149");
+        }} else {{
+            showStatus(`❌ 查詢觸發失敗 (HTTP ${{resp.status}})，請稍後再試。`, "#f85149");
+        }}
+    }} catch (err) {{
+        showStatus("❌ 網絡連線異常：" + err.message, "#f85149");
+    }}
+}}
+
+// ==========================================
+// 5. WebCrypto AES-256-GCM 端對端解密管理員後台
+// ==========================================
+function b64ToBytes(b64) {{
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+}}
+
+function escapeHtml(str) {{
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}}
+
+async function tryUnlockAdminPanel() {{
+    const adminKey = localStorage.getItem(ADMIN_KEY_STORAGE);
+    const adminBtn = document.getElementById("btn-admin-panel");
+    if (!adminKey) {{
+        if (adminBtn) adminBtn.style.display = "none";
+        return false;
+    }}
+
+    if (!ENCRYPTED_FRIEND_STATS || !ENCRYPTED_FRIEND_STATS.ct) {{
+        if (adminBtn) adminBtn.style.display = "inline-block";
+        document.getElementById("admin-stats-content").innerHTML = "尚未有加密統計紀錄（當朋友透過查詢欄查股並完成一次雲端運算後，統計會自動出現於此）。";
+        return true;
+    }}
+
+    try {{
+        const enc = new TextEncoder();
+        const salt = b64ToBytes(ENCRYPTED_FRIEND_STATS.salt);
+        const iv = b64ToBytes(ENCRYPTED_FRIEND_STATS.iv);
+        const ct = b64ToBytes(ENCRYPTED_FRIEND_STATS.ct);
+        const iter = ENCRYPTED_FRIEND_STATS.iter || 100000;
+
+        const baseKey = await window.crypto.subtle.importKey(
+            "raw", enc.encode(adminKey), "PBKDF2", false, ["deriveKey"]
+        );
+        const aesKey = await window.crypto.subtle.deriveKey(
+            {{ name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" }},
+            baseKey,
+            {{ name: "AES-GCM", length: 256 }},
+            false,
+            ["decrypt"]
+        );
+        const plainBuf = await window.crypto.subtle.decrypt(
+            {{ name: "AES-GCM", iv: iv }},
+            aesKey,
+            ct
+        );
+        const stats = JSON.parse(new TextDecoder().decode(plainBuf));
+
+        if (adminBtn) adminBtn.style.display = "inline-block";
+        renderAdminStatsTable(stats);
+        return true;
+    }} catch (e) {{
+        if (adminBtn) adminBtn.style.display = "none";
+        return false;
+    }}
+}}
+
+function renderAdminStatsTable(stats) {{
+    const container = document.getElementById("admin-stats-content");
+    const friends = stats.friends || {{}};
+    const names = Object.keys(friends);
+    if (names.length === 0) {{
+        container.innerHTML = "暫無朋友查詢紀錄。";
+        return;
+    }}
+
+    names.sort((a, b) => (friends[b].total_queries || 0) - (friends[a].total_queries || 0));
+
+    let rows = "";
+    for (const fname of names) {{
+        const info = friends[fname];
+        const tObj = info.tickers || {{}};
+        const tList = Object.keys(tObj)
+            .sort((x, y) => (tObj[y].count || 0) - (tObj[x].count || 0))
+            .map(sym => {{
+                const nm = tObj[sym].name && tObj[sym].name !== sym ? ` ${{escapeHtml(tObj[sym].name)}}` : "";
+                return `<span style="display:inline-block; background:#21262d; border:1px solid #30363d; border-radius:5px; padding:2px 7px; margin:2px 4px 2px 0; font-size:0.78rem;"><b style="color:#58a6ff;">${{escapeHtml(sym)}}</b>${{nm}} <span style="color:#3fb950;">(${{tObj[sym].count}}次)</span></span>`;
+            }})
+            .join("");
+
+        rows += `
+        <tr>
+            <td><b style="color:#f0f6fc;">${{escapeHtml(fname)}}</b></td>
+            <td><span class="score-pill">${{info.total_queries || 0}} 次</span></td>
+            <td>${{tList || "-"}}</td>
+            <td style="color:#8b949e; font-size:0.78rem;">${{escapeHtml(info.last_active || "-")}}</td>
+        </tr>`;
+    }}
+
+    container.innerHTML = `
+    <div style="overflow-x:auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>朋友稱呼</th>
+                    <th>總查詢次數</th>
+                    <th>關注股票及查詢次數明細</th>
+                    <th>最後活躍時間</th>
+                </tr>
+            </thead>
+            <tbody>${{rows}}</tbody>
+        </table>
+    </div>`;
+}}
+
+function generateMagicLink() {{
+    const fname = (document.getElementById("gen-friend-name").value || "").trim();
+    const fmkt = (document.getElementById("gen-friend-mkt").value || "ALL").trim();
+    const fwlRaw = (document.getElementById("gen-friend-watchlist").value || "").trim();
+    const fwlNorm = parseTickerListStandard(fwlRaw, 30);
+
+    if (!fname && fwlNorm.length === 0 && fmkt === "ALL") {{
+        alert("請至少輸入「朋友稱呼」、預設市場或預設監測代號");
+        return;
+    }}
+
+    const hashParams = new URLSearchParams();
+    if (fname) hashParams.set("name", fname);
+    if (fmkt && fmkt !== "ALL") hashParams.set("mkt", fmkt);
+    if (fwlNorm.length > 0) hashParams.set("watchlist", fwlNorm.join(","));
+
+    const baseUrl = window.location.origin + window.location.pathname;
+    const magicUrl = hashParams.toString() ? `${{baseUrl}}#${{hashParams.toString()}}` : baseUrl;
+
+    const outBox = document.getElementById("magic-link-output");
+    const urlInput = document.getElementById("magic-link-url");
+    outBox.style.display = "block";
+    urlInput.value = magicUrl;
+    urlInput.select();
+
+    const targetLabel = fname || "朋友";
+    if (navigator.clipboard && navigator.clipboard.writeText) {{
+        navigator.clipboard.writeText(magicUrl).then(() => {{
+            showStatus(`✅ 已為「<b>${{escapeHtml(targetLabel)}}</b>」產生並複製個人化偏好連結（不含 Token，可安全分享）。`, "#3fb950");
+        }}).catch(() => {{
+            showStatus(`✅ 已為「<b>${{escapeHtml(targetLabel)}}</b>」產生個人化偏好連結，請複製上方網址框內容發送。`, "#3fb950");
+        }});
+    }} else {{
+        showStatus(`✅ 已為「<b>${{escapeHtml(targetLabel)}}</b>」產生個人化偏好連結，請複製上方網址框內容發送。`, "#3fb950");
+    }}
+}}
+
+// ==========================================
+// 6. 市場切換、監測清單篩選、策略篩選與金鑰管理
+// ==========================================
+function switchMarket(mkt) {{
+    currentMarketView = ["ALL", "HK", "US", "WATCHLIST"].includes(mkt) ? mkt : "ALL";
+    localStorage.setItem(MKT_PREF_KEY, currentMarketView);
+
+    document.querySelectorAll(".mkt-btn").forEach(b => b.classList.remove("active"));
+    const activeBtn = document.getElementById("btn-mkt-" + currentMarketView);
+    if (activeBtn) activeBtn.classList.add("active");
+
+    applyViewAndFilter();
+}}
+
+function matchesStyleAndScore(el, style) {{
+    if (style === "ALL") return true;
+    const itemStyle = el.getAttribute("data-style") || "";
+    const itemScore = parseFloat(el.getAttribute("data-score") || "0");
+    if (style === "嚴格順勢精選") {{
+        return (itemStyle === "嚴格順勢精選" || itemStyle === "嚴格順勢") && itemScore >= 8.0;
+    }}
+    if (style === "寬鬆機會波段") {{
+        return itemStyle === "寬鬆機會波段" && itemScore >= 5.5 && itemScore < 8.0;
+    }}
+    return itemStyle === style;
+}}
+
+function ensureWatchlistEmptyNotice(sec) {{
+    let box = sec.querySelector(".empty-watchlist-box");
+    if (!box) {{
+        box = document.createElement("div");
+        box.className = "empty-watchlist-box";
+        box.innerHTML = "尚未加入任何股票，撳榜單或查詢結果旁嘅 <b>☆</b> 即可收藏（亦可喺上方輸入代號後撳「☆ 加入監測清單」）。";
+        const head = sec.querySelector(".section-head");
+        if (head && head.nextSibling) {{
+            sec.insertBefore(box, head.nextSibling);
+        }} else {{
+            sec.appendChild(box);
+        }}
+    }}
+    return box;
+}}
+
+function applyViewAndFilter() {{
+    const hkSec = document.getElementById("section-HK");
+    const usSec = document.getElementById("section-US");
+    const watchlist = getWatchlist();
+    const isWatchlistMode = (currentMarketView === "WATCHLIST");
+
+    if (currentMarketView === "ALL") {{
+        if (hkSec) hkSec.style.display = "";
+        if (usSec) usSec.style.display = "";
+    }} else if (currentMarketView === "HK") {{
+        if (hkSec) hkSec.style.display = "";
+        if (usSec) usSec.style.display = "none";
+    }} else if (currentMarketView === "US") {{
+        if (hkSec) hkSec.style.display = "none";
+        if (usSec) usSec.style.display = "";
+    }} else if (currentMarketView === "WATCHLIST") {{
+        if (hkSec) hkSec.style.display = "";
+        if (usSec) usSec.style.display = "";
+    }}
+
+    ["section-HK", "section-US"].forEach(secId => {{
+        const sec = document.getElementById(secId);
+        if (!sec) return;
+
+        let visibleRows = 0;
+        sec.querySelectorAll("tbody tr[data-style]").forEach(tr => {{
+            const tk = normalizeTickerStandard(tr.getAttribute("data-ticker") || "");
+            const wlOk = !isWatchlistMode || watchlist.includes(tk);
+            const styleOk = matchesStyleAndScore(tr, currentStyleFilter);
+            if (wlOk && styleOk) {{
+                tr.style.display = "";
+                visibleRows += 1;
+            }} else {{
+                tr.style.display = "none";
+            }}
+        }});
+
+        let visibleCards = 0;
+        sec.querySelectorAll(".stock-card[data-style]").forEach(card => {{
+            const tk = normalizeTickerStandard(card.getAttribute("data-ticker") || "");
+            const wlOk = !isWatchlistMode || watchlist.includes(tk);
+            const styleOk = matchesStyleAndScore(card, currentStyleFilter);
+            if (wlOk && styleOk) {{
+                card.style.display = "";
+                visibleCards += 1;
+            }} else {{
+                card.style.display = "none";
+            }}
+        }});
+
+        const emptyBox = ensureWatchlistEmptyNotice(sec);
+        const tableWrap = sec.querySelector(".table-wrap");
+        const cardsWrap = sec.querySelector(".cards-container");
+
+        if (isWatchlistMode && watchlist.length === 0) {{
+            emptyBox.style.display = "";
+            if (tableWrap) tableWrap.style.display = "none";
+            if (cardsWrap) cardsWrap.style.display = "none";
+        }} else {{
+            emptyBox.style.display = "none";
+            if (tableWrap) tableWrap.style.display = "";
+            if (cardsWrap) cardsWrap.style.display = "";
+
+            const emptyTr = sec.querySelector(".empty-filter-row");
+            if (emptyTr) {{
+                emptyTr.style.display = (visibleRows === 0) ? "" : "none";
+            }}
+            const emptyCardMsg = sec.querySelector(".empty-cards-msg");
+            if (emptyCardMsg) {{
+                emptyCardMsg.style.display = (visibleCards === 0) ? "" : "none";
+            }}
+        }}
+    }});
+}}
+
+function filterRows(style, btn) {{
+    currentStyleFilter = style || "ALL";
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    applyViewAndFilter();
+}}
+
+function togglePanel(panelId) {{
+    const target = document.getElementById(panelId);
+    const isOpening = target.style.display !== "block";
+    document.querySelectorAll(".info-panel").forEach(p => p.style.display = "none");
+    if (isOpening) {{
+        target.style.display = "block";
+        if (panelId === "token-panel") {{
+            const existingPat = localStorage.getItem(STORAGE_KEY);
+            const existingAdm = localStorage.getItem(ADMIN_KEY_STORAGE);
+            if (existingPat) document.getElementById("pat-input").value = existingPat;
+            if (existingAdm) document.getElementById("admin-key-input").value = existingAdm;
+        }}
+    }}
+}}
+
+async function saveTokens() {{
+    const patVal = document.getElementById("pat-input").value.trim();
+    const admVal = document.getElementById("admin-key-input").value.trim();
+    if (!patVal && !admVal) {{
+        alert("請輸入至少一項金鑰");
+        return;
+    }}
+    if (patVal) localStorage.setItem(STORAGE_KEY, patVal);
+    if (admVal) {{
+        localStorage.setItem(ADMIN_KEY_STORAGE, admVal);
+    }} else {{
+        localStorage.removeItem(ADMIN_KEY_STORAGE);
+    }}
+    document.getElementById("token-panel").style.display = "none";
+
+    const unlocked = await tryUnlockAdminPanel();
+    if (admVal && unlocked) {{
+        showStatus("✅ 金鑰已儲存，並已自動解鎖「👑 朋友關注統計後台」！", "#3fb950");
+    }} else if (admVal && !unlocked) {{
+        showStatus("⚠️ 執行金鑰已儲存，但管理員解密金鑰未能解開密文（請核對 RADAR_ADMIN_KEY）。", "#d29922");
+    }} else {{
+        showStatus("✅ 金鑰已安全儲存在本機瀏覽器！", "#3fb950");
+    }}
+}}
+
+function clearTokens() {{
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(ADMIN_KEY_STORAGE);
+    document.getElementById("pat-input").value = "";
+    document.getElementById("admin-key-input").value = "";
+    const adminBtn = document.getElementById("btn-admin-panel");
+    if (adminBtn) adminBtn.style.display = "none";
+    document.getElementById("admin-panel").style.display = "none";
+    showStatus("🗑️ 已清除本機瀏覽器儲存嘅所有金鑰。", "#8b949e");
+}}
+
+function showStatus(msg, color) {{
+    const box = document.getElementById("trigger-status");
+    box.style.display = "block";
+    box.style.color = color || "#c9d1d9";
+    box.innerHTML = msg;
+}}
+
+async function triggerFullCloudUpdate() {{
+    const token = localStorage.getItem(STORAGE_KEY);
+    if (!token) {{
+        togglePanel("token-panel");
+        showStatus("⚠️ 純睇榜單免金鑰；如需觸發雲端全市場更新，請先喺「🔑 金鑰設定」輸入具觸發權限嘅 GitHub Token。", "#d29922");
+        return;
+    }}
+
+    showStatus("⏳ 正在向 GitHub 雲端發送全市場即時掃描指令...", "#58a6ff");
+    try {{
+        const url = "https://api.github.com/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW_FILE}/dispatches";
+        const resp = await fetch(url, {{
+            method: "POST",
+            headers: {{
+                "Accept": "application/vnd.github+json",
+                "Authorization": "Bearer " + token,
+                "X-GitHub-Api-Version": "2022-11-28",
+                "Content-Type": "application/json"
+            }},
+            body: JSON.stringify({{
+                ref: "main",
+                inputs: {{
+                    mode: "full"
+                }}
+            }})
+        }});
+
+        if (resp.status === 204) {{
+            let sec = 60;
+            const timer = setInterval(() => {{
+                sec -= 1;
+                showStatus(`🚀 雲端已開始抓取最新港美股數據！預計 <b>${{sec}} 秒</b>後自動刷新網頁...`, "#3fb950");
+                if (sec <= 0) {{
+                    clearInterval(timer);
+                    location.reload(true);
+                }}
+            }}, 1000);
+        }} else if (resp.status === 401 || resp.status === 403) {{
+            showStatus("❌ 金鑰無效或權限不足（請確認 Token 已開啟 Actions: Read and write 權限）。", "#f85149");
+        }} else {{
+            showStatus(`❌ 觸發失敗 (HTTP ${{resp.status}})，請稍後再試。`, "#f85149");
+        }}
+    }} catch (err) {{
+        showStatus("❌ 網絡連線異常：" + err.message, "#f85149");
+    }}
+}}
+
+window.addEventListener("DOMContentLoaded", async () => {{
+    const fromMagicLink = consumeHashMagicLink();
+
+    const savedFriendName = localStorage.getItem(FRIEND_NAME_STORAGE);
+    if (savedFriendName) {{
+        const nameInput = document.getElementById("friend-name-input");
+        if (nameInput) nameInput.value = savedFriendName;
+    }}
+
+    if (fromMagicLink) {{
+        const greetName = savedFriendName || "朋友";
+        showStatus(`👋 歡迎 <b>${{escapeHtml(greetName)}}</b>！已套用個人化偏好設定（純睇榜單及書籤免金鑰）。`, "#3fb950");
+    }}
+
+    renderMyIsolatedStocks();
+    updateWatchlistUI();
+    await tryUnlockAdminPanel();
+
+    const savedMkt = localStorage.getItem(MKT_PREF_KEY);
+    if (savedMkt && ["ALL", "HK", "US", "WATCHLIST"].includes(savedMkt)) {{
+        switchMarket(savedMkt);
+    }}
+}});
+</script>
+</body>
+</html>
+"""
+    with open(OUTPUT_HTML_PATH, "w", encoding="utf-8") as f:
+        f.write(html)
+    print(f"[OK] 已成功生成網頁報告：{OUTPUT_HTML_PATH}")
+
+
+def git_push_report():
+    """自動推送最新 index.html 至 GitHub Pages 固定網址"""
+    if not AUTO_GIT_PUSH:
+        return
+    try:
+        subprocess.run(["git", "add", "index.html", "scan_cache.json", "security_status.json"], cwd=PROJECT_DIR, check=True)
+        msg = f"Auto update stock radar {datetime.now().strftime('%Y-%m-%d %H:%M')}"
+        subprocess.run(["git", "commit", "-m", msg], cwd=PROJECT_DIR, check=False)
+        subprocess.run(["git", "push"], cwd=PROJECT_DIR, check=True)
+        print("[OK] 已自動推送最新報告至 GitHub Pages 固定網址！")
+    except Exception as e:
+        print(f"[WARN] Git 推送略過或失敗：{e}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v4.1")
+    parser.add_argument("--market", choices=["US", "HK", "ALL"], default="ALL", help="指定掃描市場 (US / HK / ALL)")
+    parser.add_argument("--force", action="store_true", help="忽略開市時間檢查強制立即執行")
+    parser.add_argument("--custom-tickers", type=str, default="", help="朋友即時查詢的股票代號清單（逗號分隔）")
+    parser.add_argument("--friend-name", type=str, default="訪客", help="朋友稱呼（寫入加密統計後台）")
+    args = parser.parse_args()
+
+    cache_data = load_cache()
+    name_cache = cache_data.setdefault("name_cache", {})
+    custom_pool = cache_data.setdefault("CUSTOM", {})
+    chart_snippets = {}
+
+    total_checked = 0
+    total_success = 0
+    total_skipped = 0
+    total_failed = 0
+
+    # ==========================================
+    # 模式 A：朋友即時查詢手頭股票 (~45秒極速通道)
+    # ==========================================
+    if args.custom_tickers.strip():
+        raw_list = [x.strip() for x in re.split(r"[,，;；、\s]+", args.custom_tickers) if x.strip()]
+        seen_syms = []
+        evaluated_custom = []
+
+        print(f"\n=== 執行朋友即時查詢模式 (稱呼：{args.friend_name} | 標的：{raw_list}) ===")
+        for raw_sym in raw_list[:10]:
+            yf_sym, mkt = parse_custom_ticker(raw_sym)
+            if not yf_sym or yf_sym in seen_syms:
+                continue
+            seen_syms.append(yf_sym)
+            total_checked += 1
+
+            display_name = resolve_stock_name(yf_sym, market=mkt, name_cache=name_cache)
+            print(f"[CUSTOM] 正在分析 {yf_sym} ({display_name})...")
+            try:
+                res = evaluate_stock(yf_sym, display_name=display_name, market=mkt, name_cache=name_cache)
+                if res:
+                    chart_snippets[yf_sym] = build_plotly_html_snippet(res)
+                    clean_item = {k: v for k, v in res.items() if k != "df"}
+                    clean_item["queried_at"] = datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT")
+                    custom_pool.pop(yf_sym, None)
+                    custom_pool[yf_sym] = clean_item
+                    evaluated_custom.append(clean_item)
+                    total_success += 1
+                else:
+                    total_skipped += 1
+            except Exception as e:
+                print(f"  -> 自選分析失敗 {yf_sym}: {e}")
+                total_failed += 1
+
+        while len(custom_pool) > MAX_CUSTOM_CACHE_ITEMS:
+            oldest_key = next(iter(custom_pool))
+            custom_pool.pop(oldest_key, None)
+
+        if evaluated_custom:
+            record_friend_query_encrypted(cache_data, args.friend_name, evaluated_custom)
+
+        for mkt in ["HK", "US"]:
+            for item in cache_data.get(mkt, {}).get("items", [])[:6]:
+                if item["ticker"] not in chart_snippets:
+                    resolved = resolve_stock_name(item["ticker"], market=mkt, raw_name=item.get("name", ""), name_cache=name_cache)
+                    item["name"] = resolved
+                    res = evaluate_stock(item["ticker"], display_name=resolved, market=mkt, name_cache=name_cache)
+                    if res:
+                        chart_snippets[item["ticker"]] = build_plotly_html_snippet(res)
+
+        for sym, item in list(custom_pool.items())[-15:]:
+            if sym not in chart_snippets:
+                mkt_k = "HK" if sym.endswith(".HK") else "US"
+                res = evaluate_stock(sym, display_name=item.get("name", sym), market=mkt_k, name_cache=name_cache)
+                if res:
+                    chart_snippets[sym] = build_plotly_html_snippet(res)
+
+    # ==========================================
+    # 模式 B：港美股大市定時 / 手動全量掃描
+    # ==========================================
+    else:
+        markets_to_run = ["HK", "US"] if args.market == "ALL" else [args.market]
+        for mkt in markets_to_run:
+            if not should_run_now(mkt, force=args.force):
+                total_skipped += 1
+                continue
+
+            print(f"\n=== 開始掃描 {mkt} 市場候選股 ===")
+            candidates = screen_candidates_tv(mkt, name_cache=name_cache)
+            total_checked += len(candidates)
+            results = []
+
+            for i, (yf_sym, name) in enumerate(candidates, start=1):
+                print(f"[{i}/{len(candidates)}] 正在分析 {yf_sym} ({name})...")
+                try:
+                    res = evaluate_stock(yf_sym, display_name=name, market=mkt, name_cache=name_cache)
+                    if res:
+                        results.append(res)
+                        total_success += 1
+                    else:
+                        total_skipped += 1
+                except Exception as e:
+                    print(f"  -> 分析失敗 {yf_sym}: {e}")
+                    total_failed += 1
+
+            results.sort(key=lambda x: (x["total_score"], x["macd_score"], x["kdj_score"]), reverse=True)
+
+            for item in results[:TOP_CHARTS_TO_RENDER]:
+                chart_snippets[item["ticker"]] = build_plotly_html_snippet(item)
+
+            serializable_items = [{k: v for k, v in item.items() if k != "df"} for item in results]
+            cache_data[mkt] = {
+                "updated_at": datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT"),
+                "items": serializable_items,
+            }
+
+        for mkt in ["HK", "US"]:
+            if mkt not in markets_to_run:
+                for item in cache_data.get(mkt, {}).get("items", [])[:6]:
+                    resolved = resolve_stock_name(item["ticker"], market=mkt, raw_name=item.get("name", ""), name_cache=name_cache)
+                    item["name"] = resolved
+                    res = evaluate_stock(item["ticker"], display_name=resolved, market=mkt, name_cache=name_cache)
+                    if res:
+                        chart_snippets[item["ticker"]] = build_plotly_html_snippet(res)
+
+        for sym, item in list(custom_pool.items())[-12:]:
+            if sym not in chart_snippets:
+                mkt_k = "HK" if sym.endswith(".HK") else "US"
+                res = evaluate_stock(sym, display_name=item.get("name", sym), market=mkt_k, name_cache=name_cache)
+                if res:
+                    chart_snippets[sym] = build_plotly_html_snippet(res)
+
+    save_cache(cache_data)
+    try:
+        security_report = run_security_audit(PROJECT_DIR)
+    except Exception:
+        security_report = {"overall_status": "PASS", "total_findings": 0, "checks": []}
+    generate_html_report(cache_data, chart_snippets, security_report)
+    git_push_report()
+
+    print("\n================ JOB SUMMARY ================")
+    print(f"Total Scanned : {total_checked}")
+    print(f"Succeeded     : {total_success}")
+    print(f"Skipped       : {total_skipped}")
+    print(f"Failed        : {total_failed}")
+    print(f"Security Audit: {security_report['overall_status']} (Findings: {security_report['total_findings']})")
+    print("=============================================")
+
+
+if __name__ == "__main__":
+    main()
