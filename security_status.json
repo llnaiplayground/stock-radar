@@ -1,0 +1,39 @@
+{
+  "checked_at": "2026-11-30 10:27 HKT",
+  "overall_status": "PASS",
+  "total_findings": 0,
+  "critical_high_count": 0,
+  "checks": [
+    {
+      "label": "1. 金鑰與憑證洩漏掃描",
+      "status": "PASS",
+      "detail": "未發現硬編碼 GitHub Token 或 API Key"
+    },
+    {
+      "label": "2. 個人私隱與持倉資料檢查",
+      "status": "PASS",
+      "detail": "未發現本機用戶路徑、個人電郵或持倉成本紀錄"
+    },
+    {
+      "label": "3. GitHub Actions 權限與注入檢查",
+      "status": "PASS",
+      "detail": "工作流程採用最小權限設定，無指令注入風險"
+    },
+    {
+      "label": "4. 前端網頁外部腳本與 XSS 檢查",
+      "status": "PASS",
+      "detail": "僅載入受信任 Plotly 官方 CDN，金鑰僅存本機"
+    },
+    {
+      "label": "5. Python 程式碼高危函數檢查",
+      "status": "PASS",
+      "detail": "無 eval / exec / shell=True 等高危執行語法"
+    },
+    {
+      "label": "6. 敏感設定檔殘留檢查",
+      "status": "PASS",
+      "detail": "倉庫內無 .env / .key / .db 等敏感檔案"
+    }
+  ],
+  "findings": []
+}
