@@ -2,6 +2,22 @@ name: Auto Update Stock Radar
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: '執行模式 (full = 全市場掃描, custom = 朋友即時查詢手頭股票)'
+        required: false
+        default: 'full'
+        type: string
+      custom_tickers:
+        description: '即時查詢股票代號 (逗號分隔，例如 0005.HK,NVDA)'
+        required: false
+        default: ''
+        type: string
+      friend_name:
+        description: '查詢者稱呼 (用於加密統計後台)'
+        required: false
+        default: '訪客'
+        type: string
   schedule:
     # 1. 港股時段 (週一至週五)：開市前 08:45 + 盤中每 1 小時 + 收市確認
     - cron: '45 0 * * 1-5'   # 08:45 HKT (開市前 45 分鐘主掃描)
@@ -23,6 +39,8 @@ permissions:
 jobs:
   scan-and-deploy:
     runs-on: ubuntu-latest
+    env:
+      RADAR_ADMIN_KEY: ${{ secrets.RADAR_ADMIN_KEY }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -33,7 +51,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt cryptography
 
       - name: Run HK Scanner (Pre-market & Hourly Intraday)
         if: |
@@ -46,20 +64,25 @@ jobs:
           github.event.schedule == '30 7 * * 1-5' ||
           github.event.schedule == '15 8 * * 1-5'
         run: |
-          python -c 'p="daily_scanner.py"; s=open(p,encoding="utf-8").read().replace("r\"C:\\stock_radar\"","\".\""); open(p,"w",encoding="utf-8").write(s)'
           python daily_scanner.py --market HK
 
       - name: Run US Scanner (Pre-market only, Auto EDT/EST)
         if: github.event.schedule == '45 12 * * 1-5' || github.event.schedule == '45 13 * * 1-5'
         run: |
-          python -c 'p="daily_scanner.py"; s=open(p,encoding="utf-8").read().replace("r\"C:\\stock_radar\"","\".\""); open(p,"w",encoding="utf-8").write(s)'
           python daily_scanner.py --market US
 
-      - name: Manual Instant Update (One-Click Trigger)
+      - name: Manual Instant Update or Friend Custom Stock Query
         if: github.event_name == 'workflow_dispatch'
+        env:
+          INPUT_MODE: ${{ github.event.inputs.mode }}
+          INPUT_TICKERS: ${{ github.event.inputs.custom_tickers }}
+          INPUT_FRIEND: ${{ github.event.inputs.friend_name }}
         run: |
-          python -c 'p="daily_scanner.py"; s=open(p,encoding="utf-8").read().replace("r\"C:\\stock_radar\"","\".\""); open(p,"w",encoding="utf-8").write(s)'
-          python daily_scanner.py --market ALL --force
+          if [ "$INPUT_MODE" = "custom" ] && [ -n "$INPUT_TICKERS" ]; then
+            python daily_scanner.py --custom-tickers "$INPUT_TICKERS" --friend-name "$INPUT_FRIEND"
+          else
+            python daily_scanner.py --market ALL --force
+          fi
 
       - name: Commit and push updated report
         run: |
