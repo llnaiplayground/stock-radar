@@ -1,6 +1,13 @@
 name: Update Stock Radar
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "daily_scanner.py"
+      - "analyzer.py"
+      - ".github/workflows/update_radar.yml"
   schedule:
     - cron: "0 1-8 * * 1-5"
     - cron: "45 12,13 * * 1-5"
@@ -41,10 +48,23 @@ jobs:
         env:
           RADAR_ADMIN_KEY: ${{ secrets.RADAR_ADMIN_KEY }}
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "${{ github.event.inputs.mode }}" = "custom" ] && [ -n "${{ github.event.inputs.custom_tickers }}" ]; then
             python daily_scanner.py --force --custom-tickers "${{ github.event.inputs.custom_tickers }}" --friend-name "${{ github.event.inputs.friend_name }}"
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event_name }}" = "push" ]; then
             python daily_scanner.py --force --market ALL
           else
             python daily_scanner.py --market ALL
           fi
+
+      - name: Commit and Push Generated Report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html scan_cache.json
+          if [ -f security_status.json ]; then
+            git add security_status.json
+          fi
+          git diff --cached --quiet || git commit -m "Auto update stock radar report"
+          git push
