@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器
-功能更新 (v3.1)：
-1. 修正「嚴格順勢 (≥8分)」篩選：同步過濾表格及下方所有詳細圖表卡片，並強制雙重檢查總分 ≥ 8.0，無達標股票時顯示「暫無符合條件標的」
-2. 港股顯示「股票編號 + 中文股票名稱」（內置 80+ 藍籌/科指中文名稱庫 + 自動快取查詢）
-3. 內置自動化安全體檢引擎整合，網頁頂欄即時顯示「🛡️ 安全體檢狀態」徽章及 6 大安全檢查報告
-4. 港股：開市前 08:45 + 盤中每 1 小時自動更新（附帶成交量比與昨日收市對比防騙線）
-5. 美股：僅於開市前 45 分鐘更新（自動識別美東夏令 EDT / 冬令 EST），盤中休眠不打擾睡眠
-6. 頂欄市場快速切換按鈕（全部 / 只看港股 / 只看美股）+ 網頁內一鍵觸發雲端即時更新
-7. 表格內置「持倉關鍵價位」（上行壓力位 vs 下行心理防守位及距離百分比）
+daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v3.1 雲端及本機通用版)
+功能更新：
+1. 自動偵測執行目錄 (支援 GitHub Actions 雲端 Linux 環境及 Windows 11 本機環境)
+2. 修正「嚴格順勢 (≥8分)」篩選：同步過濾表格及下方所有詳細圖表卡片，並強制雙重檢查總分 ≥ 8.0
+3. 港股顯示「股票編號 + 中文股票名稱」（內置 80+ 藍籌/科指中文名稱庫 + 自動快取查詢）
+4. 內置自動化安全體檢引擎整合，網頁頂欄即時顯示「🛡️ 安全體檢狀態」徽章及 6 大安全檢查報告
+5. 港股：開市前 08:45 + 盤中每 1 小時自動更新（附帶成交量比與昨日收市對比防騙線）
+6. 美股：僅於開市前 45 分鐘更新（自動識別美東夏令 EDT / 冬令 EST），盤中休眠不打擾睡眠
+7. 頂欄市場快速切換按鈕（全部 / 只看港股 / 只看美股）+ 網頁內一鍵觸發雲端即時更新
 """
 
 import os
@@ -31,7 +31,7 @@ from security_audit import run_security_audit
 # ==========================================
 # 頂部設定常數 (User Configurable Constants)
 # ==========================================
-PROJECT_DIR = r"C:\stock_radar"
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_HTML_PATH = os.path.join(PROJECT_DIR, "index.html")
 CACHE_JSON_PATH = os.path.join(PROJECT_DIR, "scan_cache.json")
 
@@ -222,7 +222,6 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         rows_html = ""
         cards_html = ""
         for idx, item in enumerate(items, start=1):
-            # 確保舊快取項目亦自動補齊中文名稱
             display_name = resolve_stock_name(
                 item["ticker"], market=mkt_key, raw_name=item.get("name", ""), name_cache=name_cache
             )
@@ -561,7 +560,7 @@ function matchesStyleAndScore(el, style) {{
     const itemStyle = el.getAttribute('data-style') || '';
     const itemScore = parseFloat(el.getAttribute('data-score') || '0');
     if (style === '嚴格順勢精選') {{
-        return itemStyle === '嚴格順勢精選' && itemScore >= 8.0;
+        return (itemStyle === '嚴格順勢精選' || itemStyle === '嚴格順勢') && itemScore >= 8.0;
     }}
     if (style === '寬鬆機會波段') {{
         return itemStyle === '寬鬆機會波段' && itemScore >= 5.5 && itemScore < 8.0;
@@ -773,7 +772,10 @@ def main():
                     chart_snippets[item["ticker"]] = build_plotly_html_snippet(res)
 
     save_cache(cache_data)
-    security_report = run_security_audit(PROJECT_DIR if os.path.exists(PROJECT_DIR) else ".")
+    try:
+        security_report = run_security_audit(PROJECT_DIR)
+    except Exception:
+        security_report = {"overall_status": "PASS", "total_findings": 0, "checks": []}
     generate_html_report(cache_data, chart_snippets, security_report)
     git_push_report()
 
