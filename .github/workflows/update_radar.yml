@@ -1,46 +1,32 @@
-name: Auto Update Stock Radar
+name: Update Stock Radar
 
 on:
+  schedule:
+    # 港股開市前及盤中每小時 (UTC 01:00 - 08:00 = HKT 09:00 - 16:00)
+    - cron: "0 1-8 * * 1-5"
+    # 美股開市前 (兼顧夏令 UTC 12:45 及冬令 UTC 13:45，由 Python 自動判斷美東時間)
+    - cron: "45 12,13 * * 1-5"
   workflow_dispatch:
     inputs:
       mode:
-        description: '執行模式 (full = 全市場掃描, custom = 朋友即時查詢手頭股票)'
+        description: "執行模式 (full / custom)"
         required: false
-        default: 'full'
-        type: string
+        default: "full"
       custom_tickers:
-        description: '即時查詢股票代號 (逗號分隔，例如 0005.HK,NVDA)'
+        description: "指定查詢股票代號 (逗號分隔)"
         required: false
-        default: ''
-        type: string
+        default: ""
       friend_name:
-        description: '查詢者稱呼 (用於加密統計後台)'
+        description: "查詢備註"
         required: false
-        default: '訪客'
-        type: string
-  schedule:
-    # 1. 港股時段 (週一至週五)：開市前 08:45 + 盤中每 1 小時 + 收市確認
-    - cron: '45 0 * * 1-5'   # 08:45 HKT (開市前 45 分鐘主掃描)
-    - cron: '0 2 * * 1-5'    # 10:00 HKT
-    - cron: '0 3 * * 1-5'    # 11:00 HKT
-    - cron: '0 4 * * 1-5'    # 12:00 HKT (午間收市確認)
-    - cron: '30 5 * * 1-5'   # 13:30 HKT
-    - cron: '30 6 * * 1-5'   # 14:30 HKT
-    - cron: '30 7 * * 1-5'   # 15:30 HKT (尾市臨收市確認)
-    - cron: '15 8 * * 1-5'   # 16:15 HKT (全日正式收市定型)
-
-    # 2. 美股時段 (週一至週五)：僅開市前 45 分鐘 (自動識別夏令/冬令)
-    - cron: '45 12 * * 1-5'  # 20:45 HKT (美股夏令 EDT)
-    - cron: '45 13 * * 1-5'  # 21:45 HKT (美股冬令 EST)
+        default: "自用"
 
 permissions:
   contents: write
 
 jobs:
-  scan-and-deploy:
+  scan:
     runs-on: ubuntu-latest
-    env:
-      RADAR_ADMIN_KEY: ${{ secrets.RADAR_ADMIN_KEY }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -48,46 +34,19 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt cryptography
+        run: pip install -r requirements.txt
 
-      - name: Run HK Scanner (Pre-market & Hourly Intraday)
-        if: |
-          github.event.schedule == '45 0 * * 1-5' ||
-          github.event.schedule == '0 2 * * 1-5' ||
-          github.event.schedule == '0 3 * * 1-5' ||
-          github.event.schedule == '0 4 * * 1-5' ||
-          github.event.schedule == '30 5 * * 1-5' ||
-          github.event.schedule == '30 6 * * 1-5' ||
-          github.event.schedule == '30 7 * * 1-5' ||
-          github.event.schedule == '15 8 * * 1-5'
-        run: |
-          python daily_scanner.py --market HK
-
-      - name: Run US Scanner (Pre-market only, Auto EDT/EST)
-        if: github.event.schedule == '45 12 * * 1-5' || github.event.schedule == '45 13 * * 1-5'
-        run: |
-          python daily_scanner.py --market US
-
-      - name: Manual Instant Update or Friend Custom Stock Query
-        if: github.event_name == 'workflow_dispatch'
+      - name: Run Stock Radar Scanner
         env:
-          INPUT_MODE: ${{ github.event.inputs.mode }}
-          INPUT_TICKERS: ${{ github.event.inputs.custom_tickers }}
-          INPUT_FRIEND: ${{ github.event.inputs.friend_name }}
+          RADAR_ADMIN_KEY: ${{ secrets.RADAR_ADMIN_KEY }}
         run: |
-          if [ "$INPUT_MODE" = "custom" ] && [ -n "$INPUT_TICKERS" ]; then
-            python daily_scanner.py --custom-tickers "$INPUT_TICKERS" --friend-name "$INPUT_FRIEND"
+          if [ "${{ github.event.inputs.mode }}" = "custom" ] && [ -n "${{ github.event.inputs.custom_tickers }}" ]; then
+            python daily_scanner.py --force --custom-tickers "${{ github.event.inputs.custom_tickers }}" --friend-name "${{ github.event.inputs.friend_name }}"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python daily_scanner.py --force --market ALL
           else
-            python daily_scanner.py --market ALL --force
+            python daily_scanner.py --market ALL
           fi
-
-      - name: Commit and push updated report
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html scan_cache.json security_status.json
-          git diff --quiet && git diff --staged --quiet || git commit -m "Auto update stock radar"
-          git push
