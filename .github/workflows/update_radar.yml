@@ -2,9 +2,7 @@ name: Update Stock Radar
 
 on:
   schedule:
-    # 港股開市前及盤中每小時 (UTC 01:00 - 08:00 = HKT 09:00 - 16:00)
     - cron: "0 1-8 * * 1-5"
-    # 美股開市前 (兼顧夏令 UTC 12:45 及冬令 UTC 13:45，由 Python 自動判斷美東時間)
     - cron: "45 12,13 * * 1-5"
   workflow_dispatch:
     inputs:
