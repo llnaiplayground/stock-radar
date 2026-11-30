@@ -3,12 +3,19 @@ name: Auto Update Stock Radar
 on:
   workflow_dispatch:
   schedule:
-    # 港股開市前 45 分鐘：08:45 HKT (00:45 UTC) 週一至週五
-    - cron: '45 0 * * 1-5'
-    # 美股夏令開市前 45 分鐘：20:45 HKT (12:45 UTC) 週一至週五
-    - cron: '45 12 * * 1-5'
-    # 美股冬令開市前 45 分鐘：21:45 HKT (13:45 UTC) 週一至週五
-    - cron: '45 13 * * 1-5'
+    # 1. 港股時段 (週一至週五)：開市前 08:45 + 盤中每 1 小時 + 收市確認
+    - cron: '45 0 * * 1-5'   # 08:45 HKT (開市前 45 分鐘主掃描)
+    - cron: '0 2 * * 1-5'    # 10:00 HKT
+    - cron: '0 3 * * 1-5'    # 11:00 HKT
+    - cron: '0 4 * * 1-5'    # 12:00 HKT (午間收市確認)
+    - cron: '30 5 * * 1-5'   # 13:30 HKT
+    - cron: '30 6 * * 1-5'   # 14:30 HKT
+    - cron: '30 7 * * 1-5'   # 15:30 HKT (尾市臨收市確認)
+    - cron: '15 8 * * 1-5'   # 16:15 HKT (全日正式收市定型)
+
+    # 2. 美股時段 (週一至週五)：僅開市前 45 分鐘 (自動識別夏令/冬令)
+    - cron: '45 12 * * 1-5'  # 20:45 HKT (美股夏令 EDT)
+    - cron: '45 13 * * 1-5'  # 21:45 HKT (美股冬令 EST)
 
 permissions:
   contents: write
@@ -28,19 +35,27 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run HK Scanner
-        if: github.event.schedule == '45 0 * * 1-5'
+      - name: Run HK Scanner (Pre-market & Hourly Intraday)
+        if: |
+          github.event.schedule == '45 0 * * 1-5' ||
+          github.event.schedule == '0 2 * * 1-5' ||
+          github.event.schedule == '0 3 * * 1-5' ||
+          github.event.schedule == '0 4 * * 1-5' ||
+          github.event.schedule == '30 5 * * 1-5' ||
+          github.event.schedule == '30 6 * * 1-5' ||
+          github.event.schedule == '30 7 * * 1-5' ||
+          github.event.schedule == '15 8 * * 1-5'
         run: |
           python -c 'p="daily_scanner.py"; s=open(p,encoding="utf-8").read().replace("r\"C:\\stock_radar\"","\".\""); open(p,"w",encoding="utf-8").write(s)'
           python daily_scanner.py --market HK
 
-      - name: Run US Scanner (Auto EDT/EST check)
+      - name: Run US Scanner (Pre-market only, Auto EDT/EST)
         if: github.event.schedule == '45 12 * * 1-5' || github.event.schedule == '45 13 * * 1-5'
         run: |
           python -c 'p="daily_scanner.py"; s=open(p,encoding="utf-8").read().replace("r\"C:\\stock_radar\"","\".\""); open(p,"w",encoding="utf-8").write(s)'
           python daily_scanner.py --market US
 
-      - name: Manual Force Test Run
+      - name: Manual Instant Update (One-Click Trigger)
         if: github.event_name == 'workflow_dispatch'
         run: |
           python -c 'p="daily_scanner.py"; s=open(p,encoding="utf-8").read().replace("r\"C:\\stock_radar\"","\".\""); open(p,"w",encoding="utf-8").write(s)'
@@ -50,6 +65,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html scan_cache.json
+          git add index.html scan_cache.json security_status.json
           git diff --quiet && git diff --staged --quiet || git commit -m "Auto update stock radar"
           git push
