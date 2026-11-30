@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-analyzer.py - 核心技術指標計算、10分制評分、粵語白話評語及互動圖表生成引擎
+analyzer.py - 核心技術指標計算、港股中文名稱解析、10分制評分、防盤中騙線驗證、持倉關鍵價位及互動圖表生成引擎
 （此模組可同時供每日自動掃描器 daily_scanner.py 及未來互動網頁 app.py 共用）
 """
 
 import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 import yfinance as yf
@@ -29,6 +31,104 @@ KDJ_M1 = 3
 KDJ_M2 = 3
 RSI_PERIODS = (6, 12, 24)
 
+# 常用港股中文名稱對照表 (確保自選及主要藍籌/科指股即時顯示清晰中文名稱)
+HK_STOCK_CN_NAMES = {
+    "0001.HK": "長和",
+    "0002.HK": "中電控股",
+    "0003.HK": "香港中華煤氣",
+    "0005.HK": "匯豐控股",
+    "0006.HK": "電能實業",
+    "0011.HK": "恒生銀行",
+    "0012.HK": "恒基地產",
+    "0016.HK": "新鴻基地產",
+    "0017.HK": "新世界發展",
+    "0027.HK": "銀河娛樂",
+    "0066.HK": "港鐵公司",
+    "0101.HK": "恒隆地產",
+    "0175.HK": "吉利汽車",
+    "0241.HK": "阿里健康",
+    "0267.HK": "中信股份",
+    "0268.HK": "金蝶國際",
+    "0285.HK": "比亞迪電子",
+    "0288.HK": "萬洲國際",
+    "0291.HK": "華潤啤酒",
+    "0386.HK": "中國石油化工股份",
+    "0388.HK": "香港交易所",
+    "0669.HK": "創科實業",
+    "0688.HK": "中國海外發展",
+    "0700.HK": "騰訊控股",
+    "0762.HK": "中國聯通",
+    "0823.HK": "領展房產基金",
+    "0836.HK": "華潤電力",
+    "0857.HK": "中國石油股份",
+    "0868.HK": "信義玻璃",
+    "0883.HK": "中國海洋石油",
+    "0909.HK": "明源雲",
+    "0914.HK": "海螺水泥",
+    "0939.HK": "建設銀行",
+    "0941.HK": "中國移動",
+    "0960.HK": "龍湖集團",
+    "0968.HK": "信義光能",
+    "0981.HK": "中芯國際",
+    "0992.HK": "聯想集團",
+    "1024.HK": "快手-W",
+    "1038.HK": "長江基建集團",
+    "1044.HK": "恒安國際",
+    "1088.HK": "中國神華",
+    "1093.HK": "石藥集團",
+    "1109.HK": "華潤置地",
+    "1113.HK": "長實集團",
+    "1177.HK": "中國生物製藥",
+    "1211.HK": "比亞迪股份",
+    "1299.HK": "友邦保險",
+    "1347.HK": "華虹半導體",
+    "1378.HK": "中國宏橋",
+    "1398.HK": "工商銀行",
+    "1801.HK": "信達生物",
+    "1810.HK": "小米集團-W",
+    "1876.HK": "百威亞太",
+    "1928.HK": "金沙中國有限公司",
+    "1929.HK": "周大福",
+    "1997.HK": "九龍倉置業",
+    "2015.HK": "理想汽車-W",
+    "2018.HK": "瑞聲科技",
+    "2020.HK": "安踏體育",
+    "2269.HK": "藥明生物",
+    "2313.HK": "申洲國際",
+    "2318.HK": "中國平安",
+    "2319.HK": "蒙牛乳業",
+    "2328.HK": "中國財險",
+    "2331.HK": "李寧",
+    "2333.HK": "長城汽車",
+    "2359.HK": "藥明康德",
+    "2382.HK": "舜宇光學科技",
+    "2388.HK": "中銀香港",
+    "2601.HK": "中國太保",
+    "2628.HK": "中國人壽",
+    "2688.HK": "新奧能源",
+    "2800.HK": "盈富基金",
+    "2828.HK": "恒生中國企業",
+    "3033.HK": "南方恒生科技",
+    "3690.HK": "美團-W",
+    "3968.HK": "招商銀行",
+    "3988.HK": "中國銀行",
+    "6098.HK": "碧桂園服務",
+    "6160.HK": "百濟神州",
+    "6618.HK": "京東健康",
+    "6690.HK": "海爾智家",
+    "6862.HK": "海底撈",
+    "6869.HK": "長飛光纖光纜",
+    "9618.HK": "京東集團-SW",
+    "9633.HK": "農夫山泉",
+    "9866.HK": "蔚來-SW",
+    "9868.HK": "小鵬汽車-W",
+    "9888.HK": "百度集團-SW",
+    "9926.HK": "康方生物",
+    "9961.HK": "攜程集團-S",
+    "9988.HK": "阿里巴巴-W",
+    "9999.HK": "網易-S",
+}
+
 
 def normalize_ticker_for_yf(ticker: str) -> str:
     """將 TradingView 或簡寫代號轉換為 yfinance 格式 (例如 HKEX:700 -> 0700.HK)"""
@@ -46,8 +146,44 @@ def normalize_ticker_for_yf(ticker: str) -> str:
     return t.replace(".", "-")
 
 
+def resolve_stock_name(yf_ticker: str, market: str = "HK", raw_name: str = "", name_cache: dict = None) -> str:
+    """
+    智能解析股票名稱：
+    1. 港股優先匹配內置中文名稱字典 (HK_STOCK_CN_NAMES)
+    2. 其次檢查本地名稱快取 (name_cache)
+    3. 再次採用 TradingView 回傳名稱
+    4. 若仍僅為股票編號，自動透過 yfinance 查詢並寫入快取
+    """
+    yf_sym = normalize_ticker_for_yf(yf_ticker)
+
+    if market == "HK" and yf_sym in HK_STOCK_CN_NAMES:
+        return HK_STOCK_CN_NAMES[yf_sym]
+
+    if name_cache and yf_sym in name_cache and name_cache[yf_sym] != yf_sym:
+        return name_cache[yf_sym]
+
+    cleaned_raw = (raw_name or "").strip()
+    if cleaned_raw and cleaned_raw.upper() != yf_sym and not cleaned_raw.replace(".HK", "").isdigit():
+        if name_cache is not None:
+            name_cache[yf_sym] = cleaned_raw
+        return cleaned_raw
+
+    try:
+        info = yf.Ticker(yf_sym).info
+        fetched = info.get("shortName") or info.get("longName") or ""
+        fetched = str(fetched).strip()
+        if fetched:
+            if name_cache is not None:
+                name_cache[yf_sym] = fetched
+            return fetched
+    except Exception:
+        pass
+
+    return yf_sym
+
+
 def fetch_ohlcv(yf_ticker: str, period: str = HISTORY_PERIOD) -> pd.DataFrame:
-    """帶重試機制下載歷史日線數據"""
+    """帶重試機制下載歷史及最新日線數據"""
     for attempt in range(1, MAX_RETRIES + 1):
         try:
             df = yf.download(yf_ticker, period=period, interval="1d", progress=False, auto_adjust=False)
@@ -113,6 +249,12 @@ def calculate_indicators(df: pd.DataFrame) -> pd.DataFrame:
         rs = avg_gain / avg_loss.replace(0, np.nan)
         data[f"RSI{idx}"] = (100 - (100 / (1 + rs))).fillna(50.0)
 
+    # 5. 20日平均成交量 (用作量比 RVOL 基準)
+    if "Volume" in data.columns:
+        data["VOL_MA20"] = data["Volume"].shift(1).rolling(window=20, min_periods=5).mean()
+    else:
+        data["VOL_MA20"] = np.nan
+
     return data
 
 
@@ -125,13 +267,11 @@ def detect_rsi_divergence(df: pd.DataFrame, lookback: int = 25) -> str:
     first_half = sub.iloc[:half]
     second_half = sub.iloc[half:]
 
-    # 頂背離檢查：後半段股價創更高高點，但 RSI1 高點反而降低
     p_high1, p_high2 = first_half["High"].max(), second_half["High"].max()
     r_high1, r_high2 = first_half["RSI1"].max(), second_half["RSI1"].max()
     if p_high2 > p_high1 * 1.01 and r_high2 < r_high1 - 3.0 and r_high1 > 62:
         return "頂背離警告"
 
-    # 底背離檢查：後半段股價創更低低點，但 RSI1 低點反而抬高
     p_low1, p_low2 = first_half["Low"].min(), second_half["Low"].min()
     r_low1, r_low2 = first_half["RSI1"].min(), second_half["RSI1"].min()
     if p_low2 < p_low1 * 0.99 and r_low2 > r_low1 + 3.0 and r_low1 < 38:
@@ -140,23 +280,37 @@ def detect_rsi_divergence(df: pd.DataFrame, lookback: int = 25) -> str:
     return "無明顯背離"
 
 
-def evaluate_stock(yf_ticker: str, display_name: str = "", market: str = "US") -> dict:
-    """執行完整流水線評分 (10分制) 與粵語教學評語生成"""
-    df_raw = fetch_ohlcv(yf_ticker)
-    if df_raw.empty:
-        return {}
+def check_hk_session_status() -> tuple[bool, float]:
+    """
+    判斷港股目前是否處於盤中交易時段，並計算已開市時間比例（用於推算全日預計成交量）
+    港股交易時間：09:30-12:00 (150分鐘) + 13:00-16:00 (180分鐘) = 330分鐘
+    """
+    now_hk = datetime.now(ZoneInfo("Asia/Hong_Kong"))
+    if now_hk.weekday() >= 5:
+        return False, 1.0
 
-    df = calculate_indicators(df_raw)
-    if len(df) < 30 or pd.isna(df["BOLL_MID"].iloc[-1]):
-        return {}
+    mins = now_hk.hour * 60 + now_hk.minute
+    if mins < 9 * 60 + 30 or mins >= 16 * 60 + 5:
+        return False, 1.0
 
-    curr = df.iloc[-1]
-    prev = df.iloc[-2]
+    if 9 * 60 + 30 <= mins <= 12 * 60:
+        elapsed = max(15, mins - (9 * 60 + 30))
+    elif 12 * 60 < mins < 13 * 60:
+        elapsed = 150
+    else:
+        elapsed = 150 + (mins - 13 * 60)
+
+    fraction = min(1.0, max(0.08, elapsed / 330.0))
+    return True, fraction
+
+
+def _score_snapshot(df_slice: pd.DataFrame, divergence: str) -> tuple[float, dict]:
+    """針對指定 K 線截面計算 10 分制分數，方便對比『最新狀態』與『上日收市確認狀態』"""
+    curr = df_slice.iloc[-1]
+    prev = df_slice.iloc[-2]
 
     close = float(curr["Close"])
     prev_close = float(prev["Close"])
-    chg_pct = (close - prev_close) / prev_close * 100 if prev_close else 0.0
-
     boll_up = float(curr["BOLL_UPPER"])
     boll_mid = float(curr["BOLL_MID"])
     boll_low = float(curr["BOLL_LOWER"])
@@ -172,20 +326,17 @@ def evaluate_stock(yf_ticker: str, display_name: str = "", market: str = "US") -
     j = float(curr["J"])
     prev_k = float(prev["K"])
     prev_d = float(prev["D"])
-
     rsi1 = float(curr["RSI1"])
-    rsi2 = float(curr["RSI2"])
-    rsi3 = float(curr["RSI3"])
-    divergence = detect_rsi_divergence(df)
 
-    # ==========================================
-    # 10 分制流水線評分邏輯
-    # ==========================================
-    # 1. BOLL 賽道 (滿分 2.0 分)
-    if close >= boll_mid and close <= boll_up * 1.01:
+    # 1. BOLL (2.0) - 加入 0.3% 突破緩衝減低盤中貼線假突破
+    if close >= boll_mid * 1.003 and close <= boll_up * 1.01:
         boll_score = 2.0
         boll_tag = "企穩中軌強勢區"
         boll_note = f"現價 {close:.2f} 企穩喺布林中軌 ({boll_mid:.2f}) 之上，處於強勢賽道，上方阻力留意上軌 {boll_up:.2f}。"
+    elif close >= boll_mid and close < boll_mid * 1.003:
+        boll_score = 1.5
+        boll_tag = "剛觸及中軌邊緣"
+        boll_note = f"現價 {close:.2f} 啱啱貼近中軌 ({boll_mid:.2f}) 邊緣，需觀察收市能否企穩以防假突破。"
     elif close > boll_up * 1.01:
         boll_score = 1.0
         boll_tag = "衝破上軌偏熱"
@@ -199,12 +350,12 @@ def evaluate_stock(yf_ticker: str, display_name: str = "", market: str = "US") -
         boll_tag = "中軌下方偏弱"
         boll_note = f"現價 {close:.2f} 受制於中軌 ({boll_mid:.2f}) 之下，趨勢尚未轉強。"
 
-    # 2. MACD 大方向 - 第一關 (滿分 3.0 分)
+    # 2. MACD (3.0)
     macd_golden_cross = (prev_dif <= prev_dea) and (dif > dea)
     if dif > 0 and dea > 0 and dif > dea:
         macd_score = 3.0
         macd_tag = "零軸上多頭確認"
-        macd_note = f"DIF ({dif:.2f}) 與 DEA ({dea:.2f}) 穩企 0 軸以上且多頭排列，大方向明確向上（第一關完全過關）。"
+        macd_note = f"DIF ({dif:.2f}) 與 DEA ({dea:.2f}) 穩企 0 軸以上且多頭排列，大方向明確向上（第一關過關）。"
     elif dif > 0 and dea > 0 and dif <= dea and hist > float(prev["MACD_HIST"]):
         macd_score = 2.0
         macd_tag = "零軸上回調靠攏"
@@ -218,7 +369,7 @@ def evaluate_stock(yf_ticker: str, display_name: str = "", market: str = "US") -
         macd_tag = "空頭或弱勢整理"
         macd_note = f"DIF ({dif:.2f}) 低於 DEA ({dea:.2f}) 且動能未轉強，大方向仍需時間修復。"
 
-    # 3. KDJ 買入時機 - 第二關 (滿分 3.0 分)
+    # 3. KDJ (3.0)
     kdj_golden_cross = (prev_k <= prev_d) and (k > d)
     if (kdj_golden_cross or (k > d and prev_k < 35)) and k < 50 and j < 75:
         kdj_score = 3.0
@@ -237,7 +388,7 @@ def evaluate_stock(yf_ticker: str, display_name: str = "", market: str = "US") -
         kdj_tag = "高位超買或死叉"
         kdj_note = f"K ({k:.1f}) / J ({j:.1f}) 已處高位超買或向下交叉，短線不宜高追。"
 
-    # 4. RSI 氣力與背離 - 第三關 (滿分 2.0 分)
+    # 4. RSI (2.0)
     if divergence == "頂背離警告" or rsi1 >= 72:
         rsi_score = 0.0
         rsi_tag = "過熱或頂背離風險"
@@ -255,7 +406,138 @@ def evaluate_stock(yf_ticker: str, display_name: str = "", market: str = "US") -
         rsi_tag = "氣力偏弱觀察"
         rsi_note = f"RSI1 報 {rsi1:.1f}，買盤氣力尚待進一步企穩 50 中軸確認。"
 
-    total_score = round(boll_score + macd_score + kdj_score + rsi_score, 1)
+    total = round(boll_score + macd_score + kdj_score + rsi_score, 1)
+    details = {
+        "boll_score": boll_score,
+        "macd_score": macd_score,
+        "kdj_score": kdj_score,
+        "rsi_score": rsi_score,
+        "boll_tag": boll_tag,
+        "macd_tag": macd_tag,
+        "kdj_tag": kdj_tag,
+        "rsi_tag": rsi_tag,
+        "boll_note": boll_note,
+        "macd_note": macd_note,
+        "kdj_note": kdj_note,
+        "rsi_note": rsi_note,
+    }
+    return total, details
+
+
+def evaluate_stock(yf_ticker: str, display_name: str = "", market: str = "US", name_cache: dict = None) -> dict:
+    """執行完整流水線評分 (10分制)、名稱解析、防騙線量比驗證、持倉關鍵價位與粵語教學評語生成"""
+    df_raw = fetch_ohlcv(yf_ticker)
+    if df_raw.empty:
+        return {}
+
+    df = calculate_indicators(df_raw)
+    if len(df) < 35 or pd.isna(df["BOLL_MID"].iloc[-1]):
+        return {}
+
+    resolved_name = resolve_stock_name(yf_ticker, market=market, raw_name=display_name, name_cache=name_cache)
+
+    curr = df.iloc[-1]
+    prev = df.iloc[-2]
+
+    close = float(curr["Close"])
+    prev_close = float(prev["Close"])
+    chg_pct = (close - prev_close) / prev_close * 100 if prev_close else 0.0
+
+    boll_up = float(curr["BOLL_UPPER"])
+    boll_mid = float(curr["BOLL_MID"])
+    boll_low = float(curr["BOLL_LOWER"])
+
+    dif = float(curr["DIF"])
+    dea = float(curr["DEA"])
+    k = float(curr["K"])
+    d = float(curr["D"])
+    j = float(curr["J"])
+    rsi1 = float(curr["RSI1"])
+
+    divergence = detect_rsi_divergence(df)
+    prev_divergence = detect_rsi_divergence(df.iloc[:-1])
+
+    # 計算最新評分與上日收市確認評分（用於對比盤中變化）
+    total_score, det = _score_snapshot(df, divergence)
+    prev_score, _ = _score_snapshot(df.iloc[:-1], prev_divergence)
+    score_diff = round(total_score - prev_score, 1)
+
+    # ==========================================
+    # 防盤中騙線檢查：成交量比 (RVOL) + 時段狀態
+    # ==========================================
+    is_intraday = False
+    session_fraction = 1.0
+    if market == "HK":
+        is_intraday, session_fraction = check_hk_session_status()
+
+    curr_vol = float(curr["Volume"]) if "Volume" in curr and not pd.isna(curr["Volume"]) else 0.0
+    vol_ma20 = float(curr["VOL_MA20"]) if not pd.isna(curr["VOL_MA20"]) and curr["VOL_MA20"] > 0 else 0.0
+
+    if vol_ma20 > 0 and curr_vol > 0:
+        projected_vol = curr_vol / session_fraction if is_intraday else curr_vol
+        rvol = round(projected_vol / vol_ma20, 2)
+    else:
+        rvol = 1.0
+
+    if is_intraday:
+        session_badge = "盤中進行中｜未收市"
+        if rvol >= 1.25:
+            fakeout_status = f"量比 {rvol:.2f}x (放量配合)"
+            fakeout_cls = "vol-ok"
+            fakeout_note = f"【盤中驗證】目前處於交易時段（未收市），推算全日量比達 {rvol:.2f}x，成交量配合升勢，假突破風險較低。"
+        elif rvol < 0.80 and chg_pct > 1.0:
+            fakeout_status = f"量比 {rvol:.2f}x (⚠️縮量防騙線)"
+            fakeout_cls = "vol-warn"
+            fakeout_note = f"【⚠️ 盤中防騙線提醒】股價雖升 {chg_pct:.1f}%，但推算全日量比僅 {rvol:.2f}x（明顯縮量），慎防無量虛升騙線，建議等 15:30 臨近收市確認。"
+        else:
+            fakeout_status = f"量比 {rvol:.2f}x (盤中觀察)"
+            fakeout_cls = "vol-neutral"
+            fakeout_note = f"【盤中觀察】目前尚未收市，量比 {rvol:.2f}x 屬正常水平，指標仍可能隨收市價變動。"
+    else:
+        session_badge = "已收市確認"
+        if rvol >= 1.25:
+            fakeout_status = f"量比 {rvol:.2f}x (放量確認)"
+            fakeout_cls = "vol-ok"
+            fakeout_note = f"【已收市確認】全日成交量比達 {rvol:.2f}x（高於20日均量），訊號具備真實資金支持。"
+        elif rvol < 0.80 and chg_pct > 1.0:
+            fakeout_status = f"量比 {rvol:.2f}x (縮量反彈)"
+            fakeout_cls = "vol-warn"
+            fakeout_note = f"【量價提醒】上日雖收升但量比僅 {rvol:.2f}x，後續需補量先能延續升勢。"
+        else:
+            fakeout_status = f"量比 {rvol:.2f}x (已收市)"
+            fakeout_cls = "vol-neutral"
+            fakeout_note = f"【已收市確認】日線已正式定型（量比 {rvol:.2f}x），指標無盤中變動風險。"
+
+    # ==========================================
+    # 持倉關鍵參考價位（上行壓力 vs 下行心理支持）
+    # ==========================================
+    swing_high_60 = float(df["High"].tail(60).max())
+    swing_low_30 = float(df["Low"].tail(30).min())
+
+    if close < boll_mid * 0.995:
+        res1_price = boll_mid
+        res1_label = "BOLL中軌"
+    else:
+        res1_price = boll_up
+        res1_label = "BOLL上軌"
+
+    res2_price = max(swing_high_60, res1_price)
+    res2_label = "60日波段頂" if swing_high_60 >= res1_price else "通道延伸頂"
+
+    if close >= boll_mid:
+        sup1_price = boll_mid
+        sup1_label = "BOLL中軌"
+    else:
+        sup1_price = boll_low
+        sup1_label = "BOLL下軌"
+
+    sup2_price = min(swing_low_30, sup1_price)
+    sup2_label = "30日心理底" if swing_low_30 <= sup1_price else "通道底線"
+
+    res1_pct = round((res1_price - close) / close * 100, 1)
+    res2_pct = round((res2_price - close) / close * 100, 1)
+    sup1_pct = round((sup1_price - close) / close * 100, 1)
+    sup2_pct = round((sup2_price - close) / close * 100, 1)
 
     if total_score >= 8.0:
         style_label = "嚴格順勢精選"
@@ -268,33 +550,53 @@ def evaluate_stock(yf_ticker: str, display_name: str = "", market: str = "US") -
         style_badge = "badge-watch"
 
     summary_comment = (
-        f"【{style_label}｜總分 {total_score}/10】"
-        f"1. BOLL：{boll_note} "
-        f"2. MACD：{macd_note} "
-        f"3. KDJ：{kdj_note} "
-        f"4. RSI：{rsi_note}"
+        f"【{style_label}｜總分 {total_score}/10（上日收市 {prev_score}/10）】{fakeout_note} "
+        f"1. BOLL：{det['boll_note']} "
+        f"2. MACD：{det['macd_note']} "
+        f"3. KDJ：{det['kdj_note']} "
+        f"4. RSI：{det['rsi_note']} "
+        f"【持倉參考】上行壓力留意 {res1_price:.2f}（{res1_label}，+{res1_pct}%）及前頂 {res2_price:.2f}（+{res2_pct}%）；"
+        f"下行心理防守位留意 {sup1_price:.2f}（{sup1_label}，{sup1_pct}%）及近期低位 {sup2_price:.2f}（{sup2_pct}%）。"
     )
 
     return {
         "ticker": yf_ticker,
-        "name": display_name or yf_ticker,
+        "name": resolved_name,
         "market": market,
         "close": round(close, 3),
         "chg_pct": round(chg_pct, 2),
         "total_score": total_score,
+        "prev_score": prev_score,
+        "score_diff": score_diff,
+        "session_badge": session_badge,
+        "rvol": rvol,
+        "fakeout_status": fakeout_status,
+        "fakeout_cls": fakeout_cls,
         "style_label": style_label,
         "style_badge": style_badge,
-        "boll_score": boll_score,
-        "macd_score": macd_score,
-        "kdj_score": kdj_score,
-        "rsi_score": rsi_score,
-        "boll_tag": boll_tag,
-        "macd_tag": macd_tag,
-        "kdj_tag": kdj_tag,
-        "rsi_tag": rsi_tag,
+        "boll_score": det["boll_score"],
+        "macd_score": det["macd_score"],
+        "kdj_score": det["kdj_score"],
+        "rsi_score": det["rsi_score"],
+        "boll_tag": det["boll_tag"],
+        "macd_tag": det["macd_tag"],
+        "kdj_tag": det["kdj_tag"],
+        "rsi_tag": det["rsi_tag"],
         "boll_mid": round(boll_mid, 2),
         "boll_up": round(boll_up, 2),
         "boll_low": round(boll_low, 2),
+        "res1_price": round(res1_price, 2),
+        "res1_label": res1_label,
+        "res1_pct": res1_pct,
+        "res2_price": round(res2_price, 2),
+        "res2_label": res2_label,
+        "res2_pct": res2_pct,
+        "sup1_price": round(sup1_price, 2),
+        "sup1_label": sup1_label,
+        "sup1_pct": sup1_pct,
+        "sup2_price": round(sup2_price, 2),
+        "sup2_label": sup2_label,
+        "sup2_pct": sup2_pct,
         "dif": round(dif, 3),
         "dea": round(dea, 3),
         "k": round(k, 1),
@@ -303,14 +605,15 @@ def evaluate_stock(yf_ticker: str, display_name: str = "", market: str = "US") -
         "rsi1": round(rsi1, 1),
         "divergence": divergence,
         "summary_comment": summary_comment,
-        "df": df.tail(65),  # 保留最近 65 個交易日供畫圖
+        "df": df.tail(65),
     }
 
 
 def build_plotly_html_snippet(result: dict) -> str:
-    """生成單隻股票嘅四合一互動 Plotly 圖表 HTML 片段"""
+    """生成單隻股票嘅四合一互動 Plotly 圖表 HTML 片段（附帶壓力與支持水平線）"""
     df = result["df"]
     dates = df.index.strftime("%Y-%m-%d")
+    title_name = f"{result['ticker']} {result['name']}" if result["name"] != result["ticker"] else result["ticker"]
 
     fig = make_subplots(
         rows=4,
@@ -319,14 +622,13 @@ def build_plotly_html_snippet(result: dict) -> str:
         vertical_spacing=0.03,
         row_heights=[0.46, 0.18, 0.18, 0.18],
         subplot_titles=(
-            f"{result['ticker']} {result['name']} - K線 & BOLL(20,2)",
+            f"{title_name} - K線 & BOLL(20,2)｜上行壓力 {result['res1_price']} / 下行防守 {result['sup1_price']}",
             "MACD (12,26,9)",
             "KDJ (9,3,3)",
             "RSI (6,12,24)",
         ),
     )
 
-    # Row 1: Candlestick + BOLL
     fig.add_trace(
         go.Candlestick(
             x=dates,
