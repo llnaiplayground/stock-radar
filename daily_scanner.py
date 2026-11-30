@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 """
 daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器
-功能更新 (v3)：
-1. 港股顯示「股票編號 + 中文股票名稱」（內置 80+ 藍籌/科指中文名稱庫 + 自動快取查詢）
-2. 內置自動化安全體檢引擎整合，網頁頂欄即時顯示「🛡️ 安全體檢狀態」徽章及 6 大安全檢查報告
-3. 港股：開市前 08:45 + 盤中每 1 小時自動更新（附帶成交量比與昨日收市對比防騙線）
-4. 美股：僅於開市前 45 分鐘更新（自動識別美東夏令 EDT / 冬令 EST），盤中休眠不打擾睡眠
-5. 頂欄市場快速切換按鈕（全部 / 只看港股 / 只看美股）+ 網頁內一鍵觸發雲端即時更新
-6. 表格內置「持倉關鍵價位」（上行壓力位 vs 下行心理防守位及距離百分比）
+功能更新 (v3.1)：
+1. 修正「嚴格順勢 (≥8分)」篩選：同步過濾表格及下方所有詳細圖表卡片，並強制雙重檢查總分 ≥ 8.0，無達標股票時顯示「暫無符合條件標的」
+2. 港股顯示「股票編號 + 中文股票名稱」（內置 80+ 藍籌/科指中文名稱庫 + 自動快取查詢）
+3. 內置自動化安全體檢引擎整合，網頁頂欄即時顯示「🛡️ 安全體檢狀態」徽章及 6 大安全檢查報告
+4. 港股：開市前 08:45 + 盤中每 1 小時自動更新（附帶成交量比與昨日收市對比防騙線）
+5. 美股：僅於開市前 45 分鐘更新（自動識別美東夏令 EDT / 冬令 EST），盤中休眠不打擾睡眠
+6. 頂欄市場快速切換按鈕（全部 / 只看港股 / 只看美股）+ 網頁內一鍵觸發雲端即時更新
+7. 表格內置「持倉關鍵價位」（上行壓力位 vs 下行心理防守位及距離百分比）
 """
 
 import os
@@ -274,7 +275,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
             )
 
             rows_html += f"""
-            <tr data-style="{item['style_label']}">
+            <tr data-style="{item['style_label']}" data-score="{item['total_score']}">
                 <td><strong>#{idx}</strong></td>
                 <td class="stock-id-cell">
                     <span class="ticker">{item['ticker']}</span>
@@ -310,7 +311,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
 
             if chart_html:
                 cards_html += f"""
-                <div class="stock-card" id="{anchor_id}">
+                <div class="stock-card" id="{anchor_id}" data-style="{item['style_label']}" data-score="{item['total_score']}">
                     <div class="card-header">
                         <div>
                             <h3>{card_title}</h3>
@@ -344,6 +345,17 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                 </div>
                 """
 
+        empty_filter_tr = (
+            '<tr class="empty-filter-row" style="display:none;"><td colspan="8" style="text-align:center; color:#8b949e; padding:18px;">暫無符合此篩選條件的標的</td></tr>'
+            if rows_html
+            else ""
+        )
+        empty_cards_div = (
+            '<div class="empty-cards-msg" style="display:none; text-align:center; color:#8b949e; padding:16px; background:#161b22; border:1px solid #30363d; border-radius:10px; margin-bottom:18px;">此市場目前暫無符合此篩選條件的詳細圖表卡片</div>'
+            if cards_html
+            else ""
+        )
+
         return f"""
         <section class="market-section" id="section-{mkt_key}">
             <div class="section-head">
@@ -366,11 +378,13 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                     </thead>
                     <tbody>
                         {rows_html if rows_html else '<tr><td colspan="8" style="text-align:center;">暫無符合條件標的</td></tr>'}
+                        {empty_filter_tr}
                     </tbody>
                 </table>
             </div>
             <div class="cards-container">
                 {cards_html}
+                {empty_cards_div}
             </div>
         </section>
         """
@@ -542,14 +556,50 @@ function switchMarket(mkt) {{
     }}
 }}
 
+function matchesStyleAndScore(el, style) {{
+    if (style === 'ALL') return true;
+    const itemStyle = el.getAttribute('data-style') || '';
+    const itemScore = parseFloat(el.getAttribute('data-score') || '0');
+    if (style === '嚴格順勢精選') {{
+        return itemStyle === '嚴格順勢精選' && itemScore >= 8.0;
+    }}
+    if (style === '寬鬆機會波段') {{
+        return itemStyle === '寬鬆機會波段' && itemScore >= 5.5 && itemScore < 8.0;
+    }}
+    return itemStyle === style;
+}}
+
 function filterRows(style, btn) {{
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    document.querySelectorAll('tbody tr[data-style]').forEach(tr => {{
-        if (style === 'ALL' || tr.getAttribute('data-style') === style) {{
-            tr.style.display = '';
-        }} else {{
-            tr.style.display = 'none';
+
+    document.querySelectorAll('.market-section').forEach(sec => {{
+        let visibleRows = 0;
+        sec.querySelectorAll('tbody tr[data-style]').forEach(tr => {{
+            if (matchesStyleAndScore(tr, style)) {{
+                tr.style.display = '';
+                visibleRows += 1;
+            }} else {{
+                tr.style.display = 'none';
+            }}
+        }});
+        const emptyTr = sec.querySelector('.empty-filter-row');
+        if (emptyTr) {{
+            emptyTr.style.display = (visibleRows === 0) ? '' : 'none';
+        }}
+
+        let visibleCards = 0;
+        sec.querySelectorAll('.stock-card[data-style]').forEach(card => {{
+            if (matchesStyleAndScore(card, style)) {{
+                card.style.display = '';
+                visibleCards += 1;
+            }} else {{
+                card.style.display = 'none';
+            }}
+        }});
+        const emptyCardMsg = sec.querySelector('.empty-cards-msg');
+        if (emptyCardMsg) {{
+            emptyCardMsg.style.display = (visibleCards === 0) ? '' : 'none';
         }}
     }});
 }}
