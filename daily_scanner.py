@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v4.1 書籤監測清單 + 個人化連結安全分級版)
+daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v4.2 智能輪詢 + 低分過濾 + 精簡查詢列)
 功能更新：
-1. Bookmark 股票與「我的監測清單」：本機 localStorage (radar_watchlist_v1) 儲存標準化代號，榜單每行及查詢列旁一鍵 ☆/★ 收藏，不觸發 GitHub Actions
-2. 市場顯示新增「⭐ 我的監測清單 (N)」：支援與右邊「策略篩選」疊加，空清單時顯示引導提示
-3. 專屬連結安全分級：網址 # 錨點僅傳遞稱呼/預設市場/預設監測清單（不放 Token），純看榜單免金鑰；即時查詢需本機持有觸發權限 Token
-4. 個人化隔離顯示：每位朋友打開網頁只見到港美股大市榜單 + 自己部機查詢過嘅股票與書籤，互不干擾
-5. 端對端加密管理員後台：朋友查詢統計經 AES-256-GCM 加密寫入 scan_cache.json，輸入 RADAR_ADMIN_KEY 解鎖後台
+1. 智能部署輪詢：查詢手頭股票後每 10 秒自動偵測 GitHub Pages 最新 index.html 是否已包含目標股票（最長 150 秒），解決 45 秒未部署完導致卡死問題
+2. 大市低分過濾：大市榜單自動過濾低於 MIN_PUBLIC_SCORE (預設 5.5 分) 的弱勢股，保持版面精準；自選查詢不受限制
+3. 精簡查詢列：移除多餘「稱呼」輸入框，只保留代號輸入、Bookmark 收藏與一鍵計算
+4. Bookmark 股票與「我的監測清單」：本機 localStorage (radar_watchlist_v1) 儲存標準化代號，不觸發 GitHub Actions
+5. 個人化隔離顯示：每位使用者打開網頁只見到合格大市榜單 + 自己本機查詢過嘅股票與書籤
 """
 
 import os
@@ -43,10 +43,13 @@ PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_HTML_PATH = os.path.join(PROJECT_DIR, "index.html")
 CACHE_JSON_PATH = os.path.join(PROJECT_DIR, "scan_cache.json")
 
-# GitHub 公開倉庫設定 (用於網頁內一鍵觸發更新與朋友即時查詢，絕不存放任何私密 Token)
+# GitHub 公開倉庫設定 (絕不存放任何私密 Token)
 GITHUB_OWNER = "llnaiplayground"
 GITHUB_REPO = "stock-radar"
 GITHUB_WORKFLOW_FILE = "update_radar.yml"
+
+# 大市榜單最低顯示分數門檻 (低於此分數的弱勢股不會出現在公開大市榜單；設為 8.0 則只顯示嚴格順勢股)
+MIN_PUBLIC_SCORE = 5.5
 
 # 強制納入掃描的自選觀察名單 (公開倉庫可見，請勿加入私密資訊)
 CUSTOM_US_WATCHLIST = ["NVDA", "AAPL", "MSFT", "META", "AMZN", "TSLA", "MELI", "APP", "FIGS", "SNDK"]
@@ -75,7 +78,7 @@ def _derive_aes_key(admin_key: str, salt: bytes) -> bytes:
 
 
 def decrypt_friend_stats(encrypted_blob: dict, admin_key: str) -> dict:
-    """使用 RADAR_ADMIN_KEY 解密既有朋友查詢統計；若無密文或首次建立則回傳空結構"""
+    """使用 RADAR_ADMIN_KEY 解密既有查詢統計；若無密文或首次建立則回傳空結構"""
     default_stats = {"friends": {}, "recent_logs": []}
     if not encrypted_blob or not isinstance(encrypted_blob, dict):
         return default_stats
@@ -95,16 +98,13 @@ def decrypt_friend_stats(encrypted_blob: dict, admin_key: str) -> dict:
             data.setdefault("recent_logs", [])
             return data
     except Exception as e:
-        print(f"[WARN] 既有加密統計解密失敗（可能更換了 RADAR_ADMIN_KEY），將以新密鑰重新初始化：{e}")
+        print(f"[WARN] 既有加密統計解密失敗，將以新密鑰重新初始化：{e}")
     return default_stats
 
 
 def encrypt_friend_stats(stats_data: dict, admin_key: str) -> dict:
-    """使用 AES-256-GCM 將朋友查詢統計加密為亂碼密文"""
-    if not admin_key:
-        return {}
-    if not HAS_CRYPTO:
-        print("[WARN] 未安裝 cryptography 套件，為保障隱私已略過統計寫入。")
+    """使用 AES-256-GCM 將查詢統計加密為亂碼密文"""
+    if not admin_key or not HAS_CRYPTO:
         return {}
 
     salt = os.urandom(16)
@@ -124,16 +124,15 @@ def encrypt_friend_stats(stats_data: dict, admin_key: str) -> dict:
 
 
 def record_friend_query_encrypted(cache_data: dict, friend_name: str, evaluated_items: list):
-    """更新朋友關注統計並以端對端加密形式寫入 cache_data"""
+    """更新查詢統計並以端對端加密形式寫入 cache_data"""
     admin_key = os.environ.get("RADAR_ADMIN_KEY", "").strip()
     if not admin_key:
-        print("[WARN] 未設定 RADAR_ADMIN_KEY Secret，為確保公開倉庫零洩漏，已略過統計紀錄。")
         return
 
     existing_blob = cache_data.get("encrypted_friend_stats", {})
     stats = decrypt_friend_stats(existing_blob, admin_key)
 
-    clean_friend = (friend_name or "訪客").strip()[:30] or "訪客"
+    clean_friend = (friend_name or "自用").strip()[:30] or "自用"
     now_hk = datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT")
 
     friend_entry = stats["friends"].setdefault(
@@ -168,7 +167,6 @@ def record_friend_query_encrypted(cache_data: dict, friend_name: str, evaluated_
     encrypted_blob = encrypt_friend_stats(stats, admin_key)
     if encrypted_blob:
         cache_data["encrypted_friend_stats"] = encrypted_blob
-        print(f"[OK] 已將「{clean_friend}」的 {len(evaluated_items)} 隻股票查詢紀錄端對端加密。")
 
 
 # ==========================================
@@ -389,10 +387,16 @@ def _render_single_row_and_card(
         f'<button type="button" class="btn-bookmark" data-bm-ticker="{item["ticker"]}" '
         f'title="加入／移除我的監測清單" onclick="toggleBookmark(\'{ticker_escaped}\')">☆</button>'
     )
+    remove_btn_html = (
+        f'<button type="button" class="btn-remove-item" title="從本機查詢紀錄移除" '
+        f'onclick="removeMyCustomTicker(\'{ticker_escaped}\')">✕</button>'
+        if hidden_by_default
+        else ""
+    )
 
     row_html = f"""
     <tr class="stock-row{custom_class}" data-ticker="{item['ticker']}" data-style="{item['style_label']}" data-score="{item['total_score']}"{hide_attr}>
-        <td><strong>{idx_label}</strong></td>
+        <td><strong>{idx_label}</strong> {remove_btn_html}</td>
         <td class="stock-id-cell">
             <div class="ticker-line">{bm_btn_html}<span class="ticker">{item['ticker']}</span></div>
             {name_line}
@@ -465,10 +469,12 @@ def _render_single_row_and_card(
 
 
 def generate_html_report(cache_data: dict, chart_snippets: dict, security_report: dict):
-    """生成包含 Bookmark 監測清單、朋友即時查詢、本機隔離顯示及端對端加密後台嘅互動網頁"""
+    """生成包含智能輪詢查詢、低分過濾、Bookmark 監測清單及個人化隔離顯示嘅互動網頁"""
     now_str = datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT")
-    hk_count = len(cache_data.get("HK", {}).get("items", []))
-    us_count = len(cache_data.get("US", {}).get("items", []))
+    hk_items = [x for x in cache_data.get("HK", {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
+    us_items = [x for x in cache_data.get("US", {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
+    hk_count = len(hk_items)
+    us_count = len(us_items)
     name_cache = cache_data.get("name_cache", {})
     encrypted_stats_json = json.dumps(cache_data.get("encrypted_friend_stats", {}), ensure_ascii=False)
 
@@ -505,14 +511,13 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         </div>
         """
 
-    def render_market_section(mkt_key: str, mkt_title: str) -> str:
+    def render_market_section(mkt_key: str, mkt_title: str, filtered_items: list) -> str:
         mkt_obj = cache_data.get(mkt_key, {})
         updated_at = mkt_obj.get("updated_at", "尚未更新")
-        items = mkt_obj.get("items", [])
 
         rows_html = ""
         cards_html = ""
-        for idx, item in enumerate(items, start=1):
+        for idx, item in enumerate(filtered_items, start=1):
             r_html, c_html = _render_single_row_and_card(
                 f"#{idx}", item, mkt_key, name_cache, chart_snippets, hidden_by_default=False
             )
@@ -534,7 +539,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         <section class="market-section" id="section-{mkt_key}">
             <div class="section-head">
                 <h2>{mkt_title}</h2>
-                <span class="update-tag">最後掃描時間：{updated_at}</span>
+                <span class="update-tag">最後掃描時間：{updated_at}（已自動過濾 &lt;{MIN_PUBLIC_SCORE} 分弱勢股）</span>
             </div>
             <div class="table-wrap">
                 <table>
@@ -551,7 +556,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                         </tr>
                     </thead>
                     <tbody>
-                        {rows_html if rows_html else '<tr><td colspan="8" style="text-align:center;">暫無符合條件標的</td></tr>'}
+                        {rows_html if rows_html else f'<tr><td colspan="8" style="text-align:center; color:#8b949e; padding:18px;">目前大市暫無 ≥{MIN_PUBLIC_SCORE} 分之合格標的</td></tr>'}
                         {empty_filter_tr}
                     </tbody>
                 </table>
@@ -577,8 +582,11 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
     custom_section = f"""
     <section class="market-section" id="section-MY-CUSTOM" style="display:none; border: 1px solid #1f6feb; background: rgba(31,111,235,0.04); border-radius: 12px; padding: 14px;">
         <div class="section-head">
-            <h2 style="color:#79c0ff; margin:0;">🔍 我查詢的手頭股票 <small style="font-size:0.78rem; color:#8b949e; font-weight:normal;">(個人化隔離：僅限本機瀏覽器可見)</small></h2>
-            <button type="button" class="btn-token" style="padding:4px 10px; font-size:0.78rem;" onclick="clearMyCustomTickers()">🗑️ 清除本機查詢紀錄</button>
+            <h2 style="color:#79c0ff; margin:0;">🔍 我查詢的手頭股票 <small style="font-size:0.78rem; color:#8b949e; font-weight:normal;">(不受最低分限制，僅限本機瀏覽器可見)</small></h2>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn-token" style="padding:4px 10px; font-size:0.78rem;" onclick="checkCloudDeploymentNow()">🔄 立即檢查結果</button>
+                <button type="button" class="btn-token" style="padding:4px 10px; font-size:0.78rem;" onclick="clearMyCustomTickers()">🗑️ 清除本機查詢紀錄</button>
+            </div>
         </div>
         <div class="table-wrap" style="margin-bottom:14px;">
             <table>
@@ -596,7 +604,12 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                 </thead>
                 <tbody id="my-custom-tbody">
                     {custom_rows_html}
-                    <tr id="my-custom-pending-row" style="display:none;"><td colspan="8" style="text-align:center; color:#d29922; padding:14px;">⏳ 正在等待雲端完成最新查詢股票計算，約 45 秒後自動顯示...</td></tr>
+                    <tr id="my-custom-pending-row" style="display:none;">
+                        <td colspan="8" style="text-align:center; color:#d29922; padding:14px;">
+                            <span id="pending-msg-text">⏳ 正在等待雲端計算及 GitHub Pages 部署（約 60–90 秒），系統會每 10 秒自動偵測並刷新...</span>
+                            <button type="button" class="btn-token" style="padding:3px 9px; font-size:0.76rem; margin-left:8px;" onclick="cancelPendingTickers()">✕ 取消等待</button>
+                        </td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -606,8 +619,8 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
     </section>
     """
 
-    hk_section = render_market_section("HK", "🇭🇰 港股技術流水線雷達 (開市前 + 盤中每小時追蹤)")
-    us_section = render_market_section("US", "🇺🇸 美股開市前掃描雷達 (S&P 500 / Nasdaq 100 + 自選)")
+    hk_section = render_market_section("HK", "🇭🇰 港股技術流水線雷達 (開市前 + 盤中每小時追蹤)", hk_items)
+    us_section = render_market_section("US", "🇺🇸 美股開市前掃描雷達 (S&P 500 / Nasdaq 100 + 自選)", us_items)
 
     html = f"""<!DOCTYPE html>
 <html lang="zh-Hant">
@@ -633,6 +646,8 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         .btn-bookmark {{ background: transparent; border: 1px solid #30363d; color: #8b949e; border-radius: 5px; padding: 1px 6px; margin-right: 6px; cursor: pointer; font-size: 0.88rem; line-height: 1.25; vertical-align: middle; }}
         .btn-bookmark:hover {{ border-color: #e3b341; color: #e3b341; }}
         .btn-bookmark.active {{ border-color: #e3b341; color: #e3b341; background: rgba(227,179,65,0.14); }}
+        .btn-remove-item {{ background: transparent; border: 1px solid #30363d; color: #8b949e; border-radius: 4px; padding: 0 5px; margin-left: 4px; cursor: pointer; font-size: 0.72rem; }}
+        .btn-remove-item:hover {{ border-color: #f85149; color: #f85149; }}
         .ticker-line {{ display: flex; align-items: center; flex-wrap: wrap; }}
         .btn-admin {{ background: linear-gradient(135deg, #9e6a03, #d29922); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.83rem; display: none; }}
         .btn-token {{ background: #21262d; color: #c9d1d9; border: 1px solid #30363d; padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; }}
@@ -714,20 +729,19 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                 </div>
             </div>
             <div class="action-group">
-                <button type="button" class="btn-admin" id="btn-admin-panel" onclick="togglePanel('admin-panel')">👑 朋友關注統計後台</button>
+                <button type="button" class="btn-admin" id="btn-admin-panel" onclick="togglePanel('admin-panel')">👑 查詢統計後台</button>
                 <button type="button" class="btn-trigger" onclick="triggerFullCloudUpdate()">⚡ 全市場更新</button>
                 <button type="button" class="btn-token" onclick="togglePanel('token-panel')">🔑 金鑰設定</button>
                 <button type="button" class="{sec_btn_cls}" onclick="togglePanel('security-panel')">{sec_btn_text}</button>
             </div>
         </div>
 
-        <!-- 朋友即時查詢與書籤列 -->
+        <!-- 精簡即時查詢與書籤列（已移除稱呼輸入框） -->
         <div class="friend-query-bar">
             <label>🔎 查詢手頭股票：</label>
-            <input type="text" id="friend-name-input" class="fq-input" style="width:120px;" placeholder="你的稱呼">
-            <input type="text" id="friend-tickers-input" class="fq-input" style="flex:1; min-width:210px;" placeholder="輸入代號，例如：0005.HK, 5, NVDA (逗號分隔)" onkeydown="if(event.key==='Enter') submitFriendQuery()">
+            <input type="text" id="friend-tickers-input" class="fq-input" style="flex:1; min-width:220px;" placeholder="輸入代號，例如：03988, 5, NVDA (逗號分隔)" onkeydown="if(event.key==='Enter') submitFriendQuery()">
             <button type="button" class="btn-bookmark-query" onclick="bookmarkInputTickers()">☆ 加入監測清單</button>
-            <button type="button" class="btn-query" onclick="submitFriendQuery()">🚀 立即計算四關評分 (~45秒)</button>
+            <button type="button" class="btn-query" onclick="submitFriendQuery()">🚀 立即計算四關評分</button>
         </div>
 
         <!-- 👑 管理員端對端加密統計後台 + 個人化偏好連結生成器 (不含 Token) -->
@@ -737,19 +751,18 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
             </div>
 
             <div class="admin-card-box">
-                <div style="font-weight:600; color:#f0f6fc; margin-bottom:6px;">🔗 一鍵產生朋友個人化偏好連結（不含 Token）</div>
+                <div style="font-weight:600; color:#f0f6fc; margin-bottom:6px;">🔗 一鍵產生個人化偏好連結（不含 Token）</div>
                 <div style="font-size:0.8rem; color:#8b949e; margin-bottom:8px;">
-                    只帶入稱呼、預設市場與預設監測清單（<code>#name=...&amp;mkt=...&amp;watchlist=...</code>），<b>絕不把 GitHub Token 放入分享連結</b>。朋友純睇榜單免金鑰；如需觸發雲端查詢，請由朋友於本機「🔑 金鑰設定」輸入其獨立限期 Token。
+                    只帶入預設市場與預設監測清單（<code>#mkt=...&amp;watchlist=...</code>），<b>絕不把 GitHub Token 放入分享連結</b>。純睇榜單免金鑰；如需觸發雲端查詢，需於本機「🔑 金鑰設定」輸入具觸發權限之 Token。
                 </div>
                 <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-                    <input type="text" id="gen-friend-name" style="width:130px; margin-bottom:0;" placeholder="朋友稱呼 (如：小明)">
                     <select id="gen-friend-mkt" class="fq-input" style="margin-bottom:0;">
                         <option value="ALL">預設：全部市場</option>
                         <option value="HK">預設：只看港股</option>
                         <option value="US">預設：只看美股</option>
                         <option value="WATCHLIST">預設：我的監測清單</option>
                     </select>
-                    <input type="text" id="gen-friend-watchlist" style="width:220px; margin-bottom:0;" placeholder="預設監測代號 (如：5, 3988, NVDA)">
+                    <input type="text" id="gen-friend-watchlist" style="width:240px; margin-bottom:0;" placeholder="預設監測代號 (如：5, 3988, NVDA)">
                     <button type="button" class="btn-query" style="padding:6px 12px;" onclick="generateMagicLink()">✨ 產生並複製連結</button>
                 </div>
                 <div id="magic-link-output" style="margin-top:8px; display:none;">
@@ -758,8 +771,8 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
             </div>
 
             <div class="admin-card-box" style="margin-bottom:0;">
-                <div style="font-weight:600; color:#f0f6fc; margin-bottom:8px;">📊 朋友關注股票與查詢次數統計</div>
-                <div id="admin-stats-content" style="color:#8b949e;">暫無朋友查詢紀錄。</div>
+                <div style="font-weight:600; color:#f0f6fc; margin-bottom:8px;">📊 查詢紀錄統計</div>
+                <div id="admin-stats-content" style="color:#8b949e;">暫無查詢紀錄。</div>
             </div>
         </div>
 
@@ -767,8 +780,8 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         <div id="token-panel" class="info-panel">
             <div style="margin-bottom:8px; color:#c9d1d9;">
                 <b>安全提示：</b>純睇榜單、管理 Bookmark 與查閱本機紀錄<b>完全唔使金鑰</b>。金鑰<b>只會儲存在你目前瀏覽器本機 (localStorage)</b>，絕不會上傳至 GitHub。<br>
-                1. <b>GitHub 執行金鑰</b>：僅用於觸發雲端 workflow（需 <code>stock-radar</code> 倉庫 Actions Read &amp; Write 權限；分享予朋友時建議使用獨立且設到期日之 Fine-grained PAT）。<br>
-                2. <b>👑 管理員解密金鑰</b>（選填，僅管理員本人輸入）：對應 GitHub Secrets 內的 <code>RADAR_ADMIN_KEY</code>，解鎖頂部朋友統計後台。
+                1. <b>GitHub 執行金鑰</b>：僅用於觸發雲端 workflow（需 <code>stock-radar</code> 倉庫 Actions Read &amp; Write 權限）。<br>
+                2. <b>👑 管理員解密金鑰</b>（選填）：對應 GitHub Secrets 內的 <code>RADAR_ADMIN_KEY</code>，解鎖頂部統計後台。
             </div>
             <div style="margin-bottom:6px;">
                 <input type="password" id="pat-input" placeholder="貼上 GitHub 執行金鑰 (Token)">
@@ -801,7 +814,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
             </div>
             <div class="tab-group">
                 <span class="tab-label">策略篩選：</span>
-                <button type="button" class="filter-btn active" onclick="filterRows('ALL', this)">全部評分</button>
+                <button type="button" class="filter-btn active" onclick="filterRows('ALL', this)">全部合格 (≥{MIN_PUBLIC_SCORE}分)</button>
                 <button type="button" class="filter-btn" onclick="filterRows('嚴格順勢精選', this)">嚴格順勢 (≥8分)</button>
                 <button type="button" class="filter-btn" onclick="filterRows('寬鬆機會波段', this)">機會波段 (5.5-7.5分)</button>
             </div>
@@ -826,6 +839,7 @@ const ENCRYPTED_FRIEND_STATS = {encrypted_stats_json};
 
 let currentMarketView = "ALL";
 let currentStyleFilter = "ALL";
+let activePollTimer = null;
 
 // ==========================================
 // 0. 代號統一標準化 (5 / 0005 / 0005.HK -> 0005.HK)
@@ -833,20 +847,20 @@ let currentStyleFilter = "ALL";
 function normalizeTickerStandard(raw) {{
     const s = String(raw || "").trim().toUpperCase();
     if (!s) return "";
-    if (/^\d{{1,5}}$/.test(s)) {{
+    if (/^\\d{{1,5}}$/.test(s)) {{
         const padded = s.length <= 4 ? s.padStart(4, "0") : s;
         return padded + ".HK";
     }}
-    const hkMatch = s.match(/^(\d{{1,5}})\.HK$/);
+    const hkMatch = s.match(/^(\\d{{1,5}})\\.HK$/);
     if (hkMatch) {{
         const padded = hkMatch[1].length <= 4 ? hkMatch[1].padStart(4, "0") : hkMatch[1];
         return padded + ".HK";
     }}
-    return s.replace(/\./g, "-");
+    return s.replace(/\\./g, "-");
 }}
 
 function parseTickerListStandard(rawText, maxItems) {{
-    const parts = String(rawText || "").split(/[,，;；、\s]+/).map(x => x.trim()).filter(Boolean);
+    const parts = String(rawText || "").split(/[,，;；、\\s]+/).map(x => x.trim()).filter(Boolean);
     const out = [];
     for (const p of parts) {{
         const norm = normalizeTickerStandard(p);
@@ -942,7 +956,7 @@ function bookmarkInputTickers() {{
     const inputEl = document.getElementById("friend-tickers-input");
     const rawText = inputEl ? inputEl.value.trim() : "";
     if (!rawText) {{
-        showStatus("⚠️ 請先喺查詢框輸入股票代號（例如：0005.HK、5、NVDA），再撳「加入監測清單」。", "#d29922");
+        showStatus("⚠️ 請先喺查詢框輸入股票代號（例如：03988、5、NVDA），再撳「加入監測清單」。", "#d29922");
         return;
     }}
     const added = parseTickerListStandard(rawText, 20);
@@ -999,6 +1013,15 @@ function saveMyTickers(arr) {{
     return unique;
 }}
 
+function getRenderedCustomTickersSet() {{
+    const rendered = new Set();
+    document.querySelectorAll("#my-custom-tbody tr.my-custom-item").forEach(el => {{
+        const tk = normalizeTickerStandard(el.getAttribute("data-ticker") || "");
+        if (tk) rendered.add(tk);
+    }});
+    return rendered;
+}}
+
 function renderMyIsolatedStocks() {{
     const myTickers = getMyTickers();
     const sec = document.getElementById("section-MY-CUSTOM");
@@ -1009,31 +1032,108 @@ function renderMyIsolatedStocks() {{
     }}
 
     sec.style.display = "";
-    let foundCount = 0;
+    const renderedSet = getRenderedCustomTickersSet();
+
     sec.querySelectorAll(".my-custom-item").forEach(el => {{
         const tk = normalizeTickerStandard(el.getAttribute("data-ticker") || "");
-        if (myTickers.includes(tk)) {{
-            el.style.display = "";
-            if (el.tagName === "TR") foundCount += 1;
-        }} else {{
-            el.style.display = "none";
-        }}
+        el.style.display = myTickers.includes(tk) ? "" : "none";
     }});
 
+    const missingTickers = myTickers.filter(tk => !renderedSet.has(tk));
     const pendingRow = document.getElementById("my-custom-pending-row");
+    const pendingText = document.getElementById("pending-msg-text");
     if (pendingRow) {{
-        pendingRow.style.display = (foundCount < myTickers.length) ? "" : "none";
+        if (missingTickers.length > 0) {{
+            pendingRow.style.display = "";
+            if (pendingText) {{
+                pendingText.innerHTML = `⏳ 正在等待雲端計算及 GitHub Pages 部署 <b>${{missingTickers.map(escapeHtml).join(", ")}}</b>（約 60–90 秒），系統會每 10 秒自動偵測並刷新...`;
+            }}
+        }} else {{
+            pendingRow.style.display = "none";
+        }}
     }}
+}}
+
+function removeMyCustomTicker(rawTicker) {{
+    const sym = normalizeTickerStandard(rawTicker);
+    const updated = getMyTickers().filter(x => x !== sym);
+    saveMyTickers(updated);
+    renderMyIsolatedStocks();
+}}
+
+function cancelPendingTickers() {{
+    const renderedSet = getRenderedCustomTickersSet();
+    const kept = getMyTickers().filter(tk => renderedSet.has(tk));
+    saveMyTickers(kept);
+    if (activePollTimer) {{
+        clearInterval(activePollTimer);
+        activePollTimer = null;
+    }}
+    renderMyIsolatedStocks();
+    showStatus("ℹ️ 已取消等待中之查詢項目。", "#8b949e");
 }}
 
 function clearMyCustomTickers() {{
     localStorage.removeItem(MY_TICKERS_STORAGE);
+    if (activePollTimer) {{
+        clearInterval(activePollTimer);
+        activePollTimer = null;
+    }}
     renderMyIsolatedStocks();
     showStatus("🗑️ 已清除本機查詢過的手頭股票顯示紀錄。", "#8b949e");
 }}
 
 // ==========================================
-// 4. 朋友即時查詢手頭股票 (~45 秒計算)
+// 4. 智能輪詢：主動偵測 GitHub Pages 新版 HTML 是否已上線
+// ==========================================
+async function checkCloudDeploymentNow(targetTickers) {{
+    const targets = targetTickers || getMyTickers().filter(tk => !getRenderedCustomTickersSet().has(tk));
+    if (!targets || targets.length === 0) return true;
+
+    try {{
+        const checkUrl = `${{window.location.pathname}}?nocache=${{Date.now()}}`;
+        const resp = await fetch(checkUrl, {{ cache: "no-store" }});
+        if (!resp.ok) return false;
+        const htmlText = await resp.text();
+        const allReady = targets.every(tk => htmlText.includes(`data-ticker="${{tk}}"`));
+        if (allReady) {{
+            if (activePollTimer) {{
+                clearInterval(activePollTimer);
+                activePollTimer = null;
+            }}
+            showStatus(`✅ 雲端計算及網頁部署完成（<b>${{targets.join(", ")}}</b>），正在載入最新結果...`, "#3fb950");
+            setTimeout(() => {{
+                window.location.replace(`${{window.location.pathname}}?v=${{Date.now()}}`);
+            }}, 500);
+            return true;
+        }}
+    }} catch (e) {{
+        // 忽略單次網絡波動，繼續下次輪詢
+    }}
+    return false;
+}}
+
+function startSmartDeploymentPoller(targetTickers) {{
+    if (activePollTimer) {{
+        clearInterval(activePollTimer);
+        activePollTimer = null;
+    }}
+    let elapsed = 0;
+    const maxWait = 150;
+    activePollTimer = setInterval(async () => {{
+        elapsed += 10;
+        showStatus(`🚀 雲端已接收查詢（<b>${{targetTickers.join(", ")}}</b>）！已用 <b>${{elapsed}} 秒</b>，系統正每 10 秒自動偵測 GitHub Pages 部署狀態...`, "#3fb950");
+        const ready = await checkCloudDeploymentNow(targetTickers);
+        if (!ready && elapsed >= maxWait) {{
+            clearInterval(activePollTimer);
+            activePollTimer = null;
+            showStatus(`⚠️ 已等待 ${{maxWait}} 秒仍未偵測到新版網頁（請檢查 GitHub 倉庫 Actions 分頁確認 update_radar.yml 是否執行成功）。`, "#d29922");
+        }}
+    }}, 10000);
+}}
+
+// ==========================================
+// 5. 即時查詢手頭股票
 // ==========================================
 async function submitFriendQuery() {{
     const token = localStorage.getItem(STORAGE_KEY);
@@ -1043,19 +1143,16 @@ async function submitFriendQuery() {{
         return;
     }}
 
-    const nameVal = (document.getElementById("friend-name-input").value || "").trim() || "訪客";
     const rawTickers = (document.getElementById("friend-tickers-input").value || "").trim();
     if (!rawTickers) {{
-        showStatus("⚠️ 請輸入至少一個港股或美股代號（例如：0005.HK、5、NVDA）。", "#d29922");
+        showStatus("⚠️ 請輸入至少一個港股或美股代號（例如：03988、5、NVDA）。", "#d29922");
         return;
     }}
 
     const tickers = parseTickerListStandard(rawTickers, 10);
-    localStorage.setItem(FRIEND_NAME_STORAGE, nameVal);
-    saveMyTickers(getMyTickers().concat(tickers));
-    renderMyIsolatedStocks();
+    const savedFriendName = (localStorage.getItem(FRIEND_NAME_STORAGE) || "").trim() || "自用";
 
-    showStatus(`⏳ 正在為「<b>${{escapeHtml(nameVal)}}</b>」啟動雲端計算 <b>${{tickers.join(", ")}}</b> 的四關評分...`, "#58a6ff");
+    showStatus(`⏳ 正在向 GitHub 雲端發送查詢指令（<b>${{tickers.join(", ")}}</b>）...`, "#58a6ff");
 
     try {{
         const url = "https://api.github.com/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW_FILE}/dispatches";
@@ -1072,34 +1169,38 @@ async function submitFriendQuery() {{
                 inputs: {{
                     mode: "custom",
                     custom_tickers: tickers.join(","),
-                    friend_name: nameVal
+                    friend_name: savedFriendName
                 }}
             }})
         }});
 
         if (resp.status === 204) {{
+            saveMyTickers(getMyTickers().concat(tickers));
+            renderMyIsolatedStocks();
             document.getElementById("friend-tickers-input").value = "";
-            let sec = 45;
-            const timer = setInterval(() => {{
-                sec -= 1;
-                showStatus(`🚀 雲端已接收查詢（<b>${{tickers.join(", ")}}</b>）！正在計算 BOLL/MACD/KDJ/RSI 四關評分與圖表，預計 <b>${{sec}} 秒</b>後自動刷新...`, "#3fb950");
-                if (sec <= 0) {{
-                    clearInterval(timer);
-                    location.reload(true);
-                }}
-            }}, 1000);
-        }} else if (resp.status === 401 || resp.status === 403) {{
-            showStatus("❌ 金鑰無效或權限不足（請確認 Token 已開啟 Actions: Read and write 權限）。", "#f85149");
+            showStatus(`🚀 雲端已成功接收查詢（<b>${{tickers.join(", ")}}</b>）！預計 60–90 秒完成計算與部署，系統將自動刷新...`, "#3fb950");
+            startSmartDeploymentPoller(tickers);
         }} else {{
-            showStatus(`❌ 查詢觸發失敗 (HTTP ${{resp.status}})，請稍後再試。`, "#f85149");
+            let detailMsg = "";
+            try {{
+                const errObj = await resp.json();
+                detailMsg = errObj && errObj.message ? `（${{escapeHtml(errObj.message)}}）` : "";
+            }} catch (e) {{}}
+            if (resp.status === 422) {{
+                showStatus(`❌ 觸發被拒 (HTTP 422)${{detailMsg}}：請確認倉庫內 .github/workflows/update_radar.yml 已加入 custom_tickers 輸入參數。`, "#f85149");
+            }} else if (resp.status === 401 || resp.status === 403) {{
+                showStatus(`❌ 金鑰無效或權限不足 (HTTP ${{resp.status}})${{detailMsg}}：請確認 Token 已開啟 Actions: Read and write 權限。`, "#f85149");
+            }} else {{
+                showStatus(`❌ 查詢觸發失敗 (HTTP ${{resp.status}})${{detailMsg}}，請稍後再試。`, "#f85149");
+            }}
         }}
     }} catch (err) {{
-        showStatus("❌ 網絡連線異常：" + err.message, "#f85149");
+        showStatus("❌ 網絡連線異常：" + escapeHtml(err.message), "#f85149");
     }}
 }}
 
 // ==========================================
-// 5. WebCrypto AES-256-GCM 端對端解密管理員後台
+// 6. WebCrypto AES-256-GCM 端對端解密管理員後台
 // ==========================================
 function b64ToBytes(b64) {{
     const bin = atob(b64);
@@ -1126,7 +1227,7 @@ async function tryUnlockAdminPanel() {{
 
     if (!ENCRYPTED_FRIEND_STATS || !ENCRYPTED_FRIEND_STATS.ct) {{
         if (adminBtn) adminBtn.style.display = "inline-block";
-        document.getElementById("admin-stats-content").innerHTML = "尚未有加密統計紀錄（當朋友透過查詢欄查股並完成一次雲端運算後，統計會自動出現於此）。";
+        document.getElementById("admin-stats-content").innerHTML = "尚未有加密統計紀錄。";
         return true;
     }}
 
@@ -1168,7 +1269,7 @@ function renderAdminStatsTable(stats) {{
     const friends = stats.friends || {{}};
     const names = Object.keys(friends);
     if (names.length === 0) {{
-        container.innerHTML = "暫無朋友查詢紀錄。";
+        container.innerHTML = "暫無查詢紀錄。";
         return;
     }}
 
@@ -1200,7 +1301,7 @@ function renderAdminStatsTable(stats) {{
         <table>
             <thead>
                 <tr>
-                    <th>朋友稱呼</th>
+                    <th>來源備註</th>
                     <th>總查詢次數</th>
                     <th>關注股票及查詢次數明細</th>
                     <th>最後活躍時間</th>
@@ -1212,18 +1313,16 @@ function renderAdminStatsTable(stats) {{
 }}
 
 function generateMagicLink() {{
-    const fname = (document.getElementById("gen-friend-name").value || "").trim();
     const fmkt = (document.getElementById("gen-friend-mkt").value || "ALL").trim();
     const fwlRaw = (document.getElementById("gen-friend-watchlist").value || "").trim();
     const fwlNorm = parseTickerListStandard(fwlRaw, 30);
 
-    if (!fname && fwlNorm.length === 0 && fmkt === "ALL") {{
-        alert("請至少輸入「朋友稱呼」、預設市場或預設監測代號");
+    if (fwlNorm.length === 0 && fmkt === "ALL") {{
+        alert("請至少選擇預設市場或輸入預設監測代號");
         return;
     }}
 
     const hashParams = new URLSearchParams();
-    if (fname) hashParams.set("name", fname);
     if (fmkt && fmkt !== "ALL") hashParams.set("mkt", fmkt);
     if (fwlNorm.length > 0) hashParams.set("watchlist", fwlNorm.join(","));
 
@@ -1236,20 +1335,19 @@ function generateMagicLink() {{
     urlInput.value = magicUrl;
     urlInput.select();
 
-    const targetLabel = fname || "朋友";
     if (navigator.clipboard && navigator.clipboard.writeText) {{
         navigator.clipboard.writeText(magicUrl).then(() => {{
-            showStatus(`✅ 已為「<b>${{escapeHtml(targetLabel)}}</b>」產生並複製個人化偏好連結（不含 Token，可安全分享）。`, "#3fb950");
+            showStatus("✅ 已產生並複製個人化偏好連結（不含 Token，可安全分享）。", "#3fb950");
         }}).catch(() => {{
-            showStatus(`✅ 已為「<b>${{escapeHtml(targetLabel)}}</b>」產生個人化偏好連結，請複製上方網址框內容發送。`, "#3fb950");
+            showStatus("✅ 已產生個人化偏好連結，請複製上方網址框內容發送。", "#3fb950");
         }});
     }} else {{
-        showStatus(`✅ 已為「<b>${{escapeHtml(targetLabel)}}</b>」產生個人化偏好連結，請複製上方網址框內容發送。`, "#3fb950");
+        showStatus("✅ 已產生個人化偏好連結，請複製上方網址框內容發送。", "#3fb950");
     }}
 }}
 
 // ==========================================
-// 6. 市場切換、監測清單篩選、策略篩選與金鑰管理
+// 7. 市場切換、監測清單篩選、策略篩選與金鑰管理
 // ==========================================
 function switchMarket(mkt) {{
     currentMarketView = ["ALL", "HK", "US", "WATCHLIST"].includes(mkt) ? mkt : "ALL";
@@ -1405,7 +1503,7 @@ async function saveTokens() {{
 
     const unlocked = await tryUnlockAdminPanel();
     if (admVal && unlocked) {{
-        showStatus("✅ 金鑰已儲存，並已自動解鎖「👑 朋友關注統計後台」！", "#3fb950");
+        showStatus("✅ 金鑰已儲存，並已自動解鎖「👑 查詢統計後台」！", "#3fb950");
     }} else if (admVal && !unlocked) {{
         showStatus("⚠️ 執行金鑰已儲存，但管理員解密金鑰未能解開密文（請核對 RADAR_ADMIN_KEY）。", "#d29922");
     }} else {{
@@ -1459,13 +1557,13 @@ async function triggerFullCloudUpdate() {{
         }});
 
         if (resp.status === 204) {{
-            let sec = 60;
+            let sec = 75;
             const timer = setInterval(() => {{
                 sec -= 1;
                 showStatus(`🚀 雲端已開始抓取最新港美股數據！預計 <b>${{sec}} 秒</b>後自動刷新網頁...`, "#3fb950");
                 if (sec <= 0) {{
                     clearInterval(timer);
-                    location.reload(true);
+                    window.location.replace(`${{window.location.pathname}}?v=${{Date.now()}}`);
                 }}
             }}, 1000);
         }} else if (resp.status === 401 || resp.status === 403) {{
@@ -1474,22 +1572,15 @@ async function triggerFullCloudUpdate() {{
             showStatus(`❌ 觸發失敗 (HTTP ${{resp.status}})，請稍後再試。`, "#f85149");
         }}
     }} catch (err) {{
-        showStatus("❌ 網絡連線異常：" + err.message, "#f85149");
+        showStatus("❌ 網絡連線異常：" + escapeHtml(err.message), "#f85149");
     }}
 }}
 
 window.addEventListener("DOMContentLoaded", async () => {{
     const fromMagicLink = consumeHashMagicLink();
 
-    const savedFriendName = localStorage.getItem(FRIEND_NAME_STORAGE);
-    if (savedFriendName) {{
-        const nameInput = document.getElementById("friend-name-input");
-        if (nameInput) nameInput.value = savedFriendName;
-    }}
-
     if (fromMagicLink) {{
-        const greetName = savedFriendName || "朋友";
-        showStatus(`👋 歡迎 <b>${{escapeHtml(greetName)}}</b>！已套用個人化偏好設定（純睇榜單及書籤免金鑰）。`, "#3fb950");
+        showStatus("👋 已套用個人化偏好設定（純睇榜單及書籤免金鑰）。", "#3fb950");
     }}
 
     renderMyIsolatedStocks();
@@ -1499,6 +1590,11 @@ window.addEventListener("DOMContentLoaded", async () => {{
     const savedMkt = localStorage.getItem(MKT_PREF_KEY);
     if (savedMkt && ["ALL", "HK", "US", "WATCHLIST"].includes(savedMkt)) {{
         switchMarket(savedMkt);
+    }}
+
+    const missingOnLoad = getMyTickers().filter(tk => !getRenderedCustomTickersSet().has(tk));
+    if (missingOnLoad.length > 0) {{
+        startSmartDeploymentPoller(missingOnLoad);
     }}
 }});
 </script>
@@ -1525,11 +1621,11 @@ def git_push_report():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v4.1")
+    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v4.2")
     parser.add_argument("--market", choices=["US", "HK", "ALL"], default="ALL", help="指定掃描市場 (US / HK / ALL)")
     parser.add_argument("--force", action="store_true", help="忽略開市時間檢查強制立即執行")
-    parser.add_argument("--custom-tickers", type=str, default="", help="朋友即時查詢的股票代號清單（逗號分隔）")
-    parser.add_argument("--friend-name", type=str, default="訪客", help="朋友稱呼（寫入加密統計後台）")
+    parser.add_argument("--custom-tickers", type=str, default="", help="即時查詢的股票代號清單（逗號分隔）")
+    parser.add_argument("--friend-name", type=str, default="自用", help="查詢來源備註（寫入加密統計後台）")
     args = parser.parse_args()
 
     cache_data = load_cache()
@@ -1543,14 +1639,14 @@ def main():
     total_failed = 0
 
     # ==========================================
-    # 模式 A：朋友即時查詢手頭股票 (~45秒極速通道)
+    # 模式 A：即時查詢手頭股票
     # ==========================================
     if args.custom_tickers.strip():
         raw_list = [x.strip() for x in re.split(r"[,，;；、\s]+", args.custom_tickers) if x.strip()]
         seen_syms = []
         evaluated_custom = []
 
-        print(f"\n=== 執行朋友即時查詢模式 (稱呼：{args.friend_name} | 標的：{raw_list}) ===")
+        print(f"\n=== 執行即時查詢模式 (標的：{raw_list}) ===")
         for raw_sym in raw_list[:10]:
             yf_sym, mkt = parse_custom_ticker(raw_sym)
             if not yf_sym or yf_sym in seen_syms:
@@ -1584,7 +1680,8 @@ def main():
             record_friend_query_encrypted(cache_data, args.friend_name, evaluated_custom)
 
         for mkt in ["HK", "US"]:
-            for item in cache_data.get(mkt, {}).get("items", [])[:6]:
+            qualified = [x for x in cache_data.get(mkt, {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
+            for item in qualified[:6]:
                 if item["ticker"] not in chart_snippets:
                     resolved = resolve_stock_name(item["ticker"], market=mkt, raw_name=item.get("name", ""), name_cache=name_cache)
                     item["name"] = resolved
@@ -1619,8 +1716,11 @@ def main():
                 try:
                     res = evaluate_stock(yf_sym, display_name=name, market=mkt, name_cache=name_cache)
                     if res:
-                        results.append(res)
-                        total_success += 1
+                        if res["total_score"] >= MIN_PUBLIC_SCORE:
+                            results.append(res)
+                            total_success += 1
+                        else:
+                            total_skipped += 1
                     else:
                         total_skipped += 1
                 except Exception as e:
@@ -1640,7 +1740,8 @@ def main():
 
         for mkt in ["HK", "US"]:
             if mkt not in markets_to_run:
-                for item in cache_data.get(mkt, {}).get("items", [])[:6]:
+                qualified = [x for x in cache_data.get(mkt, {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
+                for item in qualified[:6]:
                     resolved = resolve_stock_name(item["ticker"], market=mkt, raw_name=item.get("name", ""), name_cache=name_cache)
                     item["name"] = resolved
                     res = evaluate_stock(item["ticker"], display_name=resolved, market=mkt, name_cache=name_cache)
