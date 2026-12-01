@@ -1,6 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v4.3)
+daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v4.4)
+功能更新：
+1. 獨立「🔎 查詢其他股票」分頁：將查詢輸入欄與結果移至獨立分頁，平時瀏覽大市榜單不佔版面
+2. 統一上下分層排版：查詢頁面採用與港美股一致的「上方數據表 + 下方圖表卡片」結構，點擊「睇圖與詳解」跳至對應圖表
+3. 智能部署輪詢：觸發查詢後每 10 秒自動偵測 GitHub Pages 新版網頁是否部署完成
+4. 大市低分過濾：自動過濾低於 MIN_PUBLIC_SCORE (5.5 分) 的弱勢股；自選查詢不受分數限制
 """
 
 import os
@@ -560,16 +565,26 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         custom_rows_html += r_html
         custom_cards_html += c_html
 
+    # 獨立「查詢其他股票」分頁（與港美股同樣採用上方表格 + 下方圖表卡片佈局）
     custom_section = f"""
-    <section class="market-section" id="section-MY-CUSTOM" style="display:none; border: 1px solid #1f6feb; background: rgba(31,111,235,0.04); border-radius: 12px; padding: 14px;">
+    <section class="market-section" id="section-MY-CUSTOM" style="display:none;">
         <div class="section-head">
-            <h2 style="color:#79c0ff; margin:0;">🔍 我查詢的手頭股票 <small style="font-size:0.78rem; color:#8b949e; font-weight:normal;">(不受最低分限制，僅限本機瀏覽器可見)</small></h2>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="btn-token" style="padding:4px 10px; font-size:0.78rem;" onclick="checkCloudDeploymentNow()">🔄 立即檢查結果</button>
-                <button type="button" class="btn-token" style="padding:4px 10px; font-size:0.78rem;" onclick="clearMyCustomTickers()">🗑️ 清除本機查詢紀錄</button>
+            <h2 id="custom-section-title">🔎 查詢其他股票（手頭自選診斷）</h2>
+            <div id="custom-header-actions" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span class="update-tag">不受最低分限制｜僅限本機瀏覽器可見</span>
+                <button type="button" class="btn-token" style="padding:5px 10px; font-size:0.78rem;" onclick="checkCloudDeploymentNow()">🔄 立即檢查結果</button>
+                <button type="button" class="btn-token" style="padding:5px 10px; font-size:0.78rem;" onclick="clearMyCustomTickers()">🗑️ 清除本機查詢紀錄</button>
             </div>
         </div>
-        <div class="table-wrap" style="margin-bottom:14px;">
+
+        <div id="custom-query-input-wrap" class="friend-query-bar">
+            <label>🔎 輸入股票代號：</label>
+            <input type="text" id="friend-tickers-input" class="fq-input" style="flex:1; min-width:220px;" placeholder="輸入港股或美股代號，例如：3988, 5, NVDA (逗號分隔)" onkeydown="if(event.key==='Enter') submitFriendQuery()">
+            <button type="button" class="btn-bookmark-query" onclick="bookmarkInputTickers()">☆ 加入監測清單</button>
+            <button type="button" class="btn-query" onclick="submitFriendQuery()">🚀 立即計算四關評分</button>
+        </div>
+
+        <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
@@ -585,6 +600,11 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                 </thead>
                 <tbody id="my-custom-tbody">
                     {custom_rows_html}
+                    <tr id="my-custom-empty-row">
+                        <td colspan="8" style="text-align:center; color:#8b949e; padding:22px;">
+                            尚未有查詢紀錄。請在上方輸入港股或美股代號（例如：<b>3988</b>、<b>5</b>、<b>NVDA</b>），按「🚀 立即計算四關評分」即可獲得評分與圖表。
+                        </td>
+                    </tr>
                     <tr id="my-custom-pending-row" style="display:none;">
                         <td colspan="8" style="text-align:center; color:#d29922; padding:14px;">
                             <span id="pending-msg-text">⏳ 正在等待雲端計算及 GitHub Pages 部署（約 60–90 秒），系統會每 10 秒自動偵測並刷新...</span>
@@ -594,6 +614,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                 </tbody>
             </table>
         </div>
+
         <div class="cards-container" id="my-custom-cards">
             {custom_cards_html}
         </div>
@@ -636,9 +657,9 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         .btn-sec-pass {{ background: rgba(63,185,80,0.14); color: #3fb950; border: 1px solid rgba(63,185,80,0.45); padding: 8px 11px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }}
         .btn-sec-warn {{ background: rgba(210,153,34,0.16); color: #d29922; border: 1px solid rgba(210,153,34,0.5); padding: 8px 11px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }}
         .btn-sec-fail {{ background: rgba(248,81,73,0.18); color: #ff7b72; border: 1px solid rgba(248,81,73,0.55); padding: 8px 11px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }}
-        .friend-query-bar {{ margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: #0d1117; border: 1px solid #30363d; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }}
+        .friend-query-bar {{ margin-bottom: 16px; padding: 12px 14px; border-radius: 8px; background: #161b22; border: 1px solid #30363d; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }}
         .friend-query-bar label {{ font-size: 0.84rem; font-weight: 600; color: #79c0ff; white-space: nowrap; }}
-        .fq-input {{ padding: 7px 11px; border-radius: 6px; border: 1px solid #30363d; background: #161b22; color: #f0f6fc; font-size: 0.86rem; }}
+        .fq-input {{ padding: 7px 11px; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: #f0f6fc; font-size: 0.86rem; }}
         .fq-input:focus {{ outline: none; border-color: #58a6ff; }}
         .info-panel {{ margin-top: 10px; padding: 14px; border-radius: 8px; background: #0d1117; border: 1px solid #30363d; display: none; font-size: 0.85rem; line-height: 1.55; }}
         .info-panel input {{ width: 290px; max-width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #30363d; background: #161b22; color: #f0f6fc; margin-right: 6px; margin-bottom: 6px; }}
@@ -717,14 +738,6 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
             </div>
         </div>
 
-        <!-- 精簡即時查詢與書籤列（已完全移除名稱/稱呼輸入框） -->
-        <div class="friend-query-bar">
-            <label>🔎 查詢手頭股票：</label>
-            <input type="text" id="friend-tickers-input" class="fq-input" style="flex:1; min-width:220px;" placeholder="輸入代號，例如：3988, 5, NVDA (逗號分隔)" onkeydown="if(event.key==='Enter') submitFriendQuery()">
-            <button type="button" class="btn-bookmark-query" onclick="bookmarkInputTickers()">☆ 加入監測清單</button>
-            <button type="button" class="btn-query" onclick="submitFriendQuery()">🚀 立即計算四關評分</button>
-        </div>
-
         <!-- 👑 管理員端對端加密統計後台 + 個人化偏好連結生成器 -->
         <div id="admin-panel" class="info-panel" style="border-color:#d29922;">
             <div style="font-size:0.95rem; font-weight:700; color:#e3b341; margin-bottom:10px;">
@@ -742,6 +755,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                         <option value="HK">預設：只看港股</option>
                         <option value="US">預設：只看美股</option>
                         <option value="WATCHLIST">預設：我的監測清單</option>
+                        <option value="CUSTOM">預設：查詢其他股票</option>
                     </select>
                     <input type="text" id="gen-friend-watchlist" style="width:240px; margin-bottom:0;" placeholder="預設監測代號 (如：5, 3988, NVDA)">
                     <button type="button" class="btn-query" style="padding:6px 12px;" onclick="generateMagicLink()">✨ 產生並複製連結</button>
@@ -792,6 +806,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                 <button type="button" class="mkt-btn" id="btn-mkt-HK" onclick="switchMarket('HK')">🇭🇰 只看港股 ({hk_count})</button>
                 <button type="button" class="mkt-btn" id="btn-mkt-US" onclick="switchMarket('US')">🇺🇸 只看美股 ({us_count})</button>
                 <button type="button" class="mkt-btn" id="btn-mkt-WATCHLIST" onclick="switchMarket('WATCHLIST')">⭐ 我的監測清單 (<span id="watchlist-count-badge">0</span>)</button>
+                <button type="button" class="mkt-btn" id="btn-mkt-CUSTOM" onclick="switchMarket('CUSTOM')">🔎 查詢其他股票 (<span id="custom-count-badge">0</span>)</button>
             </div>
             <div class="tab-group">
                 <span class="tab-label">策略篩選：</span>
@@ -802,9 +817,9 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         </div>
     </header>
 
-    {custom_section}
     {hk_section}
     {us_section}
+    {custom_section}
 
     <footer>免責聲明：本頁面由自動化腳本生成，僅作個人技術圖表學習與數據整理用途，不構成任何投資買賣建議。</footer>
 </div>
@@ -863,7 +878,7 @@ function consumeHashMagicLink() {{
     const wl = params.get("watchlist");
     let applied = false;
 
-    if (mkt && ["ALL", "HK", "US", "WATCHLIST"].includes(mkt.toUpperCase())) {{
+    if (mkt && ["ALL", "HK", "US", "WATCHLIST", "CUSTOM"].includes(mkt.toUpperCase())) {{
         localStorage.setItem(MKT_PREF_KEY, mkt.toUpperCase());
         applied = true;
     }}
@@ -961,7 +976,7 @@ function updateWatchlistUI() {{
 }}
 
 // ==========================================
-// 3. 個人化隔離顯示：只解鎖本機查詢過嘅股票
+// 3. 個人化隔離顯示：「查詢其他股票」分頁控制
 // ==========================================
 function getMyTickers() {{
     try {{
@@ -985,6 +1000,8 @@ function saveMyTickers(arr) {{
         if (n && !unique.includes(n)) unique.push(n);
     }}
     localStorage.setItem(MY_TICKERS_STORAGE, JSON.stringify(unique));
+    const badge = document.getElementById("custom-count-badge");
+    if (badge) badge.textContent = String(unique.length);
     return unique;
 }}
 
@@ -997,35 +1014,84 @@ function getRenderedCustomTickersSet() {{
     return rendered;
 }}
 
-function renderMyIsolatedStocks() {{
+function updateCustomSectionContent() {{
     const myTickers = saveMyTickers(getMyTickers());
     const sec = document.getElementById("section-MY-CUSTOM");
     if (!sec) return;
-    if (myTickers.length === 0) {{
-        sec.style.display = "none";
-        return;
-    }}
 
-    sec.style.display = "";
     const renderedSet = getRenderedCustomTickersSet();
+    const watchlist = getWatchlist();
+    const isCustomTab = (currentMarketView === "CUSTOM");
+    const isWatchlistTab = (currentMarketView === "WATCHLIST");
 
-    sec.querySelectorAll(".my-custom-item").forEach(el => {{
-        const tk = normalizeTickerStandard(el.getAttribute("data-ticker") || "");
-        el.style.display = myTickers.includes(tk) ? "" : "none";
+    // 收集已在 HK / US 榜單出現嘅代號，避免在「我的監測清單」重複顯示
+    const publicTickers = new Set();
+    document.querySelectorAll("#section-HK tbody tr[data-ticker], #section-US tbody tr[data-ticker]").forEach(el => {{
+        publicTickers.add(normalizeTickerStandard(el.getAttribute("data-ticker") || ""));
     }});
 
-    const missingTickers = myTickers.filter(tk => !renderedSet.has(tk));
+    let visibleCustomCount = 0;
+    sec.querySelectorAll("tbody tr.my-custom-item").forEach(el => {{
+        const tk = normalizeTickerStandard(el.getAttribute("data-ticker") || "");
+        const styleOk = matchesStyleAndScore(el, currentStyleFilter);
+        let shouldShow = false;
+        if (isCustomTab) {{
+            shouldShow = myTickers.includes(tk) && styleOk;
+        }} else if (isWatchlistTab) {{
+            shouldShow = myTickers.includes(tk) && watchlist.includes(tk) && !publicTickers.has(tk) && styleOk;
+        }}
+        el.style.display = shouldShow ? "" : "none";
+        if (shouldShow) visibleCustomCount += 1;
+    }});
+
+    sec.querySelectorAll(".stock-card.my-custom-item").forEach(el => {{
+        const tk = normalizeTickerStandard(el.getAttribute("data-ticker") || "");
+        const styleOk = matchesStyleAndScore(el, currentStyleFilter);
+        let shouldShow = false;
+        if (isCustomTab) {{
+            shouldShow = myTickers.includes(tk) && styleOk;
+        }} else if (isWatchlistTab) {{
+            shouldShow = myTickers.includes(tk) && watchlist.includes(tk) && !publicTickers.has(tk) && styleOk;
+        }}
+        el.style.display = shouldShow ? "" : "none";
+    }});
+
+    const inputWrap = document.getElementById("custom-query-input-wrap");
+    const headerActions = document.getElementById("custom-header-actions");
+    const secTitle = document.getElementById("custom-section-title");
+    const emptyRow = document.getElementById("my-custom-empty-row");
     const pendingRow = document.getElementById("my-custom-pending-row");
     const pendingText = document.getElementById("pending-msg-text");
-    if (pendingRow) {{
-        if (missingTickers.length > 0) {{
-            pendingRow.style.display = "";
-            if (pendingText) {{
-                pendingText.innerHTML = `⏳ 正在等待雲端計算及 GitHub Pages 部署 <b>${{missingTickers.map(escapeHtml).join(", ")}}</b>（約 60–90 秒），系統會每 10 秒自動偵測並刷新...`;
+
+    if (isCustomTab) {{
+        sec.style.display = "";
+        if (inputWrap) inputWrap.style.display = "";
+        if (headerActions) headerActions.style.display = "flex";
+        if (secTitle) secTitle.textContent = "🔎 查詢其他股票（手頭自選診斷）";
+
+        const missingTickers = myTickers.filter(tk => !renderedSet.has(tk));
+        if (pendingRow) {{
+            if (missingTickers.length > 0) {{
+                pendingRow.style.display = "";
+                if (pendingText) {{
+                    pendingText.innerHTML = `⏳ 正在等待雲端計算及 GitHub Pages 部署 <b>${{missingTickers.map(escapeHtml).join(", ")}}</b>（約 60–90 秒），系統會每 10 秒自動偵測並刷新...`;
+                }}
+            }} else {{
+                pendingRow.style.display = "none";
             }}
-        }} else {{
-            pendingRow.style.display = "none";
         }}
+        if (emptyRow) {{
+            emptyRow.style.display = (myTickers.length === 0) ? "" : "none";
+        }}
+    }} else if (isWatchlistTab && visibleCustomCount > 0) {{
+        sec.style.display = "";
+        if (inputWrap) inputWrap.style.display = "none";
+        if (headerActions) headerActions.style.display = "none";
+        if (secTitle) secTitle.textContent = "⭐ 已收藏的自選查詢股票";
+        if (emptyRow) emptyRow.style.display = "none";
+        if (pendingRow) pendingRow.style.display = "none";
+    }} else {{
+        sec.style.display = "none";
     }}
 }}
 
@@ -1033,7 +1099,7 @@ function removeMyCustomTicker(rawTicker) {{
     const sym = normalizeTickerStandard(rawTicker);
     const updated = getMyTickers().filter(x => x !== sym);
     saveMyTickers(updated);
-    renderMyIsolatedStocks();
+    updateCustomSectionContent();
 }}
 
 function cancelPendingTickers() {{
@@ -1044,7 +1110,7 @@ function cancelPendingTickers() {{
         clearInterval(activePollTimer);
         activePollTimer = null;
     }}
-    renderMyIsolatedStocks();
+    updateCustomSectionContent();
     showStatus("ℹ️ 已取消等待中之查詢項目。", "#8b949e");
 }}
 
@@ -1054,7 +1120,7 @@ function clearMyCustomTickers() {{
         clearInterval(activePollTimer);
         activePollTimer = null;
     }}
-    renderMyIsolatedStocks();
+    updateCustomSectionContent();
     showStatus("🗑️ 已清除本機查詢過的手頭股票顯示紀錄。", "#8b949e");
 }}
 
@@ -1150,7 +1216,7 @@ async function submitFriendQuery() {{
 
         if (resp.status === 204) {{
             saveMyTickers(getMyTickers().concat(tickers));
-            renderMyIsolatedStocks();
+            switchMarket("CUSTOM");
             document.getElementById("friend-tickers-input").value = "";
             showStatus(`🚀 雲端已成功接收查詢（<b>${{tickers.join(", ")}}</b>）！預計 60–90 秒完成計算與部署，系統將自動刷新...`, "#3fb950");
             startSmartDeploymentPoller(tickers);
@@ -1324,7 +1390,7 @@ function generateMagicLink() {{
 // 7. 市場切換、監測清單篩選、策略篩選與金鑰管理
 // ==========================================
 function switchMarket(mkt) {{
-    currentMarketView = ["ALL", "HK", "US", "WATCHLIST"].includes(mkt) ? mkt : "ALL";
+    currentMarketView = ["ALL", "HK", "US", "WATCHLIST", "CUSTOM"].includes(mkt) ? mkt : "ALL";
     localStorage.setItem(MKT_PREF_KEY, currentMarketView);
 
     document.querySelectorAll(".mkt-btn").forEach(b => b.classList.remove("active"));
@@ -1352,7 +1418,7 @@ function ensureWatchlistEmptyNotice(sec) {{
     if (!box) {{
         box = document.createElement("div");
         box.className = "empty-watchlist-box";
-        box.innerHTML = "尚未加入任何股票，撳榜單或查詢結果旁嘅 <b>☆</b> 即可收藏（亦可喺上方輸入代號後撳「☆ 加入監測清單」）。";
+        box.innerHTML = "尚未加入任何股票，撳榜單或查詢結果旁嘅 <b>☆</b> 即可收藏（亦可喺「🔎 查詢其他股票」輸入代號後撳「☆ 加入監測清單」）。";
         const head = sec.querySelector(".section-head");
         if (head && head.nextSibling) {{
             sec.insertBefore(box, head.nextSibling);
@@ -1381,11 +1447,14 @@ function applyViewAndFilter() {{
     }} else if (currentMarketView === "WATCHLIST") {{
         if (hkSec) hkSec.style.display = "";
         if (usSec) usSec.style.display = "";
+    }} else if (currentMarketView === "CUSTOM") {{
+        if (hkSec) hkSec.style.display = "none";
+        if (usSec) usSec.style.display = "none";
     }}
 
     ["section-HK", "section-US"].forEach(secId => {{
         const sec = document.getElementById(secId);
-        if (!sec) return;
+        if (!sec || sec.style.display === "none") return;
 
         let visibleRows = 0;
         sec.querySelectorAll("tbody tr[data-style]").forEach(tr => {{
@@ -1436,6 +1505,8 @@ function applyViewAndFilter() {{
             }}
         }}
     }});
+
+    updateCustomSectionContent();
 }}
 
 function filterRows(style, btn) {{
@@ -1557,13 +1628,15 @@ window.addEventListener("DOMContentLoaded", async () => {{
         showStatus("👋 已套用個人化偏好設定（純睇榜單及書籤免金鑰）。", "#3fb950");
     }}
 
-    renderMyIsolatedStocks();
+    saveMyTickers(getMyTickers());
     updateWatchlistUI();
     await tryUnlockAdminPanel();
 
     const savedMkt = localStorage.getItem(MKT_PREF_KEY);
-    if (savedMkt && ["ALL", "HK", "US", "WATCHLIST"].includes(savedMkt)) {{
+    if (savedMkt && ["ALL", "HK", "US", "WATCHLIST", "CUSTOM"].includes(savedMkt)) {{
         switchMarket(savedMkt);
+    }} else {{
+        switchMarket("ALL");
     }}
 
     const missingOnLoad = getMyTickers().filter(tk => !getRenderedCustomTickersSet().has(tk));
@@ -1584,7 +1657,9 @@ def git_push_report():
     if not AUTO_GIT_PUSH:
         return
     try:
-        subprocess.run(["git", "add", "index.html", "scan_cache.json", "security_status.json"], cwd=PROJECT_DIR, check=True)
+        subprocess.run(["git", "add", "index.html", "scan_cache.json"], cwd=PROJECT_DIR, check=True)
+        if os.path.exists(os.path.join(PROJECT_DIR, "security_status.json")):
+            subprocess.run(["git", "add", "security_status.json"], cwd=PROJECT_DIR, check=False)
         msg = f"Auto update stock radar {datetime.now().strftime('%Y-%m-%d %H:%M')}"
         subprocess.run(["git", "commit", "-m", msg], cwd=PROJECT_DIR, check=False)
         subprocess.run(["git", "push"], cwd=PROJECT_DIR, check=True)
@@ -1594,7 +1669,7 @@ def git_push_report():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v4.3")
+    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v4.4")
     parser.add_argument("--market", choices=["US", "HK", "ALL"], default="ALL", help="指定掃描市場 (US / HK / ALL)")
     parser.add_argument("--force", action="store_true", help="忽略開市時間檢查強制立即執行")
     parser.add_argument("--custom-tickers", type=str, default="", help="即時查詢的股票代號清單（逗號分隔）")
