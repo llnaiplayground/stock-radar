@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v4.4)
+daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.0)
 功能更新：
-1. 獨立「🔎 查詢其他股票」分頁：將查詢輸入欄與結果移至獨立分頁，平時瀏覽大市榜單不佔版面
-2. 統一上下分層排版：查詢頁面採用與港美股一致的「上方數據表 + 下方圖表卡片」結構，點擊「睇圖與詳解」跳至對應圖表
-3. 智能部署輪詢：觸發查詢後每 10 秒自動偵測 GitHub Pages 新版網頁是否部署完成
-4. 大市低分過濾：自動過濾低於 MIN_PUBLIC_SCORE (5.5 分) 的弱勢股；自選查詢不受分數限制
+1. 新增「📅 週線長線雷達 (1W)」獨立分頁：抓取 2 年週線數據，捕捉中長線波段起漲與 20 週生命線回踩機會
+2. 獨立「🔎 查詢其他股票」分頁：將查詢輸入欄與結果移至獨立分頁，平時瀏覽大市榜單不佔版面
+3. 統一上下分層排版：所有分頁均採用「上方數據表 + 下方圖表卡片」結構，點擊「睇圖與詳解」跳至對應圖表
+4. 智能部署輪詢：觸發查詢後每 10 秒自動偵測 GitHub Pages 新版網頁是否部署完成
 """
 
 import os
@@ -46,7 +46,7 @@ GITHUB_OWNER = "llnaiplayground"
 GITHUB_REPO = "stock-radar"
 GITHUB_WORKFLOW_FILE = "update_radar.yml"
 
-# 大市榜單最低顯示分數門檻 (低於此分數的弱勢股不會出現在公開大市榜單)
+# 公開榜單最低顯示分數門檻 (低於此分數的弱勢股不會出現在公開大市榜單)
 MIN_PUBLIC_SCORE = 5.5
 
 CUSTOM_US_WATCHLIST = ["NVDA", "AAPL", "MSFT", "META", "AMZN", "TSLA", "MELI", "APP", "FIGS", "SNDK"]
@@ -54,6 +54,7 @@ CUSTOM_HK_WATCHLIST = ["0700.HK", "9988.HK", "1810.HK", "0992.HK", "3690.HK", "1
 
 MAX_CANDIDATES_PER_MARKET = 25
 TOP_CHARTS_TO_RENDER = 10
+TOP_WEEKLY_CHARTS_TO_RENDER = 8
 MAX_CUSTOM_CACHE_ITEMS = 60
 
 AUTO_GIT_PUSH = True
@@ -180,9 +181,17 @@ def parse_custom_ticker(raw_sym: str) -> tuple[str, str]:
     return yf_sym, market
 
 
-def should_run_now(market: str, force: bool = False) -> bool:
+def should_run_now(market: str, force: bool = False, timeframe: str = "1d") -> bool:
     if force:
         return True
+
+    if timeframe == "1wk":
+        now_hk = datetime.now(ZoneInfo("Asia/Hong_Kong"))
+        if now_hk.weekday() == 5:
+            print(f"[TIME CHECK] 香港時間週六 {now_hk.strftime('%H:%M')}，執行週線長線雷達掃描！")
+            return True
+        print(f"[SKIP] 目前為香港時間週{now_hk.weekday() + 1}，週線雷達預設每週六早上執行。")
+        return False
 
     if market == "HK":
         now_hk = datetime.now(ZoneInfo("Asia/Hong_Kong"))
@@ -211,8 +220,15 @@ def should_run_now(market: str, force: bool = False) -> bool:
     return True
 
 
-def screen_candidates_tv(market: str, name_cache: dict) -> list:
+def screen_candidates_tv(market: str, name_cache: dict, timeframe: str = "1d") -> list:
+    """透過 TradingView Screener 初篩候選股（週線模式放寬市值與 RSI 範圍以捕捉長線機會）"""
     candidates = {}
+    is_weekly = (timeframe == "1wk")
+    rsi_low, rsi_high = (30, 75) if is_weekly else (35, 68)
+    us_mcap = 10_000_000_000 if is_weekly else 5_000_000_000
+    hk_mcap = 15_000_000_000 if is_weekly else 10_000_000_000
+    min_vol = 800_000 if is_weekly else 1_000_000
+
     try:
         if market == "US":
             _, df = (
@@ -220,9 +236,9 @@ def screen_candidates_tv(market: str, name_cache: dict) -> list:
                 .set_markets("america")
                 .select("name", "description", "close", "volume", "market_cap_basic", "RSI")
                 .where(
-                    col("market_cap_basic") >= 5_000_000_000,
-                    col("volume") >= 1_000_000,
-                    col("RSI").between(35, 68),
+                    col("market_cap_basic") >= us_mcap,
+                    col("volume") >= min_vol,
+                    col("RSI").between(rsi_low, rsi_high),
                 )
                 .order_by("market_cap_basic", ascending=False)
                 .limit(MAX_CANDIDATES_PER_MARKET)
@@ -245,9 +261,9 @@ def screen_candidates_tv(market: str, name_cache: dict) -> list:
                 .set_markets("hongkong")
                 .select("name", "description", "close", "volume", "market_cap_basic", "RSI")
                 .where(
-                    col("market_cap_basic") >= 10_000_000_000,
-                    col("volume") >= 1_000_000,
-                    col("RSI").between(35, 68),
+                    col("market_cap_basic") >= hk_mcap,
+                    col("volume") >= min_vol,
+                    col("RSI").between(rsi_low, rsi_high),
                 )
                 .order_by("market_cap_basic", ascending=False)
                 .limit(MAX_CANDIDATES_PER_MARKET)
@@ -279,6 +295,10 @@ def load_cache() -> dict:
         try:
             with open(CACHE_JSON_PATH, "r", encoding="utf-8") as f:
                 data = json.load(f)
+                data.setdefault("US", {"updated_at": "尚未掃描", "items": []})
+                data.setdefault("HK", {"updated_at": "尚未掃描", "items": []})
+                data.setdefault("WEEKLY_US", {"updated_at": "尚未掃描", "items": []})
+                data.setdefault("WEEKLY_HK", {"updated_at": "尚未掃描", "items": []})
                 data.setdefault("name_cache", {})
                 data.setdefault("CUSTOM", {})
                 data.setdefault("encrypted_friend_stats", {})
@@ -288,6 +308,8 @@ def load_cache() -> dict:
     return {
         "US": {"updated_at": "尚未掃描", "items": []},
         "HK": {"updated_at": "尚未掃描", "items": []},
+        "WEEKLY_US": {"updated_at": "尚未掃描", "items": []},
+        "WEEKLY_HK": {"updated_at": "尚未掃描", "items": []},
         "CUSTOM": {},
         "name_cache": {},
         "encrypted_friend_stats": {},
@@ -310,6 +332,7 @@ def _render_single_row_and_card(
     mkt_key: str,
     name_cache: dict,
     chart_snippets: dict,
+    anchor_prefix: str = "chart-",
     hidden_by_default: bool = False,
 ) -> tuple[str, str]:
     norm_sym = normalize_ticker_for_yf(item["ticker"])
@@ -323,13 +346,14 @@ def _render_single_row_and_card(
     chg_cls = "pos" if item["chg_pct"] >= 0 else "neg"
     chg_sign = "+" if item["chg_pct"] >= 0 else ""
 
+    compare_unit = item.get("compare_unit", "較上日")
     score_diff = item.get("score_diff", 0.0)
     if score_diff > 0:
-        diff_html = f'<span class="diff-up">較上日 +{score_diff}</span>'
+        diff_html = f'<span class="diff-up">{compare_unit} +{score_diff}</span>'
     elif score_diff < 0:
-        diff_html = f'<span class="diff-down">較上日 {score_diff}</span>'
+        diff_html = f'<span class="diff-down">{compare_unit} {score_diff}</span>'
     else:
-        diff_html = f'<span class="diff-flat">較上日持平 ({item.get("prev_score", item["total_score"])})</span>'
+        diff_html = f'<span class="diff-flat">{compare_unit}持平 ({item.get("prev_score", item["total_score"])})</span>'
 
     session_badge = item.get("session_badge", "已收市確認")
     fakeout_status = item.get("fakeout_status", f"量比 {item.get('rvol', 1.0)}x")
@@ -347,8 +371,13 @@ def _render_single_row_and_card(
     sup2_p = item.get("sup2_price", item["boll_low"])
     sup2_pct = item.get("sup2_pct", 0.0)
 
-    chart_html = chart_snippets.get(norm_sym, "")
-    anchor_prefix = "custom-chart-" if hidden_by_default else "chart-"
+    boll_max = item.get("boll_max", 2)
+    macd_max = item.get("macd_max", 3)
+    kdj_max = item.get("kdj_max", 3)
+    rsi_max = item.get("rsi_max", 2)
+
+    chart_key = f"1wk:{norm_sym}" if item.get("timeframe") == "1wk" else norm_sym
+    chart_html = chart_snippets.get(chart_key, "")
     anchor_id = f"{anchor_prefix}{norm_sym.replace('.', '-')}"
     has_chart_btn = (
         f'<a href="#{anchor_id}" class="btn-chart">睇圖與詳解</a>'
@@ -407,10 +436,10 @@ def _render_single_row_and_card(
             <div class="lvl-sup">▼ 防守: <b>{sup1_p}</b> <small>({sup1_l} {sup1_pct}%)</small> / 心理底 <b>{sup2_p}</b> <small>({sup2_pct}%)</small></div>
         </td>
         <td class="gates-cell">
-            <small>1.BOLL({item['boll_score']}/2): {item['boll_tag']}</small><br>
-            <small>2.MACD({item['macd_score']}/3): {item['macd_tag']}</small><br>
-            <small>3.KDJ({item['kdj_score']}/3): {item['kdj_tag']}</small><br>
-            <small>4.RSI({item['rsi_score']}/2): {item['rsi_tag']}</small>
+            <small>1.BOLL({item['boll_score']}/{boll_max}): {item['boll_tag']}</small><br>
+            <small>2.MACD({item['macd_score']}/{macd_max}): {item['macd_tag']}</small><br>
+            <small>3.KDJ({item['kdj_score']}/{kdj_max}): {item['kdj_tag']}</small><br>
+            <small>4.RSI({item['rsi_score']}/{rsi_max}): {item['rsi_tag']}</small>
         </td>
         <td>{has_chart_btn}</td>
     </tr>
@@ -459,8 +488,13 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
     now_str = datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT")
     hk_items = [x for x in cache_data.get("HK", {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
     us_items = [x for x in cache_data.get("US", {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
+    wk_hk_items = [x for x in cache_data.get("WEEKLY_HK", {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
+    wk_us_items = [x for x in cache_data.get("WEEKLY_US", {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
+
     hk_count = len(hk_items)
     us_count = len(us_items)
+    weekly_total_count = len(wk_hk_items) + len(wk_us_items)
+
     name_cache = cache_data.get("name_cache", {})
     encrypted_stats_json = json.dumps(cache_data.get("encrypted_friend_stats", {}), ensure_ascii=False)
 
@@ -497,15 +531,30 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         </div>
         """
 
-    def render_market_section(mkt_key: str, mkt_title: str, filtered_items: list) -> str:
-        mkt_obj = cache_data.get(mkt_key, {})
+    def render_market_section(
+        section_id: str,
+        cache_key: str,
+        mkt_key: str,
+        mkt_title: str,
+        filtered_items: list,
+        compare_col_label: str = "總評分 / 較上日",
+        anchor_prefix: str = "chart-",
+        hidden_section: bool = False,
+    ) -> str:
+        mkt_obj = cache_data.get(cache_key, {})
         updated_at = mkt_obj.get("updated_at", "尚未更新")
 
         rows_html = ""
         cards_html = ""
         for idx, item in enumerate(filtered_items, start=1):
             r_html, c_html = _render_single_row_and_card(
-                f"#{idx}", item, mkt_key, name_cache, chart_snippets, hidden_by_default=False
+                f"#{idx}",
+                item,
+                mkt_key,
+                name_cache,
+                chart_snippets,
+                anchor_prefix=anchor_prefix,
+                hidden_by_default=False,
             )
             rows_html += r_html
             cards_html += c_html
@@ -520,9 +569,10 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
             if cards_html
             else ""
         )
+        sec_style = ' style="display:none;"' if hidden_section else ""
 
         return f"""
-        <section class="market-section" id="section-{mkt_key}">
+        <section class="market-section" id="{section_id}"{sec_style}>
             <div class="section-head">
                 <h2>{mkt_title}</h2>
                 <span class="update-tag">最後掃描時間：{updated_at}（已過濾 &lt;{MIN_PUBLIC_SCORE} 分弱勢股）</span>
@@ -534,7 +584,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                             <th>排名</th>
                             <th>編號 / 名稱</th>
                             <th>現價 / 升跌</th>
-                            <th>總評分 / 較上日</th>
+                            <th>{compare_col_label}</th>
                             <th>量比 (防騙線)</th>
                             <th>持倉關鍵價位 (壓力 / 防守)</th>
                             <th>四關流水線明細</th>
@@ -542,7 +592,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                         </tr>
                     </thead>
                     <tbody>
-                        {rows_html if rows_html else f'<tr><td colspan="8" style="text-align:center; color:#8b949e; padding:18px;">目前大市暫無 ≥{MIN_PUBLIC_SCORE} 分之合格標的</td></tr>'}
+                        {rows_html if rows_html else f'<tr><td colspan="8" style="text-align:center; color:#8b949e; padding:18px;">目前暫無 ≥{MIN_PUBLIC_SCORE} 分之合格標的（可按上方按鈕觸發最新掃描）</td></tr>'}
                         {empty_filter_tr}
                     </tbody>
                 </table>
@@ -560,12 +610,17 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
     for sym, item in custom_pool.items():
         mkt_k = "HK" if normalize_ticker_for_yf(sym).endswith(".HK") else "US"
         r_html, c_html = _render_single_row_and_card(
-            "自選", item, mkt_k, name_cache, chart_snippets, hidden_by_default=True
+            "自選",
+            item,
+            mkt_k,
+            name_cache,
+            chart_snippets,
+            anchor_prefix="custom-chart-",
+            hidden_by_default=True,
         )
         custom_rows_html += r_html
         custom_cards_html += c_html
 
-    # 獨立「查詢其他股票」分頁（與港美股同樣採用上方表格 + 下方圖表卡片佈局）
     custom_section = f"""
     <section class="market-section" id="section-MY-CUSTOM" style="display:none;">
         <div class="section-head">
@@ -621,15 +676,30 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
     </section>
     """
 
-    hk_section = render_market_section("HK", "🇭🇰 港股技術流水線雷達 (開市前 + 盤中每小時追蹤)", hk_items)
-    us_section = render_market_section("US", "🇺🇸 美股開市前掃描雷達 (S&P 500 / Nasdaq 100 + 自選)", us_items)
+    hk_section = render_market_section(
+        "section-HK", "HK", "HK", "🇭🇰 港股技術流水線雷達 (開市前 + 盤中每小時追蹤)", hk_items,
+        compare_col_label="總評分 / 較上日", anchor_prefix="chart-", hidden_section=False
+    )
+    us_section = render_market_section(
+        "section-US", "US", "US", "🇺🇸 美股開市前掃描雷達 (S&P 500 / Nasdaq 100 + 自選)", us_items,
+        compare_col_label="總評分 / 較上日", anchor_prefix="chart-", hidden_section=False
+    )
+
+    wk_hk_section = render_market_section(
+        "section-WEEKLY-HK", "WEEKLY_HK", "HK", "📅 港股週線長線雷達 (1W 20週生命線 + 週線MACD趨勢｜每週六更新)", wk_hk_items,
+        compare_col_label="週線評分 / 較上週", anchor_prefix="wk-hk-chart-", hidden_section=True
+    )
+    wk_us_section = render_market_section(
+        "section-WEEKLY-US", "WEEKLY_US", "US", "📅 美股週線長線雷達 (1W 20週生命線 + 週線MACD趨勢｜每週六更新)", wk_us_items,
+        compare_col_label="週線評分 / 較上週", anchor_prefix="wk-us-chart-", hidden_section=True
+    )
 
     html = f"""<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>港美股技術流水線雷達 (BOLL + MACD + KDJ + RSI)</title>
+    <title>港美股技術流水線雷達 (日線 1D + 週線長線 1W)</title>
     <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
     <style>
         body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background: #0d1117; color: #c9d1d9; margin: 0; padding: 14px; }}
@@ -639,8 +709,10 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         h1 {{ margin: 0 0 6px 0; font-size: 1.45rem; color: #58a6ff; }}
         .subtitle {{ color: #8b949e; font-size: 0.86rem; line-height: 1.5; }}
         .action-group {{ display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }}
-        .btn-trigger {{ background: #238636; color: #fff; border: 1px solid rgba(240,246,252,0.1); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.86rem; }}
+        .btn-trigger {{ background: #238636; color: #fff; border: 1px solid rgba(240,246,252,0.1); padding: 8px 13px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.84rem; }}
         .btn-trigger:hover {{ background: #2ea043; }}
+        .btn-weekly-trigger {{ background: #1f6feb; color: #fff; border: 1px solid rgba(240,246,252,0.1); padding: 8px 13px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.84rem; }}
+        .btn-weekly-trigger:hover {{ background: #388bfd; }}
         .btn-query {{ background: #1f6feb; color: #fff; border: 1px solid rgba(240,246,252,0.1); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85rem; white-space: nowrap; }}
         .btn-query:hover {{ background: #388bfd; }}
         .btn-bookmark-query {{ background: #21262d; color: #e3b341; border: 1px solid rgba(227,179,65,0.45); padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.84rem; white-space: nowrap; }}
@@ -668,7 +740,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         .controls-wrap {{ margin-top: 14px; padding-top: 12px; border-top: 1px solid #21262d; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }}
         .tab-group {{ display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }}
         .tab-label {{ font-size: 0.8rem; color: #8b949e; margin-right: 4px; }}
-        .mkt-btn, .filter-btn {{ background: #21262d; color: #c9d1d9; border: 1px solid #30363d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.84rem; font-weight: 500; }}
+        .mkt-btn, .filter-btn {{ background: #21262d; color: #c9d1d9; border: 1px solid #30363d; padding: 6px 11px; border-radius: 6px; cursor: pointer; font-size: 0.83rem; font-weight: 500; }}
         .mkt-btn.active {{ background: #8957e5; color: #fff; border-color: #8957e5; }}
         .filter-btn.active {{ background: #1f6feb; color: #fff; border-color: #1f6feb; }}
         .empty-watchlist-box {{ padding: 18px; text-align: center; color: #8b949e; background: #161b22; border: 1px dashed #30363d; border-radius: 10px; margin-bottom: 18px; }}
@@ -732,7 +804,8 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
             </div>
             <div class="action-group">
                 <button type="button" class="btn-admin" id="btn-admin-panel" onclick="togglePanel('admin-panel')">👑 查詢統計後台</button>
-                <button type="button" class="btn-trigger" onclick="triggerFullCloudUpdate()">⚡ 全市場更新</button>
+                <button type="button" class="btn-trigger" onclick="triggerCloudScan('full')">⚡ 更新日線榜單</button>
+                <button type="button" class="btn-weekly-trigger" onclick="triggerCloudScan('weekly')">📅 更新週線雷達</button>
                 <button type="button" class="btn-token" onclick="togglePanel('token-panel')">🔑 金鑰設定</button>
                 <button type="button" class="{sec_btn_cls}" onclick="togglePanel('security-panel')">{sec_btn_text}</button>
             </div>
@@ -751,9 +824,10 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                 </div>
                 <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
                     <select id="gen-friend-mkt" class="fq-input" style="margin-bottom:0;">
-                        <option value="ALL">預設：全部市場</option>
+                        <option value="ALL">預設：全部日線市場</option>
                         <option value="HK">預設：只看港股</option>
                         <option value="US">預設：只看美股</option>
+                        <option value="WEEKLY">預設：週線長線雷達</option>
                         <option value="WATCHLIST">預設：我的監測清單</option>
                         <option value="CUSTOM">預設：查詢其他股票</option>
                     </select>
@@ -801,10 +875,11 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
 
         <div class="controls-wrap">
             <div class="tab-group">
-                <span class="tab-label">市場顯示：</span>
-                <button type="button" class="mkt-btn active" id="btn-mkt-ALL" onclick="switchMarket('ALL')">全部市場</button>
+                <span class="tab-label">視圖切換：</span>
+                <button type="button" class="mkt-btn active" id="btn-mkt-ALL" onclick="switchMarket('ALL')">全部日線市場</button>
                 <button type="button" class="mkt-btn" id="btn-mkt-HK" onclick="switchMarket('HK')">🇭🇰 只看港股 ({hk_count})</button>
                 <button type="button" class="mkt-btn" id="btn-mkt-US" onclick="switchMarket('US')">🇺🇸 只看美股 ({us_count})</button>
+                <button type="button" class="mkt-btn" id="btn-mkt-WEEKLY" onclick="switchMarket('WEEKLY')">📅 週線長線雷達 ({weekly_total_count})</button>
                 <button type="button" class="mkt-btn" id="btn-mkt-WATCHLIST" onclick="switchMarket('WATCHLIST')">⭐ 我的監測清單 (<span id="watchlist-count-badge">0</span>)</button>
                 <button type="button" class="mkt-btn" id="btn-mkt-CUSTOM" onclick="switchMarket('CUSTOM')">🔎 查詢其他股票 (<span id="custom-count-badge">0</span>)</button>
             </div>
@@ -819,6 +894,8 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
 
     {hk_section}
     {us_section}
+    {wk_hk_section}
+    {wk_us_section}
     {custom_section}
 
     <footer>免責聲明：本頁面由自動化腳本生成，僅作個人技術圖表學習與數據整理用途，不構成任何投資買賣建議。</footer>
@@ -832,6 +909,7 @@ const WATCHLIST_STORAGE = "radar_watchlist_v1";
 const MKT_PREF_KEY = "stock_radar_mkt_pref";
 const ENCRYPTED_FRIEND_STATS = {encrypted_stats_json};
 
+const VALID_VIEWS = ["ALL", "HK", "US", "WEEKLY", "WATCHLIST", "CUSTOM"];
 let currentMarketView = "ALL";
 let currentStyleFilter = "ALL";
 let activePollTimer = null;
@@ -878,7 +956,7 @@ function consumeHashMagicLink() {{
     const wl = params.get("watchlist");
     let applied = false;
 
-    if (mkt && ["ALL", "HK", "US", "WATCHLIST", "CUSTOM"].includes(mkt.toUpperCase())) {{
+    if (mkt && VALID_VIEWS.includes(mkt.toUpperCase())) {{
         localStorage.setItem(MKT_PREF_KEY, mkt.toUpperCase());
         applied = true;
     }}
@@ -1024,7 +1102,6 @@ function updateCustomSectionContent() {{
     const isCustomTab = (currentMarketView === "CUSTOM");
     const isWatchlistTab = (currentMarketView === "WATCHLIST");
 
-    // 收集已在 HK / US 榜單出現嘅代號，避免在「我的監測清單」重複顯示
     const publicTickers = new Set();
     document.querySelectorAll("#section-HK tbody tr[data-ticker], #section-US tbody tr[data-ticker]").forEach(el => {{
         publicTickers.add(normalizeTickerStandard(el.getAttribute("data-ticker") || ""));
@@ -1227,7 +1304,7 @@ async function submitFriendQuery() {{
                 detailMsg = errObj && errObj.message ? `（${{escapeHtml(errObj.message)}}）` : "";
             }} catch (e) {{}}
             if (resp.status === 422) {{
-                showStatus(`❌ 觸發被拒 (HTTP 422)${{detailMsg}}：請確認倉庫內 .github/workflows/update_radar.yml 已加入 custom_tickers 輸入參數。`, "#f85149");
+                showStatus(`❌ 觸發被拒 (HTTP 422)${{detailMsg}}：請確認倉庫內 .github/workflows/update_radar.yml 已更新至最新版本。`, "#f85149");
             }} else if (resp.status === 401 || resp.status === 403) {{
                 showStatus(`❌ 金鑰無效或權限不足 (HTTP ${{resp.status}})${{detailMsg}}：請確認 Token 已開啟 Actions: Read and write 權限。`, "#f85149");
             }} else {{
@@ -1387,10 +1464,10 @@ function generateMagicLink() {{
 }}
 
 // ==========================================
-// 7. 市場切換、監測清單篩選、策略篩選與金鑰管理
+// 7. 視圖切換 (日線 / 週線長線 / 監測清單 / 查詢其他股票) 與策略篩選
 // ==========================================
 function switchMarket(mkt) {{
-    currentMarketView = ["ALL", "HK", "US", "WATCHLIST", "CUSTOM"].includes(mkt) ? mkt : "ALL";
+    currentMarketView = VALID_VIEWS.includes(mkt) ? mkt : "ALL";
     localStorage.setItem(MKT_PREF_KEY, currentMarketView);
 
     document.querySelectorAll(".mkt-btn").forEach(b => b.classList.remove("active"));
@@ -1432,27 +1509,46 @@ function ensureWatchlistEmptyNotice(sec) {{
 function applyViewAndFilter() {{
     const hkSec = document.getElementById("section-HK");
     const usSec = document.getElementById("section-US");
+    const wkHkSec = document.getElementById("section-WEEKLY-HK");
+    const wkUsSec = document.getElementById("section-WEEKLY-US");
     const watchlist = getWatchlist();
     const isWatchlistMode = (currentMarketView === "WATCHLIST");
 
+    // 1. 控制五大區塊顯示與隱藏
     if (currentMarketView === "ALL") {{
         if (hkSec) hkSec.style.display = "";
         if (usSec) usSec.style.display = "";
+        if (wkHkSec) wkHkSec.style.display = "none";
+        if (wkUsSec) wkUsSec.style.display = "none";
     }} else if (currentMarketView === "HK") {{
         if (hkSec) hkSec.style.display = "";
         if (usSec) usSec.style.display = "none";
+        if (wkHkSec) wkHkSec.style.display = "none";
+        if (wkUsSec) wkUsSec.style.display = "none";
     }} else if (currentMarketView === "US") {{
         if (hkSec) hkSec.style.display = "none";
         if (usSec) usSec.style.display = "";
+        if (wkHkSec) wkHkSec.style.display = "none";
+        if (wkUsSec) wkUsSec.style.display = "none";
+    }} else if (currentMarketView === "WEEKLY") {{
+        if (hkSec) hkSec.style.display = "none";
+        if (usSec) usSec.style.display = "none";
+        if (wkHkSec) wkHkSec.style.display = "";
+        if (wkUsSec) wkUsSec.style.display = "";
     }} else if (currentMarketView === "WATCHLIST") {{
         if (hkSec) hkSec.style.display = "";
         if (usSec) usSec.style.display = "";
+        if (wkHkSec) wkHkSec.style.display = "";
+        if (wkUsSec) wkUsSec.style.display = "";
     }} else if (currentMarketView === "CUSTOM") {{
         if (hkSec) hkSec.style.display = "none";
         if (usSec) usSec.style.display = "none";
+        if (wkHkSec) wkHkSec.style.display = "none";
+        if (wkUsSec) wkUsSec.style.display = "none";
     }}
 
-    ["section-HK", "section-US"].forEach(secId => {{
+    // 2. 針對可見榜單區塊套用收藏與策略篩選
+    ["section-HK", "section-US", "section-WEEKLY-HK", "section-WEEKLY-US"].forEach(secId => {{
         const sec = document.getElementById(secId);
         if (!sec || sec.style.display === "none") return;
 
@@ -1490,6 +1586,9 @@ function applyViewAndFilter() {{
             emptyBox.style.display = "";
             if (tableWrap) tableWrap.style.display = "none";
             if (cardsWrap) cardsWrap.style.display = "none";
+        }} else if (isWatchlistMode && visibleRows === 0) {{
+            // 監測清單模式下若某個子區塊冇收藏股則自動隱藏該空區塊，保持畫面乾淨
+            sec.style.display = "none";
         }} else {{
             emptyBox.style.display = "none";
             if (tableWrap) tableWrap.style.display = "";
@@ -1574,15 +1673,16 @@ function showStatus(msg, color) {{
     box.innerHTML = msg;
 }}
 
-async function triggerFullCloudUpdate() {{
+async function triggerCloudScan(scanMode) {{
     const token = localStorage.getItem(STORAGE_KEY);
     if (!token) {{
         togglePanel("token-panel");
-        showStatus("⚠️ 純睇榜單免金鑰；如需觸發雲端全市場更新，請先喺「🔑 金鑰設定」輸入具觸發權限嘅 GitHub Token。", "#d29922");
+        showStatus("⚠️ 純睇榜單免金鑰；如需觸發雲端掃描，請先喺「🔑 金鑰設定」輸入具觸發權限嘅 GitHub Token。", "#d29922");
         return;
     }}
 
-    showStatus("⏳ 正在向 GitHub 雲端發送全市場即時掃描指令...", "#58a6ff");
+    const label = scanMode === "weekly" ? "週線長線雷達 (1W)" : "全市場日線榜單 (1D)";
+    showStatus(`⏳ 正在向 GitHub 雲端發送「${{label}}」掃描指令...`, "#58a6ff");
     try {{
         const url = "https://api.github.com/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW_FILE}/dispatches";
         const resp = await fetch(url, {{
@@ -1596,16 +1696,19 @@ async function triggerFullCloudUpdate() {{
             body: JSON.stringify({{
                 ref: "main",
                 inputs: {{
-                    mode: "full"
+                    mode: scanMode
                 }}
             }})
         }});
 
         if (resp.status === 204) {{
-            let sec = 75;
+            if (scanMode === "weekly") {{
+                localStorage.setItem(MKT_PREF_KEY, "WEEKLY");
+            }}
+            let sec = 85;
             const timer = setInterval(() => {{
                 sec -= 1;
-                showStatus(`🚀 雲端已開始抓取最新港美股數據！預計 <b>${{sec}} 秒</b>後自動刷新網頁...`, "#3fb950");
+                showStatus(`🚀 雲端已開始計算「${{label}}」！預計 <b>${{sec}} 秒</b>後自動刷新網頁...`, "#3fb950");
                 if (sec <= 0) {{
                     clearInterval(timer);
                     window.location.replace(`${{window.location.pathname}}?v=${{Date.now()}}`);
@@ -1633,7 +1736,7 @@ window.addEventListener("DOMContentLoaded", async () => {{
     await tryUnlockAdminPanel();
 
     const savedMkt = localStorage.getItem(MKT_PREF_KEY);
-    if (savedMkt && ["ALL", "HK", "US", "WATCHLIST", "CUSTOM"].includes(savedMkt)) {{
+    if (savedMkt && VALID_VIEWS.includes(savedMkt)) {{
         switchMarket(savedMkt);
     }} else {{
         switchMarket("ALL");
@@ -1668,9 +1771,31 @@ def git_push_report():
         print(f"[WARN] Git 推送略過或失敗：{e}")
 
 
+def _hydrate_cached_charts(cache_data: dict, name_cache: dict, chart_snippets: dict, skip_keys: set):
+    """為未在本次重算的快取榜單補回互動圖表"""
+    for cache_key, mkt, tf, limit in [
+        ("HK", "HK", "1d", 6),
+        ("US", "US", "1d", 6),
+        ("WEEKLY_HK", "HK", "1wk", 5),
+        ("WEEKLY_US", "US", "1wk", 5),
+    ]:
+        if cache_key in skip_keys:
+            continue
+        qualified = [x for x in cache_data.get(cache_key, {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
+        for item in qualified[:limit]:
+            chart_key = f"1wk:{item['ticker']}" if tf == "1wk" else item["ticker"]
+            if chart_key not in chart_snippets:
+                resolved = resolve_stock_name(item["ticker"], market=mkt, raw_name=item.get("name", ""), name_cache=name_cache)
+                item["name"] = resolved
+                res = evaluate_stock(item["ticker"], display_name=resolved, market=mkt, name_cache=name_cache, timeframe=tf)
+                if res:
+                    chart_snippets[chart_key] = build_plotly_html_snippet(res)
+
+
 def main():
-    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v4.4")
+    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.0 (日線 1D + 週線長線 1W)")
     parser.add_argument("--market", choices=["US", "HK", "ALL"], default="ALL", help="指定掃描市場 (US / HK / ALL)")
+    parser.add_argument("--timeframe", choices=["1d", "1wk", "ALL"], default="1d", help="指定時間週期 (1d 日線 / 1wk 週線長線 / ALL 全部)")
     parser.add_argument("--force", action="store_true", help="忽略開市時間檢查強制立即執行")
     parser.add_argument("--custom-tickers", type=str, default="", help="即時查詢的股票代號清單（逗號分隔）")
     parser.add_argument("--friend-name", type=str, default="自用", help="查詢來源備註（寫入加密統計後台）")
@@ -1686,6 +1811,9 @@ def main():
     total_skipped = 0
     total_failed = 0
 
+    # ==========================================
+    # 模式 A：即時查詢手頭股票
+    # ==========================================
     if args.custom_tickers.strip():
         raw_list = [x.strip() for x in re.split(r"[,，;；、\s]+", args.custom_tickers) if x.strip()]
         seen_syms = []
@@ -1702,7 +1830,7 @@ def main():
             display_name = resolve_stock_name(yf_sym, market=mkt, name_cache=name_cache)
             print(f"[CUSTOM] 正在分析 {yf_sym} ({display_name})...")
             try:
-                res = evaluate_stock(yf_sym, display_name=display_name, market=mkt, name_cache=name_cache)
+                res = evaluate_stock(yf_sym, display_name=display_name, market=mkt, name_cache=name_cache, timeframe="1d")
                 if res:
                     chart_snippets[yf_sym] = build_plotly_html_snippet(res)
                     clean_item = {k: v for k, v in res.items() if k != "df"}
@@ -1725,78 +1853,80 @@ def main():
         if evaluated_custom:
             record_friend_query_encrypted(cache_data, args.friend_name, evaluated_custom)
 
-        for mkt in ["HK", "US"]:
-            qualified = [x for x in cache_data.get(mkt, {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
-            for item in qualified[:6]:
-                if item["ticker"] not in chart_snippets:
-                    resolved = resolve_stock_name(item["ticker"], market=mkt, raw_name=item.get("name", ""), name_cache=name_cache)
-                    item["name"] = resolved
-                    res = evaluate_stock(item["ticker"], display_name=resolved, market=mkt, name_cache=name_cache)
-                    if res:
-                        chart_snippets[item["ticker"]] = build_plotly_html_snippet(res)
+        _hydrate_cached_charts(cache_data, name_cache, chart_snippets, skip_keys=set())
 
         for sym, item in list(custom_pool.items())[-15:]:
             norm_s = normalize_ticker_for_yf(sym)
             if norm_s not in chart_snippets:
                 mkt_k = "HK" if norm_s.endswith(".HK") else "US"
-                res = evaluate_stock(norm_s, display_name=item.get("name", norm_s), market=mkt_k, name_cache=name_cache)
+                res = evaluate_stock(norm_s, display_name=item.get("name", norm_s), market=mkt_k, name_cache=name_cache, timeframe="1d")
                 if res:
                     chart_snippets[norm_s] = build_plotly_html_snippet(res)
 
+    # ==========================================
+    # 模式 B：日線 (1d) 及/或 週線長線 (1wk) 市場掃描
+    # ==========================================
     else:
+        timeframes_to_run = ["1d", "1wk"] if args.timeframe == "ALL" else [args.timeframe]
         markets_to_run = ["HK", "US"] if args.market == "ALL" else [args.market]
-        for mkt in markets_to_run:
-            if not should_run_now(mkt, force=args.force):
+        updated_cache_keys = set()
+
+        for tf in timeframes_to_run:
+            is_weekly = (tf == "1wk")
+            if is_weekly and not should_run_now("ALL", force=args.force, timeframe="1wk"):
                 total_skipped += 1
                 continue
 
-            print(f"\n=== 開始掃描 {mkt} 市場候選股 ===")
-            candidates = screen_candidates_tv(mkt, name_cache=name_cache)
-            total_checked += len(candidates)
-            results = []
+            for mkt in markets_to_run:
+                if not is_weekly and not should_run_now(mkt, force=args.force, timeframe="1d"):
+                    total_skipped += 1
+                    continue
 
-            for i, (yf_sym, name) in enumerate(candidates, start=1):
-                print(f"[{i}/{len(candidates)}] 正在分析 {yf_sym} ({name})...")
-                try:
-                    res = evaluate_stock(yf_sym, display_name=name, market=mkt, name_cache=name_cache)
-                    if res:
-                        if res["total_score"] >= MIN_PUBLIC_SCORE:
-                            results.append(res)
-                            total_success += 1
+                cache_key = f"WEEKLY_{mkt}" if is_weekly else mkt
+                tf_label = "週線長線 (1W)" if is_weekly else "日線 (1D)"
+                print(f"\n=== 開始掃描 {mkt} {tf_label} 候選股 ===")
+
+                candidates = screen_candidates_tv(mkt, name_cache=name_cache, timeframe=tf)
+                total_checked += len(candidates)
+                results = []
+
+                for i, (yf_sym, name) in enumerate(candidates, start=1):
+                    print(f"[{i}/{len(candidates)}] [{tf}] 正在分析 {yf_sym} ({name})...")
+                    try:
+                        res = evaluate_stock(yf_sym, display_name=name, market=mkt, name_cache=name_cache, timeframe=tf)
+                        if res:
+                            if res["total_score"] >= MIN_PUBLIC_SCORE:
+                                results.append(res)
+                                total_success += 1
+                            else:
+                                total_skipped += 1
                         else:
                             total_skipped += 1
-                    else:
-                        total_skipped += 1
-                except Exception as e:
-                    print(f"  -> 分析失敗 {yf_sym}: {e}")
-                    total_failed += 1
+                    except Exception as e:
+                        print(f"  -> 分析失敗 {yf_sym}: {e}")
+                        total_failed += 1
 
-            results.sort(key=lambda x: (x["total_score"], x["macd_score"], x["kdj_score"]), reverse=True)
+                results.sort(key=lambda x: (x["total_score"], x["macd_score"], x["boll_score"]), reverse=True)
 
-            for item in results[:TOP_CHARTS_TO_RENDER]:
-                chart_snippets[item["ticker"]] = build_plotly_html_snippet(item)
+                chart_limit = TOP_WEEKLY_CHARTS_TO_RENDER if is_weekly else TOP_CHARTS_TO_RENDER
+                for item in results[:chart_limit]:
+                    c_key = f"1wk:{item['ticker']}" if is_weekly else item["ticker"]
+                    chart_snippets[c_key] = build_plotly_html_snippet(item)
 
-            serializable_items = [{k: v for k, v in item.items() if k != "df"} for item in results]
-            cache_data[mkt] = {
-                "updated_at": datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT"),
-                "items": serializable_items,
-            }
+                serializable_items = [{k: v for k, v in item.items() if k != "df"} for item in results]
+                cache_data[cache_key] = {
+                    "updated_at": datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT"),
+                    "items": serializable_items,
+                }
+                updated_cache_keys.add(cache_key)
 
-        for mkt in ["HK", "US"]:
-            if mkt not in markets_to_run:
-                qualified = [x for x in cache_data.get(mkt, {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
-                for item in qualified[:6]:
-                    resolved = resolve_stock_name(item["ticker"], market=mkt, raw_name=item.get("name", ""), name_cache=name_cache)
-                    item["name"] = resolved
-                    res = evaluate_stock(item["ticker"], display_name=resolved, market=mkt, name_cache=name_cache)
-                    if res:
-                        chart_snippets[item["ticker"]] = build_plotly_html_snippet(res)
+        _hydrate_cached_charts(cache_data, name_cache, chart_snippets, skip_keys=updated_cache_keys)
 
         for sym, item in list(custom_pool.items())[-12:]:
             norm_s = normalize_ticker_for_yf(sym)
             if norm_s not in chart_snippets:
                 mkt_k = "HK" if norm_s.endswith(".HK") else "US"
-                res = evaluate_stock(norm_s, display_name=item.get("name", norm_s), market=mkt_k, name_cache=name_cache)
+                res = evaluate_stock(norm_s, display_name=item.get("name", norm_s), market=mkt_k, name_cache=name_cache, timeframe="1d")
                 if res:
                     chart_snippets[norm_s] = build_plotly_html_snippet(res)
 
