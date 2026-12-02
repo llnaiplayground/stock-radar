@@ -199,7 +199,7 @@ def should_run_now(market: str, force: bool = False, timeframe: str = "1d") -> b
             print("[SKIP] 今日係週末，港股休市。")
             return False
         mins = now_hk.hour * 60 + now_hk.minute
-        if 8 * 60 + 30 <= mins <= 16 * 60 + 30:
+        if 8 * 60 + 30 <= mins <= 17 * 60 + 15:
             print(f"[TIME CHECK] 香港時間 {now_hk.strftime('%H:%M')}，執行港股掃描。")
             return True
         print(f"[SKIP] 香港時間 {now_hk.strftime('%H:%M')}，非港股交易或開市前時段。")
