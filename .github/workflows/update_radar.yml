@@ -9,11 +9,13 @@ on:
       - "analyzer.py"
       - ".github/workflows/update_radar.yml"
   schedule:
-    # 港股開市前及盤中每小時 (UTC 01:00 - 08:00 = HKT 09:00 - 16:00)
-    - cron: "0 1-8 * * 1-5"
+    # 港股開市前掃描 (UTC 00:40 = HKT 08:40)
+    - cron: "40 0 * * 1-5"
+    # 港股盤中及收市確認 (UTC 02:15 - 08:15 = HKT 10:15 - 16:15，避開整點擠塞)
+    - cron: "15 2-8 * * 1-5"
     # 美股開市前 (兼顧夏令 UTC 12:45 及冬令 UTC 13:45)
     - cron: "45 12,13 * * 1-5"
-    # 週線長線雷達：每週六早上 08:00 HKT (UTC 00:00 Saturday，美股週五收市後)
+    # 週線長線雷達：每週六早上 08:00 HKT (UTC 00:00 Saturday)
     - cron: "0 0 * * 6"
   workflow_dispatch:
     inputs:
@@ -74,5 +76,4 @@ jobs:
           if [ -f security_status.json ]; then
             git add security_status.json
           fi
-          git diff --cached --quiet || git commit -m "Auto update stock radar report"
-          git push
+          git diff --cached --quiet || (git commit -m "Auto update stock radar report" && git pull --rebase && git push)
