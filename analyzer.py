@@ -328,7 +328,7 @@ def _score_daily_snapshot(df_slice: pd.DataFrame, divergence: str) -> tuple[floa
     prev_d = float(prev["D"])
     rsi1 = float(curr["RSI1"])
 
-    # 計算長線趨勢濾網 (SMA120 / SMA200) 與量比
+    # 計算長線趨勢濾網 (SMA200) 與量比
     sma_long = float(df_slice["Close"].tail(200).mean()) if len(df_slice) >= 120 else boll_mid
     above_long_trend = close >= sma_long
 
@@ -346,7 +346,7 @@ def _score_daily_snapshot(df_slice: pd.DataFrame, divergence: str) -> tuple[floa
         boll_tag = "剛觸及中軌邊緣"
         boll_note = f"現價 {close:.2f} 貼近中軌 ({boll_mid:.2f}) 邊緣，需觀察收市能否企穩以防假突破。"
     elif close > boll_up * 1.005:
-        boll_score = 0.5  # 收緊追高分數，避免買在短線乖離過大處
+        boll_score = 0.5
         boll_tag = "衝破上軌乖離過大"
         boll_note = f"現價 {close:.2f} 已衝破上軌 ({boll_up:.2f})，短線乖離過大，高追容易遇回調。"
     elif close >= boll_low * 0.98 and close > prev_close:
