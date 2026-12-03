@@ -1,0 +1,55 @@
+# Manual close-only backtest of the existing daily 10-point score.
+# Not scheduled. Does not update index.html or the live radar workflow.
+# No secrets, broker credentials, or repository writes.
+
+name: Score backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      years:
+        description: "Completed-hold window in years (1-5). A short window is not a final verdict."
+        required: false
+        default: "2"
+        type: string
+      markets:
+        description: "US, HK, or US,HK"
+        required: false
+        default: "US,HK"
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Self-check scorer and portfolio math
+        run: python backtest/score_backtest.py --self-check
+
+      - name: Run close-only score backtest
+        env:
+          BACKTEST_YEARS: ${{ inputs.years }}
+          BACKTEST_MARKETS: ${{ inputs.markets }}
+        run: python backtest/score_backtest.py --years "$BACKTEST_YEARS" --markets "$BACKTEST_MARKETS" --out backtest/results
+
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: score-backtest-results
+          path: backtest/results/
+          if-no-files-found: error
