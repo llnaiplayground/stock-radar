@@ -1,11 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.0)
+daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.1)
 功能更新：
-1. 新增「📅 週線長線雷達 (1W)」獨立分頁：抓取 2 年週線數據，捕捉中長線波段起漲與 20 週生命線回踩機會
-2. 獨立「🔎 查詢其他股票」分頁：將查詢輸入欄與結果移至獨立分頁，平時瀏覽大市榜單不佔版面
-3. 統一上下分層排版：所有分頁均採用「上方數據表 + 下方圖表卡片」結構，點擊「睇圖與詳解」跳至對應圖表
-4. 智能部署輪詢：觸發查詢後每 10 秒自動偵測 GitHub Pages 新版網頁是否部署完成
+1. 三層式視圖切換：
+   - 第1層：全部日線市場 / 週線長線雷達 / 我的監測清單 / 查詢其他股票
+   - 第2層：全部市場 (港+美) / 只看港股 / 只看美股
+   - 第3層：全部評分 / 嚴格順勢 (≥8分) / 機會波段 (5.5-7.5分) / 觀察轉弱 (<5.5分)
+2. 統一「⭐ 我的監測清單」整合表格：所有收藏港美股集中於單一表格，點擊「睇圖與詳解」直達下方圖表
+3. 監測股低分完整保留：後端保留 <5.5 分數據供監測清單顯示，避免監測股票轉弱後消失
+4. 免 tradingview-screener 套件：直接透過 requests 呼叫掃描接口，徹底解決雲端依賴安裝失敗問題
 """
 
 import os
@@ -46,7 +49,7 @@ GITHUB_OWNER = "llnaiplayground"
 GITHUB_REPO = "stock-radar"
 GITHUB_WORKFLOW_FILE = "update_radar.yml"
 
-# 公開榜單最低顯示分數門檻 (低於此分數的弱勢股不會出現在公開大市榜單)
+# 公開大市榜單最低顯示分數門檻 (低於此分數不顯示於公開大市榜單，但仍保留供「我的監測清單」查閱)
 MIN_PUBLIC_SCORE = 5.5
 
 CUSTOM_US_WATCHLIST = ["NVDA", "AAPL", "MSFT", "META", "AMZN", "TSLA", "MELI", "APP", "FIGS", "SNDK"]
@@ -219,6 +222,7 @@ def should_run_now(market: str, force: bool = False, timeframe: str = "1d") -> b
 
     return True
 
+
 def screen_candidates_tv(market: str, name_cache: dict, timeframe: str = "1d") -> list:
     """透過 TradingView 公開掃描接口初篩候選股（免第三方套件，異常時自動切換預設名單）"""
     candidates = {}
@@ -275,17 +279,15 @@ def screen_candidates_tv(market: str, name_cache: dict, timeframe: str = "1d") -
     return list(candidates.items())
 
 
-
-
 def load_cache() -> dict:
     if os.path.exists(CACHE_JSON_PATH):
         try:
             with open(CACHE_JSON_PATH, "r", encoding="utf-8") as f:
                 data = json.load(f)
-                data.setdefault("US", {"updated_at": "尚未掃描", "items": []})
-                data.setdefault("HK", {"updated_at": "尚未掃描", "items": []})
-                data.setdefault("WEEKLY_US", {"updated_at": "尚未掃描", "items": []})
-                data.setdefault("WEEKLY_HK", {"updated_at": "尚未掃描", "items": []})
+                data.setdefault("US", {"updated_at": "尚未掃描", "items": [], "all_items": []})
+                data.setdefault("HK", {"updated_at": "尚未掃描", "items": [], "all_items": []})
+                data.setdefault("WEEKLY_US", {"updated_at": "尚未掃描", "items": [], "all_items": []})
+                data.setdefault("WEEKLY_HK", {"updated_at": "尚未掃描", "items": [], "all_items": []})
                 data.setdefault("name_cache", {})
                 data.setdefault("CUSTOM", {})
                 data.setdefault("encrypted_friend_stats", {})
@@ -293,10 +295,10 @@ def load_cache() -> dict:
         except Exception:
             pass
     return {
-        "US": {"updated_at": "尚未掃描", "items": []},
-        "HK": {"updated_at": "尚未掃描", "items": []},
-        "WEEKLY_US": {"updated_at": "尚未掃描", "items": []},
-        "WEEKLY_HK": {"updated_at": "尚未掃描", "items": []},
+        "US": {"updated_at": "尚未掃描", "items": [], "all_items": []},
+        "HK": {"updated_at": "尚未掃描", "items": [], "all_items": []},
+        "WEEKLY_US": {"updated_at": "尚未掃描", "items": [], "all_items": []},
+        "WEEKLY_HK": {"updated_at": "尚未掃描", "items": [], "all_items": []},
         "CUSTOM": {},
         "name_cache": {},
         "encrypted_friend_stats": {},
@@ -320,6 +322,7 @@ def _render_single_row_and_card(
     name_cache: dict,
     chart_snippets: dict,
     anchor_prefix: str = "chart-",
+    source_tag: str = "日線 1D",
     hidden_by_default: bool = False,
 ) -> tuple[str, str]:
     norm_sym = normalize_ticker_for_yf(item["ticker"])
@@ -393,13 +396,13 @@ def _render_single_row_and_card(
     remove_btn_html = (
         f'<button type="button" class="btn-remove-item" title="從本機查詢紀錄移除" '
         f'onclick="removeMyCustomTicker(\'{ticker_escaped}\')">✕</button>'
-        if hidden_by_default
+        if anchor_prefix == "custom-chart-"
         else ""
     )
 
     row_html = f"""
-    <tr class="stock-row{custom_class}" data-ticker="{norm_sym}" data-style="{item['style_label']}" data-score="{item['total_score']}"{hide_attr}>
-        <td><strong>{idx_label}</strong> {remove_btn_html}</td>
+    <tr class="stock-row{custom_class}" data-ticker="{norm_sym}" data-market="{mkt_key}" data-source="{source_tag}" data-card-id="{anchor_id}" data-style="{item['style_label']}" data-score="{item['total_score']}"{hide_attr}>
+        <td class="rank-cell"><strong>{idx_label}</strong> {remove_btn_html}</td>
         <td class="stock-id-cell">
             <div class="ticker-line">{bm_btn_html}<span class="ticker">{norm_sym}</span></div>
             {name_line}
@@ -435,12 +438,12 @@ def _render_single_row_and_card(
     card_html = ""
     if chart_html:
         card_html = f"""
-        <div class="stock-card{custom_class}" id="{anchor_id}" data-ticker="{norm_sym}" data-style="{item['style_label']}" data-score="{item['total_score']}"{hide_attr}>
+        <div class="stock-card{custom_class}" id="{anchor_id}" data-orig-id="{anchor_id}" data-ticker="{norm_sym}" data-market="{mkt_key}" data-source="{source_tag}" data-style="{item['style_label']}" data-score="{item['total_score']}"{hide_attr}>
             <div class="card-header">
                 <div>
                     <h3>{bm_btn_html} {card_title}</h3>
                     <span class="badge {item['style_badge']}">{item['style_label']}｜總分 {item['total_score']}/10</span>
-                    <span class="session-pill">{session_badge}</span>
+                    <span class="session-pill">{source_tag} · {session_badge}</span>
                     <span class="vol-pill {fakeout_cls}">{fakeout_status}</span>
                 </div>
                 <div class="price-box">
@@ -473,14 +476,27 @@ def _render_single_row_and_card(
 
 def generate_html_report(cache_data: dict, chart_snippets: dict, security_report: dict):
     now_str = datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT")
-    hk_items = [x for x in cache_data.get("HK", {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
-    us_items = [x for x in cache_data.get("US", {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
-    wk_hk_items = [x for x in cache_data.get("WEEKLY_HK", {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
-    wk_us_items = [x for x in cache_data.get("WEEKLY_US", {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
+
+    hk_all = cache_data.get("HK", {}).get("all_items") or cache_data.get("HK", {}).get("items", [])
+    us_all = cache_data.get("US", {}).get("all_items") or cache_data.get("US", {}).get("items", [])
+    wk_hk_all = cache_data.get("WEEKLY_HK", {}).get("all_items") or cache_data.get("WEEKLY_HK", {}).get("items", [])
+    wk_us_all = cache_data.get("WEEKLY_US", {}).get("all_items") or cache_data.get("WEEKLY_US", {}).get("items", [])
+
+    hk_items = [x for x in hk_all if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
+    us_items = [x for x in us_all if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
+    wk_hk_items = [x for x in wk_hk_all if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
+    wk_us_items = [x for x in wk_us_all if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
+
+    hk_low_items = [x for x in hk_all if x.get("total_score", 0) < MIN_PUBLIC_SCORE]
+    us_low_items = [x for x in us_all if x.get("total_score", 0) < MIN_PUBLIC_SCORE]
+    wk_hk_low_items = [x for x in wk_hk_all if x.get("total_score", 0) < MIN_PUBLIC_SCORE]
+    wk_us_low_items = [x for x in wk_us_all if x.get("total_score", 0) < MIN_PUBLIC_SCORE]
 
     hk_count = len(hk_items)
     us_count = len(us_items)
-    weekly_total_count = len(wk_hk_items) + len(wk_us_items)
+    wk_hk_count = len(wk_hk_items)
+    wk_us_count = len(wk_us_items)
+    weekly_total_count = wk_hk_count + wk_us_count
 
     name_cache = cache_data.get("name_cache", {})
     encrypted_stats_json = json.dumps(cache_data.get("encrypted_friend_stats", {}), ensure_ascii=False)
@@ -526,6 +542,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         filtered_items: list,
         compare_col_label: str = "總評分 / 較上日",
         anchor_prefix: str = "chart-",
+        source_tag: str = "日線 1D",
         hidden_section: bool = False,
     ) -> str:
         mkt_obj = cache_data.get(cache_key, {})
@@ -541,13 +558,14 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                 name_cache,
                 chart_snippets,
                 anchor_prefix=anchor_prefix,
+                source_tag=source_tag,
                 hidden_by_default=False,
             )
             rows_html += r_html
             cards_html += c_html
 
         empty_filter_tr = (
-            '<tr class="empty-filter-row" style="display:none;"><td colspan="8" style="text-align:center; color:#8b949e; padding:18px;">暫無符合此篩選條件的標的</td></tr>'
+            '<tr class="empty-filter-row" style="display:none;"><td colspan="8" style="text-align:center; color:#8b949e; padding:18px;">暫無符合目前篩選條件的標的</td></tr>'
             if rows_html
             else ""
         )
@@ -562,7 +580,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         <section class="market-section" id="{section_id}"{sec_style}>
             <div class="section-head">
                 <h2>{mkt_title}</h2>
-                <span class="update-tag">最後掃描時間：{updated_at}（已過濾 &lt;{MIN_PUBLIC_SCORE} 分弱勢股）</span>
+                <span class="update-tag">最後掃描時間：{updated_at}（大市榜單已過濾 &lt;{MIN_PUBLIC_SCORE} 分弱勢股）</span>
             </div>
             <div class="table-wrap">
                 <table>
@@ -591,6 +609,71 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         </section>
         """
 
+    # 隱藏池：保存所有低於 5.5 分的掃描結果，專供「⭐ 我的監測清單」在股票轉弱時仍能查閱
+    lowscore_rows_html = ""
+    lowscore_cards_html = ""
+    for mkt_k, items_list, pref, s_tag in [
+        ("HK", hk_low_items, "low-hk-chart-", "日線 1D"),
+        ("US", us_low_items, "low-us-chart-", "日線 1D"),
+        ("HK", wk_hk_low_items, "low-wkhk-chart-", "週線 1W"),
+        ("US", wk_us_low_items, "low-wkus-chart-", "週線 1W"),
+    ]:
+        for item in items_list:
+            r_html, c_html = _render_single_row_and_card(
+                "觀察",
+                item,
+                mkt_k,
+                name_cache,
+                chart_snippets,
+                anchor_prefix=pref,
+                source_tag=s_tag,
+                hidden_by_default=True,
+            )
+            lowscore_rows_html += r_html
+            lowscore_cards_html += c_html
+
+    lowscore_pool_section = f"""
+    <div id="lowscore-watchlist-pool" style="display:none;">
+        <table><tbody id="lowscore-pool-tbody">{lowscore_rows_html}</tbody></table>
+        <div id="lowscore-pool-cards">{lowscore_cards_html}</div>
+    </div>
+    """
+
+    # 統一「⭐ 我的監測清單」整合區塊（單一表格 + 下方統一圖表區）
+    watchlist_section = """
+    <section class="market-section" id="section-WATCHLIST" style="display:none;">
+        <div class="section-head">
+            <h2>⭐ 我的監測清單（港美股統一整合總覽）</h2>
+            <span class="update-tag">完整保留所有收藏標的（含 &lt;5.5 分轉弱觀察股）｜點擊「睇圖與詳解」跳至下方圖表</span>
+        </div>
+        <div id="watchlist-lowscore-hint" class="watchlist-hint-bar" style="display:none;"></div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>序號 / 來源</th>
+                        <th>編號 / 名稱</th>
+                        <th>現價 / 升跌</th>
+                        <th>總評分 / 變化</th>
+                        <th>量比 (防騙線)</th>
+                        <th>持倉關鍵價位 (壓力 / 防守)</th>
+                        <th>四關流水線明細</th>
+                        <th>圖表</th>
+                    </tr>
+                </thead>
+                <tbody id="watchlist-unified-tbody">
+                    <tr id="watchlist-empty-row">
+                        <td colspan="8" style="text-align:center; color:#8b949e; padding:22px;">
+                            尚未加入任何監測股票。撳榜單或查詢結果旁嘅 <b>☆</b> 即可收藏（亦可喺「🔎 查詢其他股票」輸入代號後撳「☆ 加入監測清單」）。
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="cards-container" id="watchlist-unified-cards"></div>
+    </section>
+    """
+
     custom_pool = cache_data.get("CUSTOM", {})
     custom_rows_html = ""
     custom_cards_html = ""
@@ -603,6 +686,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
             name_cache,
             chart_snippets,
             anchor_prefix="custom-chart-",
+            source_tag="自選查詢",
             hidden_by_default=True,
         )
         custom_rows_html += r_html
@@ -665,20 +749,20 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
 
     hk_section = render_market_section(
         "section-HK", "HK", "HK", "🇭🇰 港股技術流水線雷達 (開市前 + 盤中每小時追蹤)", hk_items,
-        compare_col_label="總評分 / 較上日", anchor_prefix="chart-", hidden_section=False
+        compare_col_label="總評分 / 較上日", anchor_prefix="chart-", source_tag="日線 1D", hidden_section=False
     )
     us_section = render_market_section(
         "section-US", "US", "US", "🇺🇸 美股開市前掃描雷達 (S&P 500 / Nasdaq 100 + 自選)", us_items,
-        compare_col_label="總評分 / 較上日", anchor_prefix="chart-", hidden_section=False
+        compare_col_label="總評分 / 較上日", anchor_prefix="chart-", source_tag="日線 1D", hidden_section=False
     )
 
     wk_hk_section = render_market_section(
         "section-WEEKLY-HK", "WEEKLY_HK", "HK", "📅 港股週線長線雷達 (1W 20週生命線 + 週線MACD趨勢｜每週六更新)", wk_hk_items,
-        compare_col_label="週線評分 / 較上週", anchor_prefix="wk-hk-chart-", hidden_section=True
+        compare_col_label="週線評分 / 較上週", anchor_prefix="wk-hk-chart-", source_tag="週線 1W", hidden_section=True
     )
     wk_us_section = render_market_section(
         "section-WEEKLY-US", "WEEKLY_US", "US", "📅 美股週線長線雷達 (1W 20週生命線 + 週線MACD趨勢｜每週六更新)", wk_us_items,
-        compare_col_label="週線評分 / 較上週", anchor_prefix="wk-us-chart-", hidden_section=True
+        compare_col_label="週線評分 / 較上週", anchor_prefix="wk-us-chart-", source_tag="週線 1W", hidden_section=True
     )
 
     html = f"""<!DOCTYPE html>
@@ -724,13 +808,16 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         .info-panel input {{ width: 290px; max-width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #30363d; background: #161b22; color: #f0f6fc; margin-right: 6px; margin-bottom: 6px; }}
         .admin-card-box {{ background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px; margin-bottom: 12px; }}
         #trigger-status {{ margin-top: 10px; padding: 10px 12px; border-radius: 6px; background: #0d1117; border: 1px solid #30363d; font-size: 0.86rem; display: none; }}
-        .controls-wrap {{ margin-top: 14px; padding-top: 12px; border-top: 1px solid #21262d; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }}
-        .tab-group {{ display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }}
-        .tab-label {{ font-size: 0.8rem; color: #8b949e; margin-right: 4px; }}
-        .mkt-btn, .filter-btn {{ background: #21262d; color: #c9d1d9; border: 1px solid #30363d; padding: 6px 11px; border-radius: 6px; cursor: pointer; font-size: 0.83rem; font-weight: 500; }}
-        .mkt-btn.active {{ background: #8957e5; color: #fff; border-color: #8957e5; }}
-        .filter-btn.active {{ background: #1f6feb; color: #fff; border-color: #1f6feb; }}
-        .empty-watchlist-box {{ padding: 18px; text-align: center; color: #8b949e; background: #161b22; border: 1px dashed #30363d; border-radius: 10px; margin-bottom: 18px; }}
+        .layers-container {{ margin-top: 14px; padding-top: 12px; border-top: 1px solid #21262d; display: flex; flex-direction: column; gap: 9px; }}
+        .layer-row {{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }}
+        .layer-badge {{ font-size: 0.76rem; font-weight: 700; color: #8b949e; background: #0d1117; border: 1px solid #30363d; padding: 4px 9px; border-radius: 5px; min-width: 108px; text-align: center; }}
+        .view-btn, .mkt-sub-btn, .filter-btn {{ background: #21262d; color: #c9d1d9; border: 1px solid #30363d; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.83rem; font-weight: 500; transition: all 0.15s; }}
+        .view-btn:hover, .mkt-sub-btn:hover, .filter-btn:hover {{ border-color: #8b949e; }}
+        .view-btn.active {{ background: #8957e5; color: #fff; border-color: #8957e5; font-weight: 600; }}
+        .mkt-sub-btn.active {{ background: #238636; color: #fff; border-color: #2ea043; font-weight: 600; }}
+        .filter-btn.active {{ background: #1f6feb; color: #fff; border-color: #1f6feb; font-weight: 600; }}
+        .watchlist-hint-bar {{ margin-bottom: 12px; padding: 10px 14px; border-radius: 8px; background: rgba(210,153,34,0.12); border: 1px solid rgba(210,153,34,0.45); color: #e3b341; font-size: 0.84rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }}
+        .source-tag-pill {{ display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.71rem; background: rgba(88,166,255,0.14); color: #79c0ff; border: 1px solid rgba(88,166,255,0.35); margin-top: 3px; }}
         .market-section {{ margin-bottom: 34px; }}
         .section-head {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 10px; gap: 8px; }}
         .update-tag {{ background: #21262d; padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; color: #8b949e; }}
@@ -807,13 +894,11 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
             <div class="admin-card-box">
                 <div style="font-weight:600; color:#f0f6fc; margin-bottom:6px;">🔗 一鍵產生個人化偏好連結（不含 Token）</div>
                 <div style="font-size:0.8rem; color:#8b949e; margin-bottom:8px;">
-                    只帶入預設市場與預設監測清單（<code>#mkt=...&amp;watchlist=...</code>），<b>絕不把 GitHub Token 放入分享連結</b>。
+                    只帶入預設視圖與預設監測清單（<code>#view=...&amp;mkt=...&amp;watchlist=...</code>），<b>絕不把 GitHub Token 放入分享連結</b>。
                 </div>
                 <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
                     <select id="gen-friend-mkt" class="fq-input" style="margin-bottom:0;">
-                        <option value="ALL">預設：全部日線市場</option>
-                        <option value="HK">預設：只看港股</option>
-                        <option value="US">預設：只看美股</option>
+                        <option value="DAILY">預設：全部日線市場</option>
                         <option value="WEEKLY">預設：週線長線雷達</option>
                         <option value="WATCHLIST">預設：我的監測清單</option>
                         <option value="CUSTOM">預設：查詢其他股票</option>
@@ -860,21 +945,29 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
 
         <div id="trigger-status"></div>
 
-        <div class="controls-wrap">
-            <div class="tab-group">
-                <span class="tab-label">視圖切換：</span>
-                <button type="button" class="mkt-btn active" id="btn-mkt-ALL" onclick="switchMarket('ALL')">全部日線市場</button>
-                <button type="button" class="mkt-btn" id="btn-mkt-HK" onclick="switchMarket('HK')">🇭🇰 只看港股 ({hk_count})</button>
-                <button type="button" class="mkt-btn" id="btn-mkt-US" onclick="switchMarket('US')">🇺🇸 只看美股 ({us_count})</button>
-                <button type="button" class="mkt-btn" id="btn-mkt-WEEKLY" onclick="switchMarket('WEEKLY')">📅 週線長線雷達 ({weekly_total_count})</button>
-                <button type="button" class="mkt-btn" id="btn-mkt-WATCHLIST" onclick="switchMarket('WATCHLIST')">⭐ 我的監測清單 (<span id="watchlist-count-badge">0</span>)</button>
-                <button type="button" class="mkt-btn" id="btn-mkt-CUSTOM" onclick="switchMarket('CUSTOM')">🔎 查詢其他股票 (<span id="custom-count-badge">0</span>)</button>
+        <!-- 三層式視圖與策略控制區 -->
+        <div class="layers-container">
+            <div class="layer-row">
+                <span class="layer-badge">第 1 層｜視圖</span>
+                <button type="button" class="view-btn active" id="btn-view-DAILY" onclick="switchPrimaryView('DAILY')">📊 全部日線市場 ({hk_count + us_count})</button>
+                <button type="button" class="view-btn" id="btn-view-WEEKLY" onclick="switchPrimaryView('WEEKLY')">📅 週線長線雷達 ({weekly_total_count})</button>
+                <button type="button" class="view-btn" id="btn-view-WATCHLIST" onclick="switchPrimaryView('WATCHLIST')">⭐ 我的監測清單 (<span id="watchlist-count-badge">0</span>)</button>
+                <button type="button" class="view-btn" id="btn-view-CUSTOM" onclick="switchPrimaryView('CUSTOM')">🔎 查詢其他股票 (<span id="custom-count-badge">0</span>)</button>
             </div>
-            <div class="tab-group">
-                <span class="tab-label">策略篩選：</span>
-                <button type="button" class="filter-btn active" onclick="filterRows('ALL', this)">全部合格 (≥{MIN_PUBLIC_SCORE}分)</button>
-                <button type="button" class="filter-btn" onclick="filterRows('嚴格順勢精選', this)">嚴格順勢 (≥8分)</button>
-                <button type="button" class="filter-btn" onclick="filterRows('寬鬆機會波段', this)">機會波段 (5.5-7.5分)</button>
+
+            <div class="layer-row">
+                <span class="layer-badge">第 2 層｜市場</span>
+                <button type="button" class="mkt-sub-btn active" id="btn-submkt-ALL" onclick="switchMarketScope('ALL')">🌐 全部市場 (港+美)</button>
+                <button type="button" class="mkt-sub-btn" id="btn-submkt-HK" onclick="switchMarketScope('HK')">🇭🇰 只看港股 <span id="submkt-hk-count"></span></button>
+                <button type="button" class="mkt-sub-btn" id="btn-submkt-US" onclick="switchMarketScope('US')">🇺🇸 只看美股 <span id="submkt-us-count"></span></button>
+            </div>
+
+            <div class="layer-row">
+                <span class="layer-badge">第 3 層｜策略</span>
+                <button type="button" class="filter-btn active" id="btn-filter-ALL" onclick="filterRows('ALL', this)">全部評分</button>
+                <button type="button" class="filter-btn" id="btn-filter-STRICT" onclick="filterRows('嚴格順勢精選', this)">嚴格順勢 (≥8分)</button>
+                <button type="button" class="filter-btn" id="btn-filter-OPP" onclick="filterRows('寬鬆機會波段', this)">機會波段 (5.5-7.5分)</button>
+                <button type="button" class="filter-btn" id="btn-filter-WATCH" onclick="filterRows('觀察名單', this)">觀察轉弱 (&lt;5.5分)</button>
             </div>
         </div>
     </header>
@@ -883,7 +976,9 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
     {us_section}
     {wk_hk_section}
     {wk_us_section}
+    {watchlist_section}
     {custom_section}
+    {lowscore_pool_section}
 
     <footer>免責聲明：本頁面由自動化腳本生成，僅作個人技術圖表學習與數據整理用途，不構成任何投資買賣建議。</footer>
 </div>
@@ -893,13 +988,20 @@ const STORAGE_KEY = "gh_pat_stock_radar_v1";
 const ADMIN_KEY_STORAGE = "stock_radar_admin_key_v1";
 const MY_TICKERS_STORAGE = "stock_radar_my_tickers_v1";
 const WATCHLIST_STORAGE = "radar_watchlist_v1";
-const MKT_PREF_KEY = "stock_radar_mkt_pref";
+const VIEW_PREF_KEY = "stock_radar_view_v2";
+const MKT_SCOPE_KEY = "stock_radar_mkt_scope_v2";
 const ENCRYPTED_FRIEND_STATS = {encrypted_stats_json};
 
-const VALID_VIEWS = ["ALL", "HK", "US", "WEEKLY", "WATCHLIST", "CUSTOM"];
-let currentMarketView = "ALL";
+const VALID_PRIMARY_VIEWS = ["DAILY", "WEEKLY", "WATCHLIST", "CUSTOM"];
+const VALID_MARKET_SCOPES = ["ALL", "HK", "US"];
+
+let currentPrimaryView = "DAILY";
+let currentMarketScope = "ALL";
 let currentStyleFilter = "ALL";
 let activePollTimer = null;
+
+const DAILY_COUNTS = {{ HK: {hk_count}, US: {us_count} }};
+const WEEKLY_COUNTS = {{ HK: {wk_hk_count}, US: {wk_us_count} }};
 
 // ==========================================
 // 0. 代號統一標準化 (5 / 0005 / 03988 / 03988.HK -> 3988.HK)
@@ -939,13 +1041,24 @@ function consumeHashMagicLink() {{
     const rawHash = window.location.hash;
     if (!rawHash || rawHash.length <= 1) return false;
     const params = new URLSearchParams(rawHash.substring(1));
-    const mkt = params.get("mkt");
+    const viewParam = params.get("view");
+    const mktParam = params.get("mkt");
     const wl = params.get("watchlist");
     let applied = false;
 
-    if (mkt && VALID_VIEWS.includes(mkt.toUpperCase())) {{
-        localStorage.setItem(MKT_PREF_KEY, mkt.toUpperCase());
+    if (viewParam && VALID_PRIMARY_VIEWS.includes(viewParam.toUpperCase())) {{
+        localStorage.setItem(VIEW_PREF_KEY, viewParam.toUpperCase());
         applied = true;
+    }}
+    if (mktParam) {{
+        const upM = mktParam.toUpperCase();
+        if (VALID_PRIMARY_VIEWS.includes(upM)) {{
+            localStorage.setItem(VIEW_PREF_KEY, upM);
+            applied = true;
+        }} else if (VALID_MARKET_SCOPES.includes(upM)) {{
+            localStorage.setItem(MKT_SCOPE_KEY, upM);
+            applied = true;
+        }}
     }}
     if (wl && wl.trim()) {{
         const parsedWl = parseTickerListStandard(wl, 50);
@@ -956,7 +1069,7 @@ function consumeHashMagicLink() {{
         }}
     }}
 
-    if (applied || params.has("name") || params.has("mkt") || params.has("watchlist")) {{
+    if (applied || params.has("name") || params.has("view") || params.has("mkt") || params.has("watchlist")) {{
         history.replaceState(null, "", window.location.pathname + window.location.search);
     }}
     return applied;
@@ -1041,7 +1154,160 @@ function updateWatchlistUI() {{
 }}
 
 // ==========================================
-// 3. 個人化隔離顯示：「查詢其他股票」分頁控制
+// 3. 統一「⭐ 我的監測清單」整合表格與圖表引擎
+// ==========================================
+function restoreTeleportedWatchlistCards() {{
+    const wlCardsWrap = document.getElementById("watchlist-unified-cards");
+    if (!wlCardsWrap) return;
+    const cards = Array.from(wlCardsWrap.querySelectorAll(".stock-card"));
+    for (const card of cards) {{
+        const origId = card.getAttribute("data-orig-id");
+        if (origId) {{
+            card.id = origId;
+            const placeholder = document.querySelector(`.card-home-placeholder[data-for="${{origId}}"]`);
+            if (placeholder && placeholder.parentNode) {{
+                placeholder.parentNode.insertBefore(card, placeholder);
+            }}
+        }}
+    }}
+}}
+
+function findBestRowForTicker(ticker) {{
+    // 優先順序：日線榜單 -> 隱藏低分日線池 -> 自選查詢結果 -> 週線榜單 -> 隱藏低分週線池
+    const selectors = [
+        `#section-HK tbody tr.stock-row[data-ticker="${{ticker}}"]`,
+        `#section-US tbody tr.stock-row[data-ticker="${{ticker}}"]`,
+        `#lowscore-pool-tbody tr.stock-row[data-ticker="${{ticker}}"][data-source="日線 1D"]`,
+        `#my-custom-tbody tr.stock-row[data-ticker="${{ticker}}"]`,
+        `#section-WEEKLY-HK tbody tr.stock-row[data-ticker="${{ticker}}"]`,
+        `#section-WEEKLY-US tbody tr.stock-row[data-ticker="${{ticker}}"]`,
+        `#lowscore-pool-tbody tr.stock-row[data-ticker="${{ticker}}"]`,
+    ];
+    for (const sel of selectors) {{
+        const found = document.querySelector(sel);
+        if (found) return found;
+    }}
+    return null;
+}}
+
+function renderUnifiedWatchlistView() {{
+    const wlSec = document.getElementById("section-WATCHLIST");
+    const wlTbody = document.getElementById("watchlist-unified-tbody");
+    const wlCardsWrap = document.getElementById("watchlist-unified-cards");
+    const wlEmptyRow = document.getElementById("watchlist-empty-row");
+    const wlHintBar = document.getElementById("watchlist-lowscore-hint");
+    if (!wlSec || !wlTbody || !wlCardsWrap) return;
+
+    // 清除舊有動態列
+    wlTbody.querySelectorAll("tr.wl-dynamic-row").forEach(tr => tr.remove());
+
+    const watchlist = getWatchlist();
+    let totalInMarketScope = 0;
+    let hiddenLowScoreCount = 0;
+    let renderedCount = 0;
+
+    for (const tk of watchlist) {{
+        const isHk = tk.endsWith(".HK");
+        if (currentMarketScope === "HK" && !isHk) continue;
+        if (currentMarketScope === "US" && isHk) continue;
+        totalInMarketScope += 1;
+
+        const srcRow = findBestRowForTicker(tk);
+        if (!srcRow) continue;
+
+        const scoreVal = parseFloat(srcRow.getAttribute("data-score") || "0");
+        const styleOk = matchesStyleAndScore(srcRow, currentStyleFilter);
+        if (!styleOk) {{
+            if (scoreVal < {MIN_PUBLIC_SCORE}) {{
+                hiddenLowScoreCount += 1;
+            }}
+            continue;
+        }}
+
+        renderedCount += 1;
+        const clonedRow = srcRow.cloneNode(true);
+        clonedRow.className = "stock-row wl-dynamic-row";
+        clonedRow.style.display = "";
+
+        const srcTag = srcRow.getAttribute("data-source") || "日線 1D";
+        const rankCell = clonedRow.querySelector("td.rank-cell");
+        if (rankCell) {{
+            rankCell.innerHTML = `<strong>#${{renderedCount}}</strong><br><span class="source-tag-pill">${{escapeHtml(srcTag)}}</span>`;
+        }}
+
+        // 同步收藏星星狀態
+        const bmBtn = clonedRow.querySelector("[data-bm-ticker]");
+        if (bmBtn) {{
+            bmBtn.textContent = "★";
+            bmBtn.classList.add("active");
+            bmBtn.setAttribute("aria-pressed", "true");
+        }}
+
+        // 傳送對應圖表卡片至統一圖表區並修正跳轉錨點
+        const origCardId = srcRow.getAttribute("data-card-id");
+        const wlAnchorId = `wl-card-${{tk.replace(/\\./g, "-")}}`;
+        const chartLink = clonedRow.querySelector("a.btn-chart");
+        if (origCardId) {{
+            const cardEl = document.getElementById(origCardId) || document.querySelector(`.stock-card[data-orig-id="${{origCardId}}"]`);
+            if (cardEl && cardEl.parentNode) {{
+                if (!document.querySelector(`.card-home-placeholder[data-for="${{origCardId}}"]`)) {{
+                    const ph = document.createElement("div");
+                    ph.className = "card-home-placeholder";
+                    ph.setAttribute("data-for", origCardId);
+                    ph.style.display = "none";
+                    cardEl.parentNode.insertBefore(ph, cardEl);
+                }}
+                cardEl.id = wlAnchorId;
+                cardEl.style.display = "";
+                const cardBm = cardEl.querySelector("[data-bm-ticker]");
+                if (cardBm) {{
+                    cardBm.textContent = "★";
+                    cardBm.classList.add("active");
+                }}
+                wlCardsWrap.appendChild(cardEl);
+
+                const plotDiv = cardEl.querySelector(".js-plotly-plot");
+                if (plotDiv && window.Plotly && window.Plotly.Plots) {{
+                    setTimeout(() => {{
+                        try {{ window.Plotly.Plots.resize(plotDiv); }} catch (e) {{}}
+                    }}, 60);
+                }}
+                if (chartLink) {{
+                    chartLink.setAttribute("href", `#${{wlAnchorId}}`);
+                }}
+            }}
+        }}
+
+        wlTbody.appendChild(clonedRow);
+    }}
+
+    if (wlHintBar) {{
+        if (hiddenLowScoreCount > 0) {{
+            wlHintBar.style.display = "flex";
+            wlHintBar.innerHTML = `
+                <span>ℹ️ 另有 <b>${{hiddenLowScoreCount}} 隻</b>監測股票目前評分低於 {MIN_PUBLIC_SCORE} 分（已按第 3 層策略篩選暫時隱藏）。</span>
+                <button type="button" class="btn-token" style="padding:4px 10px; font-size:0.78rem;" onclick="filterRows('ALL', document.getElementById('btn-filter-ALL'))">顯示全部監測股</button>
+            `;
+        }} else {{
+            wlHintBar.style.display = "none";
+        }}
+    }}
+
+    if (wlEmptyRow) {{
+        if (watchlist.length === 0) {{
+            wlEmptyRow.style.display = "";
+            wlEmptyRow.querySelector("td").innerHTML = "尚未加入任何監測股票。撳榜單或查詢結果旁嘅 <b>☆</b> 即可收藏（亦可喺「🔎 查詢其他股票」輸入代號後撳「☆ 加入監測清單」）。";
+        }} else if (renderedCount === 0) {{
+            wlEmptyRow.style.display = "";
+            wlEmptyRow.querySelector("td").innerHTML = "目前「市場範圍」或「策略篩選」條件下暫無顯示的監測股票，可切換上方第 2／第 3 層篩選條件查看。";
+        }} else {{
+            wlEmptyRow.style.display = "none";
+        }}
+    }}
+}}
+
+// ==========================================
+// 4. 個人化隔離顯示：「查詢其他股票」分頁控制
 // ==========================================
 function getMyTickers() {{
     try {{
@@ -1084,78 +1350,47 @@ function updateCustomSectionContent() {{
     const sec = document.getElementById("section-MY-CUSTOM");
     if (!sec) return;
 
+    if (currentPrimaryView !== "CUSTOM") {{
+        sec.style.display = "none";
+        return;
+    }}
+
+    sec.style.display = "";
     const renderedSet = getRenderedCustomTickersSet();
-    const watchlist = getWatchlist();
-    const isCustomTab = (currentMarketView === "CUSTOM");
-    const isWatchlistTab = (currentMarketView === "WATCHLIST");
 
-    const publicTickers = new Set();
-    document.querySelectorAll("#section-HK tbody tr[data-ticker], #section-US tbody tr[data-ticker]").forEach(el => {{
-        publicTickers.add(normalizeTickerStandard(el.getAttribute("data-ticker") || ""));
-    }});
-
-    let visibleCustomCount = 0;
     sec.querySelectorAll("tbody tr.my-custom-item").forEach(el => {{
         const tk = normalizeTickerStandard(el.getAttribute("data-ticker") || "");
+        const isHk = tk.endsWith(".HK");
+        const mktOk = (currentMarketScope === "ALL") || (currentMarketScope === "HK" && isHk) || (currentMarketScope === "US" && !isHk);
         const styleOk = matchesStyleAndScore(el, currentStyleFilter);
-        let shouldShow = false;
-        if (isCustomTab) {{
-            shouldShow = myTickers.includes(tk) && styleOk;
-        }} else if (isWatchlistTab) {{
-            shouldShow = myTickers.includes(tk) && watchlist.includes(tk) && !publicTickers.has(tk) && styleOk;
-        }}
-        el.style.display = shouldShow ? "" : "none";
-        if (shouldShow) visibleCustomCount += 1;
+        el.style.display = (myTickers.includes(tk) && mktOk && styleOk) ? "" : "none";
     }});
 
     sec.querySelectorAll(".stock-card.my-custom-item").forEach(el => {{
         const tk = normalizeTickerStandard(el.getAttribute("data-ticker") || "");
+        const isHk = tk.endsWith(".HK");
+        const mktOk = (currentMarketScope === "ALL") || (currentMarketScope === "HK" && isHk) || (currentMarketScope === "US" && !isHk);
         const styleOk = matchesStyleAndScore(el, currentStyleFilter);
-        let shouldShow = false;
-        if (isCustomTab) {{
-            shouldShow = myTickers.includes(tk) && styleOk;
-        }} else if (isWatchlistTab) {{
-            shouldShow = myTickers.includes(tk) && watchlist.includes(tk) && !publicTickers.has(tk) && styleOk;
-        }}
-        el.style.display = shouldShow ? "" : "none";
+        el.style.display = (myTickers.includes(tk) && mktOk && styleOk) ? "" : "none";
     }});
 
-    const inputWrap = document.getElementById("custom-query-input-wrap");
-    const headerActions = document.getElementById("custom-header-actions");
-    const secTitle = document.getElementById("custom-section-title");
     const emptyRow = document.getElementById("my-custom-empty-row");
     const pendingRow = document.getElementById("my-custom-pending-row");
     const pendingText = document.getElementById("pending-msg-text");
 
-    if (isCustomTab) {{
-        sec.style.display = "";
-        if (inputWrap) inputWrap.style.display = "";
-        if (headerActions) headerActions.style.display = "flex";
-        if (secTitle) secTitle.textContent = "🔎 查詢其他股票（手頭自選診斷）";
-
-        const missingTickers = myTickers.filter(tk => !renderedSet.has(tk));
-        if (pendingRow) {{
-            if (missingTickers.length > 0) {{
-                pendingRow.style.display = "";
-                if (pendingText) {{
-                    pendingText.innerHTML = `⏳ 正在等待雲端計算及 GitHub Pages 部署 <b>${{missingTickers.map(escapeHtml).join(", ")}}</b>（約 60–90 秒），系統會每 10 秒自動偵測並刷新...`;
-                }}
-            }} else {{
-                pendingRow.style.display = "none";
+    const missingTickers = myTickers.filter(tk => !renderedSet.has(tk));
+    if (pendingRow) {{
+        if (missingTickers.length > 0) {{
+            pendingRow.style.display = "";
+            if (pendingText) {{
+                pendingText.innerHTML = `⏳ 正在等待雲端計算及 GitHub Pages 部署 <b>${{missingTickers.map(escapeHtml).join(", ")}}</b>（約 60–90 秒），系統會每 10 秒自動偵測並刷新...`;
             }}
+        }} else {{
+            pendingRow.style.display = "none";
         }}
-        if (emptyRow) {{
-            emptyRow.style.display = (myTickers.length === 0) ? "" : "none";
-        }}
-    }} else if (isWatchlistTab && visibleCustomCount > 0) {{
-        sec.style.display = "";
-        if (inputWrap) inputWrap.style.display = "none";
-        if (headerActions) headerActions.style.display = "none";
-        if (secTitle) secTitle.textContent = "⭐ 已收藏的自選查詢股票";
-        if (emptyRow) emptyRow.style.display = "none";
-        if (pendingRow) pendingRow.style.display = "none";
-    }} else {{
-        sec.style.display = "none";
+    }}
+    if (emptyRow) {{
+        emptyRow.style.display = (myTickers.length === 0) ? "" : "none";
     }}
 }}
 
@@ -1189,7 +1424,7 @@ function clearMyCustomTickers() {{
 }}
 
 // ==========================================
-// 4. 智能輪詢：主動偵測 GitHub Pages 新版 HTML 是否已上線
+// 5. 智能輪詢：主動偵測 GitHub Pages 新版 HTML 是否已上線
 // ==========================================
 async function checkCloudDeploymentNow(targetTickers) {{
     const targets = targetTickers || getMyTickers().filter(tk => !getRenderedCustomTickersSet().has(tk));
@@ -1238,7 +1473,7 @@ function startSmartDeploymentPoller(targetTickers) {{
 }}
 
 // ==========================================
-// 5. 即時查詢手頭股票
+// 6. 即時查詢手頭股票
 // ==========================================
 async function submitFriendQuery() {{
     const token = localStorage.getItem(STORAGE_KEY);
@@ -1280,7 +1515,7 @@ async function submitFriendQuery() {{
 
         if (resp.status === 204) {{
             saveMyTickers(getMyTickers().concat(tickers));
-            switchMarket("CUSTOM");
+            switchPrimaryView("CUSTOM");
             document.getElementById("friend-tickers-input").value = "";
             showStatus(`🚀 雲端已成功接收查詢（<b>${{tickers.join(", ")}}</b>）！預計 60–90 秒完成計算與部署，系統將自動刷新...`, "#3fb950");
             startSmartDeploymentPoller(tickers);
@@ -1304,7 +1539,7 @@ async function submitFriendQuery() {{
 }}
 
 // ==========================================
-// 6. WebCrypto AES-256-GCM 端對端解密管理員後台
+// 7. WebCrypto AES-256-GCM 端對端解密管理員後台
 // ==========================================
 function b64ToBytes(b64) {{
     const bin = atob(b64);
@@ -1417,17 +1652,12 @@ function renderAdminStatsTable(stats) {{
 }}
 
 function generateMagicLink() {{
-    const fmkt = (document.getElementById("gen-friend-mkt").value || "ALL").trim();
+    const fview = (document.getElementById("gen-friend-mkt").value || "DAILY").trim();
     const fwlRaw = (document.getElementById("gen-friend-watchlist").value || "").trim();
     const fwlNorm = parseTickerListStandard(fwlRaw, 30);
 
-    if (fwlNorm.length === 0 && fmkt === "ALL") {{
-        alert("請至少選擇預設市場或輸入預設監測代號");
-        return;
-    }}
-
     const hashParams = new URLSearchParams();
-    if (fmkt && fmkt !== "ALL") hashParams.set("mkt", fmkt);
+    if (fview && fview !== "DAILY") hashParams.set("view", fview);
     if (fwlNorm.length > 0) hashParams.set("watchlist", fwlNorm.join(","));
 
     const baseUrl = window.location.origin + window.location.pathname;
@@ -1451,17 +1681,54 @@ function generateMagicLink() {{
 }}
 
 // ==========================================
-// 7. 視圖切換 (日線 / 週線長線 / 監測清單 / 查詢其他股票) 與策略篩選
+// 8. 三層式視圖與策略篩選核心控制
 // ==========================================
-function switchMarket(mkt) {{
-    currentMarketView = VALID_VIEWS.includes(mkt) ? mkt : "ALL";
-    localStorage.setItem(MKT_PREF_KEY, currentMarketView);
+function switchPrimaryView(viewName) {{
+    currentPrimaryView = VALID_PRIMARY_VIEWS.includes(viewName) ? viewName : "DAILY";
+    localStorage.setItem(VIEW_PREF_KEY, currentPrimaryView);
 
-    document.querySelectorAll(".mkt-btn").forEach(b => b.classList.remove("active"));
-    const activeBtn = document.getElementById("btn-mkt-" + currentMarketView);
+    document.querySelectorAll(".view-btn").forEach(b => b.classList.remove("active"));
+    const activeBtn = document.getElementById("btn-view-" + currentPrimaryView);
     if (activeBtn) activeBtn.classList.add("active");
 
     applyViewAndFilter();
+}}
+
+function switchMarketScope(scopeName) {{
+    currentMarketScope = VALID_MARKET_SCOPES.includes(scopeName) ? scopeName : "ALL";
+    localStorage.setItem(MKT_SCOPE_KEY, currentMarketScope);
+
+    document.querySelectorAll(".mkt-sub-btn").forEach(b => b.classList.remove("active"));
+    const activeBtn = document.getElementById("btn-submkt-" + currentMarketScope);
+    if (activeBtn) activeBtn.classList.add("active");
+
+    applyViewAndFilter();
+}}
+
+function updateSubMarketCounts() {{
+    const hkSpan = document.getElementById("submkt-hk-count");
+    const usSpan = document.getElementById("submkt-us-count");
+    if (!hkSpan || !usSpan) return;
+
+    if (currentPrimaryView === "DAILY") {{
+        hkSpan.textContent = `(${{DAILY_COUNTS.HK}})`;
+        usSpan.textContent = `(${{DAILY_COUNTS.US}})`;
+    }} else if (currentPrimaryView === "WEEKLY") {{
+        hkSpan.textContent = `(${{WEEKLY_COUNTS.HK}})`;
+        usSpan.textContent = `(${{WEEKLY_COUNTS.US}})`;
+    }} else if (currentPrimaryView === "WATCHLIST") {{
+        const wl = getWatchlist();
+        const hkN = wl.filter(x => x.endsWith(".HK")).length;
+        const usN = wl.filter(x => !x.endsWith(".HK")).length;
+        hkSpan.textContent = `(${{hkN}})`;
+        usSpan.textContent = `(${{usN}})`;
+    }} else if (currentPrimaryView === "CUSTOM") {{
+        const my = getMyTickers();
+        const hkN = my.filter(x => x.endsWith(".HK")).length;
+        const usN = my.filter(x => !x.endsWith(".HK")).length;
+        hkSpan.textContent = `(${{hkN}})`;
+        usSpan.textContent = `(${{usN}})`;
+    }}
 }}
 
 function matchesStyleAndScore(el, style) {{
@@ -1474,121 +1741,80 @@ function matchesStyleAndScore(el, style) {{
     if (style === "寬鬆機會波段") {{
         return itemStyle === "寬鬆機會波段" && itemScore >= 5.5 && itemScore < 8.0;
     }}
+    if (style === "觀察名單") {{
+        return itemStyle === "觀察名單" || itemScore < 5.5;
+    }}
     return itemStyle === style;
 }}
 
-function ensureWatchlistEmptyNotice(sec) {{
-    let box = sec.querySelector(".empty-watchlist-box");
-    if (!box) {{
-        box = document.createElement("div");
-        box.className = "empty-watchlist-box";
-        box.innerHTML = "尚未加入任何股票，撳榜單或查詢結果旁嘅 <b>☆</b> 即可收藏（亦可喺「🔎 查詢其他股票」輸入代號後撳「☆ 加入監測清單」）。";
-        const head = sec.querySelector(".section-head");
-        if (head && head.nextSibling) {{
-            sec.insertBefore(box, head.nextSibling);
-        }} else {{
-            sec.appendChild(box);
-        }}
-    }}
-    return box;
-}}
-
 function applyViewAndFilter() {{
+    // 離開監測清單前先把傳送過去的圖表卡片還原回原本位置
+    restoreTeleportedWatchlistCards();
+    updateSubMarketCounts();
+
     const hkSec = document.getElementById("section-HK");
     const usSec = document.getElementById("section-US");
     const wkHkSec = document.getElementById("section-WEEKLY-HK");
     const wkUsSec = document.getElementById("section-WEEKLY-US");
-    const watchlist = getWatchlist();
-    const isWatchlistMode = (currentMarketView === "WATCHLIST");
+    const wlSec = document.getElementById("section-WATCHLIST");
 
-    // 1. 控制五大區塊顯示與隱藏
-    if (currentMarketView === "ALL") {{
-        if (hkSec) hkSec.style.display = "";
-        if (usSec) usSec.style.display = "";
+    const showHkScope = (currentMarketScope === "ALL" || currentMarketScope === "HK");
+    const showUsScope = (currentMarketScope === "ALL" || currentMarketScope === "US");
+
+    // 1. 根據第 1 層 + 第 2 層決定顯示邊幾個區塊
+    if (currentPrimaryView === "DAILY") {{
+        if (hkSec) hkSec.style.display = showHkScope ? "" : "none";
+        if (usSec) usSec.style.display = showUsScope ? "" : "none";
         if (wkHkSec) wkHkSec.style.display = "none";
         if (wkUsSec) wkUsSec.style.display = "none";
-    }} else if (currentMarketView === "HK") {{
-        if (hkSec) hkSec.style.display = "";
-        if (usSec) usSec.style.display = "none";
-        if (wkHkSec) wkHkSec.style.display = "none";
-        if (wkUsSec) wkUsSec.style.display = "none";
-    }} else if (currentMarketView === "US") {{
-        if (hkSec) hkSec.style.display = "none";
-        if (usSec) usSec.style.display = "";
-        if (wkHkSec) wkHkSec.style.display = "none";
-        if (wkUsSec) wkUsSec.style.display = "none";
-    }} else if (currentMarketView === "WEEKLY") {{
+        if (wlSec) wlSec.style.display = "none";
+    }} else if (currentPrimaryView === "WEEKLY") {{
         if (hkSec) hkSec.style.display = "none";
         if (usSec) usSec.style.display = "none";
-        if (wkHkSec) wkHkSec.style.display = "";
-        if (wkUsSec) wkUsSec.style.display = "";
-    }} else if (currentMarketView === "WATCHLIST") {{
-        if (hkSec) hkSec.style.display = "";
-        if (usSec) usSec.style.display = "";
-        if (wkHkSec) wkHkSec.style.display = "";
-        if (wkUsSec) wkUsSec.style.display = "";
-    }} else if (currentMarketView === "CUSTOM") {{
+        if (wkHkSec) wkHkSec.style.display = showHkScope ? "" : "none";
+        if (wkUsSec) wkUsSec.style.display = showUsScope ? "" : "none";
+        if (wlSec) wlSec.style.display = "none";
+    }} else if (currentPrimaryView === "WATCHLIST") {{
         if (hkSec) hkSec.style.display = "none";
         if (usSec) usSec.style.display = "none";
         if (wkHkSec) wkHkSec.style.display = "none";
         if (wkUsSec) wkUsSec.style.display = "none";
+        if (wlSec) wlSec.style.display = "";
+        renderUnifiedWatchlistView();
+    }} else if (currentPrimaryView === "CUSTOM") {{
+        if (hkSec) hkSec.style.display = "none";
+        if (usSec) usSec.style.display = "none";
+        if (wkHkSec) wkHkSec.style.display = "none";
+        if (wkUsSec) wkUsSec.style.display = "none";
+        if (wlSec) wlSec.style.display = "none";
     }}
 
-    // 2. 針對可見榜單區塊套用收藏與策略篩選
+    // 2. 針對日線／週線公開榜單套用第 3 層策略篩選
     ["section-HK", "section-US", "section-WEEKLY-HK", "section-WEEKLY-US"].forEach(secId => {{
         const sec = document.getElementById(secId);
         if (!sec || sec.style.display === "none") return;
 
         let visibleRows = 0;
         sec.querySelectorAll("tbody tr[data-style]").forEach(tr => {{
-            const tk = normalizeTickerStandard(tr.getAttribute("data-ticker") || "");
-            const wlOk = !isWatchlistMode || watchlist.includes(tk);
             const styleOk = matchesStyleAndScore(tr, currentStyleFilter);
-            if (wlOk && styleOk) {{
-                tr.style.display = "";
-                visibleRows += 1;
-            }} else {{
-                tr.style.display = "none";
-            }}
+            tr.style.display = styleOk ? "" : "none";
+            if (styleOk) visibleRows += 1;
         }});
 
         let visibleCards = 0;
         sec.querySelectorAll(".stock-card[data-style]").forEach(card => {{
-            const tk = normalizeTickerStandard(card.getAttribute("data-ticker") || "");
-            const wlOk = !isWatchlistMode || watchlist.includes(tk);
             const styleOk = matchesStyleAndScore(card, currentStyleFilter);
-            if (wlOk && styleOk) {{
-                card.style.display = "";
-                visibleCards += 1;
-            }} else {{
-                card.style.display = "none";
-            }}
+            card.style.display = styleOk ? "" : "none";
+            if (styleOk) visibleCards += 1;
         }});
 
-        const emptyBox = ensureWatchlistEmptyNotice(sec);
-        const tableWrap = sec.querySelector(".table-wrap");
-        const cardsWrap = sec.querySelector(".cards-container");
-
-        if (isWatchlistMode && watchlist.length === 0) {{
-            emptyBox.style.display = "";
-            if (tableWrap) tableWrap.style.display = "none";
-            if (cardsWrap) cardsWrap.style.display = "none";
-        }} else if (isWatchlistMode && visibleRows === 0) {{
-            // 監測清單模式下若某個子區塊冇收藏股則自動隱藏該空區塊，保持畫面乾淨
-            sec.style.display = "none";
-        }} else {{
-            emptyBox.style.display = "none";
-            if (tableWrap) tableWrap.style.display = "";
-            if (cardsWrap) cardsWrap.style.display = "";
-
-            const emptyTr = sec.querySelector(".empty-filter-row");
-            if (emptyTr) {{
-                emptyTr.style.display = (visibleRows === 0) ? "" : "none";
-            }}
-            const emptyCardMsg = sec.querySelector(".empty-cards-msg");
-            if (emptyCardMsg) {{
-                emptyCardMsg.style.display = (visibleCards === 0) ? "" : "none";
-            }}
+        const emptyTr = sec.querySelector(".empty-filter-row");
+        if (emptyTr) {{
+            emptyTr.style.display = (visibleRows === 0) ? "" : "none";
+        }}
+        const emptyCardMsg = sec.querySelector(".empty-cards-msg");
+        if (emptyCardMsg) {{
+            emptyCardMsg.style.display = (visibleCards === 0) ? "" : "none";
         }}
     }});
 
@@ -1690,7 +1916,7 @@ async function triggerCloudScan(scanMode) {{
 
         if (resp.status === 204) {{
             if (scanMode === "weekly") {{
-                localStorage.setItem(MKT_PREF_KEY, "WEEKLY");
+                localStorage.setItem(VIEW_PREF_KEY, "WEEKLY");
             }}
             let sec = 85;
             const timer = setInterval(() => {{
@@ -1722,11 +1948,19 @@ window.addEventListener("DOMContentLoaded", async () => {{
     updateWatchlistUI();
     await tryUnlockAdminPanel();
 
-    const savedMkt = localStorage.getItem(MKT_PREF_KEY);
-    if (savedMkt && VALID_VIEWS.includes(savedMkt)) {{
-        switchMarket(savedMkt);
+    const savedScope = localStorage.getItem(MKT_SCOPE_KEY);
+    if (savedScope && VALID_MARKET_SCOPES.includes(savedScope)) {{
+        currentMarketScope = savedScope;
+        document.querySelectorAll(".mkt-sub-btn").forEach(b => b.classList.remove("active"));
+        const subBtn = document.getElementById("btn-submkt-" + currentMarketScope);
+        if (subBtn) subBtn.classList.add("active");
+    }}
+
+    const savedView = localStorage.getItem(VIEW_PREF_KEY);
+    if (savedView && VALID_PRIMARY_VIEWS.includes(savedView)) {{
+        switchPrimaryView(savedView);
     }} else {{
-        switchMarket("ALL");
+        switchPrimaryView("DAILY");
     }}
 
     const missingOnLoad = getMyTickers().filter(tk => !getRenderedCustomTickersSet().has(tk));
@@ -1761,15 +1995,15 @@ def git_push_report():
 def _hydrate_cached_charts(cache_data: dict, name_cache: dict, chart_snippets: dict, skip_keys: set):
     """為未在本次重算的快取榜單補回互動圖表"""
     for cache_key, mkt, tf, limit in [
-        ("HK", "HK", "1d", 6),
-        ("US", "US", "1d", 6),
+        ("HK", "HK", "1d", 8),
+        ("US", "US", "1d", 8),
         ("WEEKLY_HK", "HK", "1wk", 5),
         ("WEEKLY_US", "US", "1wk", 5),
     ]:
         if cache_key in skip_keys:
             continue
-        qualified = [x for x in cache_data.get(cache_key, {}).get("items", []) if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
-        for item in qualified[:limit]:
+        source_list = cache_data.get(cache_key, {}).get("all_items") or cache_data.get(cache_key, {}).get("items", [])
+        for item in source_list[:limit]:
             chart_key = f"1wk:{item['ticker']}" if tf == "1wk" else item["ticker"]
             if chart_key not in chart_snippets:
                 resolved = resolve_stock_name(item["ticker"], market=mkt, raw_name=item.get("name", ""), name_cache=name_cache)
@@ -1780,7 +2014,7 @@ def _hydrate_cached_charts(cache_data: dict, name_cache: dict, chart_snippets: d
 
 
 def main():
-    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.0 (日線 1D + 週線長線 1W)")
+    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.1 (三層視圖 + 統一監測清單)")
     parser.add_argument("--market", choices=["US", "HK", "ALL"], default="ALL", help="指定掃描市場 (US / HK / ALL)")
     parser.add_argument("--timeframe", choices=["1d", "1wk", "ALL"], default="1d", help="指定時間週期 (1d 日線 / 1wk 週線長線 / ALL 全部)")
     parser.add_argument("--force", action="store_true", help="忽略開市時間檢查強制立即執行")
@@ -1875,15 +2109,15 @@ def main():
 
                 candidates = screen_candidates_tv(mkt, name_cache=name_cache, timeframe=tf)
                 total_checked += len(candidates)
-                results = []
+                all_results = []
 
                 for i, (yf_sym, name) in enumerate(candidates, start=1):
                     print(f"[{i}/{len(candidates)}] [{tf}] 正在分析 {yf_sym} ({name})...")
                     try:
                         res = evaluate_stock(yf_sym, display_name=name, market=mkt, name_cache=name_cache, timeframe=tf)
                         if res:
+                            all_results.append(res)
                             if res["total_score"] >= MIN_PUBLIC_SCORE:
-                                results.append(res)
                                 total_success += 1
                             else:
                                 total_skipped += 1
@@ -1893,17 +2127,29 @@ def main():
                         print(f"  -> 分析失敗 {yf_sym}: {e}")
                         total_failed += 1
 
-                results.sort(key=lambda x: (x["total_score"], x["macd_score"], x["boll_score"]), reverse=True)
+                all_results.sort(key=lambda x: (x["total_score"], x["macd_score"], x["boll_score"]), reverse=True)
+                public_results = [r for r in all_results if r["total_score"] >= MIN_PUBLIC_SCORE]
 
                 chart_limit = TOP_WEEKLY_CHARTS_TO_RENDER if is_weekly else TOP_CHARTS_TO_RENDER
-                for item in results[:chart_limit]:
+                for item in all_results[:chart_limit]:
                     c_key = f"1wk:{item['ticker']}" if is_weekly else item["ticker"]
                     chart_snippets[c_key] = build_plotly_html_snippet(item)
 
-                serializable_items = [{k: v for k, v in item.items() if k != "df"} for item in results]
+                # 為預設自選觀察名單補圖，確保即使分數跌穿 5.5 分在「我的監測清單」仍可看圖
+                preset_wl = CUSTOM_HK_WATCHLIST if mkt == "HK" else CUSTOM_US_WATCHLIST
+                preset_set = {normalize_ticker_for_yf(s) for s in preset_wl}
+                for item in all_results:
+                    if item["ticker"] in preset_set:
+                        c_key = f"1wk:{item['ticker']}" if is_weekly else item["ticker"]
+                        if c_key not in chart_snippets:
+                            chart_snippets[c_key] = build_plotly_html_snippet(item)
+
+                serializable_public = [{k: v for k, v in item.items() if k != "df"} for item in public_results]
+                serializable_all = [{k: v for k, v in item.items() if k != "df"} for item in all_results]
                 cache_data[cache_key] = {
                     "updated_at": datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT"),
-                    "items": serializable_items,
+                    "items": serializable_public,
+                    "all_items": serializable_all,
                 }
                 updated_cache_keys.add(cache_key)
 
