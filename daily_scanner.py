@@ -18,7 +18,7 @@ import subprocess
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from tradingview_screener import Query, col
+import requests
 from analyzer import (
     normalize_ticker_for_yf,
     resolve_stock_name,
@@ -219,9 +219,8 @@ def should_run_now(market: str, force: bool = False, timeframe: str = "1d") -> b
 
     return True
 
-
 def screen_candidates_tv(market: str, name_cache: dict, timeframe: str = "1d") -> list:
-    """透過 TradingView Screener 初篩候選股（週線模式放寬市值與 RSI 範圍以捕捉長線機會）"""
+    """透過 TradingView 公開掃描接口初篩候選股（免第三方套件，異常時自動切換預設名單）"""
     candidates = {}
     is_weekly = (timeframe == "1wk")
     rsi_low, rsi_high = (30, 75) if is_weekly else (35, 68)
@@ -229,65 +228,53 @@ def screen_candidates_tv(market: str, name_cache: dict, timeframe: str = "1d") -
     hk_mcap = 15_000_000_000 if is_weekly else 10_000_000_000
     min_vol = 800_000 if is_weekly else 1_000_000
 
+    tv_market = "america" if market == "US" else "hongkong"
+    min_mcap = us_mcap if market == "US" else hk_mcap
+    fallback = CUSTOM_US_WATCHLIST if market == "US" else CUSTOM_HK_WATCHLIST
+
     try:
-        if market == "US":
-            _, df = (
-                Query()
-                .set_markets("america")
-                .select("name", "description", "close", "volume", "market_cap_basic", "RSI")
-                .where(
-                    col("market_cap_basic") >= us_mcap,
-                    col("volume") >= min_vol,
-                    col("RSI").between(rsi_low, rsi_high),
-                )
-                .order_by("market_cap_basic", ascending=False)
-                .limit(MAX_CANDIDATES_PER_MARKET)
-                .get_scanner_data()
-            )
-            for _, row in df.iterrows():
-                yf_sym = normalize_ticker_for_yf(str(row["ticker"]))
+        url = f"https://scanner.tradingview.com/{tv_market}/scan"
+        payload = {
+            "filter": [
+                {"left": "market_cap_basic", "operation": "egreater", "right": min_mcap},
+                {"left": "volume", "operation": "egreater", "right": min_vol},
+                {"left": "RSI", "operation": "in_range", "right": [rsi_low, rsi_high]},
+            ],
+            "options": {"lang": "en"},
+            "markets": [tv_market],
+            "symbols": {"query": {"types": []}, "tickers": []},
+            "columns": ["name", "description", "close", "volume", "market_cap_basic", "RSI"],
+            "sort": {"sortBy": "market_cap_basic", "sortOrder": "desc"},
+            "range": [0, MAX_CANDIDATES_PER_MARKET],
+        }
+        resp = requests.post(
+            url,
+            json=payload,
+            headers={"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"},
+            timeout=15,
+        )
+        resp.raise_for_status()
+        rows = resp.json().get("data", [])
+        for item in rows:
+            raw_sym = str(item.get("s", ""))
+            cols = item.get("d", [])
+            desc = str(cols[1]) if len(cols) > 1 and cols[1] else ""
+            if raw_sym:
+                yf_sym = normalize_ticker_for_yf(raw_sym)
                 candidates[yf_sym] = resolve_stock_name(
-                    yf_sym, market="US", raw_name=str(row.get("description", "")), name_cache=name_cache
+                    yf_sym, market=market, raw_name=desc, name_cache=name_cache
                 )
-
-            for sym in CUSTOM_US_WATCHLIST:
-                yf_sym = normalize_ticker_for_yf(sym)
-                if yf_sym not in candidates:
-                    candidates[yf_sym] = resolve_stock_name(yf_sym, market="US", name_cache=name_cache)
-
-        elif market == "HK":
-            _, df = (
-                Query()
-                .set_markets("hongkong")
-                .select("name", "description", "close", "volume", "market_cap_basic", "RSI")
-                .where(
-                    col("market_cap_basic") >= hk_mcap,
-                    col("volume") >= min_vol,
-                    col("RSI").between(rsi_low, rsi_high),
-                )
-                .order_by("market_cap_basic", ascending=False)
-                .limit(MAX_CANDIDATES_PER_MARKET)
-                .get_scanner_data()
-            )
-            for _, row in df.iterrows():
-                yf_sym = normalize_ticker_for_yf(str(row["ticker"]))
-                candidates[yf_sym] = resolve_stock_name(
-                    yf_sym, market="HK", raw_name=str(row.get("description", "")), name_cache=name_cache
-                )
-
-            for sym in CUSTOM_HK_WATCHLIST:
-                yf_sym = normalize_ticker_for_yf(sym)
-                if yf_sym not in candidates:
-                    candidates[yf_sym] = resolve_stock_name(yf_sym, market="HK", name_cache=name_cache)
-
     except Exception as e:
         print(f"[WARN] TradingView 初篩接口異常 ({e})，切換至預設觀察名單。")
-        fallback = CUSTOM_US_WATCHLIST if market == "US" else CUSTOM_HK_WATCHLIST
-        for sym in fallback:
-            yf_sym = normalize_ticker_for_yf(sym)
+
+    for sym in fallback:
+        yf_sym = normalize_ticker_for_yf(sym)
+        if yf_sym not in candidates:
             candidates[yf_sym] = resolve_stock_name(yf_sym, market=market, name_cache=name_cache)
 
     return list(candidates.items())
+
+
 
 
 def load_cache() -> dict:
