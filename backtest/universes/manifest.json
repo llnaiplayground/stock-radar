@@ -1,0 +1,19 @@
+{
+  "as_of": "2026-12-03",
+  "note": "Frozen constituent snapshots for a reproducible backtest. Not a point-in-time membership database. Names removed from the index before this date are absent (survivorship bias). The backtest may still drop a name on a given date when it lacks price history or fails that date's liquidity filter. US rows include Wikipedia 'Date added'; a name is not eligible before that date. HK rows have no add-date in the source table.",
+  "us": {
+    "file": "us_sp500_snapshot.csv",
+    "source": "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies",
+    "count": 503,
+    "benchmark_etf": "SPY",
+    "benchmark_index_reference": "^GSPC",
+    "date_added_missing": 0
+  },
+  "hk": {
+    "file": "hk_hsi_snapshot.csv",
+    "source": "https://en.wikipedia.org/wiki/Hang_Seng_Index",
+    "count": 85,
+    "benchmark_etf": "2800.HK",
+    "benchmark_index_reference": "^HSI"
+  }
+}
