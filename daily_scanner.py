@@ -286,6 +286,12 @@ def screen_candidates_tv(market: str, name_cache: dict, timeframe: str = "1d") -
         if yf_sym not in candidates:
             candidates[yf_sym] = resolve_stock_name(yf_sym, market=market, name_cache=name_cache)
 
+    must_include_holdings = MY_HOLDINGS_US if market == "US" else MY_HOLDINGS_HK
+    for sym in must_include_holdings:
+        yf_sym = normalize_ticker_for_yf(sym)
+        if yf_sym not in candidates:
+            candidates[yf_sym] = resolve_stock_name(yf_sym, market=market, name_cache=name_cache)
+
     return list(candidates.items())
 
 
@@ -2354,7 +2360,39 @@ def generate_ai_digest(cache_data: dict):
     hk_daily_top = [x for x in hk_all if x.get("total_score", 0) >= 8.0]
 
     my_holdings_set = {normalize_ticker_for_yf(s) for s in (MY_HOLDINGS_US + MY_HOLDINGS_HK)}
-    holdings_items = [x for x in (us_all + hk_all) if normalize_ticker_for_yf(x.get("ticker", "")) in my_holdings_set]
+my_holdings_ordered = list(dict.fromkeys(
+        normalize_ticker_for_yf(s) for s in (MY_HOLDINGS_US + MY_HOLDINGS_HK) if str(s).strip()
+    ))
+
+    daily_map = {}
+    for x in (us_all + hk_all):
+        tk = normalize_ticker_for_yf(x.get("ticker", ""))
+        if tk and tk not in daily_map:
+            daily_map[tk] = x
+
+    fallback_map = {}
+    custom_pool = cache_data.get("CUSTOM", {})
+    for tk, item in custom_pool.items():
+        norm_tk = normalize_ticker_for_yf(tk)
+        if norm_tk and isinstance(item, dict):
+            fallback_map[norm_tk] = item
+    for x in (wk_us_all + wk_hk_all):
+        tk = normalize_ticker_for_yf(x.get("ticker", ""))
+        if tk and tk not in fallback_map:
+            fallback_map[tk] = x
+
+    holdings_items = []
+    missing_holdings = []
+    for tk in my_holdings_ordered:
+        if tk in daily_map:
+            holdings_items.append(daily_map[tk])
+        elif tk in fallback_map:
+            item_copy = dict(fallback_map[tk])
+            item_copy["fakeout_status"] = f"{item_copy.get('fakeout_status', '')} (非日線快取)".strip()
+            holdings_items.append(item_copy)
+        else:
+            missing_holdings.append(tk)
+
     holdings_items.sort(key=lambda x: x.get("total_score", 0))
 
     out = [
@@ -2375,7 +2413,10 @@ def generate_ai_digest(cache_data: dict):
     out.extend(_fmt_items(hk_daily_top, limit=5) or ["暫無 >= 8.0 分標的"])
 
     out.extend(["", "[5. 我的現有持倉技術防守位 (含轉弱股，由弱至強排序)]"])
-    out.extend(_fmt_items(holdings_items, limit=25) or ["暫無持倉數據"])
+    holding_lines = _fmt_items(holdings_items, limit=len(holdings_items) or 1)
+    for m_tk in missing_holdings:
+        holding_lines.append(f"- {m_tk} | 尚未取得快取數據（待下次掃描補齊）")
+    out.extend(holding_lines or ["暫無持倉數據"])
 
     with open(AI_DIGEST_PATH, "w", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
