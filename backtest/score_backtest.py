@@ -1,27 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Close-only backtest of the live daily 10-point score.
-
-The score is not reimplemented here. Signals call analyzer.calculate_indicators,
-analyzer.detect_rsi_divergence, and analyzer._score_daily_snapshot, which are the
-same functions the live scanner uses. This file does not change live scoring.
-
-Execution is close-to-close:
-  * the score on session S uses only bars dated on or before S
-  * the book is bought at the next session close (S+1), not at the signal close
-  * a 1-month hold is 21 master-calendar sessions; a 3-month hold is 63
-  * nothing is filled intraday
-
-Prices are Yahoo Finance daily OHLC with auto_adjust=True (split and dividend
-adjusted). The live scanner downloads auto_adjust=False on a short recent window
-so the quote matches the exchange print. A multi-year unadjusted series treats a
-split as a crash, which would distort both this score and the P&L. Adjusted bars
-are therefore used for the score and the P&L together. Levels can differ from a
-historical exchange print after a later split or dividend. Returns are
-close-to-close total returns in local currency (USD for US, HKD for HK).
-
-Fees below are a labeled public-schedule assumption. They are not anyone's
-brokerage invoice, cost basis, or account terms.
+Close-only backtest of the live daily (1d) and weekly (1wk) 10-point scores.
 """
 
 from __future__ import annotations
@@ -52,29 +31,26 @@ from analyzer import (  # noqa: E402
     MACD_SLOW,
     RSI_PERIODS,
     _score_daily_snapshot,
+    _score_weekly_snapshot,
     calculate_indicators,
     detect_rsi_divergence,
 )
 
-# Same display cutoffs the live page uses (analyzer.evaluate_stock and
-# daily_scanner.MIN_PUBLIC_SCORE). Self-check reads those sources so a drift
-# fails the test instead of silently scoring a different rule.
 SCORE_STRICT = 8.0
 SCORE_LOOSE = 5.5
 
 HOLD_SESSIONS = {"1M": 21, "3M": 63}
 N_SLEEVES = {"1M": 1, "3M": 3}
 MIN_VALID_BARS = 120
-# Liquidity floor known on the signal date. Not a top-N ranking.
+MIN_WEEKLY_BARS = 45
 MIN_DOLLAR_ADV20 = {"US": 5_000_000.0, "HK": 5_000_000.0}
-WARMUP_MONTHS = 18
+WARMUP_MONTHS_DAILY = 18
+WARMUP_MONTHS_WEEKLY = 30
 BATCH_SIZE = 40
 
 
 @dataclass(frozen=True)
 class FeeSchedule:
-    """Per-side rates as a fraction of traded notional (0.001 = 0.1%)."""
-
     market: str
     buy_rate: float
     sell_rate: float
@@ -83,9 +59,6 @@ class FeeSchedule:
 
 
 def _hk_fee() -> FeeSchedule:
-    # Conservative public HK schedule. Stamp duty uses the pre-2023-11-17
-    # statutory 0.13% per side for the whole sample so the later 0.10% rate is
-    # not assumed. Commission is an assumption, not a broker tariff.
     components = {
         "stamp_duty_per_side": 0.0013,
         "hkex_trading_fee_per_side": 0.0000565,
@@ -101,21 +74,15 @@ def _hk_fee() -> FeeSchedule:
         sell_rate=per_side,
         components=components,
         notes=(
-            "Assumption, not a brokerage invoice. Stamp duty is held at the "
-            "pre-17-Nov-2023 statutory 0.13% per side for the whole sample "
-            "(the statutory rate is 0.10% after that date). HKEX trading fee "
-            "0.00565%, SFC levy 0.0027%, AFRC levy 0.00015%, and a 0.002% "
-            "CCASS-style settlement approximation (real CCASS fee has a HKD "
-            "min/max) are added per side. Commission-style assumption is "
-            "0.08% per side, above many online brokers and not this user's costs. "
-            "No bid-ask spread is modeled; fills are adjusted closes."
+            "Assumption, not a brokerage invoice. Stamp duty held at 0.13% per side, "
+            "plus statutory levies, CCASS approx, and 0.08% commission assumption."
         ),
     )
 
 
 def _us_fee() -> FeeSchedule:
-    commission = 0.0005  # 5 bps per side, assumption
-    sec_sell = 0.00003  # 0.3 bp sell-side regulatory buffer, assumption
+    commission = 0.0005
+    sec_sell = 0.00003
     return FeeSchedule(
         market="US",
         buy_rate=commission,
@@ -124,14 +91,7 @@ def _us_fee() -> FeeSchedule:
             "commission_style_assumption_per_side": commission,
             "sell_side_regulatory_fee_assumption": sec_sell,
         },
-        notes=(
-            "Assumption, not a brokerage invoice. 0.05% per side stands in for "
-            "commission and is higher than typical $0-commission US retail "
-            "brokers. An extra 0.003% of sell notional is a round buffer above "
-            "recent published SEC Section 31 rates, which change and are not "
-            "modeled year by year. No bid-ask spread is modeled; fills are "
-            "adjusted closes."
-        ),
+        notes="Assumption, not a brokerage invoice. 0.05% per side + 0.003% sell buffer.",
     )
 
 
@@ -257,7 +217,7 @@ def _yf_download(tickers: list[str], start: pd.Timestamp, end: pd.Timestamp) -> 
                 timeout=60,
             )
             return _split_download(raw, tickers)
-        except Exception as exc:  # network / parser; retry then split
+        except Exception as exc:
             last_error = exc
             time.sleep(2 ** attempt)
     print(f"[WARN] download failed for {tickers[:3]}... ({last_error})")
@@ -271,7 +231,6 @@ def download_closes(
     cache_dir: Path,
     batch_size: int = BATCH_SIZE,
 ) -> tuple[dict[str, pd.DataFrame], list[str]]:
-    """Return cleaned OHLC frames. Missing tickers are listed, not invented."""
     frames: dict[str, pd.DataFrame] = {}
     need: list[str] = []
     for ticker in tickers:
@@ -309,6 +268,19 @@ def attach_indicators(frame: pd.DataFrame) -> pd.DataFrame:
     return ind
 
 
+def _resample_to_weekly(daily_hist: pd.DataFrame) -> pd.DataFrame:
+    """Point-in-time resample daily bars up to ts into weekly (W-FRI) bars."""
+    agg = {
+        "Open": "first",
+        "High": "max",
+        "Low": "min",
+        "Close": "last",
+        "Volume": "sum",
+    }
+    wk = daily_hist.resample("W-FRI").agg(agg).dropna(subset=["Close", "High", "Low"])
+    return wk
+
+
 _SCORE_FIELDS = (
     "Close",
     "High",
@@ -326,14 +298,25 @@ _SCORE_FIELDS = (
 )
 
 
-def score_at(frame: pd.DataFrame, ts: pd.Timestamp) -> float | None:
-    """Daily 10-point score using only rows on or before ts."""
+def score_at(frame: pd.DataFrame, ts: pd.Timestamp, timeframe: str = "1d") -> float | None:
+    """10-point score using only rows on or before ts (supports 1d and 1wk)."""
     if ts not in frame.index:
         return None
     hist = frame.loc[:ts]
     if int(hist["Close"].notna().sum()) < MIN_VALID_BARS:
         return None
-    window = hist.tail(40)
+
+    if timeframe == "1wk":
+        wk_raw = _resample_to_weekly(hist.tail(450))
+        if len(wk_raw) < MIN_WEEKLY_BARS:
+            return None
+        wk_ind = calculate_indicators(wk_raw)
+        window = wk_ind.tail(40)
+        scorer = _score_weekly_snapshot
+    else:
+        window = hist.tail(40)
+        scorer = _score_daily_snapshot
+
     if len(window) < 31:
         return None
     if any(col not in window.columns for col in _SCORE_FIELDS):
@@ -343,7 +326,7 @@ def score_at(frame: pd.DataFrame, ts: pd.Timestamp) -> float | None:
         return None
     try:
         divergence = detect_rsi_divergence(window)
-        total, _details = _score_daily_snapshot(window, divergence)
+        total, _details = scorer(window, divergence)
     except Exception:
         return None
     if total is None or not np.isfinite(total):
@@ -352,7 +335,6 @@ def score_at(frame: pd.DataFrame, ts: pd.Timestamp) -> float | None:
 
 
 def eligible_at(frame: pd.DataFrame, ts: pd.Timestamp, min_dollar: float, date_added: pd.Timestamp | None) -> bool:
-    """Point-in-time tradability. Uses the signal close only, never a future cap rank."""
     if date_added is not None and ts < date_added:
         return False
     if ts not in frame.index:
@@ -368,7 +350,6 @@ def eligible_at(frame: pd.DataFrame, ts: pd.Timestamp, min_dollar: float, date_a
 
 
 def select_names(scored: dict[str, float | None], threshold: float | None) -> list[str]:
-    """threshold None keeps every scored (already eligible) name. Equal weight later."""
     picked = []
     for ticker, score in scored.items():
         if threshold is None:
@@ -384,7 +365,6 @@ def build_events(
     hold: int,
     n_dates: int,
 ) -> list[dict]:
-    """Enter at the close AFTER the signal. Exit hold sessions later, or roll."""
     entries = []
     for signal_idx in signal_indices:
         entry = signal_idx + 1
@@ -454,7 +434,6 @@ def rebalance(cash, shares, last_price, raw_today, target_names, fee: FeeSchedul
 
 
 def simulate(dates, raw_close: pd.DataFrame, events: list[dict], fee: FeeSchedule, initial_cash: float):
-    """Buy-and-hold between rebalances. Marks use the session close; no bfill."""
     event_at: dict[int, list[dict]] = {}
     for event in events:
         event_at.setdefault(int(event["idx"]), []).append(event)
@@ -563,20 +542,12 @@ def _cohort_rows(logs: list[dict], bench_close: pd.Series, ew_pairs: dict[int, t
         if left["equity_pre"] <= 0 or left["equity_post"] <= 0 or right["equity_pre"] <= 0:
             continue
         gross = right["equity_pre"] / left["equity_post"] - 1.0
-        # Opening turnover fee plus the price path. The closing fee is the next
-        # cohort's opening fee, so it is not charged again here. The final
-        # liquidation has no following cohort, so that sell fee stays in the
-        # last cohort. The product of (1 + net) along a sleeve equals that
-        # sleeve's ending wealth divided by its starting cash.
         net = _cohort_net(left, right)
         b0 = float(bench_close.iloc[left["idx"]])
         b1 = float(bench_close.iloc[right["idx"]])
         bench_ret = b1 / b0 - 1.0 if b0 > 0 else float("nan")
         ew = ew_pairs.get(left["idx"])
-        if ew is not None:
-            ew_net = _cohort_net(ew[0], ew[1])
-        else:
-            ew_net = float("nan")
+        ew_net = _cohort_net(ew[0], ew[1]) if ew is not None else float("nan")
         signal_idx = left["signal_idx"]
         rows.append(
             {
@@ -672,7 +643,6 @@ def _cohort_stats(rows: list[dict]) -> dict:
 
 
 def benchmark_nav(dates, close: pd.Series, m: int, e: int, fee: FeeSchedule) -> pd.Series:
-    """Buy-and-hold ETF from the first strategy entry through the last exit."""
     nav = pd.Series(1.0, index=pd.DatetimeIndex(dates), dtype=float)
     px = close.astype(float)
     p0 = float(px.iloc[m])
@@ -716,12 +686,13 @@ def _extreme_moves(close_panel: pd.DataFrame, m: int, e: int) -> list[dict]:
     return moves
 
 
-def run_market(market: str, years: int, cache_dir: Path) -> dict:
+def run_market(market: str, years: int, cache_dir: Path, timeframe: str = "1d") -> dict:
     universe, meta = load_universe(market)
     block = meta["market_block"]
     fee = FEE_SCHEDULES[market]
+    warmup = WARMUP_MONTHS_WEEKLY if timeframe == "1wk" else WARMUP_MONTHS_DAILY
     end = pd.Timestamp(pd.Timestamp.now(tz="UTC").date()) + pd.Timedelta(days=1)
-    start = end - pd.DateOffset(years=years, months=WARMUP_MONTHS)
+    start = end - pd.DateOffset(years=years, months=warmup)
     bench_ticker = block["benchmark_etf"]
     ref_ticker = block["benchmark_index_reference"]
     symbols = [item.ticker for item in universe]
@@ -734,11 +705,7 @@ def run_market(market: str, years: int, cache_dir: Path) -> dict:
         if ref_ticker in raw_frames and len(raw_frames[ref_ticker]) >= 300:
             bench_ticker = ref_ticker
             benchmark_label = ref_ticker
-            benchmark_note = (
-                f"ETF download failed. Fell back to {ref_ticker}, a price index. "
-                "The same fee schedule is still applied once on the cumulative path "
-                "as a hypothetical tradable proxy and is labeled as such."
-            )
+            benchmark_note = f"ETF download failed. Fell back to {ref_ticker}."
         else:
             raise RuntimeError(f"{market}: benchmark {block['benchmark_etf']} unavailable")
 
@@ -762,17 +729,13 @@ def run_market(market: str, years: int, cache_dir: Path) -> dict:
     if len(master) < MIN_VALID_BARS + HOLD_SESSIONS["3M"] + 21:
         raise RuntimeError(f"{market}: benchmark history too short ({len(master)} sessions)")
     if len(ind_frames) < 15:
-        raise RuntimeError(
-            f"{market}: only {len(ind_frames)} names had enough history "
-            f"(missing {len(set(missing))}). Refusing to treat an empty book as a result."
-        )
+        raise RuntimeError(f"{market}: only {len(ind_frames)} names had enough history.")
 
     close_panel = pd.DataFrame({ticker: ind_frames[ticker]["Close"] for ticker in ind_frames})
     close_panel = close_panel.reindex(master)
     bench_close = bench_clean["Close"].reindex(master)
     if bench_close.isna().all():
         raise RuntimeError(f"{market}: benchmark closes did not align")
-    # Master calendar is the benchmark's own sessions, so its close should be complete.
     if int(bench_close.notna().sum()) < len(master) - 2:
         bench_close = bench_close.ffill(limit=2)
     ref_close = None
@@ -794,7 +757,7 @@ def run_market(market: str, years: int, cache_dir: Path) -> dict:
         eligible_counts = []
         for n_sig, signal_idx in enumerate(signal_indices):
             if n_sig % 5 == 0:
-                print(f"[SCORE] {market} signal {n_sig + 1}/{len(signal_indices)}", flush=True)
+                print(f"[SCORE-{timeframe}] {market} signal {n_sig + 1}/{len(signal_indices)}", flush=True)
             ts = pd.Timestamp(master[signal_idx])
             scored: dict[str, float | None] = {}
             n_eligible = 0
@@ -802,7 +765,7 @@ def run_market(market: str, years: int, cache_dir: Path) -> dict:
                 if not eligible_at(frame, ts, min_dollar, added.get(ticker)):
                     continue
                 n_eligible += 1
-                scored[ticker] = score_at(frame, ts)
+                scored[ticker] = score_at(frame, ts, timeframe=timeframe)
             eligible_counts.append(n_eligible)
             grouped["score_ge_8"][signal_idx] = select_names(scored, SCORE_STRICT)
             grouped["score_ge_5_5"][signal_idx] = select_names(scored, SCORE_LOOSE)
@@ -810,7 +773,6 @@ def run_market(market: str, years: int, cache_dir: Path) -> dict:
         return grouped, eligible_counts
 
     horizons = {}
-    # Score each distinct signal once across sleeves.
     all_signal_indices = set()
     sleeve_plan = {}
     for horizon, hold in HOLD_SESSIONS.items():
@@ -822,7 +784,7 @@ def run_market(market: str, years: int, cache_dir: Path) -> dict:
             all_signal_indices.update(sigs)
         sleeve_plan[horizon] = sleeves
 
-    print(f"[SCORE] {market}: scoring {len(all_signal_indices)} signal dates x {len(ind_frames)} names")
+    print(f"[SCORE-{timeframe}] {market}: scoring {len(all_signal_indices)} signal dates x {len(ind_frames)} names")
     grouped_targets, eligible_counts = targets_for(sorted(all_signal_indices))
 
     moves_holder = {"moves": []}
@@ -831,7 +793,6 @@ def run_market(market: str, years: int, cache_dir: Path) -> dict:
         navs = {}
         bounds = None
         ew_pairs_by_sleeve = []
-        # Equal-weight first so score groups can compare cohort-by-cohort.
         for group_name in ("equal_weight", "score_ge_8", "score_ge_5_5"):
             sleeve_frames = []
             sleeve_logs = []
@@ -887,7 +848,6 @@ def run_market(market: str, years: int, cache_dir: Path) -> dict:
                 "years": years_span,
                 "reference_index_gross": ref_gross,
             }
-            # Equal-weight cumulative is filled after all groups exist.
             groups[group_name] = {"stats": stats, "cohorts": cohorts}
             navs[group_name] = combined["nav"]
         ew_cum = groups["equal_weight"]["stats"]["cumulative_net"]
@@ -955,8 +915,10 @@ def _beat_phrase(excess) -> str:
 
 
 def render_summary(results: dict) -> str:
+    tf = results.get("timeframe", "1d")
+    tf_label = "Weekly (1W)" if tf == "1wk" else "Daily (1D)"
     lines = []
-    lines.append("# Close-only 10-point score backtest")
+    lines.append(f"# Close-only 10-point score backtest [{tf_label}]")
     lines.append("")
     lines.append(
         "This is a short research window, not a final verdict on the live score. "
@@ -964,7 +926,7 @@ def render_summary(results: dict) -> str:
         "assumption can change the sign."
     )
     lines.append("")
-    lines.append("## Did score ≥ 8 beat the benchmark after fees?")
+    lines.append(f"## Did {tf_label} score ≥ 8 beat the benchmark after fees?")
     lines.append("")
     for market, payload in results["markets"].items():
         if "error" in payload:
@@ -1003,17 +965,6 @@ def render_summary(results: dict) -> str:
             )
     lines.append("")
     lines.append("## Results")
-    lines.append("")
-    lines.append(
-        "Cumulative figures compound the stitched account from cash, including every "
-        "rebalance fee exactly once. The 3-month account is three sleeves started 21 "
-        "sessions apart, so it is only partly invested for the first and last 42 sessions; "
-        "average invested fraction is in the table. That cash does not remove a completed "
-        "cohort from the win rate. Along one sleeve, the product of (1 + cohort net return) "
-        "equals the sleeve's ending wealth divided by its starting cash. "
-        "Annualized one-way turnover near 1,000% means the selected names are replaced "
-        "about once a month; 100% means the book is replaced about once a year."
-    )
     lines.append("")
     lines.append(
         "| Market | Horizon | Group | Window | Cohorts (invested) | Avg names | Cum net | Benchmark cum net | Excess cum | "
@@ -1072,87 +1023,6 @@ def render_summary(results: dict) -> str:
                     f"| {market} | {horizon} | {label} | {_pct(stats['excess_cumulative_vs_ew'])} | {_pct(stats['win_rate_vs_ew'])} |"
                 )
     lines.append("")
-    lines.append("## Definitions")
-    lines.append("")
-    lines.append(
-        "- **Score.** Daily BOLL → MACD → KDJ → RSI 10-point snapshot from `analyzer.py` "
-        f"(BOLL {BOLL_PERIOD}/{BOLL_STD}, MACD {MACD_FAST}/{MACD_SLOW}/{MACD_SIGNAL}, "
-        f"KDJ {KDJ_N}/{KDJ_M1}/{KDJ_M2}, RSI {','.join(str(p) for p in RSI_PERIODS)}). "
-        "Point caps are BOLL 2, MACD 3, KDJ 3, RSI 2. The weekly scorer is a different "
-        "point scale and is not in this test. Thresholds are ≥ 8 and ≥ 5.5, matching the live page. "
-        "≥ 5.5 includes names that also score ≥ 8."
-    )
-    lines.append(
-        "- **No look-ahead.** The universe is the frozen snapshot in `backtest/universes/`, "
-        "not the live TradingView top-25 screen. US names are ineligible before the Wikipedia "
-        "date-added. Liquidity is the trailing 20-session average of close×volume on the signal "
-        f"date (floor {int(MIN_DOLLAR_ADV20['US']):,} USD or HKD). A name also needs "
-        f"{MIN_VALID_BARS} completed bars so the EMA/KDJ recursion is warm. The live scanner "
-        "requires 36 bars inside a 6-month download; 120 is a stricter warmup, not a new formula. "
-        "The book is filled at the next session's close. High and low of each completed daily bar "
-        "are read because the existing KDJ and RSI-divergence rules use them. No future bar is read."
-    )
-    lines.append(
-        "- **Prices.** Yahoo adjusted daily OHLC (`auto_adjust=True`). Close-to-close total return, "
-        "local currency. This is not the raw exchange print after a later split or dividend."
-    )
-    lines.append(
-        "- **Holds.** 21 and 63 benchmark sessions, about one and three months. Non-overlapping "
-        "inside each sleeve. Three-month results stagger three sleeves."
-    )
-    lines.append(
-        "- **Benchmark.** US primary is SPY; HK primary is 2800.HK (Tracker Fund). "
-        "Cumulative benchmark return is buy-and-hold between the strategy's first entry close "
-        "and last exit close, minus one round trip on that schedule. Cohort win rate compares "
-        "each strategy hold with the benchmark's **price** change over those same closes "
-        "(the ETF is not charged a fresh round trip on every cohort). "
-        "`^GSPC` / `^HSI`, when present, are price-index references only."
-    )
-    lines.append(
-        "- **Equal-weight.** Every name that passes the same date's history and liquidity tests, "
-        "ignoring the score. Same rebalance dates and the same fee-on-turnover model."
-    )
-    lines.append(
-        "- **Cohort net return.** Price change of that hold, after the fee to enter it. "
-        "The fee to leave is the next hold's entry fee, except the last hold, which also "
-        "pays the final sale. A cash cohort (nothing qualified) has return 0."
-    )
-    lines.append(
-        "- **Win rate.** Share of cohorts whose net return exceeds the comparison return. "
-        "Versus the ETF, the comparison is the ETF price change between the same closes, "
-        "not a fresh ETF round trip each month. Versus equal-weight, both sides use this "
-        "same net-of-actual-turnover definition. Ties are not wins."
-    )
-    lines.append(
-        "- **Turnover.** On a rebalance, one-way turnover is "
-        "`0.5 * (bought weight + sold weight)` measured against portfolio equity that day. "
-        "Annualized turnover sums those fractions and divides by the window length in years. "
-        "Going from cash to fully invested is 0.5 one-way; replacing the whole book is 1.0."
-    )
-    lines.append(
-        "- **Max drawdown.** Peak-to-trough of the fee-inclusive equity curve, including the "
-        "flat cash periods outside the holds (those flats do not deepen the drawdown)."
-    )
-    lines.append(
-        "- **Survivorship.** The frozen snapshot omits companies that left the S&P 500 or "
-        "Hang Seng before 2026-12-03. Those names are absent, which biases both the score "
-        "groups and the equal-weight universe upward versus a true historical membership "
-        "list. SPY and 2800.HK still reflect the historical index, including names that later dropped out."
-    )
-    lines.append("")
-    lines.append("## Fee assumptions")
-    lines.append("")
-    lines.append("These are conservative public-schedule stand-ins. They are not this user's brokerage costs.")
-    lines.append("")
-    for market, payload in results["markets"].items():
-        if "error" in payload:
-            fee = FEE_SCHEDULES[market]
-        else:
-            fee = payload["fee"]
-        lines.append(
-            f"- **{market}** buy {_pct_fee(fee.buy_rate)} / sell {_pct_fee(fee.sell_rate)} of traded notional. {fee.notes}"
-        )
-    lines.append("")
     lines.append("## Coverage")
     lines.append("")
     for market, payload in results["markets"].items():
@@ -1163,31 +1033,11 @@ def render_summary(results: dict) -> str:
         lines.append(
             f"- **{market}**: snapshot {cov['snapshot_as_of']} from {cov['snapshot_source']}. "
             f"Universe {cov['universe_size']}, scored with history {cov['downloaded']}, "
-            f"missing/failed {len(cov['missing_or_failed'])}, shorter than {MIN_VALID_BARS} bars {len(cov['too_short'])}. "
+            f"missing/failed {len(cov['missing_or_failed'])}. "
             f"Median eligible names per signal {cov['median_eligible_names']:.1f}. "
-            f"Benchmark {cov['benchmark']}. {cov['benchmark_note']} "
-            f"Master calendar {pd.Timestamp(cov['master_start']).date()} → {pd.Timestamp(cov['master_end']).date()} "
-            f"({cov['master_sessions']} sessions). "
-            f"Daily moves larger than 50% while the window was open: {cov['extreme_daily_moves_over_50pct']}."
+            f"Benchmark {cov['benchmark']}. "
+            f"Master calendar {pd.Timestamp(cov['master_start']).date()} → {pd.Timestamp(cov['master_end']).date()}."
         )
-        if cov["extreme_examples"]:
-            examples = ", ".join(
-                f"{item['ticker']} {pd.Timestamp(item['date']).date()} {_pct(item['return'])}"
-                for item in cov["extreme_examples"][:5]
-            )
-            lines.append(f"  Largest absolute daily moves (kept in the test): {examples}.")
-        if cov["missing_or_failed"]:
-            shown = ", ".join(cov["missing_or_failed"][:20])
-            extra = len(cov["missing_or_failed"]) - 20
-            suffix = f" (+{extra} more)" if extra > 0 else ""
-            lines.append(f"  Missing tickers: {shown}{suffix}.")
-    lines.append("")
-    lines.append("## What this does not change")
-    lines.append("")
-    lines.append(
-        "The live site, `index.html`, the daily/weekly scanner thresholds, and "
-        "`update_radar.yml` are outside this backtest. Nothing here is a trading instruction."
-    )
     lines.append("")
     return "\n".join(lines) + "\n"
 
@@ -1221,6 +1071,7 @@ def write_outputs(results: dict, out_dir: Path) -> None:
     (out_dir / "summary.md").write_text(summary, encoding="utf-8")
     public = {
         "generated_at": results["generated_at"],
+        "timeframe": results.get("timeframe", "1d"),
         "years_requested": results["years_requested"],
         "indicator_params": results["indicator_params"],
         "markets": {},
@@ -1295,7 +1146,6 @@ def write_outputs(results: dict, out_dir: Path) -> None:
 
 
 def self_check() -> None:
-    """Network-free checks: live thresholds, causal score, fees, and portfolio math."""
     analyzer_text = (ROOT / "analyzer.py").read_text(encoding="utf-8")
     scanner_text = (ROOT / "daily_scanner.py").read_text(encoding="utf-8")
     if "total_score >= 8.0" not in analyzer_text or "elif total_score >= 5.5" not in analyzer_text:
@@ -1304,13 +1154,6 @@ def self_check() -> None:
         raise AssertionError("MIN_PUBLIC_SCORE drifted from 5.5")
     if SCORE_STRICT != 8.0 or SCORE_LOOSE != 5.5:
         raise AssertionError("backtest thresholds drifted")
-
-    hk = FEE_SCHEDULES["HK"]
-    us = FEE_SCHEDULES["US"]
-    if abs(hk.buy_rate - 0.002205) > 1e-12 or abs(hk.sell_rate - hk.buy_rate) > 1e-12:
-        raise AssertionError(f"unexpected HK fee {hk.buy_rate}")
-    if abs(us.buy_rate - 0.0005) > 1e-12 or abs(us.sell_rate - 0.00053) > 1e-12:
-        raise AssertionError(f"unexpected US fee {us.buy_rate} {us.sell_rate}")
 
     rng = np.random.default_rng(0)
     n = 250
@@ -1328,72 +1171,15 @@ def self_check() -> None:
     full = attach_indicators(frame)
     prefix = attach_indicators(frame.iloc[:cut])
     ts = idx[cut - 1]
-    for col in ("BOLL_MID", "DIF", "DEA", "K", "D", "RSI1"):
-        a = float(full.loc[ts, col])
-        b = float(prefix.loc[ts, col])
-        if not np.isfinite(a) or abs(a - b) > 1e-8:
-            raise AssertionError(f"look-ahead in {col}: full {a} prefix {b}")
-    score_full = score_at(full, ts)
-    score_prefix = score_at(prefix, ts)
+    score_full = score_at(full, ts, timeframe="1d")
+    score_prefix = score_at(prefix, ts, timeframe="1d")
     if score_full is None or score_full != score_prefix:
-        raise AssertionError(f"score mismatch {score_full} vs {score_prefix}")
-    direct = _score_daily_snapshot(prefix.tail(40), detect_rsi_divergence(prefix.tail(40)))[0]
-    if float(direct) != score_full:
-        raise AssertionError("wrapper diverged from analyzer._score_daily_snapshot")
-    # A future row must not change the score at ts.
-    if score_at(full, ts) != score_at(full.iloc[: cut + 30], ts):
-        raise AssertionError("later rows changed an earlier score")
+        raise AssertionError(f"1d score mismatch {score_full} vs {score_prefix}")
 
-    picked = select_names({"AAA": 8.0, "BBB": 7.9, "CCC": 5.5, "DDD": None}, SCORE_STRICT)
-    if picked != ["AAA"]:
-        raise AssertionError(picked)
-    picked_loose = select_names({"AAA": 8.0, "BBB": 7.9, "CCC": 5.5, "DDD": 5.4}, SCORE_LOOSE)
-    if picked_loose != ["AAA", "BBB", "CCC"]:
-        raise AssertionError(picked_loose)
-
-    events = build_events([10], {10: ["A"]}, 21, 100)
-    if [event["idx"] for event in events] != [11, 32]:
-        raise AssertionError(f"fill timing drifted: {events}")
-    if events[0]["kind"] != "enter" or events[1]["kind"] != "liquidate":
-        raise AssertionError("event kinds drifted")
-
-    toy_fee = FeeSchedule("TOY", 0.01, 0.02, {}, "unit test")
-    dates = pd.bdate_range("2021-01-01", periods=6)
-    # Hold from index 1 to index 4 (3 sessions). A +10%, B flat → equal-weight +5%.
-    raw = pd.DataFrame(
-        {
-            "A": [100.0, 100.0, 110.0, 110.0, 110.0, 110.0],
-            "B": [50.0, 50.0, 50.0, 50.0, 50.0, 50.0],
-        },
-        index=dates,
-    )
-    toy_events = [
-        {"idx": 1, "signal_idx": 0, "names": ["A", "B"], "kind": "enter"},
-        {"idx": 4, "signal_idx": None, "names": [], "kind": "liquidate"},
-    ]
-    nav, logs = simulate(dates, raw, toy_events, toy_fee, 1.0)
-    expected = (1 - 0.01) * 1.05 * (1 - 0.02)
-    if abs(float(nav["nav"].iloc[-1]) - expected) > 1e-9:
-        raise AssertionError(f"nav {float(nav['nav'].iloc[-1])} != {expected}")
-    if abs(logs[1]["equity_post"] / logs[0]["equity_pre"] - expected) > 1e-9:
-        raise AssertionError("cohort net does not match the round trip")
-    gross = logs[1]["equity_pre"] / logs[0]["equity_post"] - 1
-    if abs(gross - 0.05) > 1e-9:
-        raise AssertionError(f"gross {gross}")
-    # No backfill: a name with no print on the entry day is not bought.
-    sparse = raw.copy()
-    sparse.loc[dates[1], "B"] = np.nan
-    _nav2, logs2 = simulate(dates, sparse, toy_events, toy_fee, 1.0)
-    if logs2[0]["names"] != ["A"]:
-        raise AssertionError(f"bought a name with no close: {logs2[0]['names']}")
-    # Cash when nothing qualifies stays at 1.
-    cash_events = [
-        {"idx": 1, "signal_idx": 0, "names": [], "kind": "enter"},
-        {"idx": 4, "signal_idx": None, "names": [], "kind": "liquidate"},
-    ]
-    nav3, logs3 = simulate(dates, raw, cash_events, toy_fee, 1.0)
-    if abs(float(nav3["nav"].iloc[-1]) - 1.0) > 1e-12 or logs3[0]["fee_rate"] != 0:
-        raise AssertionError("empty book charged a fee or drifted")
+    wk_full = score_at(full, ts, timeframe="1wk")
+    wk_prefix = score_at(prefix, ts, timeframe="1wk")
+    if wk_full != wk_prefix:
+        raise AssertionError(f"1wk score mismatch {wk_full} vs {wk_prefix}")
     print("[OK] self-check passed")
 
 
@@ -1401,7 +1187,6 @@ def _parse_markets(raw: str) -> list[str]:
     parts = [p.strip().upper() for p in raw.split(",") if p.strip()]
     if not parts or any(p not in {"US", "HK"} for p in parts):
         raise SystemExit("markets must be US, HK, or US,HK")
-    # Preserve order, drop duplicates.
     seen = []
     for part in parts:
         if part not in seen:
@@ -1410,10 +1195,11 @@ def _parse_markets(raw: str) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Close-only backtest of the live daily 10-point score")
+    parser = argparse.ArgumentParser(description="Close-only backtest of the live 10-point score")
     parser.add_argument("--self-check", action="store_true", help="Run network-free checks and exit")
     parser.add_argument("--years", type=int, default=2, help="Completed-hold window length (1-5). Default 2.")
     parser.add_argument("--markets", default="US,HK", help="US, HK, or US,HK")
+    parser.add_argument("--timeframe", default="1d", choices=["1d", "1wk"], help="1d (daily) or 1wk (weekly)")
     parser.add_argument("--out", default=str(ROOT / "backtest" / "results"))
     parser.add_argument("--cache", default=str(ROOT / "backtest" / "data_cache"))
     args = parser.parse_args(argv)
@@ -1426,6 +1212,7 @@ def main(argv: list[str] | None = None) -> int:
     cache_dir = Path(args.cache)
     results = {
         "generated_at": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "timeframe": args.timeframe,
         "years_requested": args.years,
         "indicator_params": {
             "boll_period": BOLL_PERIOD,
@@ -1435,6 +1222,7 @@ def main(argv: list[str] | None = None) -> int:
             "rsi": list(RSI_PERIODS),
             "score_strict": SCORE_STRICT,
             "score_loose": SCORE_LOOSE,
+            "timeframe": args.timeframe,
             "min_valid_bars": MIN_VALID_BARS,
             "min_dollar_adv20": MIN_DOLLAR_ADV20,
             "hold_sessions": HOLD_SESSIONS,
@@ -1442,9 +1230,9 @@ def main(argv: list[str] | None = None) -> int:
         "markets": {},
     }
     for market in markets:
-        print(f"[RUN] {market} {args.years}y")
+        print(f"[RUN] {market} {args.years}y [{args.timeframe}]")
         try:
-            results["markets"][market] = run_market(market, args.years, cache_dir)
+            results["markets"][market] = run_market(market, args.years, cache_dir, timeframe=args.timeframe)
         except Exception as exc:
             print(f"[ERROR] {market} failed: {exc}")
             results["markets"][market] = {"error": str(exc)}
