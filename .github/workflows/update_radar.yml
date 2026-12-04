@@ -1,79 +1,98 @@
 name: Update Stock Radar
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "daily_scanner.py"
-      - "analyzer.py"
-      - ".github/workflows/update_radar.yml"
   schedule:
-    # 港股開市前掃描 (UTC 00:40 = HKT 08:40)
-    - cron: "40 0 * * 1-5"
-    # 港股盤中及收市確認 (UTC 02:15 - 08:15 = HKT 10:15 - 16:15，避開整點擠塞)
-    - cron: "15 2-8 * * 1-5"
-    # 美股開市前 (兼顧夏令 UTC 12:45 及冬令 UTC 13:45)
-    - cron: "45 12,13 * * 1-5"
-    # 週線長線雷達：每週六早上 08:00 HKT (UTC 00:00 Saturday)
-    - cron: "0 0 * * 6"
+    # 1. 港股開市前掃描 (週一至五 08:45 HKT = 00:45 UTC)
+    - cron: '45 0 * * 1-5'
+    # 2. 港股盤中每小時防騙線追蹤 (週一至五 10:15 - 16:15 HKT = 02:15 - 08:15 UTC)
+    - cron: '15 2-8 * * 1-5'
+    # 3. 美股開市前 45 分鐘掃描 (自動兼顧美東夏令 12:45 UTC 及冬令 13:45 UTC，腳本內會自動過濾非開市前時段)
+    - cron: '45 12,13 * * 1-5'
+    # 4. 每週六早上更新週線長線雷達 1W (週六 09:00 HKT = 01:00 UTC)
+    - cron: '0 1 * * 6'
+
   workflow_dispatch:
     inputs:
       mode:
-        description: "執行模式 (full / weekly / all / custom)"
+        description: '掃描模式 (full / weekly / custom)'
         required: false
-        default: "full"
+        default: 'full'
+        type: choice
+        options:
+          - full
+          - weekly
+          - custom
       custom_tickers:
-        description: "指定查詢股票代號 (逗號分隔)"
+        description: '自選查詢代號 (逗號分隔，僅 custom 模式使用)'
         required: false
-        default: ""
+        default: ''
+        type: string
       friend_name:
-        description: "查詢備註"
+        description: '查詢來源備註'
         required: false
-        default: "自用"
+        default: '自用'
+        type: string
 
 permissions:
   contents: write
 
+concurrency:
+  group: stock-radar-update
+  cancel-in-progress: false
+
 jobs:
-  scan:
+  build-and-deploy:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests yfinance pandas numpy cryptography
+
+      - name: Configure Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Run Stock Radar Scanner
         env:
           RADAR_ADMIN_KEY: ${{ secrets.RADAR_ADMIN_KEY }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ "${{ github.event.inputs.mode }}" = "custom" ] && [ -n "${{ github.event.inputs.custom_tickers }}" ]; then
-            python daily_scanner.py --force --custom-tickers "${{ github.event.inputs.custom_tickers }}" --friend-name "${{ github.event.inputs.friend_name }}"
-          elif [ "${{ github.event.inputs.mode }}" = "weekly" ]; then
-            python daily_scanner.py --force --timeframe 1wk --market ALL
-          elif [ "${{ github.event.inputs.mode }}" = "all" ] || [ "${{ github.event_name }}" = "push" ]; then
-            python daily_scanner.py --force --timeframe ALL --market ALL
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            python daily_scanner.py --force --timeframe 1d --market ALL
+          MODE="${{ github.event.inputs.mode }}"
+          CUSTOM_TICKERS="${{ github.event.inputs.custom_tickers }}"
+          FRIEND_NAME="${{ github.event.inputs.friend_name }}"
+
+          if [ "$MODE" = "custom" ] && [ -n "$CUSTOM_TICKERS" ]; then
+            python daily_scanner.py --custom-tickers "$CUSTOM_TICKERS" --friend-name "${FRIEND_NAME:-自用}"
+          elif [ "$MODE" = "weekly" ]; then
+            python daily_scanner.py --timeframe 1wk --force
+          elif [ "$MODE" = "full" ]; then
+            python daily_scanner.py --timeframe 1d --force
           else
-            python daily_scanner.py --timeframe 1d --market ALL
+            # 定時排程觸發：週六自動跑週線，平日按時段自動跑港／美日線
+            DAY_OF_WEEK=$(TZ='Asia/Hong_Kong' date +%u)
+            if [ "$DAY_OF_WEEK" -eq 6 ]; then
+              python daily_scanner.py --timeframe 1wk
+            else
+              python daily_scanner.py --timeframe 1d
+            fi
           fi
 
-      - name: Commit and Push Generated Report
+      - name: Ensure latest files including ai_digest.txt are pushed
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html scan_cache.json
+          git pull --rebase origin main || true
+          git add index.html scan_cache.json ai_digest.txt
           if [ -f security_status.json ]; then
             git add security_status.json
           fi
-          git diff --cached --quiet || (git commit -m "Auto update stock radar report" && git pull --rebase && git push)
+          git diff --staged --quiet || (git commit -m "chore: update radar & ai_digest [skip ci]" && git push origin main)
