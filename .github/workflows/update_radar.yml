@@ -88,11 +88,25 @@ jobs:
             fi
           fi
 
-      - name: Ensure latest files including ai_digest.txt are pushed
-        run: |
-          git pull --rebase origin main || true
-          git add index.html scan_cache.json ai_digest.txt
-          if [ -f security_status.json ]; then
-            git add security_status.json
-          fi
-          git diff --staged --quiet || (git commit -m "chore: update radar & ai_digest [skip ci]" && git push origin main)
+    - name: Ensure latest files including ai_digest.txt are pushed
+  env:
+    RADAR_ADMIN_KEY: ${{ secrets.RADAR_ADMIN_KEY }}
+  run: |
+    set -e
+    git config user.name "github-actions[bot]"
+    git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+    git rebase --abort 2>/dev/null || true
+    git merge --abort 2>/dev/null || true
+
+    git fetch origin main
+    git checkout -B main origin/main
+    python daily_scanner.py --force --timeframe ALL --market ALL
+
+    git add -A
+    if ! git diff --cached --quiet; then
+      git commit -m "chore: update radar & ai_digest [skip ci]"
+      git push origin main
+    else
+      echo "No changes to push."
+    fi
