@@ -47,6 +47,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Set up Python
@@ -67,17 +68,20 @@ jobs:
       - name: Run Stock Radar Scanner
         env:
           RADAR_ADMIN_KEY: ${{ secrets.RADAR_ADMIN_KEY }}
+          AUTO_GIT_PUSH: "false"
         run: |
           MODE="${{ github.event.inputs.mode }}"
           CUSTOM_TICKERS="${{ github.event.inputs.custom_tickers }}"
           FRIEND_NAME="${{ github.event.inputs.friend_name }}"
 
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$MODE" = "custom" ] && [ -n "$CUSTOM_TICKERS" ]; then
-            python daily_scanner.py --custom-tickers "$CUSTOM_TICKERS" --friend-name "${FRIEND_NAME:-自用}"
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$MODE" = "weekly" ]; then
-            python daily_scanner.py --timeframe 1wk --force
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$MODE" = "full" ]; then
-            python daily_scanner.py --timeframe 1d --force
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "$MODE" = "custom" ] && [ -n "$CUSTOM_TICKERS" ]; then
+              python daily_scanner.py --custom-tickers "$CUSTOM_TICKERS" --friend-name "${FRIEND_NAME:-自用}"
+            elif [ "$MODE" = "weekly" ]; then
+              python daily_scanner.py --timeframe 1wk --force
+            else
+              python daily_scanner.py --timeframe 1d --force
+            fi
           else
             DAY_OF_WEEK=$(TZ='Asia/Hong_Kong' date +%u)
             if [ "$DAY_OF_WEEK" -eq 6 ]; then
@@ -87,18 +91,28 @@ jobs:
             fi
           fi
 
-      - name: Ensure latest files including ai_digest.txt are pushed
-        env:
-          RADAR_ADMIN_KEY: ${{ secrets.RADAR_ADMIN_KEY }}
+      - name: Push updated radar files cleanly
         run: |
           set -e
-          git rebase --abort 2>/dev/null || true
-          git merge --abort 2>/dev/null || true
-
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: update radar & ai_digest [skip ci]"
+          git add index.html scan_cache.json ai_digest.txt
+          if [ -f security_status.json ]; then
+            git add security_status.json
           fi
 
-          git pull --rebase --autostash origin main
-          git push origin HEAD:main
+          if git diff --cached --quiet; then
+            echo "No changes to push."
+            exit 0
+          fi
+
+          git commit -m "chore: update radar & ai_digest [skip ci]"
+
+          for attempt in 1 2 3; do
+            if git push origin main; then
+              echo "Pushed successfully on attempt ${attempt}."
+              exit 0
+            fi
+            echo "Push attempt ${attempt} rejected, rebasing onto latest origin/main..."
+            git pull --rebase --autostash origin main
+          done
+
+          git push origin main
