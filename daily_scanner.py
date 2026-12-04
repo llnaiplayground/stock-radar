@@ -1,14 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.1)
+daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.2)
 功能更新：
-1. 三層式視圖切換：
-   - 第1層：全部日線市場 / 週線長線雷達 / 我的監測清單 / 查詢其他股票
-   - 第2層：全部市場 (港+美) / 只看港股 / 只看美股
-   - 第3層：全部評分 / 嚴格順勢 (≥8分) / 機會波段 (5.5-7.5分) / 觀察轉弱 (<5.5分)
-2. 統一「⭐ 我的監測清單」整合表格：所有收藏港美股集中於單一表格，點擊「睇圖與詳解」直達下方圖表
-3. 監測股低分完整保留：後端保留 <5.5 分數據供監測清單顯示，避免監測股票轉弱後消失
-4. 免 tradingview-screener 套件：直接透過 requests 呼叫掃描接口，徹底解決雲端依賴安裝失敗問題
+1. 動態策略提示框 (Dynamic Strategy Banner)：隨日線/週線及港股/美股切換，即時顯示回測結論與操作紀律
+2. 新增「👑 頂級精選 (≥9分)」策略篩選：切換至「週線長線雷達 + 只看美股」時自動套用 ≥9.0 分門檻
+3. 新增「📋 複製今日 AI 分析數據」按鈕：一鍵匯出當前畫面標的關鍵價位與結構化 Prompt，方便貼給 Gemini / Grok 計算買入、止蝕與止盈價
+4. 完整保留三層式視圖切換、統一「⭐ 我的監測清單」（含 <5.5 分轉弱保留）及加密管理員後台
 """
 
 import os
@@ -400,8 +397,33 @@ def _render_single_row_and_card(
         else ""
     )
 
+    # 供一鍵複製 AI 分析數據使用之結構化屬性
+    ai_payload = {
+        "ticker": norm_sym,
+        "name": display_name,
+        "market": mkt_key,
+        "source": source_tag,
+        "close": item["close"],
+        "chg_pct": item["chg_pct"],
+        "score": item["total_score"],
+        "prev_score": item.get("prev_score", item["total_score"]),
+        "style": item["style_label"],
+        "rvol_status": fakeout_status,
+        "boll_mid": item["boll_mid"],
+        "boll_up": item["boll_up"],
+        "boll_low": item["boll_low"],
+        "res1": f"{res1_p} ({res1_l}, +{res1_pct}%)",
+        "res2": f"{res2_p} (+{res2_pct}%)",
+        "sup1": f"{sup1_p} ({sup1_l}, {sup1_pct}%)",
+        "sup2": f"{sup2_p} ({sup2_pct}%)",
+        "gates": f"BOLL {item['boll_score']}/{boll_max}({item['boll_tag']}) | MACD {item['macd_score']}/{macd_max}({item['macd_tag']}) | KDJ {item['kdj_score']}/{kdj_max}({item['kdj_tag']}) | RSI {item['rsi_score']}/{rsi_max}({item['rsi_tag']})",
+        "rsi1": item["rsi1"],
+        "divergence": item["divergence"],
+    }
+    ai_data_attr = base64.b64encode(json.dumps(ai_payload, ensure_ascii=False).encode("utf-8")).decode("ascii")
+
     row_html = f"""
-    <tr class="stock-row{custom_class}" data-ticker="{norm_sym}" data-market="{mkt_key}" data-source="{source_tag}" data-card-id="{anchor_id}" data-style="{item['style_label']}" data-score="{item['total_score']}"{hide_attr}>
+    <tr class="stock-row{custom_class}" data-ticker="{norm_sym}" data-market="{mkt_key}" data-source="{source_tag}" data-card-id="{anchor_id}" data-style="{item['style_label']}" data-score="{item['total_score']}" data-ai-b64="{ai_data_attr}"{hide_attr}>
         <td class="rank-cell"><strong>{idx_label}</strong> {remove_btn_html}</td>
         <td class="stock-id-cell">
             <div class="ticker-line">{bm_btn_html}<span class="ticker">{norm_sym}</span></div>
@@ -780,6 +802,8 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         h1 {{ margin: 0 0 6px 0; font-size: 1.45rem; color: #58a6ff; }}
         .subtitle {{ color: #8b949e; font-size: 0.86rem; line-height: 1.5; }}
         .action-group {{ display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }}
+        .btn-copy-ai {{ background: linear-gradient(135deg, #8957e5, #6e40c9); color: #fff; border: 1px solid rgba(255,255,255,0.18); padding: 8px 13px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.84rem; }}
+        .btn-copy-ai:hover {{ background: linear-gradient(135deg, #986ee2, #8957e5); }}
         .btn-trigger {{ background: #238636; color: #fff; border: 1px solid rgba(240,246,252,0.1); padding: 8px 13px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.84rem; }}
         .btn-trigger:hover {{ background: #2ea043; }}
         .btn-weekly-trigger {{ background: #1f6feb; color: #fff; border: 1px solid rgba(240,246,252,0.1); padding: 8px 13px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.84rem; }}
@@ -816,6 +840,16 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         .view-btn.active {{ background: #8957e5; color: #fff; border-color: #8957e5; font-weight: 600; }}
         .mkt-sub-btn.active {{ background: #238636; color: #fff; border-color: #2ea043; font-weight: 600; }}
         .filter-btn.active {{ background: #1f6feb; color: #fff; border-color: #1f6feb; font-weight: 600; }}
+        .filter-btn.btn-top9 {{ border-color: rgba(227,179,65,0.55); color: #e3b341; }}
+        .filter-btn.btn-top9.active {{ background: #9e6a03; color: #fff; border-color: #e3b341; }}
+        .strategy-banner {{ margin-top: 12px; padding: 12px 15px; border-radius: 8px; background: rgba(88,166,255,0.08); border: 1px solid rgba(88,166,255,0.35); font-size: 0.84rem; line-height: 1.6; color: #c9d1d9; }}
+        .strategy-banner.banner-gold {{ background: rgba(210,153,34,0.1); border-color: rgba(227,179,65,0.5); }}
+        .strategy-banner.banner-green {{ background: rgba(63,185,80,0.09); border-color: rgba(63,185,80,0.4); }}
+        .strategy-banner-head {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }}
+        .strategy-banner-title {{ font-weight: 700; font-size: 0.9rem; color: #f0f6fc; }}
+        .strategy-pill {{ font-size: 0.74rem; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #21262d; color: #79c0ff; border: 1px solid #30363d; }}
+        .strategy-banner ul {{ margin: 4px 0 0 18px; padding: 0; }}
+        .strategy-banner li {{ margin-bottom: 2px; }}
         .watchlist-hint-bar {{ margin-bottom: 12px; padding: 10px 14px; border-radius: 8px; background: rgba(210,153,34,0.12); border: 1px solid rgba(210,153,34,0.45); color: #e3b341; font-size: 0.84rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }}
         .source-tag-pill {{ display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.71rem; background: rgba(88,166,255,0.14); color: #79c0ff; border: 1px solid rgba(88,166,255,0.35); margin-top: 3px; }}
         .market-section {{ margin-bottom: 34px; }}
@@ -877,6 +911,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                 </div>
             </div>
             <div class="action-group">
+                <button type="button" class="btn-copy-ai" onclick="copyAiAnalysisPrompt()">📋 複製今日 AI 分析數據</button>
                 <button type="button" class="btn-admin" id="btn-admin-panel" onclick="togglePanel('admin-panel')">👑 查詢統計後台</button>
                 <button type="button" class="btn-trigger" onclick="triggerCloudScan('full')">⚡ 更新日線榜單</button>
                 <button type="button" class="btn-weekly-trigger" onclick="triggerCloudScan('weekly')">📅 更新週線雷達</button>
@@ -965,11 +1000,15 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
             <div class="layer-row">
                 <span class="layer-badge">第 3 層｜策略</span>
                 <button type="button" class="filter-btn active" id="btn-filter-ALL" onclick="filterRows('ALL', this)">全部評分</button>
+                <button type="button" class="filter-btn btn-top9" id="btn-filter-TOP9" onclick="filterRows('TOP9', this)">👑 頂級精選 (≥9分)</button>
                 <button type="button" class="filter-btn" id="btn-filter-STRICT" onclick="filterRows('嚴格順勢精選', this)">嚴格順勢 (≥8分)</button>
-                <button type="button" class="filter-btn" id="btn-filter-OPP" onclick="filterRows('寬鬆機會波段', this)">機會波段 (5.5-7.5分)</button>
+                <button type="button" class="filter-btn" id="btn-filter-OPP" onclick="filterRows('寬鬆機會波段', this)">機會波段 (5.5至7.5分)</button>
                 <button type="button" class="filter-btn" id="btn-filter-WATCH" onclick="filterRows('觀察名單', this)">觀察轉弱 (&lt;5.5分)</button>
             </div>
         </div>
+
+        <!-- 動態實戰指南橫幅 -->
+        <div id="dynamic-strategy-banner" class="strategy-banner"></div>
     </header>
 
     {hk_section}
@@ -998,6 +1037,7 @@ const VALID_MARKET_SCOPES = ["ALL", "HK", "US"];
 let currentPrimaryView = "DAILY";
 let currentMarketScope = "ALL";
 let currentStyleFilter = "ALL";
+let autoAppliedTop9ForUsWeekly = false;
 let activePollTimer = null;
 
 const DAILY_COUNTS = {{ HK: {hk_count}, US: {us_count} }};
@@ -1173,7 +1213,6 @@ function restoreTeleportedWatchlistCards() {{
 }}
 
 function findBestRowForTicker(ticker) {{
-    // 優先順序：日線榜單 -> 隱藏低分日線池 -> 自選查詢結果 -> 週線榜單 -> 隱藏低分週線池
     const selectors = [
         `#section-HK tbody tr.stock-row[data-ticker="${{ticker}}"]`,
         `#section-US tbody tr.stock-row[data-ticker="${{ticker}}"]`,
@@ -1198,11 +1237,9 @@ function renderUnifiedWatchlistView() {{
     const wlHintBar = document.getElementById("watchlist-lowscore-hint");
     if (!wlSec || !wlTbody || !wlCardsWrap) return;
 
-    // 清除舊有動態列
     wlTbody.querySelectorAll("tr.wl-dynamic-row").forEach(tr => tr.remove());
 
     const watchlist = getWatchlist();
-    let totalInMarketScope = 0;
     let hiddenLowScoreCount = 0;
     let renderedCount = 0;
 
@@ -1210,7 +1247,6 @@ function renderUnifiedWatchlistView() {{
         const isHk = tk.endsWith(".HK");
         if (currentMarketScope === "HK" && !isHk) continue;
         if (currentMarketScope === "US" && isHk) continue;
-        totalInMarketScope += 1;
 
         const srcRow = findBestRowForTicker(tk);
         if (!srcRow) continue;
@@ -1235,7 +1271,6 @@ function renderUnifiedWatchlistView() {{
             rankCell.innerHTML = `<strong>#${{renderedCount}}</strong><br><span class="source-tag-pill">${{escapeHtml(srcTag)}}</span>`;
         }}
 
-        // 同步收藏星星狀態
         const bmBtn = clonedRow.querySelector("[data-bm-ticker]");
         if (bmBtn) {{
             bmBtn.textContent = "★";
@@ -1243,7 +1278,6 @@ function renderUnifiedWatchlistView() {{
             bmBtn.setAttribute("aria-pressed", "true");
         }}
 
-        // 傳送對應圖表卡片至統一圖表區並修正跳轉錨點
         const origCardId = srcRow.getAttribute("data-card-id");
         const wlAnchorId = `wl-card-${{tk.replace(/\\./g, "-")}}`;
         const chartLink = clonedRow.querySelector("a.btn-chart");
@@ -1383,7 +1417,7 @@ function updateCustomSectionContent() {{
         if (missingTickers.length > 0) {{
             pendingRow.style.display = "";
             if (pendingText) {{
-                pendingText.innerHTML = `⏳ 正在等待雲端計算及 GitHub Pages 部署 <b>${{missingTickers.map(escapeHtml).join(", ")}}</b>（約 60–90 秒），系統會每 10 秒自動偵測並刷新...`;
+                pendingText.innerHTML = `⏳ 正在等待雲端計算及 GitHub Pages 部署 <b>${{missingTickers.map(escapeHtml).join(", ")}}</b>（約 60 至 90 秒），系統會每 10 秒自動偵測並刷新...`;
             }}
         }} else {{
             pendingRow.style.display = "none";
@@ -1517,7 +1551,7 @@ async function submitFriendQuery() {{
             saveMyTickers(getMyTickers().concat(tickers));
             switchPrimaryView("CUSTOM");
             document.getElementById("friend-tickers-input").value = "";
-            showStatus(`🚀 雲端已成功接收查詢（<b>${{tickers.join(", ")}}</b>）！預計 60–90 秒完成計算與部署，系統將自動刷新...`, "#3fb950");
+            showStatus(`🚀 雲端已成功接收查詢（<b>${{tickers.join(", ")}}</b>）！預計 60 至 90 秒完成計算與部署，系統將自動刷新...`, "#3fb950");
             startSmartDeploymentPoller(tickers);
         }} else {{
             let detailMsg = "";
@@ -1681,8 +1715,211 @@ function generateMagicLink() {{
 }}
 
 // ==========================================
-// 8. 三層式視圖與策略篩選核心控制
+// 8. 動態策略指南橫幅 + 一鍵複製 AI 分析數據
 // ==========================================
+function updateDynamicStrategyBanner() {{
+    const banner = document.getElementById("dynamic-strategy-banner");
+    if (!banner) return;
+
+    let cls = "strategy-banner";
+    let title = "";
+    let pill = "";
+    let bullets = [];
+
+    if (currentPrimaryView === "WEEKLY") {{
+        if (currentMarketScope === "US") {{
+            cls += " banner-gold";
+            title = "👑 美股週線長線實戰紀律（建議只揀 ≥ 9.0 分頂級精選）";
+            pill = "中長線波段 · 持倉數週至數月";
+            bullets = [
+                "<b>分數門檻影響：</b>回測顯示美股週線 <b>≥ 9.0 分</b> 代表 20 週生命線承接、週線零軸上 MACD 多頭、低中位 KDJ 及充沛 RSI 四關齊備，能有效過濾平庸跟隨股；8.0 至 8.5 分僅建議作次選觀察。",
+                "<b>買賣節奏：</b>每週六收週確認後檢視，優先於回踩 20 週中軌附近分注吸納，跌穿 20 週生命線收週即嚴格止蝕。"
+            ];
+        }} else if (currentMarketScope === "HK") {{
+            cls += " banner-green";
+            title = "🇭🇰 港股週線長線實戰紀律（聚焦 ≥ 8.0 分週線零軸轉強股）";
+            pill = "中長線波段 · 避開下跌通道";
+            bullets = [
+                "<b>分數門檻影響：</b>港股大市波幅較大，週線 <b>≥ 8.0 分</b> 代表股價已收復並穩企 20 週生命線，且週線 MACD 出現零軸附近金叉或強勢多頭，勝率遠高於 5.5 至 7.5 分左側反彈股。",
+                "<b>買賣節奏：</b>宜等週線放量（週量比 ≥ 1.2x）確認突破後順勢跟進，避免重倉追高已偏離週線上軌的標的。"
+            ];
+        }} else {{
+            cls += " banner-gold";
+            title = "📅 週線長線雷達 (1W) 選股與分數門檻指南";
+            pill = "過濾日線雜訊 · 捕捉主升浪";
+            bullets = [
+                "<b>週線 vs 日線：</b>週線以「20 週生命線 + 週線 MACD」為核心，專捉大級別波段趨勢；適合上班族每週檢視一次，無需每日盯盤。",
+                "<b>分數差異指引：</b><b>美股建議嚴選 ≥ 9.0 分</b>（已自動為「只看美股」預設篩選）；<b>港股建議聚焦 ≥ 8.0 分</b>；5.5 至 7.5 分僅屬早期築底或觀察階段。"
+            ];
+        }}
+    }} else if (currentPrimaryView === "DAILY") {{
+        if (currentMarketScope === "US") {{
+            title = "🇺🇸 美股日線雷達 (1D) 短線波段指南";
+            pill = "短線波段 · 持倉數日至兩週";
+            bullets = [
+                "<b>適用場景：</b>開市前 45 分鐘掃描昨日收市定型訊號，專捉日線級別剛啟動的波段機會。",
+                "<b>分數差異指引：</b><b>≥ 8.0 分（嚴格順勢）</b>代表 MACD 零軸上多頭加上 KDJ 低位啟動，爆發力最強；<b>5.5 至 7.5 分（機會波段）</b>屬超賣反彈或空中加油，必須配合第一支持位設好止蝕。"
+            ];
+        }} else if (currentMarketScope === "HK") {{
+            title = "🇭🇰 港股日線雷達 (1D) 盤中防騙線指南";
+            pill = "開市前 + 盤中每小時追蹤";
+            bullets = [
+                "<b>盤中防騙線重點：</b>港股交易時段內指標會隨現價跳動，若股價上升但推算全日量比 <b>&lt; 0.80x（縮量）</b>，慎防無量虛升騙線，建議等 15:30 臨近收市再確認。",
+                "<b>分數差異指引：</b><b>≥ 8.0 分</b>為順勢強勢股；<b>5.5 至 7.5 分</b>宜嚴守 BOLL 中軌或下軌防守位，跌破即走。"
+            ];
+        }} else {{
+            title = "📊 日線市場雷達 (1D) 選股與分數門檻指南";
+            pill = "短線波段節奏 · 嚴守支持阻力";
+            bullets = [
+                "<b>日線 vs 週線：</b>日線反應靈敏，適合捕捉 3 至 15 個交易日的短線波段；若想部署數月長線趨勢，請切換至「📅 週線長線雷達」。",
+                "<b>分數差異指引：</b><b>≥ 8.0 分</b>代表四關高度共振；<b>5.5 至 7.5 分</b>代表部分指標轉強（如零軸下金叉反彈），倉位應較 8 分以上標的減半並嚴設止蝕。"
+            ];
+        }}
+    }} else if (currentPrimaryView === "WATCHLIST") {{
+        cls += " banner-green";
+        title = "⭐ 我的監測清單使用提示（完整保留轉弱股）";
+        pill = "持倉與觀察追蹤";
+        bullets = [
+            "<b>轉弱預警：</b>即使收藏標的評分跌穿 5.5 分（公開大市榜單已隱藏），此處仍會完整保留，方便你第一時間察覺趨勢轉弱並執行止蝕或止盈。",
+            "<b>AI 診斷建議：</b>可直接點擊右上角「📋 複製今日 AI 分析數據」，一鍵匯出清單內所有股票的關鍵價位給 Gemini 或 Grok 檢視持倉防守位。"
+        ];
+    }} else {{
+        title = "🔎 查詢其他股票（手頭自選即時診斷）";
+        pill = "不受最低分限制";
+        bullets = [
+            "<b>使用方法：</b>輸入港股（如 5、3988）或美股（如 NVDA）後按「🚀 立即計算四關評分」，約 60 至 90 秒完成雲端計算並自動顯示。",
+            "<b>配合策略：</b>查詢結果可按星號「☆」加入監測清單，或按右上角「📋 複製今日 AI 分析數據」貼給 AI 制定買賣計劃。"
+        ];
+    }}
+
+    const liHtml = bullets.map(b => `<li>${{b}}</li>`).join("");
+    banner.className = cls;
+    banner.innerHTML = `
+        <div class="strategy-banner-head">
+            <span class="strategy-banner-title">${{title}}</span>
+            <span class="strategy-pill">${{pill}}</span>
+        </div>
+        <ul>${{liHtml}}</ul>
+    `;
+}}
+
+function copyAiAnalysisPrompt() {{
+    const visibleRows = Array.from(document.querySelectorAll("tr.stock-row[data-ai-b64]")).filter(tr => {
+        if (tr.style.display === "none") return false;
+        const sec = tr.closest(".market-section");
+        if (sec && sec.style.display === "none") return false;
+        const pool = tr.closest("#lowscore-watchlist-pool");
+        if (pool) return false;
+        return true;
+    });
+
+    if (visibleRows.length === 0) {{
+        showStatus("⚠️ 目前畫面暫無已顯示的股票數據可供複製（請先切換視圖或放寬策略篩選條件）。", "#d29922");
+        return;
+    }}
+
+    const viewLabelMap = {{
+        DAILY: "日線市場雷達 (1D)",
+        WEEKLY: "週線長線雷達 (1W)",
+        WATCHLIST: "我的監測清單",
+        CUSTOM: "自選查詢診斷"
+    }};
+    const mktLabelMap = {{
+        ALL: "港股 + 美股",
+        HK: "只看港股",
+        US: "只看美股"
+    }};
+
+    const stocksLines = [];
+    visibleRows.slice(0, 20).forEach((tr, idx) => {{
+        try {{
+            const b64 = tr.getAttribute("data-ai-b64");
+            const jsonStr = new TextDecoder().decode(b64ToBytes(b64));
+            const d = JSON.parse(jsonStr);
+            const namePart = d.name && d.name !== d.ticker ? ` (${{d.name}})` : "";
+            stocksLines.push(
+                `${{idx + 1}}. ${{d.ticker}}${{namePart}}｜週期：${{d.source}}｜現價：${{d.close}} (${{d.chg_pct >= 0 ? "+" : ""}}${{d.chg_pct}}%)｜總分：${{d.score}}/10 (前值 ${{d.prev_score}}) [${{d.style}}]\n` +
+                `   - 量價狀態：${{d.rvol_status}}｜RSI1：${{d.rsi1}} (${{d.divergence}})\n` +
+                `   - 四關明細：${{d.gates}}\n` +
+                `   - BOLL軌道：下軌 ${{d.boll_low}} / 中軌 ${{d.boll_mid}} / 上軌 ${{d.boll_up}}\n` +
+                `   - 關鍵價位：上行第一阻力 ${{d.res1}}，第二阻力 ${{d.res2}}；下行第一防守 ${{d.sup1}}，第二防守 ${{d.sup2}}`
+            );
+        }} catch (e) {{}}
+    }});
+
+    const promptText =
+`請以專業技術分析交易顧問身份，根據以下「港美股技術流水線雷達」最新掃描數據（當前視圖：${{viewLabelMap[currentPrimaryView] || currentPrimaryView}}｜範圍：${{mktLabelMap[currentMarketScope] || currentMarketScope}}），為我評估以下標的並制定具體交易計劃：
+
+【核心交易紀律】
+- 美股週線長線策略嚴格優先考慮 ≥ 9.0 分標的；港股週線優先考慮 ≥ 8.0 分標的；日線波段需嚴防縮量（量比 < 0.80x）假突破。
+- 系統依序評估：1. BOLL 賽道 → 2. MACD 方向 → 3. KDJ 低位時機 → 4. RSI 氣力與背離。
+
+【今日篩選標的數據】
+${{stocksLines.join("\n\n")}}
+
+【請為每隻標的提供以下實戰建議】
+1. 買入策略與建議買入區間（現價順勢切入 vs 回踩 20 日／20 週中軌低吸）
+2. 明確止蝕價位（結合第一／第二防守位與技術結構破壞點）
+3. 分批止盈目標價（結合第一／第二阻力位及潛在盈虧比 R:R 評估）
+4. 風險提示與倉位配置優先次序（哪幾隻最值得優先部署，哪幾隻應觀望）`;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {{
+        navigator.clipboard.writeText(promptText).then(() => {{
+            showStatus(`📋 已複製 <b>${{stocksLines.length}} 隻</b>標的完整數據與 AI 分析指令！請直接貼上給 Gemini 或 Grok 獲取買入、止蝕及止盈建議。`, "#3fb950");
+        }}).catch(() => {{
+            fallbackCopyText(promptText, stocksLines.length);
+        }});
+    }} else {{
+        fallbackCopyText(promptText, stocksLines.length);
+    }}
+}}
+
+function fallbackCopyText(text, count) {{
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {{
+        document.execCommand("copy");
+        showStatus(`📋 已複製 <b>${{count}} 隻</b>標的完整數據與 AI 分析指令！請直接貼上給 Gemini 或 Grok。`, "#3fb950");
+    }} catch (e) {{
+        showStatus("⚠️ 瀏覽器限制自動複製，請允許剪貼簿權限後再試。", "#d29922");
+    }}
+    document.body.removeChild(ta);
+}}
+
+// ==========================================
+// 9. 三層式視圖與策略篩選核心控制
+// ==========================================
+function setActiveStyleFilterUI(styleVal) {{
+    currentStyleFilter = styleVal || "ALL";
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    const idMap = {{
+        "ALL": "btn-filter-ALL",
+        "TOP9": "btn-filter-TOP9",
+        "嚴格順勢精選": "btn-filter-STRICT",
+        "寬鬆機會波段": "btn-filter-OPP",
+        "觀察名單": "btn-filter-WATCH"
+    }};
+    const targetBtn = document.getElementById(idMap[currentStyleFilter] || "btn-filter-ALL");
+    if (targetBtn) targetBtn.classList.add("active");
+}}
+
+function maybeAutoSelectUsWeeklyFilter() {{
+    const isUsWeekly = (currentPrimaryView === "WEEKLY" && currentMarketScope === "US");
+    if (isUsWeekly) {{
+        if (currentStyleFilter === "ALL") {{
+            setActiveStyleFilterUI("TOP9");
+            autoAppliedTop9ForUsWeekly = true;
+        }}
+    }} else if (autoAppliedTop9ForUsWeekly) {{
+        setActiveStyleFilterUI("ALL");
+        autoAppliedTop9ForUsWeekly = false;
+    }}
+}}
+
 function switchPrimaryView(viewName) {{
     currentPrimaryView = VALID_PRIMARY_VIEWS.includes(viewName) ? viewName : "DAILY";
     localStorage.setItem(VIEW_PREF_KEY, currentPrimaryView);
@@ -1691,6 +1928,7 @@ function switchPrimaryView(viewName) {{
     const activeBtn = document.getElementById("btn-view-" + currentPrimaryView);
     if (activeBtn) activeBtn.classList.add("active");
 
+    maybeAutoSelectUsWeeklyFilter();
     applyViewAndFilter();
 }}
 
@@ -1702,6 +1940,7 @@ function switchMarketScope(scopeName) {{
     const activeBtn = document.getElementById("btn-submkt-" + currentMarketScope);
     if (activeBtn) activeBtn.classList.add("active");
 
+    maybeAutoSelectUsWeeklyFilter();
     applyViewAndFilter();
 }}
 
@@ -1735,6 +1974,9 @@ function matchesStyleAndScore(el, style) {{
     if (style === "ALL") return true;
     const itemStyle = el.getAttribute("data-style") || "";
     const itemScore = parseFloat(el.getAttribute("data-score") || "0");
+    if (style === "TOP9") {{
+        return itemScore >= 9.0;
+    }}
     if (style === "嚴格順勢精選") {{
         return (itemStyle === "嚴格順勢精選" || itemStyle === "嚴格順勢") && itemScore >= 8.0;
     }}
@@ -1748,9 +1990,9 @@ function matchesStyleAndScore(el, style) {{
 }}
 
 function applyViewAndFilter() {{
-    // 離開監測清單前先把傳送過去的圖表卡片還原回原本位置
     restoreTeleportedWatchlistCards();
     updateSubMarketCounts();
+    updateDynamicStrategyBanner();
 
     const hkSec = document.getElementById("section-HK");
     const usSec = document.getElementById("section-US");
@@ -1761,7 +2003,6 @@ function applyViewAndFilter() {{
     const showHkScope = (currentMarketScope === "ALL" || currentMarketScope === "HK");
     const showUsScope = (currentMarketScope === "ALL" || currentMarketScope === "US");
 
-    // 1. 根據第 1 層 + 第 2 層決定顯示邊幾個區塊
     if (currentPrimaryView === "DAILY") {{
         if (hkSec) hkSec.style.display = showHkScope ? "" : "none";
         if (usSec) usSec.style.display = showUsScope ? "" : "none";
@@ -1789,7 +2030,6 @@ function applyViewAndFilter() {{
         if (wlSec) wlSec.style.display = "none";
     }}
 
-    // 2. 針對日線／週線公開榜單套用第 3 層策略篩選
     ["section-HK", "section-US", "section-WEEKLY-HK", "section-WEEKLY-US"].forEach(secId => {{
         const sec = document.getElementById(secId);
         if (!sec || sec.style.display === "none") return;
@@ -1822,9 +2062,8 @@ function applyViewAndFilter() {{
 }}
 
 function filterRows(style, btn) {{
-    currentStyleFilter = style || "ALL";
-    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-    if (btn) btn.classList.add("active");
+    autoAppliedTop9ForUsWeekly = false;
+    setActiveStyleFilterUI(style || "ALL");
     applyViewAndFilter();
 }}
 
@@ -2014,7 +2253,7 @@ def _hydrate_cached_charts(cache_data: dict, name_cache: dict, chart_snippets: d
 
 
 def main():
-    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.1 (三層視圖 + 統一監測清單)")
+    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.2 (動態策略指南 + AI數據匯出 + 三層視圖)")
     parser.add_argument("--market", choices=["US", "HK", "ALL"], default="ALL", help="指定掃描市場 (US / HK / ALL)")
     parser.add_argument("--timeframe", choices=["1d", "1wk", "ALL"], default="1d", help="指定時間週期 (1d 日線 / 1wk 週線長線 / ALL 全部)")
     parser.add_argument("--force", action="store_true", help="忽略開市時間檢查強制立即執行")
