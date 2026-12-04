@@ -1,4 +1,4 @@
-# Manual close-only backtest of the existing daily 10-point score.
+# Manual close-only backtest of the existing daily (1d) or weekly (1wk) 10-point score.
 # Not scheduled. Does not update index.html or the live radar workflow.
 # No secrets, broker credentials, or repository writes.
 
@@ -7,6 +7,14 @@ name: Score backtest
 on:
   workflow_dispatch:
     inputs:
+      timeframe:
+        description: "Timeframe: 1wk (Weekly) or 1d (Daily)"
+        required: false
+        default: "1wk"
+        type: choice
+        options:
+          - "1wk"
+          - "1d"
       years:
         description: "Completed-hold window in years (1-5). A short window is not a final verdict."
         required: false
@@ -43,13 +51,14 @@ jobs:
 
       - name: Run close-only score backtest
         env:
+          BACKTEST_TIMEFRAME: ${{ inputs.timeframe }}
           BACKTEST_YEARS: ${{ inputs.years }}
           BACKTEST_MARKETS: ${{ inputs.markets }}
-        run: python backtest/score_backtest.py --years "$BACKTEST_YEARS" --markets "$BACKTEST_MARKETS" --out backtest/results
+        run: python backtest/score_backtest.py --timeframe "$BACKTEST_TIMEFRAME" --years "$BACKTEST_YEARS" --markets "$BACKTEST_MARKETS" --out backtest/results
 
       - name: Upload results
         uses: actions/upload-artifact@v4
         with:
-          name: score-backtest-results
+          name: score-backtest-results-${{ inputs.timeframe }}
           path: backtest/results/
           if-no-files-found: error
