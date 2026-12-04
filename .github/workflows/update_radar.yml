@@ -72,14 +72,13 @@ jobs:
           CUSTOM_TICKERS="${{ github.event.inputs.custom_tickers }}"
           FRIEND_NAME="${{ github.event.inputs.friend_name }}"
 
-          if [ "$MODE" = "custom" ] && [ -n "$CUSTOM_TICKERS" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$MODE" = "custom" ] && [ -n "$CUSTOM_TICKERS" ]; then
             python daily_scanner.py --custom-tickers "$CUSTOM_TICKERS" --friend-name "${FRIEND_NAME:-自用}"
-          elif [ "$MODE" = "weekly" ]; then
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$MODE" = "weekly" ]; then
             python daily_scanner.py --timeframe 1wk --force
-          elif [ "$MODE" = "full" ]; then
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "$MODE" = "full" ]; then
             python daily_scanner.py --timeframe 1d --force
           else
-            # 定時排程觸發：週六自動跑週線，平日按時段自動跑港／美日線
             DAY_OF_WEEK=$(TZ='Asia/Hong_Kong' date +%u)
             if [ "$DAY_OF_WEEK" -eq 6 ]; then
               python daily_scanner.py --timeframe 1wk
@@ -88,25 +87,18 @@ jobs:
             fi
           fi
 
-    - name: Ensure latest files including ai_digest.txt are pushed
-  env:
-    RADAR_ADMIN_KEY: ${{ secrets.RADAR_ADMIN_KEY }}
-  run: |
-    set -e
-    git config user.name "github-actions[bot]"
-    git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Ensure latest files including ai_digest.txt are pushed
+        env:
+          RADAR_ADMIN_KEY: ${{ secrets.RADAR_ADMIN_KEY }}
+        run: |
+          set -e
+          git rebase --abort 2>/dev/null || true
+          git merge --abort 2>/dev/null || true
 
-    git rebase --abort 2>/dev/null || true
-    git merge --abort 2>/dev/null || true
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update radar & ai_digest [skip ci]"
+          fi
 
-    git fetch origin main
-    git checkout -B main origin/main
-    python daily_scanner.py --force --timeframe ALL --market ALL
-
-    git add -A
-    if ! git diff --cached --quiet; then
-      git commit -m "chore: update radar & ai_digest [skip ci]"
-      git push origin main
-    else
-      echo "No changes to push."
-    fi
+          git pull --rebase --autostash origin main
+          git push origin HEAD:main
