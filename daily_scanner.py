@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.4.0 - 加密持倉跨裝置同步 + AI 摘要直連版)
+daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.4.1 - 加密持倉跨裝置同步 + AI 摘要直連版)
 功能更新：
 1. 新增 RADAR_ADMIN_KEY 端對端加密持倉同步：將 MY_HOLDINGS_US / MY_HOLDINGS_HK 以 AES-256-GCM 加密寫入網頁，僅持有管理員金鑰之裝置自動解鎖並同步至「⭐ 我的監測清單」及顯示「💼 持倉」標記，分享連結給朋友完全隱形
-2. 維持 ai_digest.txt 純文字精簡摘要檔（含第 5 區現有持倉技術防守位由弱至強排序），供 Grok Bot 直接讀取
-3. 維持無 Plotly 圖表輕量版架構、三層式視圖切換、動態策略提示框及一鍵複製 AI 分析數據按鈕
+2. 維持 ai_digest.txt 純文字精簡摘要檔（含第 5 區現有持倉技術防守位由弱至強排序，並確保持倉全數納入掃描與回退查閱），供 Grok Bot 直接讀取
+3. 支援 AUTO_GIT_PUSH 環境變數（預設 false，由 GitHub Actions 統一 commit 與 push，避免重跑與衝突）
 """
 
 import os
@@ -538,7 +538,6 @@ def generate_html_report(cache_data: dict, security_report: dict):
     name_cache = cache_data.get("name_cache", {})
     encrypted_stats_json = json.dumps(cache_data.get("encrypted_friend_stats", {}), ensure_ascii=False)
 
-    # 將 MY_HOLDINGS_US + MY_HOLDINGS_HK 以 RADAR_ADMIN_KEY 加密成密文寫入網頁，避免朋友打開連結看到持倉
     admin_key = os.environ.get("RADAR_ADMIN_KEY", "").strip()
     holdings_normalized = list(
         dict.fromkeys(
@@ -958,7 +957,6 @@ def generate_html_report(cache_data: dict, security_report: dict):
             </div>
         </div>
 
-        <!-- 👑 管理員端對端加密統計後台 + 個人化偏好連結生成器 -->
         <div id="admin-panel" class="info-panel" style="border-color:#d29922;">
             <div style="font-size:0.95rem; font-weight:700; color:#e3b341; margin-bottom:10px;">
                 👑 管理員端對端加密後台（AES-256-GCM 密文儲存）
@@ -990,7 +988,6 @@ def generate_html_report(cache_data: dict, security_report: dict):
             </div>
         </div>
 
-        <!-- 🔑 金鑰設定面板 -->
         <div id="token-panel" class="info-panel">
             <div style="margin-bottom:8px; color:#c9d1d9;">
                 <b>安全提示：</b>純睇榜單、管理 Bookmark 與查閱本機紀錄<b>完全唔使金鑰</b>。金鑰<b>只會儲存在你目前瀏覽器本機 (localStorage)</b>，絕不會上傳至 GitHub。<br>
@@ -1005,7 +1002,6 @@ def generate_html_report(cache_data: dict, security_report: dict):
             <button type="button" class="btn-token" style="padding:6px 10px;" onclick="clearTokens()">清除本機金鑰</button>
         </div>
 
-        <!-- 🛡️ 安全體檢報告面板 -->
         <div id="security-panel" class="info-panel">
             <div style="margin-bottom:6px; color:#f0f6fc;">
                 <b>🛡️ 公開倉庫原始碼自動化安全體檢報告</b>（最後檢查時間：{sec_checked_at}）
@@ -1018,7 +1014,6 @@ def generate_html_report(cache_data: dict, security_report: dict):
 
         <div id="trigger-status"></div>
 
-        <!-- 三層式視圖與策略控制區 -->
         <div class="layers-container">
             <div class="layer-row">
                 <span class="layer-badge">第 1 層｜視圖</span>
@@ -1045,7 +1040,6 @@ def generate_html_report(cache_data: dict, security_report: dict):
             </div>
         </div>
 
-        <!-- 動態實戰指南橫幅 -->
         <div id="dynamic-strategy-banner" class="strategy-banner"></div>
     </header>
 
@@ -2359,8 +2353,7 @@ def generate_ai_digest(cache_data: dict):
     us_daily_top = [x for x in us_all if x.get("total_score", 0) >= 8.0]
     hk_daily_top = [x for x in hk_all if x.get("total_score", 0) >= 8.0]
 
-    my_holdings_set = {normalize_ticker_for_yf(s) for s in (MY_HOLDINGS_US + MY_HOLDINGS_HK)}
-my_holdings_ordered = list(dict.fromkeys(
+    my_holdings_ordered = list(dict.fromkeys(
         normalize_ticker_for_yf(s) for s in (MY_HOLDINGS_US + MY_HOLDINGS_HK) if str(s).strip()
     ))
 
@@ -2439,7 +2432,7 @@ def git_push_report():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.4.0 (加密持倉跨裝置同步 + AI 摘要直連版)")
+    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.4.1 (加密持倉跨裝置同步 + AI 摘要直連版)")
     parser.add_argument("--market", choices=["US", "HK", "ALL"], default="ALL", help="指定掃描市場 (US / HK / ALL)")
     parser.add_argument("--timeframe", choices=["1d", "1wk", "ALL"], default="1d", help="指定時間週期 (1d 日線 / 1wk 週線長線 / ALL 全部)")
     parser.add_argument("--force", action="store_true", help="忽略開市時間檢查強制立即執行")
