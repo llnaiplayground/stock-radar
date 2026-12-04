@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.2)
+daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.2.1)
 功能更新：
 1. 動態策略提示框 (Dynamic Strategy Banner)：隨日線/週線及港股/美股切換，即時顯示回測結論與操作紀律
 2. 新增「👑 頂級精選 (≥9分)」策略篩選：切換至「週線長線雷達 + 只看美股」時自動套用 ≥9.0 分門檻
@@ -755,7 +755,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
                     </tr>
                     <tr id="my-custom-pending-row" style="display:none;">
                         <td colspan="8" style="text-align:center; color:#d29922; padding:14px;">
-                            <span id="pending-msg-text">⏳ 正在等待雲端計算及 GitHub Pages 部署（約 60–90 秒），系統會每 10 秒自動偵測並刷新...</span>
+                            <span id="pending-msg-text">⏳ 正在等待雲端計算及 GitHub Pages 部署（約 60 至 90 秒），系統會每 10 秒自動偵測並刷新...</span>
                             <button type="button" class="btn-token" style="padding:3px 9px; font-size:0.76rem; margin-left:8px;" onclick="cancelPendingTickers()">✕ 取消等待</button>
                         </td>
                     </tr>
@@ -1804,14 +1804,14 @@ function updateDynamicStrategyBanner() {{
 }}
 
 function copyAiAnalysisPrompt() {{
-    const visibleRows = Array.from(document.querySelectorAll("tr.stock-row[data-ai-b64]")).filter(tr => {
+    const visibleRows = Array.from(document.querySelectorAll("tr.stock-row[data-ai-b64]")).filter(tr => {{
         if (tr.style.display === "none") return false;
         const sec = tr.closest(".market-section");
         if (sec && sec.style.display === "none") return false;
         const pool = tr.closest("#lowscore-watchlist-pool");
         if (pool) return false;
         return true;
-    });
+    }});
 
     if (visibleRows.length === 0) {{
         showStatus("⚠️ 目前畫面暫無已顯示的股票數據可供複製（請先切換視圖或放寬策略篩選條件）。", "#d29922");
@@ -2253,7 +2253,7 @@ def _hydrate_cached_charts(cache_data: dict, name_cache: dict, chart_snippets: d
 
 
 def main():
-    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.2 (動態策略指南 + AI數據匯出 + 三層視圖)")
+    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.2.1 (動態策略指南 + AI數據匯出 + 三層視圖)")
     parser.add_argument("--market", choices=["US", "HK", "ALL"], default="ALL", help="指定掃描市場 (US / HK / ALL)")
     parser.add_argument("--timeframe", choices=["1d", "1wk", "ALL"], default="1d", help="指定時間週期 (1d 日線 / 1wk 週線長線 / ALL 全部)")
     parser.add_argument("--force", action="store_true", help="忽略開市時間檢查強制立即執行")
