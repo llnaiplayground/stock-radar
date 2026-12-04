@@ -120,7 +120,7 @@
             <div>
                 <h1>📊 港美股技術流水線雷達</h1>
                 <div class="subtitle">
-                    順序：<b>1. BOLL 賽道 → 2. MACD 定方向 → 3. KDJ 找低位 → 4. RSI 顧氣力背離</b>｜網頁最後更新：2026-12-04 18:18 HKT｜純睇榜單與書籤免金鑰
+                    順序：<b>1. BOLL 賽道 → 2. MACD 定方向 → 3. KDJ 找低位 → 4. RSI 顧氣力背離</b>｜網頁最後更新：2026-12-04 20:57 HKT｜純睇榜單與書籤免金鑰
                 </div>
             </div>
             <div class="action-group">
@@ -133,7 +133,6 @@
             </div>
         </div>
 
-        <!-- 👑 管理員端對端加密統計後台 + 個人化偏好連結生成器 -->
         <div id="admin-panel" class="info-panel" style="border-color:#d29922;">
             <div style="font-size:0.95rem; font-weight:700; color:#e3b341; margin-bottom:10px;">
                 👑 管理員端對端加密後台（AES-256-GCM 密文儲存）
@@ -165,7 +164,6 @@
             </div>
         </div>
 
-        <!-- 🔑 金鑰設定面板 -->
         <div id="token-panel" class="info-panel">
             <div style="margin-bottom:8px; color:#c9d1d9;">
                 <b>安全提示：</b>純睇榜單、管理 Bookmark 與查閱本機紀錄<b>完全唔使金鑰</b>。金鑰<b>只會儲存在你目前瀏覽器本機 (localStorage)</b>，絕不會上傳至 GitHub。<br>
@@ -180,10 +178,9 @@
             <button type="button" class="btn-token" style="padding:6px 10px;" onclick="clearTokens()">清除本機金鑰</button>
         </div>
 
-        <!-- 🛡️ 安全體檢報告面板 -->
         <div id="security-panel" class="info-panel">
             <div style="margin-bottom:6px; color:#f0f6fc;">
-                <b>🛡️ 公開倉庫原始碼自動化安全體檢報告</b>（最後檢查時間：2026-12-04 18:18 HKT）
+                <b>🛡️ 公開倉庫原始碼自動化安全體檢報告</b>（最後檢查時間：2026-12-04 20:57 HKT）
             </div>
             <ul style="margin:4px 0 0 18px; padding:0; color:#c9d1d9;">
                 <li>✅ <b>1. 金鑰與憑證洩漏掃描</b>：未發現硬編碼 GitHub Token 或 API Key</li><li>✅ <b>2. 個人私隱與持倉資料檢查</b>：未發現本機用戶路徑、個人電郵或持倉成本紀錄</li><li>✅ <b>3. GitHub Actions 權限與注入檢查</b>：工作流程採用最小權限設定，無指令注入風險</li><li>✅ <b>4. 前端網頁外部腳本與 XSS 檢查</b>：僅載入受信任 Plotly 官方 CDN，金鑰僅存本機</li><li>✅ <b>5. Python 程式碼高危函數檢查</b>：無 eval / exec / shell=True 等高危執行語法</li><li>✅ <b>6. 敏感設定檔殘留檢查</b>：倉庫內無 .env / .key / .db 等敏感檔案</li>
@@ -193,7 +190,6 @@
 
         <div id="trigger-status"></div>
 
-        <!-- 三層式視圖與策略控制區 -->
         <div class="layers-container">
             <div class="layer-row">
                 <span class="layer-badge">第 1 層｜視圖</span>
@@ -220,7 +216,6 @@
             </div>
         </div>
 
-        <!-- 動態實戰指南橫幅 -->
         <div id="dynamic-strategy-banner" class="strategy-banner"></div>
     </header>
 
@@ -228,7 +223,7 @@
         <section class="market-section" id="section-HK">
             <div class="section-head">
                 <h2>🇭🇰 港股技術流水線雷達 (開市前 + 盤中每小時追蹤)</h2>
-                <span class="update-tag">最後掃描時間：2026-12-04 18:17 HKT（大市榜單已過濾 &lt;5.5 分弱勢股）</span>
+                <span class="update-tag">最後掃描時間：2026-12-04 20:56 HKT（大市榜單已過濾 &lt;5.5 分弱勢股）</span>
             </div>
             <div class="table-wrap">
                 <table>
@@ -390,7 +385,7 @@
         <section class="market-section" id="section-US">
             <div class="section-head">
                 <h2>🇺🇸 美股開市前掃描雷達 (S&P 500 / Nasdaq 100 + 自選)</h2>
-                <span class="update-tag">最後掃描時間：2026-12-04 18:18 HKT（大市榜單已過濾 &lt;5.5 分弱勢股）</span>
+                <span class="update-tag">最後掃描時間：2026-12-04 20:57 HKT（大市榜單已過濾 &lt;5.5 分弱勢股）</span>
             </div>
             <div class="table-wrap">
                 <table>
@@ -2427,7 +2422,7 @@
         <td><a href="#low-hk-detail-0005-HK" class="btn-chart">查看詳解</a></td>
     </tr>
     
-    <tr class="stock-row my-custom-item" data-ticker="2388.HK" data-market="HK" data-source="日線 1D" data-card-id="low-hk-detail-2388-HK" data-style="觀察名單" data-score="3.5" data-ai-b64="eyJ0aWNrZXIiOiAiMjM4OC5ISyIsICJuYW1lIjogIuS4remKgOmmmea4ryIsICJtYXJrZXQiOiAiSEsiLCAic291cmNlIjogIuaXpee3miAxRCIsICJjbG9zZSI6IDQ2LjM2LCAiY2hnX3BjdCI6IC0wLjM0LCAic2NvcmUiOiAzLjUsICJwcmV2X3Njb3JlIjogNC4wLCAic3R5bGUiOiAi6KeA5a+f5ZCN5ZauIiwgInJ2b2xfc3RhdHVzIjogIumHj+avlCAwLjU1eCAo5bey5pS25biCKSIsICJib2xsX21pZCI6IDQ3Ljc4LCAiYm9sbF91cCI6IDUxLjksICJib2xsX2xvdyI6IDQzLjY2LCAicmVzMSI6ICI0Ny43OCAoQk9MTOS4rei7jCwgKzMuMSUpIiwgInJlczIiOiAiNTMuODUgKCsxNi4yJSkiLCAic3VwMSI6ICI0My42NiAoQk9MTOS4i+i7jCwgLTUuOCUpIiwgInN1cDIiOiAiNDMuNjYgKC01LjglKSIsICJnYXRlcyI6ICJCT0xMIDAuMC8yKOS4rei7jOS4i+aWueWBj+W8sSkgfCBNQUNEIDEuMC8zKOmbtui7uOS4i+i2heizo+WPjeW9iCkgfCBLREogMi4wLzMo5Lit6Lu46YeR5Y+J5o6o6YCyKSB8IFJTSSAwLjUvMijmsKPlipvlgY/lvLHop4Dlr58pIiwgInJzaTEiOiA0MS40LCAiZGl2ZXJnZW5jZSI6ICLnhKHmmI7poa/og4zpm6IifQ==" style="display:none;">
+    <tr class="stock-row my-custom-item" data-ticker="2388.HK" data-market="HK" data-source="日線 1D" data-card-id="low-hk-detail-2388-HK" data-style="觀察名單" data-score="3.5" data-ai-b64="eyJ0aWNrZXIiOiAiMjM4OC5ISyIsICJuYW1lIjogIuS4remKgOmmmea4ryIsICJtYXJrZXQiOiAiSEsiLCAic291cmNlIjogIuaXpee3miAxRCIsICJjbG9zZSI6IDQ2LjM2LCAiY2hnX3BjdCI6IC0wLjM0LCAic2NvcmUiOiAzLjUsICJwcmV2X3Njb3JlIjogNC4wLCAic3R5bGUiOiAi6KeA5a+f5ZCN5ZauIiwgInJ2b2xfc3RhdHVzIjogIumHj+avlCAwLjU2eCAo5bey5pS25biCKSIsICJib2xsX21pZCI6IDQ3Ljc4LCAiYm9sbF91cCI6IDUxLjksICJib2xsX2xvdyI6IDQzLjY2LCAicmVzMSI6ICI0Ny43OCAoQk9MTOS4rei7jCwgKzMuMSUpIiwgInJlczIiOiAiNTMuODUgKCsxNi4yJSkiLCAic3VwMSI6ICI0My42NiAoQk9MTOS4i+i7jCwgLTUuOCUpIiwgInN1cDIiOiAiNDMuNjYgKC01LjglKSIsICJnYXRlcyI6ICJCT0xMIDAuMC8yKOS4rei7jOS4i+aWueWBj+W8sSkgfCBNQUNEIDEuMC8zKOmbtui7uOS4i+i2heizo+WPjeW9iCkgfCBLREogMi4wLzMo5Lit6Lu46YeR5Y+J5o6o6YCyKSB8IFJTSSAwLjUvMijmsKPlipvlgY/lvLHop4Dlr58pIiwgInJzaTEiOiA0MS40LCAiZGl2ZXJnZW5jZSI6ICLnhKHmmI7poa/og4zpm6IifQ==" style="display:none;">
         <td class="rank-cell"><strong>觀察</strong> </td>
         <td class="stock-id-cell">
             <div class="ticker-line"><button type="button" class="btn-bookmark" data-bm-ticker="2388.HK" title="加入／移除我的監測清單" onclick="toggleBookmark('2388.HK')">☆</button><span class="ticker">2388.HK</span></div>
@@ -2444,7 +2439,7 @@
             <span class="diff-down">較上日 -0.5</span>
         </td>
         <td>
-            <span class="vol-pill vol-neutral">量比 0.55x (已收市)</span><br>
+            <span class="vol-pill vol-neutral">量比 0.56x (已收市)</span><br>
             <small>RSI1: 41.4｜無明顯背離</small>
         </td>
         <td class="levels-cell">
@@ -2460,7 +2455,7 @@
         <td><a href="#low-hk-detail-2388-HK" class="btn-chart">查看詳解</a></td>
     </tr>
     
-    <tr class="stock-row my-custom-item" data-ticker="0388.HK" data-market="HK" data-source="日線 1D" data-card-id="low-hk-detail-0388-HK" data-style="觀察名單" data-score="3.5" data-ai-b64="eyJ0aWNrZXIiOiAiMDM4OC5ISyIsICJuYW1lIjogIummmea4r+S6pOaYk+aJgCIsICJtYXJrZXQiOiAiSEsiLCAic291cmNlIjogIuaXpee3miAxRCIsICJjbG9zZSI6IDM2Mi4yLCAiY2hnX3BjdCI6IC0wLjYsICJzY29yZSI6IDMuNSwgInByZXZfc2NvcmUiOiAzLjAsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDAuODV4ICjlt7LmlLbluIIpIiwgImJvbGxfbWlkIjogMzY4LjgzLCAiYm9sbF91cCI6IDM5Mi43LCAiYm9sbF9sb3ciOiAzNDQuOTYsICJyZXMxIjogIjM2OC44MyAoQk9MTOS4rei7jCwgKzEuOCUpIiwgInJlczIiOiAiMzk5LjYgKCsxMC4zJSkiLCAic3VwMSI6ICIzNDQuOTYgKEJPTEzkuIvou4wsIC00LjglKSIsICJzdXAyIjogIjM0NC45NiAoLTQuOCUpIiwgImdhdGVzIjogIkJPTEwgMC4wLzIo5Lit6LuM5LiL5pa55YGP5byxKSB8IE1BQ0QgMS4wLzMo6Zu26Lu45LiL6LaF6LOj5Y+N5b2IKSB8IEtESiAyLjAvMyjkuK3ou7jph5Hlj4nmjqjpgLIpIHwgUlNJIDAuNS8yKOawo+WKm+WBj+W8seingOWvnykiLCAicnNpMSI6IDQzLjgsICJkaXZlcmdlbmNlIjogIueEoeaYjumhr+iDjOmboiJ9" style="display:none;">
+    <tr class="stock-row my-custom-item" data-ticker="0388.HK" data-market="HK" data-source="日線 1D" data-card-id="low-hk-detail-0388-HK" data-style="觀察名單" data-score="3.5" data-ai-b64="eyJ0aWNrZXIiOiAiMDM4OC5ISyIsICJuYW1lIjogIummmea4r+S6pOaYk+aJgCIsICJtYXJrZXQiOiAiSEsiLCAic291cmNlIjogIuaXpee3miAxRCIsICJjbG9zZSI6IDM2Mi4yLCAiY2hnX3BjdCI6IC0wLjYsICJzY29yZSI6IDMuNSwgInByZXZfc2NvcmUiOiAzLjAsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDAuODN4ICjlt7LmlLbluIIpIiwgImJvbGxfbWlkIjogMzY4LjgzLCAiYm9sbF91cCI6IDM5Mi43LCAiYm9sbF9sb3ciOiAzNDQuOTYsICJyZXMxIjogIjM2OC44MyAoQk9MTOS4rei7jCwgKzEuOCUpIiwgInJlczIiOiAiMzk5LjYgKCsxMC4zJSkiLCAic3VwMSI6ICIzNDQuOTYgKEJPTEzkuIvou4wsIC00LjglKSIsICJzdXAyIjogIjM0NC45NiAoLTQuOCUpIiwgImdhdGVzIjogIkJPTEwgMC4wLzIo5Lit6LuM5LiL5pa55YGP5byxKSB8IE1BQ0QgMS4wLzMo6Zu26Lu45LiL6LaF6LOj5Y+N5b2IKSB8IEtESiAyLjAvMyjkuK3ou7jph5Hlj4nmjqjpgLIpIHwgUlNJIDAuNS8yKOawo+WKm+WBj+W8seingOWvnykiLCAicnNpMSI6IDQzLjgsICJkaXZlcmdlbmNlIjogIueEoeaYjumhr+iDjOmboiJ9" style="display:none;">
         <td class="rank-cell"><strong>觀察</strong> </td>
         <td class="stock-id-cell">
             <div class="ticker-line"><button type="button" class="btn-bookmark" data-bm-ticker="0388.HK" title="加入／移除我的監測清單" onclick="toggleBookmark('0388.HK')">☆</button><span class="ticker">0388.HK</span></div>
@@ -2477,7 +2472,7 @@
             <span class="diff-up">較上日 +0.5</span>
         </td>
         <td>
-            <span class="vol-pill vol-neutral">量比 0.85x (已收市)</span><br>
+            <span class="vol-pill vol-neutral">量比 0.83x (已收市)</span><br>
             <small>RSI1: 43.8｜無明顯背離</small>
         </td>
         <td class="levels-cell">
@@ -2658,7 +2653,7 @@
         <td><a href="#low-hk-detail-0857-HK" class="btn-chart">查看詳解</a></td>
     </tr>
     
-    <tr class="stock-row my-custom-item" data-ticker="0386.HK" data-market="HK" data-source="日線 1D" data-card-id="low-hk-detail-0386-HK" data-style="觀察名單" data-score="3.5" data-ai-b64="eyJ0aWNrZXIiOiAiMDM4Ni5ISyIsICJuYW1lIjogIuS4reWci+efs+ayueWMluW3peiCoeS7vSIsICJtYXJrZXQiOiAiSEsiLCAic291cmNlIjogIuaXpee3miAxRCIsICJjbG9zZSI6IDQuNDA1LCAiY2hnX3BjdCI6IC0xLjEyLCAic2NvcmUiOiAzLjUsICJwcmV2X3Njb3JlIjogNC41LCAic3R5bGUiOiAi6KeA5a+f5ZCN5ZauIiwgInJ2b2xfc3RhdHVzIjogIumHj+avlCAwLjc4eCAo5bey5pS25biCKSIsICJib2xsX21pZCI6IDQuNiwgImJvbGxfdXAiOiA0LjkxLCAiYm9sbF9sb3ciOiA0LjI5LCAicmVzMSI6ICI0LjYgKEJPTEzkuK3ou4wsICs0LjQlKSIsICJyZXMyIjogIjQuOTMgKCsxMi4wJSkiLCAic3VwMSI6ICI0LjI5IChCT0xM5LiL6LuMLCAtMi42JSkiLCAic3VwMiI6ICI0LjI5ICgtMi42JSkiLCAiZ2F0ZXMiOiAiQk9MTCAwLjAvMijkuK3ou4zkuIvmlrnlgY/lvLEpIHwgTUFDRCAwLjAvMyjnqbrpoK3miJblvLHli6LmlbTnkIYpIHwgS0RKIDMuMC8zKOS9juS9jemHkeWPiei1t+atpSkgfCBSU0kgMC41LzIo5rCj5Yqb5YGP5byx6KeA5a+fKSIsICJyc2kxIjogMzEuMiwgImRpdmVyZ2VuY2UiOiAi54Sh5piO6aGv6IOM6ZuiIn0=" style="display:none;">
+    <tr class="stock-row my-custom-item" data-ticker="0386.HK" data-market="HK" data-source="日線 1D" data-card-id="low-hk-detail-0386-HK" data-style="觀察名單" data-score="3.5" data-ai-b64="eyJ0aWNrZXIiOiAiMDM4Ni5ISyIsICJuYW1lIjogIuS4reWci+efs+ayueWMluW3peiCoeS7vSIsICJtYXJrZXQiOiAiSEsiLCAic291cmNlIjogIuaXpee3miAxRCIsICJjbG9zZSI6IDQuNDA1LCAiY2hnX3BjdCI6IC0xLjEyLCAic2NvcmUiOiAzLjUsICJwcmV2X3Njb3JlIjogNC41LCAic3R5bGUiOiAi6KeA5a+f5ZCN5ZauIiwgInJ2b2xfc3RhdHVzIjogIumHj+avlCAwLjc3eCAo5bey5pS25biCKSIsICJib2xsX21pZCI6IDQuNiwgImJvbGxfdXAiOiA0LjkxLCAiYm9sbF9sb3ciOiA0LjI5LCAicmVzMSI6ICI0LjYgKEJPTEzkuK3ou4wsICs0LjQlKSIsICJyZXMyIjogIjQuOTMgKCsxMi4wJSkiLCAic3VwMSI6ICI0LjI5IChCT0xM5LiL6LuMLCAtMi42JSkiLCAic3VwMiI6ICI0LjI5ICgtMi42JSkiLCAiZ2F0ZXMiOiAiQk9MTCAwLjAvMijkuK3ou4zkuIvmlrnlgY/lvLEpIHwgTUFDRCAwLjAvMyjnqbrpoK3miJblvLHli6LmlbTnkIYpIHwgS0RKIDMuMC8zKOS9juS9jemHkeWPiei1t+atpSkgfCBSU0kgMC41LzIo5rCj5Yqb5YGP5byx6KeA5a+fKSIsICJyc2kxIjogMzEuMiwgImRpdmVyZ2VuY2UiOiAi54Sh5piO6aGv6IOM6ZuiIn0=" style="display:none;">
         <td class="rank-cell"><strong>觀察</strong> </td>
         <td class="stock-id-cell">
             <div class="ticker-line"><button type="button" class="btn-bookmark" data-bm-ticker="0386.HK" title="加入／移除我的監測清單" onclick="toggleBookmark('0386.HK')">☆</button><span class="ticker">0386.HK</span></div>
@@ -2675,7 +2670,7 @@
             <span class="diff-down">較上日 -1.0</span>
         </td>
         <td>
-            <span class="vol-pill vol-neutral">量比 0.78x (已收市)</span><br>
+            <span class="vol-pill vol-neutral">量比 0.77x (已收市)</span><br>
             <small>RSI1: 31.2｜無明顯背離</small>
         </td>
         <td class="levels-cell">
@@ -2724,7 +2719,7 @@
         <td><a href="#low-hk-detail-2318-HK" class="btn-chart">查看詳解</a></td>
     </tr>
     
-    <tr class="stock-row my-custom-item" data-ticker="0300.HK" data-market="HK" data-source="日線 1D" data-card-id="low-hk-detail-0300-HK" data-style="觀察名單" data-score="3.0" data-ai-b64="eyJ0aWNrZXIiOiAiMDMwMC5ISyIsICJuYW1lIjogIk1pZGVhIEdyb3VwIENvLiBMdGQuIENsYXNzIEgiLCAibWFya2V0IjogIkhLIiwgInNvdXJjZSI6ICLml6Xnt5ogMUQiLCAiY2xvc2UiOiAxMDEuMSwgImNoZ19wY3QiOiAyLjM4LCAic2NvcmUiOiAzLjAsICJwcmV2X3Njb3JlIjogMS41LCAic3R5bGUiOiAi6KeA5a+f5ZCN5ZauIiwgInJ2b2xfc3RhdHVzIjogIumHj+avlCAyLjYxeCAo5pS+6YeP56K66KqNKSIsICJib2xsX21pZCI6IDEwMS40MSwgImJvbGxfdXAiOiAxMDQuMzksICJib2xsX2xvdyI6IDk4LjQ0LCAicmVzMSI6ICIxMDQuMzkgKEJPTEzkuIrou4wsICszLjIlKSIsICJyZXMyIjogIjEwNC41ICgrMy40JSkiLCAic3VwMSI6ICI5OC40NCAoQk9MTOS4i+i7jCwgLTIuNiUpIiwgInN1cDIiOiAiOTEuNTUgKC05LjQlKSIsICJnYXRlcyI6ICJCT0xMIDEuMC8yKOS4i+i7jOmZhOi/keWPjeW9iCkgfCBNQUNEIDIuMC8zKOmbtui7uOS4iuWbnuiqv+mdoOaUjykgfCBLREogMC4wLzMo6auY5L2N6LaF6LK35oiW5q275Y+JKSB8IFJTSSAwLjAvMijpgY7nhrHmiJbpoILog4zpm6LpoqjpmqopIiwgInJzaTEiOiA1NS4wLCAiZGl2ZXJnZW5jZSI6ICLpoILog4zpm6LorablkYoifQ==" style="display:none;">
+    <tr class="stock-row my-custom-item" data-ticker="0300.HK" data-market="HK" data-source="日線 1D" data-card-id="low-hk-detail-0300-HK" data-style="觀察名單" data-score="3.0" data-ai-b64="eyJ0aWNrZXIiOiAiMDMwMC5ISyIsICJuYW1lIjogIk1pZGVhIEdyb3VwIENvLiBMdGQuIENsYXNzIEgiLCAibWFya2V0IjogIkhLIiwgInNvdXJjZSI6ICLml6Xnt5ogMUQiLCAiY2xvc2UiOiAxMDEuMSwgImNoZ19wY3QiOiAyLjM4LCAic2NvcmUiOiAzLjAsICJwcmV2X3Njb3JlIjogMS41LCAic3R5bGUiOiAi6KeA5a+f5ZCN5ZauIiwgInJ2b2xfc3RhdHVzIjogIumHj+avlCAyLjU4eCAo5pS+6YeP56K66KqNKSIsICJib2xsX21pZCI6IDEwMS40MSwgImJvbGxfdXAiOiAxMDQuMzksICJib2xsX2xvdyI6IDk4LjQ0LCAicmVzMSI6ICIxMDQuMzkgKEJPTEzkuIrou4wsICszLjIlKSIsICJyZXMyIjogIjEwNC41ICgrMy40JSkiLCAic3VwMSI6ICI5OC40NCAoQk9MTOS4i+i7jCwgLTIuNiUpIiwgInN1cDIiOiAiOTEuNTUgKC05LjQlKSIsICJnYXRlcyI6ICJCT0xMIDEuMC8yKOS4i+i7jOmZhOi/keWPjeW9iCkgfCBNQUNEIDIuMC8zKOmbtui7uOS4iuWbnuiqv+mdoOaUjykgfCBLREogMC4wLzMo6auY5L2N6LaF6LK35oiW5q275Y+JKSB8IFJTSSAwLjAvMijpgY7nhrHmiJbpoILog4zpm6LpoqjpmqopIiwgInJzaTEiOiA1NS4wLCAiZGl2ZXJnZW5jZSI6ICLpoILog4zpm6LorablkYoifQ==" style="display:none;">
         <td class="rank-cell"><strong>觀察</strong> </td>
         <td class="stock-id-cell">
             <div class="ticker-line"><button type="button" class="btn-bookmark" data-bm-ticker="0300.HK" title="加入／移除我的監測清單" onclick="toggleBookmark('0300.HK')">☆</button><span class="ticker">0300.HK</span></div>
@@ -2741,7 +2736,7 @@
             <span class="diff-up">較上日 +1.5</span>
         </td>
         <td>
-            <span class="vol-pill vol-ok">量比 2.61x (放量確認)</span><br>
+            <span class="vol-pill vol-ok">量比 2.58x (放量確認)</span><br>
             <small>RSI1: 55.0｜頂背離警告</small>
         </td>
         <td class="levels-cell">
@@ -2823,7 +2818,7 @@
         <td><a href="#low-hk-detail-0293-HK" class="btn-chart">查看詳解</a></td>
     </tr>
     
-    <tr class="stock-row my-custom-item" data-ticker="3308.HK" data-market="HK" data-source="日線 1D" data-card-id="low-hk-detail-3308-HK" data-style="觀察名單" data-score="2.5" data-ai-b64="eyJ0aWNrZXIiOiAiMzMwOC5ISyIsICJuYW1lIjogIlpob25namkgSW5ub2xpZ2h0IENvLiwgTHRkLiBDbGFzcyBIIiwgIm1hcmtldCI6ICJISyIsICJzb3VyY2UiOiAi5pel57eaIDFEIiwgImNsb3NlIjogNTI2LjAsICJjaGdfcGN0IjogLTguMDQsICJzY29yZSI6IDIuNSwgInByZXZfc2NvcmUiOiA3LjAsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDEuMzl4ICjmlL7ph4/norroqo0pIiwgImJvbGxfbWlkIjogNTU4LjQ3LCAiYm9sbF91cCI6IDY2MS4xOSwgImJvbGxfbG93IjogNDU1Ljc1LCAicmVzMSI6ICI1NTguNDcgKEJPTEzkuK3ou4wsICs2LjIlKSIsICJyZXMyIjogIjEzMjIuMCAoKzE1MS4zJSkiLCAic3VwMSI6ICI0NTUuNzUgKEJPTEzkuIvou4wsIC0xMy40JSkiLCAic3VwMiI6ICI0NTUuNzUgKC0xMy40JSkiLCAiZ2F0ZXMiOiAiQk9MTCAwLjAvMijkuK3ou4zkuIvmlrnlgY/lvLEpIHwgTUFDRCAxLjAvMyjpm7bou7jkuIvotoXos6Plj43lvYgpIHwgS0RKIDAuMC8zKOmrmOS9jei2heiyt+aIluatu+WPiSkgfCBSU0kgMS41LzIo5bqV6IOM6Zui5q2i6LeM5Zue5pqWKSIsICJyc2kxIjogMzguNiwgImRpdmVyZ2VuY2UiOiAi5bqV6IOM6Zui5pSv5oyBIn0=" style="display:none;">
+    <tr class="stock-row my-custom-item" data-ticker="3308.HK" data-market="HK" data-source="日線 1D" data-card-id="low-hk-detail-3308-HK" data-style="觀察名單" data-score="2.5" data-ai-b64="eyJ0aWNrZXIiOiAiMzMwOC5ISyIsICJuYW1lIjogIlpob25namkgSW5ub2xpZ2h0IENvLiwgTHRkLiBDbGFzcyBIIiwgIm1hcmtldCI6ICJISyIsICJzb3VyY2UiOiAi5pel57eaIDFEIiwgImNsb3NlIjogNTI2LjAsICJjaGdfcGN0IjogLTguMDQsICJzY29yZSI6IDIuNSwgInByZXZfc2NvcmUiOiA3LjAsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDEuNDB4ICjmlL7ph4/norroqo0pIiwgImJvbGxfbWlkIjogNTU4LjQ3LCAiYm9sbF91cCI6IDY2MS4xOSwgImJvbGxfbG93IjogNDU1Ljc1LCAicmVzMSI6ICI1NTguNDcgKEJPTEzkuK3ou4wsICs2LjIlKSIsICJyZXMyIjogIjEzMjIuMCAoKzE1MS4zJSkiLCAic3VwMSI6ICI0NTUuNzUgKEJPTEzkuIvou4wsIC0xMy40JSkiLCAic3VwMiI6ICI0NTUuNzUgKC0xMy40JSkiLCAiZ2F0ZXMiOiAiQk9MTCAwLjAvMijkuK3ou4zkuIvmlrnlgY/lvLEpIHwgTUFDRCAxLjAvMyjpm7bou7jkuIvotoXos6Plj43lvYgpIHwgS0RKIDAuMC8zKOmrmOS9jei2heiyt+aIluatu+WPiSkgfCBSU0kgMS41LzIo5bqV6IOM6Zui5q2i6LeM5Zue5pqWKSIsICJyc2kxIjogMzguNiwgImRpdmVyZ2VuY2UiOiAi5bqV6IOM6Zui5pSv5oyBIn0=" style="display:none;">
         <td class="rank-cell"><strong>觀察</strong> </td>
         <td class="stock-id-cell">
             <div class="ticker-line"><button type="button" class="btn-bookmark" data-bm-ticker="3308.HK" title="加入／移除我的監測清單" onclick="toggleBookmark('3308.HK')">☆</button><span class="ticker">3308.HK</span></div>
@@ -2840,7 +2835,7 @@
             <span class="diff-down">較上日 -4.5</span>
         </td>
         <td>
-            <span class="vol-pill vol-ok">量比 1.39x (放量確認)</span><br>
+            <span class="vol-pill vol-ok">量比 1.40x (放量確認)</span><br>
             <small>RSI1: 38.6｜底背離支持</small>
         </td>
         <td class="levels-cell">
@@ -3021,7 +3016,7 @@
         <td><a href="#low-hk-detail-9633-HK" class="btn-chart">查看詳解</a></td>
     </tr>
     
-    <tr class="stock-row my-custom-item" data-ticker="3328.HK" data-market="HK" data-source="日線 1D" data-card-id="low-hk-detail-3328-HK" data-style="觀察名單" data-score="2.0" data-ai-b64="eyJ0aWNrZXIiOiAiMzMyOC5ISyIsICJuYW1lIjogIkJhbmsgb2YgQ29tbXVuaWNhdGlvbnMgQ28uLCBMdGQuIENsYXNzIEgiLCAibWFya2V0IjogIkhLIiwgInNvdXJjZSI6ICLml6Xnt5ogMUQiLCAiY2xvc2UiOiA4LjQ5LCAiY2hnX3BjdCI6IDAuMzUsICJzY29yZSI6IDIuMCwgInByZXZfc2NvcmUiOiAxLjAsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDAuNjR4ICjlt7LmlLbluIIpIiwgImJvbGxfbWlkIjogOC44MywgImJvbGxfdXAiOiA5LjE0LCAiYm9sbF9sb3ciOiA4LjUyLCAicmVzMSI6ICI4LjgzIChCT0xM5Lit6LuMLCArNC4wJSkiLCAicmVzMiI6ICI5LjI0ICgrOC44JSkiLCAic3VwMSI6ICI4LjUyIChCT0xM5LiL6LuMLCAwLjQlKSIsICJzdXAyIjogIjguMDkgKC00LjglKSIsICJnYXRlcyI6ICJCT0xMIDEuMC8yKOS4i+i7jOmZhOi/keWPjeW9iCkgfCBNQUNEIDAuMC8zKOepuumgreaIluW8seWLouaVtOeQhikgfCBLREogMS4wLzMo6LaF6LOj5Y2A5b6F6YeR5Y+JKSB8IFJTSSAwLjAvMijpgY7nhrHmiJbpoILog4zpm6LpoqjpmqopIiwgInJzaTEiOiAzMi44LCAiZGl2ZXJnZW5jZSI6ICLpoILog4zpm6LorablkYoifQ==" style="display:none;">
+    <tr class="stock-row my-custom-item" data-ticker="3328.HK" data-market="HK" data-source="日線 1D" data-card-id="low-hk-detail-3328-HK" data-style="觀察名單" data-score="2.0" data-ai-b64="eyJ0aWNrZXIiOiAiMzMyOC5ISyIsICJuYW1lIjogIkJhbmsgb2YgQ29tbXVuaWNhdGlvbnMgQ28uLCBMdGQuIENsYXNzIEgiLCAibWFya2V0IjogIkhLIiwgInNvdXJjZSI6ICLml6Xnt5ogMUQiLCAiY2xvc2UiOiA4LjQ5LCAiY2hnX3BjdCI6IDAuMzUsICJzY29yZSI6IDIuMCwgInByZXZfc2NvcmUiOiAxLjAsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDAuNjN4ICjlt7LmlLbluIIpIiwgImJvbGxfbWlkIjogOC44MywgImJvbGxfdXAiOiA5LjE0LCAiYm9sbF9sb3ciOiA4LjUyLCAicmVzMSI6ICI4LjgzIChCT0xM5Lit6LuMLCArNC4wJSkiLCAicmVzMiI6ICI5LjI0ICgrOC44JSkiLCAic3VwMSI6ICI4LjUyIChCT0xM5LiL6LuMLCAwLjQlKSIsICJzdXAyIjogIjguMDkgKC00LjglKSIsICJnYXRlcyI6ICJCT0xMIDEuMC8yKOS4i+i7jOmZhOi/keWPjeW9iCkgfCBNQUNEIDAuMC8zKOepuumgreaIluW8seWLouaVtOeQhikgfCBLREogMS4wLzMo6LaF6LOj5Y2A5b6F6YeR5Y+JKSB8IFJTSSAwLjAvMijpgY7nhrHmiJbpoILog4zpm6LpoqjpmqopIiwgInJzaTEiOiAzMi44LCAiZGl2ZXJnZW5jZSI6ICLpoILog4zpm6LorablkYoifQ==" style="display:none;">
         <td class="rank-cell"><strong>觀察</strong> </td>
         <td class="stock-id-cell">
             <div class="ticker-line"><button type="button" class="btn-bookmark" data-bm-ticker="3328.HK" title="加入／移除我的監測清單" onclick="toggleBookmark('3328.HK')">☆</button><span class="ticker">3328.HK</span></div>
@@ -3038,7 +3033,7 @@
             <span class="diff-up">較上日 +1.0</span>
         </td>
         <td>
-            <span class="vol-pill vol-neutral">量比 0.64x (已收市)</span><br>
+            <span class="vol-pill vol-neutral">量比 0.63x (已收市)</span><br>
             <small>RSI1: 32.8｜頂背離警告</small>
         </td>
         <td class="levels-cell">
@@ -3219,7 +3214,7 @@
         <td><a href="#low-hk-detail-0939-HK" class="btn-chart">查看詳解</a></td>
     </tr>
     
-    <tr class="stock-row my-custom-item" data-ticker="3968.HK" data-market="HK" data-source="日線 1D" data-card-id="low-hk-detail-3968-HK" data-style="觀察名單" data-score="1.5" data-ai-b64="eyJ0aWNrZXIiOiAiMzk2OC5ISyIsICJuYW1lIjogIuaLm+WVhumKgOihjCIsICJtYXJrZXQiOiAiSEsiLCAic291cmNlIjogIuaXpee3miAxRCIsICJjbG9zZSI6IDUxLjQsICJjaGdfcGN0IjogLTAuMjksICJzY29yZSI6IDEuNSwgInByZXZfc2NvcmUiOiAxLjUsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDEuMjF4ICjlt7LmlLbluIIpIiwgImJvbGxfbWlkIjogNTMuMjksICJib2xsX3VwIjogNTUuMywgImJvbGxfbG93IjogNTEuMjgsICJyZXMxIjogIjUzLjI5IChCT0xM5Lit6LuMLCArMy43JSkiLCAicmVzMiI6ICI1NS42ICgrOC4yJSkiLCAic3VwMSI6ICI1MS4yOCAoQk9MTOS4i+i7jCwgLTAuMiUpIiwgInN1cDIiOiAiNTAuODUgKC0xLjElKSIsICJnYXRlcyI6ICJCT0xMIDAuMC8yKOS4rei7jOS4i+aWueWBj+W8sSkgfCBNQUNEIDAuMC8zKOepuumgreaIluW8seWLouaVtOeQhikgfCBLREogMS4wLzMo6LaF6LOj5Y2A5b6F6YeR5Y+JKSB8IFJTSSAwLjUvMijmsKPlipvlgY/lvLHop4Dlr58pIiwgInJzaTEiOiAyNS4xLCAiZGl2ZXJnZW5jZSI6ICLnhKHmmI7poa/og4zpm6IifQ==" style="display:none;">
+    <tr class="stock-row my-custom-item" data-ticker="3968.HK" data-market="HK" data-source="日線 1D" data-card-id="low-hk-detail-3968-HK" data-style="觀察名單" data-score="1.5" data-ai-b64="eyJ0aWNrZXIiOiAiMzk2OC5ISyIsICJuYW1lIjogIuaLm+WVhumKgOihjCIsICJtYXJrZXQiOiAiSEsiLCAic291cmNlIjogIuaXpee3miAxRCIsICJjbG9zZSI6IDUxLjQsICJjaGdfcGN0IjogLTAuMjksICJzY29yZSI6IDEuNSwgInByZXZfc2NvcmUiOiAxLjUsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDEuMjR4ICjlt7LmlLbluIIpIiwgImJvbGxfbWlkIjogNTMuMjksICJib2xsX3VwIjogNTUuMywgImJvbGxfbG93IjogNTEuMjgsICJyZXMxIjogIjUzLjI5IChCT0xM5Lit6LuMLCArMy43JSkiLCAicmVzMiI6ICI1NS42ICgrOC4yJSkiLCAic3VwMSI6ICI1MS4yOCAoQk9MTOS4i+i7jCwgLTAuMiUpIiwgInN1cDIiOiAiNTAuODUgKC0xLjElKSIsICJnYXRlcyI6ICJCT0xMIDAuMC8yKOS4rei7jOS4i+aWueWBj+W8sSkgfCBNQUNEIDAuMC8zKOepuumgreaIluW8seWLouaVtOeQhikgfCBLREogMS4wLzMo6LaF6LOj5Y2A5b6F6YeR5Y+JKSB8IFJTSSAwLjUvMijmsKPlipvlgY/lvLHop4Dlr58pIiwgInJzaTEiOiAyNS4xLCAiZGl2ZXJnZW5jZSI6ICLnhKHmmI7poa/og4zpm6IifQ==" style="display:none;">
         <td class="rank-cell"><strong>觀察</strong> </td>
         <td class="stock-id-cell">
             <div class="ticker-line"><button type="button" class="btn-bookmark" data-bm-ticker="3968.HK" title="加入／移除我的監測清單" onclick="toggleBookmark('3968.HK')">☆</button><span class="ticker">3968.HK</span></div>
@@ -3236,7 +3231,7 @@
             <span class="diff-flat">較上日持平 (1.5)</span>
         </td>
         <td>
-            <span class="vol-pill vol-neutral">量比 1.21x (已收市)</span><br>
+            <span class="vol-pill vol-neutral">量比 1.24x (已收市)</span><br>
             <small>RSI1: 25.1｜無明顯背離</small>
         </td>
         <td class="levels-cell">
@@ -3483,39 +3478,6 @@
         <td><a href="#low-us-detail-AMZN" class="btn-chart">查看詳解</a></td>
     </tr>
     
-    <tr class="stock-row my-custom-item" data-ticker="GOOG" data-market="US" data-source="日線 1D" data-card-id="low-us-detail-GOOG" data-style="觀察名單" data-score="5.0" data-ai-b64="eyJ0aWNrZXIiOiAiR09PRyIsICJuYW1lIjogIkFscGhhYmV0IEluYy4iLCAibWFya2V0IjogIlVTIiwgInNvdXJjZSI6ICLml6Xnt5ogMUQiLCAiY2xvc2UiOiAyODcuNzQsICJjaGdfcGN0IjogLTAuMjYsICJzY29yZSI6IDUuMCwgInByZXZfc2NvcmUiOiA1LjAsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDAuNTZ4ICjlt7LmlLbluIIpIiwgImJvbGxfbWlkIjogMjgyLjYyLCAiYm9sbF91cCI6IDI5OS44NywgImJvbGxfbG93IjogMjY1LjM2LCAicmVzMSI6ICIyOTkuODcgKEJPTEzkuIrou4wsICs0LjIlKSIsICJyZXMyIjogIjM1OS45OCAoKzI1LjElKSIsICJzdXAxIjogIjI4Mi42MiAoQk9MTOS4rei7jCwgLTEuOCUpIiwgInN1cDIiOiAiMjYwLjY5ICgtOS40JSkiLCAiZ2F0ZXMiOiAiQk9MTCAyLjAvMijkvIHnqankuK3ou4zlvLfli6LljYApIHwgTUFDRCAxLjAvMyjpm7bou7jkuIvotoXos6Plj43lvYgpIHwgS0RKIDAuMC8zKOmrmOS9jei2heiyt+aIluatu+WPiSkgfCBSU0kgMi4wLzIo5rCj5Yqb5YWF5rKb54Sh6IOM6ZuiKSIsICJyc2kxIjogNTUuNCwgImRpdmVyZ2VuY2UiOiAi5bqV6IOM6Zui5pSv5oyBIn0=" style="display:none;">
-        <td class="rank-cell"><strong>觀察</strong> </td>
-        <td class="stock-id-cell">
-            <div class="ticker-line"><button type="button" class="btn-bookmark" data-bm-ticker="GOOG" title="加入／移除我的監測清單" onclick="toggleBookmark('GOOG')">☆</button><span class="ticker">GOOG</span></div>
-            <div class="stock-name">Alphabet Inc.</div>
-            <span class="session-pill">已收市確認</span>
-        </td>
-        <td>
-            <strong class="price-val">287.74</strong><br>
-            <span class="neg">-0.26%</span>
-        </td>
-        <td>
-            <span class="score-pill">5.0 / 10</span><br>
-            <span class="badge badge-watch">觀察名單</span><br>
-            <span class="diff-flat">較上日持平 (5.0)</span>
-        </td>
-        <td>
-            <span class="vol-pill vol-neutral">量比 0.56x (已收市)</span><br>
-            <small>RSI1: 55.4｜底背離支持</small>
-        </td>
-        <td class="levels-cell">
-            <div class="lvl-res">▲ 壓力: <b>299.87</b> <small>(BOLL上軌 +4.2%)</small> / 前頂 <b>359.98</b> <small>(+25.1%)</small></div>
-            <div class="lvl-sup">▼ 防守: <b>282.62</b> <small>(BOLL中軌 -1.8%)</small> / 心理底 <b>260.69</b> <small>(-9.4%)</small></div>
-        </td>
-        <td class="gates-cell">
-            <small>1.BOLL(2.0/2): 企穩中軌強勢區</small><br>
-            <small>2.MACD(1.0/3): 零軸下超賣反彈</small><br>
-            <small>3.KDJ(0.0/3): 高位超買或死叉</small><br>
-            <small>4.RSI(2.0/2): 氣力充沛無背離</small>
-        </td>
-        <td><a href="#low-us-detail-GOOG" class="btn-chart">查看詳解</a></td>
-    </tr>
-    
     <tr class="stock-row my-custom-item" data-ticker="GOOGL" data-market="US" data-source="日線 1D" data-card-id="low-us-detail-GOOGL" data-style="觀察名單" data-score="5.0" data-ai-b64="eyJ0aWNrZXIiOiAiR09PR0wiLCAibmFtZSI6ICJBbHBoYWJldCBJbmMuIiwgIm1hcmtldCI6ICJVUyIsICJzb3VyY2UiOiAi5pel57eaIDFEIiwgImNsb3NlIjogMjkxLjcxLCAiY2hnX3BjdCI6IDAuMDMsICJzY29yZSI6IDUuMCwgInByZXZfc2NvcmUiOiA1LjAsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDAuNzB4ICjlt7LmlLbluIIpIiwgImJvbGxfbWlkIjogMjg1LjE0LCAiYm9sbF91cCI6IDMwMy40MiwgImJvbGxfbG93IjogMjY2Ljg2LCAicmVzMSI6ICIzMDMuNDIgKEJPTEzkuIrou4wsICs0LjAlKSIsICJyZXMyIjogIjM2NC4xNyAoKzI0LjglKSIsICJzdXAxIjogIjI4NS4xNCAoQk9MTOS4rei7jCwgLTIuMyUpIiwgInN1cDIiOiAiMjYyLjczICgtOS45JSkiLCAiZ2F0ZXMiOiAiQk9MTCAyLjAvMijkvIHnqankuK3ou4zlvLfli6LljYApIHwgTUFDRCAxLjAvMyjpm7bou7jkuIvotoXos6Plj43lvYgpIHwgS0RKIDAuMC8zKOmrmOS9jei2heiyt+aIluatu+WPiSkgfCBSU0kgMi4wLzIo5rCj5Yqb5YWF5rKb54Sh6IOM6ZuiKSIsICJyc2kxIjogNTYuOCwgImRpdmVyZ2VuY2UiOiAi5bqV6IOM6Zui5pSv5oyBIn0=" style="display:none;">
         <td class="rank-cell"><strong>觀察</strong> </td>
         <td class="stock-id-cell">
@@ -3547,6 +3509,39 @@
             <small>4.RSI(2.0/2): 氣力充沛無背離</small>
         </td>
         <td><a href="#low-us-detail-GOOGL" class="btn-chart">查看詳解</a></td>
+    </tr>
+    
+    <tr class="stock-row my-custom-item" data-ticker="GOOG" data-market="US" data-source="日線 1D" data-card-id="low-us-detail-GOOG" data-style="觀察名單" data-score="5.0" data-ai-b64="eyJ0aWNrZXIiOiAiR09PRyIsICJuYW1lIjogIkFscGhhYmV0IEluYy4iLCAibWFya2V0IjogIlVTIiwgInNvdXJjZSI6ICLml6Xnt5ogMUQiLCAiY2xvc2UiOiAyODcuNzQsICJjaGdfcGN0IjogLTAuMjYsICJzY29yZSI6IDUuMCwgInByZXZfc2NvcmUiOiA1LjAsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDAuNTZ4ICjlt7LmlLbluIIpIiwgImJvbGxfbWlkIjogMjgyLjYyLCAiYm9sbF91cCI6IDI5OS44NywgImJvbGxfbG93IjogMjY1LjM2LCAicmVzMSI6ICIyOTkuODcgKEJPTEzkuIrou4wsICs0LjIlKSIsICJyZXMyIjogIjM1OS45OCAoKzI1LjElKSIsICJzdXAxIjogIjI4Mi42MiAoQk9MTOS4rei7jCwgLTEuOCUpIiwgInN1cDIiOiAiMjYwLjY5ICgtOS40JSkiLCAiZ2F0ZXMiOiAiQk9MTCAyLjAvMijkvIHnqankuK3ou4zlvLfli6LljYApIHwgTUFDRCAxLjAvMyjpm7bou7jkuIvotoXos6Plj43lvYgpIHwgS0RKIDAuMC8zKOmrmOS9jei2heiyt+aIluatu+WPiSkgfCBSU0kgMi4wLzIo5rCj5Yqb5YWF5rKb54Sh6IOM6ZuiKSIsICJyc2kxIjogNTUuNCwgImRpdmVyZ2VuY2UiOiAi5bqV6IOM6Zui5pSv5oyBIn0=" style="display:none;">
+        <td class="rank-cell"><strong>觀察</strong> </td>
+        <td class="stock-id-cell">
+            <div class="ticker-line"><button type="button" class="btn-bookmark" data-bm-ticker="GOOG" title="加入／移除我的監測清單" onclick="toggleBookmark('GOOG')">☆</button><span class="ticker">GOOG</span></div>
+            <div class="stock-name">Alphabet Inc.</div>
+            <span class="session-pill">已收市確認</span>
+        </td>
+        <td>
+            <strong class="price-val">287.74</strong><br>
+            <span class="neg">-0.26%</span>
+        </td>
+        <td>
+            <span class="score-pill">5.0 / 10</span><br>
+            <span class="badge badge-watch">觀察名單</span><br>
+            <span class="diff-flat">較上日持平 (5.0)</span>
+        </td>
+        <td>
+            <span class="vol-pill vol-neutral">量比 0.56x (已收市)</span><br>
+            <small>RSI1: 55.4｜底背離支持</small>
+        </td>
+        <td class="levels-cell">
+            <div class="lvl-res">▲ 壓力: <b>299.87</b> <small>(BOLL上軌 +4.2%)</small> / 前頂 <b>359.98</b> <small>(+25.1%)</small></div>
+            <div class="lvl-sup">▼ 防守: <b>282.62</b> <small>(BOLL中軌 -1.8%)</small> / 心理底 <b>260.69</b> <small>(-9.4%)</small></div>
+        </td>
+        <td class="gates-cell">
+            <small>1.BOLL(2.0/2): 企穩中軌強勢區</small><br>
+            <small>2.MACD(1.0/3): 零軸下超賣反彈</small><br>
+            <small>3.KDJ(0.0/3): 高位超買或死叉</small><br>
+            <small>4.RSI(2.0/2): 氣力充沛無背離</small>
+        </td>
+        <td><a href="#low-us-detail-GOOG" class="btn-chart">查看詳解</a></td>
     </tr>
     
     <tr class="stock-row my-custom-item" data-ticker="GOOGM" data-market="US" data-source="日線 1D" data-card-id="low-us-detail-GOOGM" data-style="觀察名單" data-score="5.0" data-ai-b64="eyJ0aWNrZXIiOiAiR09PR00iLCAibmFtZSI6ICJBbHBoYWJldCBJbmMuIC0gRGVwb3NpdGFyeSBTaGFyZXMgcmVwcmVzZW50aW5nIGEgMS8yMHRoIEludGVyZXN0IGluIGEgU2hhcmUgb2YgU2VyaWVzIEEgTWFuZGF0b3J5IENvbnZlcnRpYmxlIFByZWZlcnJlZCBTdG9jayIsICJtYXJrZXQiOiAiVVMiLCAic291cmNlIjogIuaXpee3miAxRCIsICJjbG9zZSI6IDQyLjgyLCAiY2hnX3BjdCI6IDAuMDksICJzY29yZSI6IDUuMCwgInByZXZfc2NvcmUiOiA1LjAsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDAuODZ4ICjlt7LmlLbluIIpIiwgImJvbGxfbWlkIjogNDEuODYsICJib2xsX3VwIjogNDMuODYsICJib2xsX2xvdyI6IDM5Ljg2LCAicmVzMSI6ICI0My44NiAoQk9MTOS4iui7jCwgKzIuNCUpIiwgInJlczIiOiAiNTAuODIgKCsxOC43JSkiLCAic3VwMSI6ICI0MS44NiAoQk9MTOS4rei7jCwgLTIuMiUpIiwgInN1cDIiOiAiMzkuNTEgKC03LjclKSIsICJnYXRlcyI6ICJCT0xMIDIuMC8yKOS8geepqeS4rei7jOW8t+WLouWNgCkgfCBNQUNEIDEuMC8zKOmbtui7uOS4i+i2heizo+WPjeW9iCkgfCBLREogMC4wLzMo6auY5L2N6LaF6LK35oiW5q275Y+JKSB8IFJTSSAyLjAvMijmsKPlipvlhYXmspvnhKHog4zpm6IpIiwgInJzaTEiOiA1OS4zLCAiZGl2ZXJnZW5jZSI6ICLlupXog4zpm6LmlK/mjIEifQ==" style="display:none;">
@@ -3778,6 +3773,39 @@
             <small>4.RSI(2.0/2): 氣力充沛無背離</small>
         </td>
         <td><a href="#low-us-detail-AMD" class="btn-chart">查看詳解</a></td>
+    </tr>
+    
+    <tr class="stock-row my-custom-item" data-ticker="SNDK" data-market="US" data-source="日線 1D" data-card-id="low-us-detail-SNDK" data-style="觀察名單" data-score="5.0" data-ai-b64="eyJ0aWNrZXIiOiAiU05ESyIsICJuYW1lIjogIlNhbmRpc2sgQ29ycG9yYXRpb24iLCAibWFya2V0IjogIlVTIiwgInNvdXJjZSI6ICLml6Xnt5ogMUQiLCAiY2xvc2UiOiAxMDEuMTIsICJjaGdfcGN0IjogMTIuMjcsICJzY29yZSI6IDUuMCwgInByZXZfc2NvcmUiOiA1LjAsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDEuMjJ4ICjlt7LmlLbluIIpIiwgImJvbGxfbWlkIjogOTcuMjIsICJib2xsX3VwIjogMTIyLjUzLCAiYm9sbF9sb3ciOiA3MS45MiwgInJlczEiOiAiMTIyLjUzIChCT0xM5LiK6LuMLCArMjEuMiUpIiwgInJlczIiOiAiMjM4LjY4ICgrMTM2LjAlKSIsICJzdXAxIjogIjk3LjIyIChCT0xM5Lit6LuMLCAtMy45JSkiLCAic3VwMiI6ICI2Ny4wMiAoLTMzLjclKSIsICJnYXRlcyI6ICJCT0xMIDIuMC8yKOS8geepqeS4rei7jOW8t+WLouWNgCkgfCBNQUNEIDEuMC8zKOmbtui7uOS4i+i2heizo+WPjeW9iCkgfCBLREogMC4wLzMo6auY5L2N6LaF6LK35oiW5q275Y+JKSB8IFJTSSAyLjAvMijmsKPlipvlhYXmspvnhKHog4zpm6IpIiwgInJzaTEiOiA2MC42LCAiZGl2ZXJnZW5jZSI6ICLnhKHmmI7poa/og4zpm6IifQ==" style="display:none;">
+        <td class="rank-cell"><strong>觀察</strong> </td>
+        <td class="stock-id-cell">
+            <div class="ticker-line"><button type="button" class="btn-bookmark" data-bm-ticker="SNDK" title="加入／移除我的監測清單" onclick="toggleBookmark('SNDK')">☆</button><span class="ticker">SNDK</span></div>
+            <div class="stock-name">Sandisk Corporation</div>
+            <span class="session-pill">已收市確認</span>
+        </td>
+        <td>
+            <strong class="price-val">101.12</strong><br>
+            <span class="pos">+12.27%</span>
+        </td>
+        <td>
+            <span class="score-pill">5.0 / 10</span><br>
+            <span class="badge badge-watch">觀察名單</span><br>
+            <span class="diff-flat">較上日持平 (5.0)</span>
+        </td>
+        <td>
+            <span class="vol-pill vol-neutral">量比 1.22x (已收市)</span><br>
+            <small>RSI1: 60.6｜無明顯背離</small>
+        </td>
+        <td class="levels-cell">
+            <div class="lvl-res">▲ 壓力: <b>122.53</b> <small>(BOLL上軌 +21.2%)</small> / 前頂 <b>238.68</b> <small>(+136.0%)</small></div>
+            <div class="lvl-sup">▼ 防守: <b>97.22</b> <small>(BOLL中軌 -3.9%)</small> / 心理底 <b>67.02</b> <small>(-33.7%)</small></div>
+        </td>
+        <td class="gates-cell">
+            <small>1.BOLL(2.0/2): 企穩中軌強勢區</small><br>
+            <small>2.MACD(1.0/3): 零軸下超賣反彈</small><br>
+            <small>3.KDJ(0.0/3): 高位超買或死叉</small><br>
+            <small>4.RSI(2.0/2): 氣力充沛無背離</small>
+        </td>
+        <td><a href="#low-us-detail-SNDK" class="btn-chart">查看詳解</a></td>
     </tr>
     
     <tr class="stock-row my-custom-item" data-ticker="MELI" data-market="US" data-source="日線 1D" data-card-id="low-us-detail-MELI" data-style="觀察名單" data-score="5.0" data-ai-b64="eyJ0aWNrZXIiOiAiTUVMSSIsICJuYW1lIjogIk1lcmNhZG9MaWJyZSwgSW5jLiIsICJtYXJrZXQiOiAiVVMiLCAic291cmNlIjogIuaXpee3miAxRCIsICJjbG9zZSI6IDE0OTYuNDksICJjaGdfcGN0IjogLTEuODEsICJzY29yZSI6IDUuMCwgInByZXZfc2NvcmUiOiA1LjAsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDAuNTZ4ICjlt7LmlLbluIIpIiwgImJvbGxfbWlkIjogMTQ3OC4xOCwgImJvbGxfdXAiOiAxNTg5LjQ3LCAiYm9sbF9sb3ciOiAxMzY2Ljg4LCAicmVzMSI6ICIxNTg5LjQ3IChCT0xM5LiK6LuMLCArNi4yJSkiLCAicmVzMiI6ICIxOTQ2Ljg0ICgrMzAuMSUpIiwgInN1cDEiOiAiMTQ3OC4xOCAoQk9MTOS4rei7jCwgLTEuMiUpIiwgInN1cDIiOiAiMTMzMy41NCAoLTEwLjklKSIsICJnYXRlcyI6ICJCT0xMIDIuMC8yKOS8geepqeS4rei7jOW8t+WLouWNgCkgfCBNQUNEIDEuMC8zKOmbtui7uOS4i+i2heizo+WPjeW9iCkgfCBLREogMC4wLzMo6auY5L2N6LaF6LK35oiW5q275Y+JKSB8IFJTSSAyLjAvMijmsKPlipvlhYXmspvnhKHog4zpm6IpIiwgInJzaTEiOiA0OS40LCAiZGl2ZXJnZW5jZSI6ICLnhKHmmI7poa/og4zpm6IifQ==" style="display:none;">
@@ -4207,39 +4235,6 @@
             <small>4.RSI(0.5/2): 氣力偏弱觀察</small>
         </td>
         <td><a href="#low-us-detail-ABBV" class="btn-chart">查看詳解</a></td>
-    </tr>
-    
-    <tr class="stock-row my-custom-item" data-ticker="SNDK" data-market="US" data-source="日線 1D" data-card-id="low-us-detail-SNDK" data-style="觀察名單" data-score="1.5" data-ai-b64="eyJ0aWNrZXIiOiAiU05ESyIsICJuYW1lIjogIlNhbmRpc2sgQ29ycG9yYXRpb24iLCAibWFya2V0IjogIlVTIiwgInNvdXJjZSI6ICLml6Xnt5ogMUQiLCAiY2xvc2UiOiA5NC4zOTUsICJjaGdfcGN0IjogLTIuNzEsICJzY29yZSI6IDEuNSwgInByZXZfc2NvcmUiOiAxLjUsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDEuMTZ4ICjlt7LmlLbluIIpIiwgImJvbGxfbWlkIjogMTI2LjU2LCAiYm9sbF91cCI6IDE3Ny41NywgImJvbGxfbG93IjogNzUuNTQsICJyZXMxIjogIjEyNi41NiAoQk9MTOS4rei7jCwgKzM0LjElKSIsICJyZXMyIjogIjIzOC42OCAoKzE1Mi45JSkiLCAic3VwMSI6ICI3NS41NCAoQk9MTOS4i+i7jCwgLTIwLjAlKSIsICJzdXAyIjogIjc1LjU0ICgtMjAuMCUpIiwgImdhdGVzIjogIkJPTEwgMC4wLzIo5Lit6LuM5LiL5pa55YGP5byxKSB8IE1BQ0QgMC4wLzMo56m66aCt5oiW5byx5Yui5pW055CGKSB8IEtESiAxLjAvMyjotoXos6PljYDlvoXph5Hlj4kpIHwgUlNJIDAuNS8yKOawo+WKm+WBj+W8seingOWvnykiLCAicnNpMSI6IDI0LjcsICJkaXZlcmdlbmNlIjogIuW6leiDjOmbouaUr+aMgSJ9" style="display:none;">
-        <td class="rank-cell"><strong>觀察</strong> </td>
-        <td class="stock-id-cell">
-            <div class="ticker-line"><button type="button" class="btn-bookmark" data-bm-ticker="SNDK" title="加入／移除我的監測清單" onclick="toggleBookmark('SNDK')">☆</button><span class="ticker">SNDK</span></div>
-            <div class="stock-name">Sandisk Corporation</div>
-            <span class="session-pill">已收市確認</span>
-        </td>
-        <td>
-            <strong class="price-val">94.395</strong><br>
-            <span class="neg">-2.71%</span>
-        </td>
-        <td>
-            <span class="score-pill">1.5 / 10</span><br>
-            <span class="badge badge-watch">觀察名單</span><br>
-            <span class="diff-flat">較上日持平 (1.5)</span>
-        </td>
-        <td>
-            <span class="vol-pill vol-neutral">量比 1.16x (已收市)</span><br>
-            <small>RSI1: 24.7｜底背離支持</small>
-        </td>
-        <td class="levels-cell">
-            <div class="lvl-res">▲ 壓力: <b>126.56</b> <small>(BOLL中軌 +34.1%)</small> / 前頂 <b>238.68</b> <small>(+152.9%)</small></div>
-            <div class="lvl-sup">▼ 防守: <b>75.54</b> <small>(BOLL下軌 -20.0%)</small> / 心理底 <b>75.54</b> <small>(-20.0%)</small></div>
-        </td>
-        <td class="gates-cell">
-            <small>1.BOLL(0.0/2): 中軌下方偏弱</small><br>
-            <small>2.MACD(0.0/3): 空頭或弱勢整理</small><br>
-            <small>3.KDJ(1.0/3): 超賣區待金叉</small><br>
-            <small>4.RSI(0.5/2): 氣力偏弱觀察</small>
-        </td>
-        <td><a href="#low-us-detail-SNDK" class="btn-chart">查看詳解</a></td>
     </tr>
     
     <tr class="stock-row my-custom-item" data-ticker="MSFT" data-market="US" data-source="日線 1D" data-card-id="low-us-detail-MSFT" data-style="觀察名單" data-score="1.5" data-ai-b64="eyJ0aWNrZXIiOiAiTVNGVCIsICJuYW1lIjogIk1pY3Jvc29mdCBDb3Jwb3JhdGlvbiIsICJtYXJrZXQiOiAiVVMiLCAic291cmNlIjogIuaXpee3miAxRCIsICJjbG9zZSI6IDQ2Ny4xMSwgImNoZ19wY3QiOiAtMS45OCwgInNjb3JlIjogMS41LCAicHJldl9zY29yZSI6IDIuNSwgInN0eWxlIjogIuingOWvn+WQjeWWriIsICJydm9sX3N0YXR1cyI6ICLph4/mr5QgMC42OXggKOW3suaUtuW4gikiLCAiYm9sbF9taWQiOiA1MDUuMywgImJvbGxfdXAiOiA1NDkuMjMsICJib2xsX2xvdyI6IDQ2MS4zNywgInJlczEiOiAiNTA1LjMgKEJPTEzkuK3ou4wsICs4LjIlKSIsICJyZXMyIjogIjU1OS4xNSAoKzE5LjclKSIsICJzdXAxIjogIjQ2MS4zNyAoQk9MTOS4i+i7jCwgLTEuMiUpIiwgInN1cDIiOiAiNDYxLjM3ICgtMS4yJSkiLCAiZ2F0ZXMiOiAiQk9MTCAwLjAvMijkuK3ou4zkuIvmlrnlgY/lvLEpIHwgTUFDRCAwLjAvMyjnqbrpoK3miJblvLHli6LmlbTnkIYpIHwgS0RKIDEuMC8zKOi2heizo+WNgOW+hemHkeWPiSkgfCBSU0kgMC41LzIo5rCj5Yqb5YGP5byx6KeA5a+fKSIsICJyc2kxIjogMTkuOSwgImRpdmVyZ2VuY2UiOiAi54Sh5piO6aGv6IOM6ZuiIn0=" style="display:none;">
@@ -5665,7 +5660,7 @@
                     <h3><button type="button" class="btn-bookmark" data-bm-ticker="2388.HK" title="加入／移除我的監測清單" onclick="toggleBookmark('2388.HK')">☆</button> 觀察 2388.HK · 中銀香港</h3>
                     <span class="badge badge-watch">觀察名單｜總分 3.5/10</span>
                     <span class="session-pill">日線 1D · 已收市確認</span>
-                    <span class="vol-pill vol-neutral">量比 0.55x (已收市)</span>
+                    <span class="vol-pill vol-neutral">量比 0.56x (已收市)</span>
                 </div>
                 <div class="price-box">
                     <span class="big-price">46.36</span>
@@ -5682,7 +5677,7 @@
                     <b>強弱分界 43.66</b> (BOLL下軌, -5.8%) ｜ <b>近期心理底 43.66</b> (-5.8%)
                 </div>
             </div>
-            <div class="comment-box">【觀察名單｜總分 3.5/10（較上日 4.0/10）】【已收市確認】日線已正式定型（量比 0.55x），指標無盤中變動風險。 1. BOLL：現價 46.36 受制於中軌 (47.78) 之下，趨勢尚未轉強。 2. MACD：DIF (-0.96) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (47.7) > D (37.5) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 報 41.4，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 47.78（BOLL中軌，+3.1%）及前頂 53.85（+16.2%）；下行心理防守位留意 43.66（BOLL下軌，-5.8%）及近期低位 43.66（-5.8%）。</div>
+            <div class="comment-box">【觀察名單｜總分 3.5/10（較上日 4.0/10）】【已收市確認】日線已正式定型（量比 0.56x），指標無盤中變動風險。 1. BOLL：現價 46.36 受制於中軌 (47.78) 之下，趨勢尚未轉強。 2. MACD：DIF (-0.96) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (47.7) > D (37.5) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 報 41.4，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 47.78（BOLL中軌，+3.1%）及前頂 53.85（+16.2%）；下行心理防守位留意 43.66（BOLL下軌，-5.8%）及近期低位 43.66（-5.8%）。</div>
             <div class="metrics-bar">
                 <span>BOLL中軌: <b>47.78</b> (上 51.9 / 下 43.66)</span>
                 <span>MACD: DIF <b>-0.958</b> / DEA <b>-0.961</b></span>
@@ -5697,7 +5692,7 @@
                     <h3><button type="button" class="btn-bookmark" data-bm-ticker="0388.HK" title="加入／移除我的監測清單" onclick="toggleBookmark('0388.HK')">☆</button> 觀察 0388.HK · 香港交易所</h3>
                     <span class="badge badge-watch">觀察名單｜總分 3.5/10</span>
                     <span class="session-pill">日線 1D · 已收市確認</span>
-                    <span class="vol-pill vol-neutral">量比 0.85x (已收市)</span>
+                    <span class="vol-pill vol-neutral">量比 0.83x (已收市)</span>
                 </div>
                 <div class="price-box">
                     <span class="big-price">362.2</span>
@@ -5714,7 +5709,7 @@
                     <b>強弱分界 344.96</b> (BOLL下軌, -4.8%) ｜ <b>近期心理底 344.96</b> (-4.8%)
                 </div>
             </div>
-            <div class="comment-box">【觀察名單｜總分 3.5/10（較上日 3.0/10）】【已收市確認】日線已正式定型（量比 0.85x），指標無盤中變動風險。 1. BOLL：現價 362.20 受制於中軌 (368.83) 之下，趨勢尚未轉強。 2. MACD：DIF (-3.79) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (65.1) > D (58.4) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 報 43.8，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 368.83（BOLL中軌，+1.8%）及前頂 399.60（+10.3%）；下行心理防守位留意 344.96（BOLL下軌，-4.8%）及近期低位 344.96（-4.8%）。</div>
+            <div class="comment-box">【觀察名單｜總分 3.5/10（較上日 3.0/10）】【已收市確認】日線已正式定型（量比 0.83x），指標無盤中變動風險。 1. BOLL：現價 362.20 受制於中軌 (368.83) 之下，趨勢尚未轉強。 2. MACD：DIF (-3.79) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (65.1) > D (58.4) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 報 43.8，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 368.83（BOLL中軌，+1.8%）及前頂 399.60（+10.3%）；下行心理防守位留意 344.96（BOLL下軌，-4.8%）及近期低位 344.96（-4.8%）。</div>
             <div class="metrics-bar">
                 <span>BOLL中軌: <b>368.83</b> (上 392.7 / 下 344.96)</span>
                 <span>MACD: DIF <b>-3.791</b> / DEA <b>-4.313</b></span>
@@ -5889,7 +5884,7 @@
                     <h3><button type="button" class="btn-bookmark" data-bm-ticker="0386.HK" title="加入／移除我的監測清單" onclick="toggleBookmark('0386.HK')">☆</button> 觀察 0386.HK · 中國石油化工股份</h3>
                     <span class="badge badge-watch">觀察名單｜總分 3.5/10</span>
                     <span class="session-pill">日線 1D · 已收市確認</span>
-                    <span class="vol-pill vol-neutral">量比 0.78x (已收市)</span>
+                    <span class="vol-pill vol-neutral">量比 0.77x (已收市)</span>
                 </div>
                 <div class="price-box">
                     <span class="big-price">4.405</span>
@@ -5906,7 +5901,7 @@
                     <b>強弱分界 4.29</b> (BOLL下軌, -2.6%) ｜ <b>近期心理底 4.29</b> (-2.6%)
                 </div>
             </div>
-            <div class="comment-box">【觀察名單｜總分 3.5/10（較上日 4.5/10）】【已收市確認】日線已正式定型（量比 0.78x），指標無盤中變動風險。 1. BOLL：現價 4.41 受制於中軌 (4.60) 之下，趨勢尚未轉強。 2. MACD：DIF (-0.07) 低於 DEA (-0.04) 且動能未轉強，大方向仍需時間修復。 3. KDJ：K (19.2) 於低位上穿 D (19.0)，J 值 19.5 剛起步發力，屬最佳低吸時機。 4. RSI：RSI1 報 31.2，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 4.60（BOLL中軌，+4.4%）及前頂 4.93（+12.0%）；下行心理防守位留意 4.29（BOLL下軌，-2.6%）及近期低位 4.29（-2.6%）。</div>
+            <div class="comment-box">【觀察名單｜總分 3.5/10（較上日 4.5/10）】【已收市確認】日線已正式定型（量比 0.77x），指標無盤中變動風險。 1. BOLL：現價 4.41 受制於中軌 (4.60) 之下，趨勢尚未轉強。 2. MACD：DIF (-0.07) 低於 DEA (-0.04) 且動能未轉強，大方向仍需時間修復。 3. KDJ：K (19.2) 於低位上穿 D (19.0)，J 值 19.5 剛起步發力，屬最佳低吸時機。 4. RSI：RSI1 報 31.2，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 4.60（BOLL中軌，+4.4%）及前頂 4.93（+12.0%）；下行心理防守位留意 4.29（BOLL下軌，-2.6%）及近期低位 4.29（-2.6%）。</div>
             <div class="metrics-bar">
                 <span>BOLL中軌: <b>4.6</b> (上 4.91 / 下 4.29)</span>
                 <span>MACD: DIF <b>-0.065</b> / DEA <b>-0.039</b></span>
@@ -5953,7 +5948,7 @@
                     <h3><button type="button" class="btn-bookmark" data-bm-ticker="0300.HK" title="加入／移除我的監測清單" onclick="toggleBookmark('0300.HK')">☆</button> 觀察 0300.HK · Midea Group Co. Ltd. Class H</h3>
                     <span class="badge badge-watch">觀察名單｜總分 3.0/10</span>
                     <span class="session-pill">日線 1D · 已收市確認</span>
-                    <span class="vol-pill vol-ok">量比 2.61x (放量確認)</span>
+                    <span class="vol-pill vol-ok">量比 2.58x (放量確認)</span>
                 </div>
                 <div class="price-box">
                     <span class="big-price">101.1</span>
@@ -5970,7 +5965,7 @@
                     <b>強弱分界 98.44</b> (BOLL下軌, -2.6%) ｜ <b>近期心理底 91.55</b> (-9.4%)
                 </div>
             </div>
-            <div class="comment-box">【觀察名單｜總分 3.0/10（較上日 1.5/10）】【已收市確認】全日成交量比達 2.61x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 101.10 仍處於中軌 (101.41) 下方弱勢區，但於下軌 (98.44) 附近出現止跌反彈。 2. MACD：兩線仍企穩 0 軸以上強勢區，紅柱收窄準備再次金叉（典型強勢股空中加油）。 3. KDJ：K (32.9) / J (32.4) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 55.0（頂背離警告），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 104.39（BOLL上軌，+3.2%）及前頂 104.50（+3.4%）；下行心理防守位留意 98.44（BOLL下軌，-2.6%）及近期低位 91.55（-9.4%）。</div>
+            <div class="comment-box">【觀察名單｜總分 3.0/10（較上日 1.5/10）】【已收市確認】全日成交量比達 2.58x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 101.10 仍處於中軌 (101.41) 下方弱勢區，但於下軌 (98.44) 附近出現止跌反彈。 2. MACD：兩線仍企穩 0 軸以上強勢區，紅柱收窄準備再次金叉（典型強勢股空中加油）。 3. KDJ：K (32.9) / J (32.4) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 55.0（頂背離警告），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 104.39（BOLL上軌，+3.2%）及前頂 104.50（+3.4%）；下行心理防守位留意 98.44（BOLL下軌，-2.6%）及近期低位 91.55（-9.4%）。</div>
             <div class="metrics-bar">
                 <span>BOLL中軌: <b>101.41</b> (上 104.39 / 下 98.44)</span>
                 <span>MACD: DIF <b>0.629</b> / DEA <b>1.151</b></span>
@@ -6049,7 +6044,7 @@
                     <h3><button type="button" class="btn-bookmark" data-bm-ticker="3308.HK" title="加入／移除我的監測清單" onclick="toggleBookmark('3308.HK')">☆</button> 觀察 3308.HK · Zhongji Innolight Co., Ltd. Class H</h3>
                     <span class="badge badge-watch">觀察名單｜總分 2.5/10</span>
                     <span class="session-pill">日線 1D · 已收市確認</span>
-                    <span class="vol-pill vol-ok">量比 1.39x (放量確認)</span>
+                    <span class="vol-pill vol-ok">量比 1.40x (放量確認)</span>
                 </div>
                 <div class="price-box">
                     <span class="big-price">526.0</span>
@@ -6066,7 +6061,7 @@
                     <b>強弱分界 455.75</b> (BOLL下軌, -13.4%) ｜ <b>近期心理底 455.75</b> (-13.4%)
                 </div>
             </div>
-            <div class="comment-box">【觀察名單｜總分 2.5/10（較上日 7.0/10）】【已收市確認】全日成交量比達 1.39x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 526.00 受制於中軌 (558.47) 之下，趨勢尚未轉強。 2. MACD：DIF (-45.30) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (50.2) / J (44.5) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 38.6，近期出現底背離訊號，顯示下跌動能耗盡並開始回暖。 【持倉參考】上行壓力留意 558.47（BOLL中軌，+6.2%）及前頂 1322.00（+151.3%）；下行心理防守位留意 455.75（BOLL下軌，-13.4%）及近期低位 455.75（-13.4%）。</div>
+            <div class="comment-box">【觀察名單｜總分 2.5/10（較上日 7.0/10）】【已收市確認】全日成交量比達 1.40x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 526.00 受制於中軌 (558.47) 之下，趨勢尚未轉強。 2. MACD：DIF (-45.30) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (50.2) / J (44.5) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 38.6，近期出現底背離訊號，顯示下跌動能耗盡並開始回暖。 【持倉參考】上行壓力留意 558.47（BOLL中軌，+6.2%）及前頂 1322.00（+151.3%）；下行心理防守位留意 455.75（BOLL下軌，-13.4%）及近期低位 455.75（-13.4%）。</div>
             <div class="metrics-bar">
                 <span>BOLL中軌: <b>558.47</b> (上 661.19 / 下 455.75)</span>
                 <span>MACD: DIF <b>-45.3</b> / DEA <b>-61.62</b></span>
@@ -6241,7 +6236,7 @@
                     <h3><button type="button" class="btn-bookmark" data-bm-ticker="3328.HK" title="加入／移除我的監測清單" onclick="toggleBookmark('3328.HK')">☆</button> 觀察 3328.HK · Bank of Communications Co., Ltd. Class H</h3>
                     <span class="badge badge-watch">觀察名單｜總分 2.0/10</span>
                     <span class="session-pill">日線 1D · 已收市確認</span>
-                    <span class="vol-pill vol-neutral">量比 0.64x (已收市)</span>
+                    <span class="vol-pill vol-neutral">量比 0.63x (已收市)</span>
                 </div>
                 <div class="price-box">
                     <span class="big-price">8.49</span>
@@ -6258,7 +6253,7 @@
                     <b>強弱分界 8.52</b> (BOLL下軌, 0.4%) ｜ <b>近期心理底 8.09</b> (-4.8%)
                 </div>
             </div>
-            <div class="comment-box">【觀察名單｜總分 2.0/10（較上日 1.0/10）】【已收市確認】日線已正式定型（量比 0.64x），指標無盤中變動風險。 1. BOLL：現價 8.49 仍處於中軌 (8.83) 下方弱勢區，但於下軌 (8.52) 附近出現止跌反彈。 2. MACD：DIF (0.02) 低於 DEA (0.09) 且動能未轉強，大方向仍需時間修復。 3. KDJ：K (20.1) 已回落至超賣區冷卻，正等待向上穿過 D (29.1) 確認轉強。 4. RSI：RSI1 達 32.8（頂背離警告），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 8.83（BOLL中軌，+4.0%）及前頂 9.24（+8.8%）；下行心理防守位留意 8.52（BOLL下軌，0.4%）及近期低位 8.09（-4.8%）。</div>
+            <div class="comment-box">【觀察名單｜總分 2.0/10（較上日 1.0/10）】【已收市確認】日線已正式定型（量比 0.63x），指標無盤中變動風險。 1. BOLL：現價 8.49 仍處於中軌 (8.83) 下方弱勢區，但於下軌 (8.52) 附近出現止跌反彈。 2. MACD：DIF (0.02) 低於 DEA (0.09) 且動能未轉強，大方向仍需時間修復。 3. KDJ：K (20.1) 已回落至超賣區冷卻，正等待向上穿過 D (29.1) 確認轉強。 4. RSI：RSI1 達 32.8（頂背離警告），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 8.83（BOLL中軌，+4.0%）及前頂 9.24（+8.8%）；下行心理防守位留意 8.52（BOLL下軌，0.4%）及近期低位 8.09（-4.8%）。</div>
             <div class="metrics-bar">
                 <span>BOLL中軌: <b>8.83</b> (上 9.14 / 下 8.52)</span>
                 <span>MACD: DIF <b>0.024</b> / DEA <b>0.087</b></span>
@@ -6433,7 +6428,7 @@
                     <h3><button type="button" class="btn-bookmark" data-bm-ticker="3968.HK" title="加入／移除我的監測清單" onclick="toggleBookmark('3968.HK')">☆</button> 觀察 3968.HK · 招商銀行</h3>
                     <span class="badge badge-watch">觀察名單｜總分 1.5/10</span>
                     <span class="session-pill">日線 1D · 已收市確認</span>
-                    <span class="vol-pill vol-neutral">量比 1.21x (已收市)</span>
+                    <span class="vol-pill vol-neutral">量比 1.24x (已收市)</span>
                 </div>
                 <div class="price-box">
                     <span class="big-price">51.4</span>
@@ -6450,7 +6445,7 @@
                     <b>強弱分界 51.28</b> (BOLL下軌, -0.2%) ｜ <b>近期心理底 50.85</b> (-1.1%)
                 </div>
             </div>
-            <div class="comment-box">【觀察名單｜總分 1.5/10（較上日 1.5/10）】【已收市確認】日線已正式定型（量比 1.21x），指標無盤中變動風險。 1. BOLL：現價 51.40 受制於中軌 (53.29) 之下，趨勢尚未轉強。 2. MACD：DIF (-0.35) 低於 DEA (-0.05) 且動能未轉強，大方向仍需時間修復。 3. KDJ：K (22.2) 已回落至超賣區冷卻，正等待向上穿過 D (25.6) 確認轉強。 4. RSI：RSI1 報 25.1，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 53.29（BOLL中軌，+3.7%）及前頂 55.60（+8.2%）；下行心理防守位留意 51.28（BOLL下軌，-0.2%）及近期低位 50.85（-1.1%）。</div>
+            <div class="comment-box">【觀察名單｜總分 1.5/10（較上日 1.5/10）】【已收市確認】日線已正式定型（量比 1.24x），指標無盤中變動風險。 1. BOLL：現價 51.40 受制於中軌 (53.29) 之下，趨勢尚未轉強。 2. MACD：DIF (-0.35) 低於 DEA (-0.05) 且動能未轉強，大方向仍需時間修復。 3. KDJ：K (22.2) 已回落至超賣區冷卻，正等待向上穿過 D (25.6) 確認轉強。 4. RSI：RSI1 報 25.1，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 53.29（BOLL中軌，+3.7%）及前頂 55.60（+8.2%）；下行心理防守位留意 51.28（BOLL下軌，-0.2%）及近期低位 50.85（-1.1%）。</div>
             <div class="metrics-bar">
                 <span>BOLL中軌: <b>53.29</b> (上 55.3 / 下 51.28)</span>
                 <span>MACD: DIF <b>-0.35</b> / DEA <b>-0.054</b></span>
@@ -6683,38 +6678,6 @@
             </div>
         </div>
         
-        <div class="stock-card my-custom-item" id="low-us-detail-GOOG" data-orig-id="low-us-detail-GOOG" data-ticker="GOOG" data-market="US" data-source="日線 1D" data-style="觀察名單" data-score="5.0" style="display:none;">
-            <div class="card-header">
-                <div>
-                    <h3><button type="button" class="btn-bookmark" data-bm-ticker="GOOG" title="加入／移除我的監測清單" onclick="toggleBookmark('GOOG')">☆</button> 觀察 GOOG · Alphabet Inc.</h3>
-                    <span class="badge badge-watch">觀察名單｜總分 5.0/10</span>
-                    <span class="session-pill">日線 1D · 已收市確認</span>
-                    <span class="vol-pill vol-neutral">量比 0.56x (已收市)</span>
-                </div>
-                <div class="price-box">
-                    <span class="big-price">287.74</span>
-                    <span class="neg">-0.26%</span>
-                </div>
-            </div>
-            <div class="levels-banner">
-                <div class="lvl-box res-box">
-                    <span>📈 持倉上行壓力位</span>
-                    <b>第一關 299.87</b> (BOLL上軌, +4.2%) ｜ <b>前頂心理位 359.98</b> (+25.1%)
-                </div>
-                <div class="lvl-box sup-box">
-                    <span>🛡️ 持倉下行心理防守位</span>
-                    <b>強弱分界 282.62</b> (BOLL中軌, -1.8%) ｜ <b>近期心理底 260.69</b> (-9.4%)
-                </div>
-            </div>
-            <div class="comment-box">【觀察名單｜總分 5.0/10（較上日 5.0/10）】【已收市確認】日線已正式定型（量比 0.56x），指標無盤中變動風險。 1. BOLL：現價 287.74 企穩喺布林中軌 (282.62) 之上，處於強勢賽道，上方阻力留意上軌 299.87。 2. MACD：DIF (-5.78) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (70.4) / J (92.1) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 55.4（50 中軸強勢區且未過熱），底背離支持，續航力充足。 【持倉參考】上行壓力留意 299.87（BOLL上軌，+4.2%）及前頂 359.98（+25.1%）；下行心理防守位留意 282.62（BOLL中軌，-1.8%）及近期低位 260.69（-9.4%）。</div>
-            <div class="metrics-bar">
-                <span>BOLL中軌: <b>282.62</b> (上 299.87 / 下 265.36)</span>
-                <span>MACD: DIF <b>-5.778</b> / DEA <b>-9.213</b></span>
-                <span>KDJ: K <b>70.4</b> / D <b>59.6</b> / J <b>92.1</b></span>
-                <span>RSI1: <b>55.4</b> (底背離支持)</span>
-            </div>
-        </div>
-        
         <div class="stock-card my-custom-item" id="low-us-detail-GOOGL" data-orig-id="low-us-detail-GOOGL" data-ticker="GOOGL" data-market="US" data-source="日線 1D" data-style="觀察名單" data-score="5.0" style="display:none;">
             <div class="card-header">
                 <div>
@@ -6744,6 +6707,38 @@
                 <span>MACD: DIF <b>-5.611</b> / DEA <b>-9.238</b></span>
                 <span>KDJ: K <b>71.1</b> / D <b>59.8</b> / J <b>93.7</b></span>
                 <span>RSI1: <b>56.8</b> (底背離支持)</span>
+            </div>
+        </div>
+        
+        <div class="stock-card my-custom-item" id="low-us-detail-GOOG" data-orig-id="low-us-detail-GOOG" data-ticker="GOOG" data-market="US" data-source="日線 1D" data-style="觀察名單" data-score="5.0" style="display:none;">
+            <div class="card-header">
+                <div>
+                    <h3><button type="button" class="btn-bookmark" data-bm-ticker="GOOG" title="加入／移除我的監測清單" onclick="toggleBookmark('GOOG')">☆</button> 觀察 GOOG · Alphabet Inc.</h3>
+                    <span class="badge badge-watch">觀察名單｜總分 5.0/10</span>
+                    <span class="session-pill">日線 1D · 已收市確認</span>
+                    <span class="vol-pill vol-neutral">量比 0.56x (已收市)</span>
+                </div>
+                <div class="price-box">
+                    <span class="big-price">287.74</span>
+                    <span class="neg">-0.26%</span>
+                </div>
+            </div>
+            <div class="levels-banner">
+                <div class="lvl-box res-box">
+                    <span>📈 持倉上行壓力位</span>
+                    <b>第一關 299.87</b> (BOLL上軌, +4.2%) ｜ <b>前頂心理位 359.98</b> (+25.1%)
+                </div>
+                <div class="lvl-box sup-box">
+                    <span>🛡️ 持倉下行心理防守位</span>
+                    <b>強弱分界 282.62</b> (BOLL中軌, -1.8%) ｜ <b>近期心理底 260.69</b> (-9.4%)
+                </div>
+            </div>
+            <div class="comment-box">【觀察名單｜總分 5.0/10（較上日 5.0/10）】【已收市確認】日線已正式定型（量比 0.56x），指標無盤中變動風險。 1. BOLL：現價 287.74 企穩喺布林中軌 (282.62) 之上，處於強勢賽道，上方阻力留意上軌 299.87。 2. MACD：DIF (-5.78) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (70.4) / J (92.1) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 55.4（50 中軸強勢區且未過熱），底背離支持，續航力充足。 【持倉參考】上行壓力留意 299.87（BOLL上軌，+4.2%）及前頂 359.98（+25.1%）；下行心理防守位留意 282.62（BOLL中軌，-1.8%）及近期低位 260.69（-9.4%）。</div>
+            <div class="metrics-bar">
+                <span>BOLL中軌: <b>282.62</b> (上 299.87 / 下 265.36)</span>
+                <span>MACD: DIF <b>-5.778</b> / DEA <b>-9.213</b></span>
+                <span>KDJ: K <b>70.4</b> / D <b>59.6</b> / J <b>92.1</b></span>
+                <span>RSI1: <b>55.4</b> (底背離支持)</span>
             </div>
         </div>
         
@@ -6968,6 +6963,38 @@
                 <span>MACD: DIF <b>-20.973</b> / DEA <b>-23.322</b></span>
                 <span>KDJ: K <b>58.4</b> / D <b>41.1</b> / J <b>93.0</b></span>
                 <span>RSI1: <b>61.5</b> (底背離支持)</span>
+            </div>
+        </div>
+        
+        <div class="stock-card my-custom-item" id="low-us-detail-SNDK" data-orig-id="low-us-detail-SNDK" data-ticker="SNDK" data-market="US" data-source="日線 1D" data-style="觀察名單" data-score="5.0" style="display:none;">
+            <div class="card-header">
+                <div>
+                    <h3><button type="button" class="btn-bookmark" data-bm-ticker="SNDK" title="加入／移除我的監測清單" onclick="toggleBookmark('SNDK')">☆</button> 觀察 SNDK · Sandisk Corporation</h3>
+                    <span class="badge badge-watch">觀察名單｜總分 5.0/10</span>
+                    <span class="session-pill">日線 1D · 已收市確認</span>
+                    <span class="vol-pill vol-neutral">量比 1.22x (已收市)</span>
+                </div>
+                <div class="price-box">
+                    <span class="big-price">101.12</span>
+                    <span class="pos">+12.27%</span>
+                </div>
+            </div>
+            <div class="levels-banner">
+                <div class="lvl-box res-box">
+                    <span>📈 持倉上行壓力位</span>
+                    <b>第一關 122.53</b> (BOLL上軌, +21.2%) ｜ <b>前頂心理位 238.68</b> (+136.0%)
+                </div>
+                <div class="lvl-box sup-box">
+                    <span>🛡️ 持倉下行心理防守位</span>
+                    <b>強弱分界 97.22</b> (BOLL中軌, -3.9%) ｜ <b>近期心理底 67.02</b> (-33.7%)
+                </div>
+            </div>
+            <div class="comment-box">【觀察名單｜總分 5.0/10（較上日 5.0/10）】【已收市確認】日線已正式定型（量比 1.22x），指標無盤中變動風險。 1. BOLL：現價 101.12 企穩喺布林中軌 (97.22) 之上，處於強勢賽道，上方阻力留意上軌 122.53。 2. MACD：DIF (-16.06) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (65.5) / J (103.5) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 60.6（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 122.53（BOLL上軌，+21.2%）及前頂 238.68（+136.0%）；下行心理防守位留意 97.22（BOLL中軌，-3.9%）及近期低位 67.02（-33.7%）。</div>
+            <div class="metrics-bar">
+                <span>BOLL中軌: <b>97.22</b> (上 122.53 / 下 71.92)</span>
+                <span>MACD: DIF <b>-16.055</b> / DEA <b>-19.555</b></span>
+                <span>KDJ: K <b>65.5</b> / D <b>46.5</b> / J <b>103.5</b></span>
+                <span>RSI1: <b>60.6</b> (無明顯背離)</span>
             </div>
         </div>
         
@@ -7384,38 +7411,6 @@
                 <span>MACD: DIF <b>0.893</b> / DEA <b>2.259</b></span>
                 <span>KDJ: K <b>29.0</b> / D <b>40.1</b> / J <b>6.7</b></span>
                 <span>RSI1: <b>38.7</b> (無明顯背離)</span>
-            </div>
-        </div>
-        
-        <div class="stock-card my-custom-item" id="low-us-detail-SNDK" data-orig-id="low-us-detail-SNDK" data-ticker="SNDK" data-market="US" data-source="日線 1D" data-style="觀察名單" data-score="1.5" style="display:none;">
-            <div class="card-header">
-                <div>
-                    <h3><button type="button" class="btn-bookmark" data-bm-ticker="SNDK" title="加入／移除我的監測清單" onclick="toggleBookmark('SNDK')">☆</button> 觀察 SNDK · Sandisk Corporation</h3>
-                    <span class="badge badge-watch">觀察名單｜總分 1.5/10</span>
-                    <span class="session-pill">日線 1D · 已收市確認</span>
-                    <span class="vol-pill vol-neutral">量比 1.16x (已收市)</span>
-                </div>
-                <div class="price-box">
-                    <span class="big-price">94.395</span>
-                    <span class="neg">-2.71%</span>
-                </div>
-            </div>
-            <div class="levels-banner">
-                <div class="lvl-box res-box">
-                    <span>📈 持倉上行壓力位</span>
-                    <b>第一關 126.56</b> (BOLL中軌, +34.1%) ｜ <b>前頂心理位 238.68</b> (+152.9%)
-                </div>
-                <div class="lvl-box sup-box">
-                    <span>🛡️ 持倉下行心理防守位</span>
-                    <b>強弱分界 75.54</b> (BOLL下軌, -20.0%) ｜ <b>近期心理底 75.54</b> (-20.0%)
-                </div>
-            </div>
-            <div class="comment-box">【觀察名單｜總分 1.5/10（較上日 1.5/10）】【已收市確認】日線已正式定型（量比 1.16x），指標無盤中變動風險。 1. BOLL：現價 94.39 受制於中軌 (126.56) 之下，趨勢尚未轉強。 2. MACD：DIF (-21.18) 低於 DEA (-20.28) 且動能未轉強，大方向仍需時間修復。 3. KDJ：K (11.0) 已回落至超賣區冷卻，正等待向上穿過 D (15.6) 確認轉強。 4. RSI：RSI1 報 24.7，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 126.56（BOLL中軌，+34.1%）及前頂 238.68（+152.9%）；下行心理防守位留意 75.54（BOLL下軌，-20.0%）及近期低位 75.54（-20.0%）。</div>
-            <div class="metrics-bar">
-                <span>BOLL中軌: <b>126.56</b> (上 177.57 / 下 75.54)</span>
-                <span>MACD: DIF <b>-21.182</b> / DEA <b>-20.278</b></span>
-                <span>KDJ: K <b>11.0</b> / D <b>15.6</b> / J <b>1.7</b></span>
-                <span>RSI1: <b>24.7</b> (底背離支持)</span>
             </div>
         </div>
         
@@ -8713,7 +8708,7 @@ const WATCHLIST_STORAGE = "radar_watchlist_v1";
 const VIEW_PREF_KEY = "stock_radar_view_v2";
 const MKT_SCOPE_KEY = "stock_radar_mkt_scope_v2";
 const ENCRYPTED_FRIEND_STATS = {};
-const ENCRYPTED_ADMIN_HOLDINGS = {"v": 1, "alg": "AES-256-GCM-PBKDF2", "iter": 100000, "salt": "/0jZ5DvZDseXHZVWQAruNg==", "iv": "P6tcnhzXiai9UXgH", "ct": "jQi5mTAhliZoamqCD2SDsxXfxqr3F8TDUeg3GfGmgzA3aeV4Z0ro8k1wYAxZ4w2pZkSiwvCflshHNf+870ZzYvxTTrxYo8CjXswiiITaduUJUIM0m70GDYABcuQ/OPu0c/HxZCnw6ftGbj0JcnqvtBuaVymYIsOxtWtDyPHLoiinCRtuiES1GC0H3MCQdH79WGGdIY3Iffb25eAbEVlv0VsecOGIBt+7wEtbhg=="};
+const ENCRYPTED_ADMIN_HOLDINGS = {"v": 1, "alg": "AES-256-GCM-PBKDF2", "iter": 100000, "salt": "YRVZvo02zQfVSiM22ry3MA==", "iv": "57yAyW35gVB8K5h5", "ct": "TLUVyAr2+yIk55BIC9KFFaSU+nYZwgS/z2qdnrf2okdjPaa0FQN4kATAb9sWJ++91deEeI9tbBDlzwx+F6zhhPcLfmxhl5Gtvg+Y9a+ySomrHee11WvvQubQ0RraVQX7DOweG5wfg2Ag03Hfa/DpAaw81Xgi/DOF1NXWFM40v4tSN/seVtMWfSL3ydzv8yVhYUZiBTsmPOk2+Lh+S8/iHJuPgKn8/duAcpHe8Q=="};
 
 const VALID_PRIMARY_VIEWS = ["DAILY", "WEEKLY", "WATCHLIST", "CUSTOM"];
 const VALID_MARKET_SCOPES = ["ALL", "HK", "US"];
