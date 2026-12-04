@@ -9,8 +9,6 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 import yfinance as yf
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 
 # ==========================================
 # 頂部設定常數 (User Configurable Constants)
@@ -800,6 +798,9 @@ def evaluate_stock(
 
 def build_plotly_html_snippet(result: dict) -> str:
     """生成單隻股票嘅四合一互動 Plotly 圖表 HTML 片段 (自動適配日線 1D 或週線 1W)"""
+    import plotly.graph_objects as go
+    from plotly.subplots import make_subplots
+
     df = result["df"]
     dates = df.index.strftime("%Y-%m-%d")
     is_weekly = (result.get("timeframe") == "1wk")
@@ -820,6 +821,7 @@ def build_plotly_html_snippet(result: dict) -> str:
             "RSI (6,12,24)",
         ),
     )
+   
 
     fig.add_trace(
         go.Candlestick(
