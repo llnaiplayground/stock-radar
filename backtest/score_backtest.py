@@ -36,6 +36,7 @@ from analyzer import (  # noqa: E402
     detect_rsi_divergence,
 )
 
+SCORE_TOP = 9.0
 SCORE_STRICT = 8.0
 SCORE_LOOSE = 5.5
 
@@ -753,7 +754,7 @@ def run_market(market: str, years: int, cache_dir: Path, timeframe: str = "1d") 
     names = {item.ticker: item.name for item in universe}
 
     def targets_for(signal_indices: list[int]) -> dict[str, dict[int, list[str]]]:
-        grouped = {key: {} for key in ("score_ge_8", "score_ge_5_5", "equal_weight")}
+        grouped = {key: {} for key in ("score_ge_9", "score_ge_8", "score_ge_5_5", "equal_weight")}
         eligible_counts = []
         for n_sig, signal_idx in enumerate(signal_indices):
             if n_sig % 5 == 0:
@@ -767,6 +768,7 @@ def run_market(market: str, years: int, cache_dir: Path, timeframe: str = "1d") 
                 n_eligible += 1
                 scored[ticker] = score_at(frame, ts, timeframe=timeframe)
             eligible_counts.append(n_eligible)
+            grouped["score_ge_9"][signal_idx] = select_names(scored, SCORE_TOP)
             grouped["score_ge_8"][signal_idx] = select_names(scored, SCORE_STRICT)
             grouped["score_ge_5_5"][signal_idx] = select_names(scored, SCORE_LOOSE)
             grouped["equal_weight"][signal_idx] = select_names(scored, None)
@@ -793,7 +795,7 @@ def run_market(market: str, years: int, cache_dir: Path, timeframe: str = "1d") 
         navs = {}
         bounds = None
         ew_pairs_by_sleeve = []
-        for group_name in ("equal_weight", "score_ge_8", "score_ge_5_5"):
+        for group_name in ("equal_weight", "score_ge_9", "score_ge_8", "score_ge_5_5"):
             sleeve_frames = []
             sleeve_logs = []
             initial_each = 1.0 / N_SLEEVES[horizon]
@@ -926,15 +928,17 @@ def render_summary(results: dict) -> str:
         "assumption can change the sign."
     )
     lines.append("")
-    lines.append(f"## Did {tf_label} score ≥ 8 beat the benchmark after fees?")
+    lines.append(f"## Did {tf_label} score ≥ 9 and ≥ 8 beat the benchmark after fees?")
     lines.append("")
     for market, payload in results["markets"].items():
         if "error" in payload:
             lines.append(f"- **{market}**: not run ({payload['error']}).")
             continue
         for horizon, horizon_payload in payload["horizons"].items():
+            top = horizon_payload["groups"]["score_ge_9"]["stats"]
             stats = horizon_payload["groups"]["score_ge_8"]["stats"]
             loose = horizon_payload["groups"]["score_ge_5_5"]["stats"]
+            verb_top = _beat_phrase(top["excess_cumulative"])
             verb = _beat_phrase(stats["excess_cumulative"])
             caution = ""
             if np.isfinite(stats["mean_n_names"]) and stats["mean_n_names"] < 8:
@@ -950,8 +954,12 @@ def render_summary(results: dict) -> str:
                     f" Average invested fraction was {_pct(stats['avg_invested_fraction'])} ({why})."
                 )
             lines.append(
-                f"- **{market} {horizon}**: score ≥ 8 **{verb}** the {payload['coverage']['benchmark']} "
-                f"benchmark after the labeled fees. Cumulative net {_pct(stats['cumulative_net'])} "
+                f"- **{market} {horizon}**: "
+                f"score ≥ 9 **{verb_top}** the {payload['coverage']['benchmark']} benchmark "
+                f"(cum net {_pct(top['cumulative_net'])}, excess {_pct(top['excess_cumulative'])}, "
+                f"win rate {_pct(top['win_rate_vs_benchmark'])}, avg names {_num(top['mean_n_names'])}, "
+                f"max DD {_pct(top['max_drawdown'])}, invested {_pct(top['avg_invested_fraction'])}). "
+                f"Score ≥ 8 **{verb}** the benchmark after the labeled fees: cumulative net {_pct(stats['cumulative_net'])} "
                 f"versus benchmark {_pct(stats['benchmark_cumulative_net'])} "
                 f"(excess {_pct(stats['excess_cumulative'])}). "
                 f"Win rate of cohorts versus the benchmark price change over the same entry and exit: "
@@ -977,6 +985,7 @@ def render_summary(results: dict) -> str:
         bench = payload["coverage"]["benchmark"]
         for horizon, horizon_payload in payload["horizons"].items():
             for group_name, label in (
+                ("score_ge_9", "score ≥ 9"),
                 ("score_ge_8", "score ≥ 8"),
                 ("score_ge_5_5", "score ≥ 5.5"),
                 ("equal_weight", "equal-weight universe"),
@@ -1017,7 +1026,11 @@ def render_summary(results: dict) -> str:
         if "error" in payload:
             continue
         for horizon, horizon_payload in payload["horizons"].items():
-            for group_name, label in (("score_ge_8", "score ≥ 8"), ("score_ge_5_5", "score ≥ 5.5")):
+            for group_name, label in (
+                ("score_ge_9", "score ≥ 9"),
+                ("score_ge_8", "score ≥ 8"),
+                ("score_ge_5_5", "score ≥ 5.5"),
+            ):
                 stats = horizon_payload["groups"][group_name]["stats"]
                 lines.append(
                     f"| {market} | {horizon} | {label} | {_pct(stats['excess_cumulative_vs_ew'])} | {_pct(stats['win_rate_vs_ew'])} |"
@@ -1152,7 +1165,7 @@ def self_check() -> None:
         raise AssertionError("live 8.0 / 5.5 cutoffs not found in analyzer.py")
     if "MIN_PUBLIC_SCORE = 5.5" not in scanner_text:
         raise AssertionError("MIN_PUBLIC_SCORE drifted from 5.5")
-    if SCORE_STRICT != 8.0 or SCORE_LOOSE != 5.5:
+    if SCORE_TOP != 9.0 or SCORE_STRICT != 8.0 or SCORE_LOOSE != 5.5:
         raise AssertionError("backtest thresholds drifted")
 
     rng = np.random.default_rng(0)
@@ -1220,6 +1233,7 @@ def main(argv: list[str] | None = None) -> int:
             "macd": [MACD_FAST, MACD_SLOW, MACD_SIGNAL],
             "kdj": [KDJ_N, KDJ_M1, KDJ_M2],
             "rsi": list(RSI_PERIODS),
+            "score_top": SCORE_TOP,
             "score_strict": SCORE_STRICT,
             "score_loose": SCORE_LOOSE,
             "timeframe": args.timeframe,
