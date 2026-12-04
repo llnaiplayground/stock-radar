@@ -304,7 +304,7 @@ def check_hk_session_status() -> tuple[bool, float]:
 
 
 def _score_daily_snapshot(df_slice: pd.DataFrame, divergence: str) -> tuple[float, dict]:
-    """日線 (1D) 10 分制評分引擎 (優化版：加入 SMA200 長線趨勢濾網與量能驗證)"""
+    """日線 (1D) 10 分制評分引擎"""
     curr = df_slice.iloc[-1]
     prev = df_slice.iloc[-2]
 
@@ -319,7 +319,6 @@ def _score_daily_snapshot(df_slice: pd.DataFrame, divergence: str) -> tuple[floa
     hist = float(curr["MACD_HIST"])
     prev_dif = float(prev["DIF"])
     prev_dea = float(prev["DEA"])
-    prev_hist = float(prev["MACD_HIST"])
 
     k = float(curr["K"])
     d = float(curr["D"])
@@ -328,114 +327,85 @@ def _score_daily_snapshot(df_slice: pd.DataFrame, divergence: str) -> tuple[floa
     prev_d = float(prev["D"])
     rsi1 = float(curr["RSI1"])
 
-    # 計算長線趨勢濾網 (SMA200) 與量比
-    sma_long = float(df_slice["Close"].tail(200).mean()) if len(df_slice) >= 120 else boll_mid
-    above_long_trend = close >= sma_long
-
-    curr_vol = float(curr["Volume"]) if "Volume" in curr and not pd.isna(curr["Volume"]) else 0.0
-    vol_ma20 = float(curr["VOL_MA20"]) if "VOL_MA20" in curr and not pd.isna(curr["VOL_MA20"]) and curr["VOL_MA20"] > 0 else 0.0
-    rvol = (curr_vol / vol_ma20) if (vol_ma20 > 0 and curr_vol > 0) else 1.0
-
-    # 1. BOLL 軌道與中軌支撐 (滿分 2.0)
-    if close >= boll_mid * 1.003 and close <= boll_up * 1.005:
+    # 1. BOLL (2.0)
+    if close >= boll_mid * 1.003 and close <= boll_up * 1.01:
         boll_score = 2.0
         boll_tag = "企穩中軌強勢區"
-        boll_note = f"現價 {close:.2f} 企穩布林中軌 ({boll_mid:.2f}) 之上，處於健康上升通道，上方阻力 {boll_up:.2f}。"
+        boll_note = f"現價 {close:.2f} 企穩喺布林中軌 ({boll_mid:.2f}) 之上，處於強勢賽道，上方阻力留意上軌 {boll_up:.2f}。"
     elif close >= boll_mid and close < boll_mid * 1.003:
         boll_score = 1.5
         boll_tag = "剛觸及中軌邊緣"
-        boll_note = f"現價 {close:.2f} 貼近中軌 ({boll_mid:.2f}) 邊緣，需觀察收市能否企穩以防假突破。"
-    elif close > boll_up * 1.005:
-        boll_score = 0.5
-        boll_tag = "衝破上軌乖離過大"
-        boll_note = f"現價 {close:.2f} 已衝破上軌 ({boll_up:.2f})，短線乖離過大，高追容易遇回調。"
+        boll_note = f"現價 {close:.2f} 啱啱貼近中軌 ({boll_mid:.2f}) 邊緣，需觀察收市能否企穩以防假突破。"
+    elif close > boll_up * 1.01:
+        boll_score = 1.0
+        boll_tag = "衝破上軌偏熱"
+        boll_note = f"現價 {close:.2f} 已衝破上軌 ({boll_up:.2f})，短線走勢極強但偏離中軌較遠，小心高追震盪。"
     elif close >= boll_low * 0.98 and close > prev_close:
         boll_score = 1.0
         boll_tag = "下軌附近反彈"
-        boll_note = f"現價 {close:.2f} 仍處中軌 ({boll_mid:.2f}) 下方，但於下軌 ({boll_low:.2f}) 附近止跌反彈。"
+        boll_note = f"現價 {close:.2f} 仍處於中軌 ({boll_mid:.2f}) 下方弱勢區，但於下軌 ({boll_low:.2f}) 附近出現止跌反彈。"
     else:
         boll_score = 0.0
         boll_tag = "中軌下方偏弱"
         boll_note = f"現價 {close:.2f} 受制於中軌 ({boll_mid:.2f}) 之下，趨勢尚未轉強。"
 
-    # 2. MACD 趨勢與動能 (滿分 3.0)
+    # 2. MACD (3.0)
     macd_golden_cross = (prev_dif <= prev_dea) and (dif > dea)
-    if dif > 0 and dea > 0 and dif > dea and hist >= prev_hist:
+    if dif > 0 and dea > 0 and dif > dea:
         macd_score = 3.0
-        macd_tag = "零軸上多頭加速"
-        macd_note = f"DIF ({dif:.2f}) > DEA ({dea:.2f}) 且紅柱放大，0 軸上方多頭動能持續增強。"
-    elif dif > 0 and dea > 0 and dif > dea:
-        macd_score = 2.5
-        macd_tag = "零軸上多頭維持"
-        macd_note = f"DIF ({dif:.2f}) 與 DEA ({dea:.2f}) 企穩 0 軸以上多頭排列，但紅柱略為收窄。"
-    elif dif > 0 and dea > 0 and dif <= dea and hist > prev_hist:
+        macd_tag = "零軸上多頭確認"
+        macd_note = f"DIF ({dif:.2f}) 與 DEA ({dea:.2f}) 穩企 0 軸以上且多頭排列，大方向明確向上。"
+    elif dif > 0 and dea > 0 and dif <= dea and hist > float(prev["MACD_HIST"]):
         macd_score = 2.0
         macd_tag = "零軸上回調靠攏"
-        macd_note = "兩線仍企穩 0 軸以上強勢區，綠柱收窄準備再次金叉（空中加油）。"
+        macd_note = "兩線仍企穩 0 軸以上強勢區，紅柱收窄準備再次金叉（典型強勢股空中加油）。"
     elif dif <= 0 and (macd_golden_cross or (dif > dea and hist > 0)):
         macd_score = 1.0
         macd_tag = "零軸下超賣反彈"
-        macd_note = f"DIF ({dif:.2f}) 仍處 0 軸以下負數區，目前僅屬跌深技術反彈。"
+        macd_note = f"DIF ({dif:.2f}) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。"
     else:
         macd_score = 0.0
         macd_tag = "空頭或弱勢整理"
-        macd_note = f"DIF ({dif:.2f}) 低於 DEA ({dea:.2f}) 且動能未轉強，大方向仍需修復。"
+        macd_note = f"DIF ({dif:.2f}) 低於 DEA ({dea:.2f}) 且動能未轉強，大方向仍需時間修復。"
 
-    # 3. KDJ 節奏與切入點 (滿分 3.0)
+    # 3. KDJ (3.0)
     kdj_golden_cross = (prev_k <= prev_d) and (k > d)
-    if (kdj_golden_cross or (k > d and prev_k < 40)) and k < 52 and j < 72:
+    if (kdj_golden_cross or (k > d and prev_k < 35)) and k < 50 and j < 75:
         kdj_score = 3.0
-        kdj_tag = "低中位金叉起步"
-        kdj_note = f"K ({k:.1f}) 於低中位上穿 D ({d:.1f})，J 值 {j:.1f} 剛起步發力，盈虧比理想。"
-    elif k > d and k < 62 and j < 78:
+        kdj_tag = "低位金叉起步"
+        kdj_note = f"K ({k:.1f}) 於低位上穿 D ({d:.1f})，J 值 {j:.1f} 剛起步發力，屬最佳低吸時機。"
+    elif k > d and k < 68 and j < 82:
         kdj_score = 2.0
         kdj_tag = "中軸金叉推進"
-        kdj_note = f"K ({k:.1f}) > D ({d:.1f}) 保持向上發散，短線動能健康且未過熱。"
-    elif k <= d and k < 28:
+        kdj_note = f"K ({k:.1f}) > D ({d:.1f}) 保持向上發散，短線動能健康且未到 80 超買區。"
+    elif k <= d and k < 30:
         kdj_score = 1.0
         kdj_tag = "超賣區待金叉"
         kdj_note = f"K ({k:.1f}) 已回落至超賣區冷卻，正等待向上穿過 D ({d:.1f}) 確認轉強。"
     else:
         kdj_score = 0.0
-        kdj_tag = "高位偏熱或死叉"
-        kdj_note = f"K ({k:.1f}) / J ({j:.1f}) 已處偏高位置或向下交叉，短線不宜高追。"
+        kdj_tag = "高位超買或死叉"
+        kdj_note = f"K ({k:.1f}) / J ({j:.1f}) 已處高位超買或向下交叉，短線不宜高追。"
 
-    # 4. RSI 氣力與量能確認 (滿分 2.0)
-    if divergence == "頂背離警告" or rsi1 >= 70:
+    # 4. RSI (2.0)
+    if divergence == "頂背離警告" or rsi1 >= 72:
         rsi_score = 0.0
         rsi_tag = "過熱或頂背離風險"
-        rsi_note = f"RSI1 達 {rsi1:.1f}（{divergence}），短線氣力透支或出現見頂背離警號。"
-    elif 48 <= rsi1 <= 64 and divergence != "頂背離警告":
-        if rvol >= 1.1:
-            rsi_score = 2.0
-            rsi_tag = "放量且氣力充沛"
-            rsi_note = f"RSI1 企穩 {rsi1:.1f} 且量比達 {rvol:.2f}x 放量配合，{divergence}，續航力充足。"
-        elif rvol < 0.8 and close > prev_close:
-            rsi_score = 1.0
-            rsi_tag = "縮量上漲需觀察"
-            rsi_note = f"RSI1 報 {rsi1:.1f}，但量比僅 {rvol:.2f}x 屬縮量推升，扣減分數防假突破。"
-        else:
-            rsi_score = 1.5
-            rsi_tag = "氣力充沛量能平穩"
-            rsi_note = f"RSI1 企穩 {rsi1:.1f}（50 中軸強勢區），量比 {rvol:.2f}x 維持平穩。"
+        rsi_note = f"RSI1 達 {rsi1:.1f}（{divergence}），短線氣力透支或出現見頂背離警號，應收緊止賺。"
+    elif 45 <= rsi1 <= 66 and divergence != "頂背離警告":
+        rsi_score = 2.0
+        rsi_tag = "氣力充沛無背離"
+        rsi_note = f"RSI1 企穩 {rsi1:.1f}（50 中軸強勢區且未過熱），{divergence}，續航力充足。"
     elif divergence == "底背離支持" and rsi1 >= 35:
         rsi_score = 1.5
         rsi_tag = "底背離止跌回暖"
-        rsi_note = f"RSI1 報 {rsi1:.1f}，近期出現底背離訊號，下跌動能耗盡並開始回暖。"
+        rsi_note = f"RSI1 報 {rsi1:.1f}，近期出現底背離訊號，顯示下跌動能耗盡並開始回暖。"
     else:
         rsi_score = 0.5
         rsi_tag = "氣力偏弱觀察"
         rsi_note = f"RSI1 報 {rsi1:.1f}，買盤氣力尚待進一步企穩 50 中軸確認。"
 
-    raw_total = round(boll_score + macd_score + kdj_score + rsi_score, 1)
-
-    # 長線牛熊分界線保護：若股價低於長線均線，上限鎖定 6.5 分（過濾熊市反彈）
-    if not above_long_trend and raw_total > 6.5:
-        total = 6.5
-        boll_note += f"（⚠️ 現價低於長線均線 {sma_long:.2f}，總分上限鎖定 6.5 分以過濾逆勢反彈）"
-    else:
-        total = raw_total
-
+    total = round(boll_score + macd_score + kdj_score + rsi_score, 1)
     details = {
         "boll_score": boll_score,
         "macd_score": macd_score,
