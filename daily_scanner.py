@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.3.0 - 輕量高速文字詳解版)
+daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.3.1 - AI 精簡摘要直連版)
 功能更新：
-1. 移除 Plotly 互動圖表引擎與補圖流程，網頁體積縮減逾 80%，雲端掃描速度提升一倍
-2. 保留總表、關鍵壓力/防守價位、四關明細及下方「文字點評詳解卡片」（按鈕更新為「查看詳解」）
-3. 動態策略提示框 (Dynamic Strategy Banner)：隨日線/週線及港股/美股切換，即時顯示回測結論與操作紀律
-4. 支援「👑 頂級精選 (≥9分)」策略篩選及「📋 複製今日 AI 分析數據」一鍵匯出 Prompt
+1. 新增自動生成 ai_digest.txt 純文字精簡摘要檔（僅收錄美股週線 ≥9.0 分、港股週線 ≥8.0 分及日線 ≥8.0 分強勢股），供 Grok Bot 直接透過 GitHub Raw 連結讀取，極致慳 Token
+2. 維持無 Plotly 圖表輕量版架構，網頁體積縮減逾 80%，雲端掃描速度提升一倍
+3. 保留總表、關鍵壓力/防守價位、四關明細及下方「文字點評詳解卡片」
+4. 動態策略提示框 (Dynamic Strategy Banner) 與「📋 複製今日 AI 分析數據」一鍵匯出按鈕
 5. 完整保留三層式視圖切換、統一「⭐ 我的監測清單」（含 <5.5 分轉弱保留）及加密管理員後台
 """
 
@@ -41,6 +41,7 @@ except ImportError:
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_HTML_PATH = os.path.join(PROJECT_DIR, "index.html")
 CACHE_JSON_PATH = os.path.join(PROJECT_DIR, "scan_cache.json")
+AI_DIGEST_PATH = os.path.join(PROJECT_DIR, "ai_digest.txt")
 
 GITHUB_OWNER = "llnaiplayground"
 GITHUB_REPO = "stock-radar"
@@ -2227,23 +2228,74 @@ window.addEventListener("DOMContentLoaded", async () => {
     print(f"[OK] 已成功生成網頁報告：{OUTPUT_HTML_PATH}")
 
 
+def generate_ai_digest(cache_data: dict):
+    """生成純文字超精簡 AI 摘要檔 (ai_digest.txt)，供 Grok Bot 直接透過 Raw URL 讀取以節省 Token"""
+    now_str = datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT")
+
+    def _fmt_items(items: list, limit: int = 5) -> list[str]:
+        lines = []
+        for idx, it in enumerate(items[:limit], start=1):
+            sym = normalize_ticker_for_yf(it.get("ticker", ""))
+            nm = it.get("name", sym)
+            name_str = f"({nm})" if nm and nm != sym else ""
+            chg = it.get("chg_pct", 0.0)
+            chg_s = f"+{chg}%" if chg >= 0 else f"{chg}%"
+            lines.append(
+                f"{idx}. {sym}{name_str} | 現價:{it.get('close')} ({chg_s}) | 總分:{it.get('total_score')}/10 (前:{it.get('prev_score', it.get('total_score'))}) | {it.get('fakeout_status', '')}\n"
+                f"   BOLL中:{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{it.get('res1_price')} 阻力2:{it.get('res2_price')} | 防守1:{it.get('sup1_price')} 防守2:{it.get('sup2_price')}\n"
+                f"   四關: BOLL({it.get('boll_tag')}) / MACD({it.get('macd_tag')}) / KDJ({it.get('kdj_tag')}) / RSI({it.get('rsi1')},{it.get('divergence')})"
+            )
+        return lines
+
+    wk_us_all = cache_data.get("WEEKLY_US", {}).get("all_items") or cache_data.get("WEEKLY_US", {}).get("items", [])
+    wk_hk_all = cache_data.get("WEEKLY_HK", {}).get("all_items") or cache_data.get("WEEKLY_HK", {}).get("items", [])
+    us_all = cache_data.get("US", {}).get("all_items") or cache_data.get("US", {}).get("items", [])
+    hk_all = cache_data.get("HK", {}).get("all_items") or cache_data.get("HK", {}).get("items", [])
+
+    wk_us_top = [x for x in wk_us_all if x.get("total_score", 0) >= 9.0]
+    wk_hk_top = [x for x in wk_hk_all if x.get("total_score", 0) >= 8.0]
+    us_daily_top = [x for x in us_all if x.get("total_score", 0) >= 8.0]
+    hk_daily_top = [x for x in hk_all if x.get("total_score", 0) >= 8.0]
+
+    out = [
+        f"=== STOCK-RADAR AI DIGEST ({now_str}) ===",
+        f"更新時間: 週線美股[{cache_data.get('WEEKLY_US', {}).get('updated_at', '-')}] | 週線港股[{cache_data.get('WEEKLY_HK', {}).get('updated_at', '-')}] | 日線美股[{cache_data.get('US', {}).get('updated_at', '-')}] | 日線港股[{cache_data.get('HK', {}).get('updated_at', '-')}]",
+        "",
+        "[1. 美股週線長線頂級精選 (1W >= 9.0分)]",
+    ]
+    out.extend(_fmt_items(wk_us_top, limit=6) or ["暫無 >= 9.0 分標的"])
+
+    out.extend(["", "[2. 港股週線長線強勢精選 (1W >= 8.0分)]"])
+    out.extend(_fmt_items(wk_hk_top, limit=6) or ["暫無 >= 8.0 分標的"])
+
+    out.extend(["", "[3. 美股日線順勢精選 (1D >= 8.0分)]"])
+    out.extend(_fmt_items(us_daily_top, limit=5) or ["暫無 >= 8.0 分標的"])
+
+    out.extend(["", "[4. 港股日線順勢精選 (1D >= 8.0分)]"])
+    out.extend(_fmt_items(hk_daily_top, limit=5) or ["暫無 >= 8.0 分標的"])
+
+    with open(AI_DIGEST_PATH, "w", encoding="utf-8") as f:
+        f.write("\n".join(out) + "\n")
+    print(f"[OK] 已成功生成 AI 精簡摘要檔：{AI_DIGEST_PATH}")
+
+
 def git_push_report():
     if not AUTO_GIT_PUSH:
         return
     try:
-        subprocess.run(["git", "add", "index.html", "scan_cache.json"], cwd=PROJECT_DIR, check=True)
+        subprocess.run(["git", "add", "index.html", "scan_cache.json", "ai_digest.txt"], cwd=PROJECT_DIR, check=True)
         if os.path.exists(os.path.join(PROJECT_DIR, "security_status.json")):
             subprocess.run(["git", "add", "security_status.json"], cwd=PROJECT_DIR, check=False)
         msg = f"Auto update stock radar {datetime.now().strftime('%Y-%m-%d %H:%M')}"
         subprocess.run(["git", "commit", "-m", msg], cwd=PROJECT_DIR, check=False)
         subprocess.run(["git", "push"], cwd=PROJECT_DIR, check=True)
-        print("[OK] 已自動推送最新報告至 GitHub Pages 固定網址！")
+        print("[OK] 已自動推送最新報告與 AI 精簡摘要至 GitHub！")
     except Exception as e:
         print(f"[WARN] Git 推送略過或失敗：{e}")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.3.0 (輕量高速文字詳解版)")
+    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.3.1 (AI 精簡摘要直連版)")
     parser.add_argument("--market", choices=["US", "HK", "ALL"], default="ALL", help="指定掃描市場 (US / HK / ALL)")
     parser.add_argument("--timeframe", choices=["1d", "1wk", "ALL"], default="1d", help="指定時間週期 (1d 日線 / 1wk 週線長線 / ALL 全部)")
     parser.add_argument("--force", action="store_true", help="忽略開市時間檢查強制立即執行")
@@ -2360,6 +2412,7 @@ def main():
     except Exception:
         security_report = {"overall_status": "PASS", "total_findings": 0, "checks": []}
     generate_html_report(cache_data, security_report)
+    generate_ai_digest(cache_data)
     git_push_report()
 
     print("\n================ JOB SUMMARY ================")
