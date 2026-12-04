@@ -1,13 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.3.2 - AI 精簡摘要直連 + 現有持倉防守位版)
+daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.4.0 - 加密持倉跨裝置同步 + AI 摘要直連版)
 功能更新：
-1. 新增 MY_HOLDINGS_US / MY_HOLDINGS_HK 現倉清單，於 ai_digest.txt 自動生成第 5 區「現有持倉技術防守位（由弱至強排序）」，讓 Grok 精準計算每隻持倉止蝕位及汰弱次序
-2. 自動生成 ai_digest.txt 純文字精簡摘要檔，供 Grok Bot 直接透過 GitHub Raw 連結讀取，極致慳 Token
-3. 維持無 Plotly 圖表輕量版架構，網頁體積縮減逾 80%，雲端掃描速度提升一倍
-4. 保留總表、關鍵壓力/防守價位、四關明細及下方「文字點評詳解卡片」
-5. 動態策略提示框 (Dynamic Strategy Banner) 與「📋 複製今日 AI 分析數據」一鍵匯出按鈕
-6. 完整保留三層式視圖切換、統一「⭐ 我的監測清單」（含 <5.5 分轉弱保留）及加密管理員後台
+1. 新增 RADAR_ADMIN_KEY 端對端加密持倉同步：將 MY_HOLDINGS_US / MY_HOLDINGS_HK 以 AES-256-GCM 加密寫入網頁，僅持有管理員金鑰之裝置自動解鎖並同步至「⭐ 我的監測清單」及顯示「💼 持倉」標記，分享連結給朋友完全隱形
+2. 維持 ai_digest.txt 純文字精簡摘要檔（含第 5 區現有持倉技術防守位由弱至強排序），供 Grok Bot 直接讀取
+3. 維持無 Plotly 圖表輕量版架構、三層式視圖切換、動態策略提示框及一鍵複製 AI 分析數據按鈕
 """
 
 import os
@@ -51,7 +48,7 @@ GITHUB_WORKFLOW_FILE = "update_radar.yml"
 # 公開大市榜單最低顯示分數門檻 (低於此分數不顯示於公開大市榜單，但仍保留供「我的監測清單」及持倉防守位查閱)
 MIN_PUBLIC_SCORE = 5.5
 
-# 現有持倉清單（每次買入新股或清倉舊股後更新此處，ai_digest.txt 第 5 區會自動輸出所有持倉防守位）
+# 現有持倉清單（每次買入新股或清倉舊股後更新此處，網頁會以 RADAR_ADMIN_KEY 加密跨裝置同步，ai_digest.txt 第 5 區亦會同步更新）
 MY_HOLDINGS_US = ["RGTI", "SNDK", "ZS", "ARQQ", "TMDX", "TEM", "PINS", "LLY", "TSLA", "SPCX"]
 MY_HOLDINGS_HK = ["02800.HK", "01810.HK", "00300.HK", "01888.HK", "00293.HK", "06181.HK"]
 
@@ -83,6 +80,27 @@ def _derive_aes_key(admin_key: str, salt: bytes) -> bytes:
     return kdf.derive(admin_key.encode("utf-8"))
 
 
+def encrypt_admin_json(payload_data: dict, admin_key: str) -> dict:
+    """使用 RADAR_ADMIN_KEY 以 AES-256-GCM 加密 JSON 資料，供前端 Web Crypto API 解密"""
+    if not admin_key or not HAS_CRYPTO:
+        return {}
+
+    salt = os.urandom(16)
+    iv = os.urandom(12)
+    key = _derive_aes_key(admin_key, salt)
+    aesgcm = AESGCM(key)
+    plaintext = json.dumps(payload_data, ensure_ascii=False).encode("utf-8")
+    ct = aesgcm.encrypt(iv, plaintext, None)
+    return {
+        "v": 1,
+        "alg": "AES-256-GCM-PBKDF2",
+        "iter": PBKDF2_ITERATIONS,
+        "salt": base64.b64encode(salt).decode("ascii"),
+        "iv": base64.b64encode(iv).decode("ascii"),
+        "ct": base64.b64encode(ct).decode("ascii"),
+    }
+
+
 def decrypt_friend_stats(encrypted_blob: dict, admin_key: str) -> dict:
     default_stats = {"friends": {}, "recent_logs": []}
     if not encrypted_blob or not isinstance(encrypted_blob, dict):
@@ -108,23 +126,7 @@ def decrypt_friend_stats(encrypted_blob: dict, admin_key: str) -> dict:
 
 
 def encrypt_friend_stats(stats_data: dict, admin_key: str) -> dict:
-    if not admin_key or not HAS_CRYPTO:
-        return {}
-
-    salt = os.urandom(16)
-    iv = os.urandom(12)
-    key = _derive_aes_key(admin_key, salt)
-    aesgcm = AESGCM(key)
-    plaintext = json.dumps(stats_data, ensure_ascii=False).encode("utf-8")
-    ct = aesgcm.encrypt(iv, plaintext, None)
-    return {
-        "v": 1,
-        "alg": "AES-256-GCM-PBKDF2",
-        "iter": PBKDF2_ITERATIONS,
-        "salt": base64.b64encode(salt).decode("ascii"),
-        "iv": base64.b64encode(iv).decode("ascii"),
-        "ct": base64.b64encode(ct).decode("ascii"),
-    }
+    return encrypt_admin_json(stats_data, admin_key)
 
 
 def record_friend_query_encrypted(cache_data: dict, friend_name: str, evaluated_items: list):
@@ -530,6 +532,22 @@ def generate_html_report(cache_data: dict, security_report: dict):
     name_cache = cache_data.get("name_cache", {})
     encrypted_stats_json = json.dumps(cache_data.get("encrypted_friend_stats", {}), ensure_ascii=False)
 
+    # 將 MY_HOLDINGS_US + MY_HOLDINGS_HK 以 RADAR_ADMIN_KEY 加密成密文寫入網頁，避免朋友打開連結看到持倉
+    admin_key = os.environ.get("RADAR_ADMIN_KEY", "").strip()
+    holdings_normalized = list(
+        dict.fromkeys(
+            normalize_ticker_for_yf(s)
+            for s in (MY_HOLDINGS_US + MY_HOLDINGS_HK)
+            if str(s).strip()
+        )
+    )
+    encrypted_holdings_blob = (
+        encrypt_admin_json({"holdings": holdings_normalized}, admin_key)
+        if (admin_key and HAS_CRYPTO and holdings_normalized)
+        else {}
+    )
+    encrypted_holdings_json = json.dumps(encrypted_holdings_blob, ensure_ascii=False)
+
     sec_status = security_report.get("overall_status", "PASS")
     sec_checked_at = security_report.get("checked_at", now_str)
     sec_findings_cnt = security_report.get("total_findings", 0)
@@ -673,8 +691,9 @@ def generate_html_report(cache_data: dict, security_report: dict):
     <section class="market-section" id="section-WATCHLIST" style="display:none;">
         <div class="section-head">
             <h2>⭐ 我的監測清單（港美股統一整合總覽）</h2>
-            <span class="update-tag">完整保留所有收藏標的（含 &lt;5.5 分轉弱觀察股）｜點擊「查看詳解」跳至下方文字點評</span>
+            <span class="update-tag">完整保留所有收藏與解鎖持倉（含 &lt;5.5 分轉弱觀察股）｜點擊「查看詳解」跳至下方文字點評</span>
         </div>
+        <div id="watchlist-admin-holdings-hint" class="watchlist-admin-bar" style="display:none;"></div>
         <div id="watchlist-lowscore-hint" class="watchlist-hint-bar" style="display:none;"></div>
         <div class="table-wrap">
             <table>
@@ -826,6 +845,7 @@ def generate_html_report(cache_data: dict, security_report: dict):
         .btn-bookmark {{ background: transparent; border: 1px solid #30363d; color: #8b949e; border-radius: 5px; padding: 1px 6px; margin-right: 6px; cursor: pointer; font-size: 0.88rem; line-height: 1.25; vertical-align: middle; }}
         .btn-bookmark:hover {{ border-color: #e3b341; color: #e3b341; }}
         .btn-bookmark.active {{ border-color: #e3b341; color: #e3b341; background: rgba(227,179,65,0.14); }}
+        .holding-pill {{ display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.72rem; font-weight: 600; background: rgba(210,153,34,0.18); color: #e3b341; border: 1px solid rgba(227,179,65,0.45); margin-left: 6px; vertical-align: middle; }}
         .btn-remove-item {{ background: transparent; border: 1px solid #30363d; color: #8b949e; border-radius: 4px; padding: 0 5px; margin-left: 4px; cursor: pointer; font-size: 0.72rem; }}
         .btn-remove-item:hover {{ border-color: #f85149; color: #f85149; }}
         .ticker-line {{ display: flex; align-items: center; flex-wrap: wrap; }}
@@ -861,6 +881,7 @@ def generate_html_report(cache_data: dict, security_report: dict):
         .strategy-pill {{ font-size: 0.74rem; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #21262d; color: #79c0ff; border: 1px solid #30363d; }}
         .strategy-banner ul {{ margin: 4px 0 0 18px; padding: 0; }}
         .strategy-banner li {{ margin-bottom: 2px; }}
+        .watchlist-admin-bar {{ margin-bottom: 10px; padding: 9px 14px; border-radius: 8px; background: rgba(63,185,80,0.1); border: 1px solid rgba(63,185,80,0.4); color: #3fb950; font-size: 0.83rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }}
         .watchlist-hint-bar {{ margin-bottom: 12px; padding: 10px 14px; border-radius: 8px; background: rgba(210,153,34,0.12); border: 1px solid rgba(210,153,34,0.45); color: #e3b341; font-size: 0.84rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }}
         .source-tag-pill {{ display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.71rem; background: rgba(88,166,255,0.14); color: #79c0ff; border: 1px solid rgba(88,166,255,0.35); margin-top: 3px; }}
         .market-section {{ margin-bottom: 34px; }}
@@ -938,9 +959,9 @@ def generate_html_report(cache_data: dict, security_report: dict):
             </div>
 
             <div class="admin-card-box">
-                <div style="font-weight:600; color:#f0f6fc; margin-bottom:6px;">🔗 一鍵產生個人化偏好連結（不含 Token）</div>
+                <div style="font-weight:600; color:#f0f6fc; margin-bottom:6px;">🔗 一鍵產生個人化偏好連結（不含 Token 及個人持倉）</div>
                 <div style="font-size:0.8rem; color:#8b949e; margin-bottom:8px;">
-                    只帶入預設視圖與預設監測清單（<code>#view=...&amp;mkt=...&amp;watchlist=...</code>），<b>絕不把 GitHub Token 放入分享連結</b>。
+                    只帶入預設視圖與預設監測清單（<code>#view=...&amp;mkt=...&amp;watchlist=...</code>），<b>絕不把 GitHub Token 或你的加密持倉放入分享連結</b>。
                 </div>
                 <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
                     <select id="gen-friend-mkt" class="fq-input" style="margin-bottom:0;">
@@ -968,7 +989,7 @@ def generate_html_report(cache_data: dict, security_report: dict):
             <div style="margin-bottom:8px; color:#c9d1d9;">
                 <b>安全提示：</b>純睇榜單、管理 Bookmark 與查閱本機紀錄<b>完全唔使金鑰</b>。金鑰<b>只會儲存在你目前瀏覽器本機 (localStorage)</b>，絕不會上傳至 GitHub。<br>
                 1. <b>GitHub 執行金鑰</b>：僅用於觸發雲端 workflow（需 <code>stock-radar</code> 倉庫 Actions Read &amp; Write 權限）。<br>
-                2. <b>👑 管理員解密金鑰</b>（選填）：對應 GitHub Secrets 內的 <code>RADAR_ADMIN_KEY</code>，解鎖頂部統計後台。
+                2. <b>👑 管理員解密金鑰</b>（選填）：對應 GitHub Secrets 內的 <code>RADAR_ADMIN_KEY</code>，解鎖統計後台並<b>自動跨裝置同步你的 16 隻加密持倉</b>。
             </div>
             <div style="margin-bottom:6px;">
                 <input type="password" id="pat-input" placeholder="貼上 GitHub 執行金鑰 (Token)">
@@ -1043,6 +1064,7 @@ const WATCHLIST_STORAGE = "radar_watchlist_v1";
 const VIEW_PREF_KEY = "stock_radar_view_v2";
 const MKT_SCOPE_KEY = "stock_radar_mkt_scope_v2";
 const ENCRYPTED_FRIEND_STATS = __ENCRYPTED_STATS_JSON__;
+const ENCRYPTED_ADMIN_HOLDINGS = __ENCRYPTED_HOLDINGS_JSON__;
 
 const VALID_PRIMARY_VIEWS = ["DAILY", "WEEKLY", "WATCHLIST", "CUSTOM"];
 const VALID_MARKET_SCOPES = ["ALL", "HK", "US"];
@@ -1052,6 +1074,7 @@ let currentMarketScope = "ALL";
 let currentStyleFilter = "ALL";
 let autoAppliedTop9ForUsWeekly = false;
 let activePollTimer = null;
+let unlockedAdminHoldings = [];
 
 const DAILY_COUNTS = { HK: __HK_COUNT__, US: __US_COUNT__ };
 const WEEKLY_COUNTS = { HK: __WK_HK_COUNT__, US: __WK_US_COUNT__ };
@@ -1137,6 +1160,10 @@ function getWatchlist() {
     }
 }
 
+function getEffectiveWatchlist() {
+    return Array.from(new Set(unlockedAdminHoldings.concat(getWatchlist())));
+}
+
 function saveWatchlist(arr) {
     const unique = [];
     for (const item of (arr || [])) {
@@ -1151,6 +1178,10 @@ function saveWatchlist(arr) {
 function toggleBookmark(rawTicker) {
     const sym = normalizeTickerStandard(rawTicker);
     if (!sym) return;
+    if (unlockedAdminHoldings.includes(sym)) {
+        showStatus(`💼 <b>${escapeHtml(sym)}</b> 為已加密同步之現有持倉，會自動保留於「我的監測清單」（如需增減請修改 daily_scanner.py 頂部持倉名單）。`, "#e3b341");
+        return;
+    }
     const list = getWatchlist();
     const idx = list.indexOf(sym);
     if (idx >= 0) {
@@ -1178,20 +1209,63 @@ function bookmarkInputTickers() {
     }
     const merged = Array.from(new Set(getWatchlist().concat(added)));
     saveWatchlist(merged);
-    showStatus(`★ 已將 <b>${added.map(escapeHtml).join(", ")}</b> 加入「我的監測清單」（現共 ${merged.length} 隻）。`, "#e3b341");
+    const totalNow = getEffectiveWatchlist().length;
+    showStatus(`★ 已將 <b>${added.map(escapeHtml).join(", ")}</b> 加入「我的監測清單」（現共 ${totalNow} 隻）。`, "#e3b341");
+}
+
+function syncHoldingBadgesInDom() {
+    const holdingsSet = new Set(unlockedAdminHoldings);
+
+    document.querySelectorAll("tr.stock-row[data-ticker]").forEach(row => {
+        const tk = normalizeTickerStandard(row.getAttribute("data-ticker"));
+        const tickerLine = row.querySelector(".ticker-line");
+        if (!tickerLine) return;
+        let pill = tickerLine.querySelector(".holding-pill");
+        if (holdingsSet.has(tk)) {
+            if (!pill) {
+                pill = document.createElement("span");
+                pill.className = "holding-pill";
+                pill.textContent = "💼 持倉";
+                tickerLine.appendChild(pill);
+            }
+        } else if (pill) {
+            pill.remove();
+        }
+    });
+
+    document.querySelectorAll(".stock-card[data-ticker]").forEach(card => {
+        const tk = normalizeTickerStandard(card.getAttribute("data-ticker"));
+        const h3 = card.querySelector(".card-header h3");
+        if (!h3) return;
+        let pill = h3.querySelector(".holding-pill");
+        if (holdingsSet.has(tk)) {
+            if (!pill) {
+                pill = document.createElement("span");
+                pill.className = "holding-pill";
+                pill.textContent = "💼 持倉";
+                h3.appendChild(pill);
+            }
+        } else if (pill) {
+            pill.remove();
+        }
+    });
 }
 
 function updateWatchlistUI() {
-    const list = getWatchlist();
+    syncHoldingBadgesInDom();
+    const effectiveList = getEffectiveWatchlist();
+    const holdingsSet = new Set(unlockedAdminHoldings);
     const badge = document.getElementById("watchlist-count-badge");
-    if (badge) badge.textContent = String(list.length);
+    if (badge) badge.textContent = String(effectiveList.length);
 
     document.querySelectorAll("[data-bm-ticker]").forEach(btn => {
         const tk = normalizeTickerStandard(btn.getAttribute("data-bm-ticker"));
-        const isSaved = list.includes(tk);
+        const isSaved = effectiveList.includes(tk);
+        const isHolding = holdingsSet.has(tk);
         btn.textContent = isSaved ? "★" : "☆";
         btn.classList.toggle("active", isSaved);
         btn.setAttribute("aria-pressed", isSaved ? "true" : "false");
+        btn.title = isHolding ? "已透過管理員金鑰自動同步持倉" : "加入／移除我的監測清單";
     });
 
     applyViewAndFilter();
@@ -1236,11 +1310,24 @@ function renderUnifiedWatchlistView() {
     const wlCardsWrap = document.getElementById("watchlist-unified-cards");
     const wlEmptyRow = document.getElementById("watchlist-empty-row");
     const wlHintBar = document.getElementById("watchlist-lowscore-hint");
+    const wlAdminBar = document.getElementById("watchlist-admin-holdings-hint");
     if (!wlSec || !wlTbody || !wlCardsWrap) return;
 
     wlTbody.querySelectorAll("tr.wl-dynamic-row").forEach(tr => tr.remove());
 
-    const watchlist = getWatchlist();
+    if (wlAdminBar) {
+        if (unlockedAdminHoldings.length > 0) {
+            wlAdminBar.style.display = "flex";
+            wlAdminBar.innerHTML = `
+                <span>🔐 <b>管理員加密持倉已解鎖</b>：已自動跨裝置同步 <b>${unlockedAdminHoldings.length} 隻</b>現有持倉（未輸入管理員金鑰之訪客不會看到此持倉標記）。</span>
+            `;
+        } else {
+            wlAdminBar.style.display = "none";
+        }
+    }
+
+    const watchlist = getEffectiveWatchlist();
+    const holdingsSet = new Set(unlockedAdminHoldings);
     let hiddenLowScoreCount = 0;
     let renderedCount = 0;
 
@@ -1277,6 +1364,9 @@ function renderUnifiedWatchlistView() {
             bmBtn.textContent = "★";
             bmBtn.classList.add("active");
             bmBtn.setAttribute("aria-pressed", "true");
+            if (holdingsSet.has(tk)) {
+                bmBtn.title = "已透過管理員金鑰自動同步持倉";
+            }
         }
 
         const origCardId = srcRow.getAttribute("data-card-id");
@@ -1314,7 +1404,7 @@ function renderUnifiedWatchlistView() {
         if (hiddenLowScoreCount > 0) {
             wlHintBar.style.display = "flex";
             wlHintBar.innerHTML = `
-                <span>ℹ️ 另有 <b>${hiddenLowScoreCount} 隻</b>監測股票目前評分低於 __MIN_PUBLIC_SCORE__ 分（已按第 3 層策略篩選暫時隱藏）。</span>
+                <span>ℹ️ 另有 <b>${hiddenLowScoreCount} 隻</b>監測／持倉股票目前評分低於 __MIN_PUBLIC_SCORE__ 分（已按第 3 層策略篩選暫時隱藏）。</span>
                 <button type="button" class="btn-token" style="padding:4px 10px; font-size:0.78rem;" onclick="filterRows('ALL', document.getElementById('btn-filter-ALL'))">顯示全部監測股</button>
             `;
         } else {
@@ -1570,51 +1660,77 @@ function escapeHtml(str) {
         .replace(/"/g, "&quot;");
 }
 
+async function decryptAesGcmJson(encryptedBlob, adminKey) {
+    if (!encryptedBlob || !encryptedBlob.ct || !adminKey) return null;
+    const enc = new TextEncoder();
+    const salt = b64ToBytes(encryptedBlob.salt);
+    const iv = b64ToBytes(encryptedBlob.iv);
+    const ct = b64ToBytes(encryptedBlob.ct);
+    const iter = encryptedBlob.iter || 100000;
+
+    const baseKey = await window.crypto.subtle.importKey(
+        "raw", enc.encode(adminKey), "PBKDF2", false, ["deriveKey"]
+    );
+    const aesKey = await window.crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["decrypt"]
+    );
+    const plainBuf = await window.crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: iv },
+        aesKey,
+        ct
+    );
+    return JSON.parse(new TextDecoder().decode(plainBuf));
+}
+
 async function tryUnlockAdminPanel() {
     const adminKey = localStorage.getItem(ADMIN_KEY_STORAGE);
     const adminBtn = document.getElementById("btn-admin-panel");
+    unlockedAdminHoldings = [];
+
     if (!adminKey) {
         if (adminBtn) adminBtn.style.display = "none";
+        updateWatchlistUI();
         return false;
     }
 
-    if (!ENCRYPTED_FRIEND_STATS || !ENCRYPTED_FRIEND_STATS.ct) {
-        if (adminBtn) adminBtn.style.display = "inline-block";
+    let anyUnlocked = false;
+
+    if (ENCRYPTED_ADMIN_HOLDINGS && ENCRYPTED_ADMIN_HOLDINGS.ct) {
+        try {
+            const hData = await decryptAesGcmJson(ENCRYPTED_ADMIN_HOLDINGS, adminKey);
+            if (hData && Array.isArray(hData.holdings)) {
+                unlockedAdminHoldings = hData.holdings
+                    .map(normalizeTickerStandard)
+                    .filter(Boolean);
+                anyUnlocked = true;
+            }
+        } catch (e) {}
+    }
+
+    if (ENCRYPTED_FRIEND_STATS && ENCRYPTED_FRIEND_STATS.ct) {
+        try {
+            const stats = await decryptAesGcmJson(ENCRYPTED_FRIEND_STATS, adminKey);
+            if (stats) {
+                renderAdminStatsTable(stats);
+                anyUnlocked = true;
+            }
+        } catch (e) {}
+    } else if (anyUnlocked) {
         document.getElementById("admin-stats-content").innerHTML = "尚未有加密統計紀錄。";
-        return true;
     }
 
-    try {
-        const enc = new TextEncoder();
-        const salt = b64ToBytes(ENCRYPTED_FRIEND_STATS.salt);
-        const iv = b64ToBytes(ENCRYPTED_FRIEND_STATS.iv);
-        const ct = b64ToBytes(ENCRYPTED_FRIEND_STATS.ct);
-        const iter = ENCRYPTED_FRIEND_STATS.iter || 100000;
-
-        const baseKey = await window.crypto.subtle.importKey(
-            "raw", enc.encode(adminKey), "PBKDF2", false, ["deriveKey"]
-        );
-        const aesKey = await window.crypto.subtle.deriveKey(
-            { name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" },
-            baseKey,
-            { name: "AES-GCM", length: 256 },
-            false,
-            ["decrypt"]
-        );
-        const plainBuf = await window.crypto.subtle.decrypt(
-            { name: "AES-GCM", iv: iv },
-            aesKey,
-            ct
-        );
-        const stats = JSON.parse(new TextDecoder().decode(plainBuf));
-
+    if (anyUnlocked) {
         if (adminBtn) adminBtn.style.display = "inline-block";
-        renderAdminStatsTable(stats);
-        return true;
-    } catch (e) {
+    } else {
         if (adminBtn) adminBtn.style.display = "none";
-        return false;
     }
+
+    updateWatchlistUI();
+    return anyUnlocked;
 }
 
 function renderAdminStatsTable(stats) {
@@ -1685,7 +1801,7 @@ function generateMagicLink() {
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(magicUrl).then(() => {
-            showStatus("✅ 已產生並複製個人化偏好連結（不含 Token，可安全分享）。", "#3fb950");
+            showStatus("✅ 已產生並複製個人化偏好連結（不含 Token 及個人持倉，可安全分享）。", "#3fb950");
         }).catch(() => {
             showStatus("✅ 已產生個人化偏好連結，請複製上方網址框內容發送。", "#3fb950");
         });
@@ -1754,10 +1870,10 @@ function updateDynamicStrategyBanner() {
         }
     } else if (currentPrimaryView === "WATCHLIST") {
         cls += " banner-green";
-        title = "⭐ 我的監測清單使用提示（完整保留轉弱股）";
+        title = "⭐ 我的監測清單使用提示（完整保留轉弱股與加密持倉）";
         pill = "持倉與觀察追蹤";
         bullets = [
-            "<b>轉弱預警：</b>即使收藏標的評分跌穿 5.5 分（公開大市榜單已隱藏），此處仍會完整保留，方便你第一時間察覺趨勢轉弱並執行止蝕或止盈。",
+            "<b>轉弱預警：</b>即使收藏或持倉標的評分跌穿 5.5 分（公開大市榜單已隱藏），此處仍會完整保留，方便你第一時間察覺趨勢轉弱並執行止蝕或止盈。",
             "<b>AI 診斷建議：</b>可直接點擊右上角「📋 複製今日 AI 分析數據」，一鍵匯出清單內所有股票的關鍵價位給 Gemini 或 Grok 檢視持倉防守位。"
         ];
     } else {
@@ -1930,7 +2046,7 @@ function updateSubMarketCounts() {
         hkSpan.textContent = `(${WEEKLY_COUNTS.HK})`;
         usSpan.textContent = `(${WEEKLY_COUNTS.US})`;
     } else if (currentPrimaryView === "WATCHLIST") {
-        const wl = getWatchlist();
+        const wl = getEffectiveWatchlist();
         const hkN = wl.filter(x => x.endsWith(".HK")).length;
         const usN = wl.filter(x => !x.endsWith(".HK")).length;
         hkSpan.textContent = `(${hkN})`;
@@ -2073,7 +2189,8 @@ async function saveTokens() {
 
     const unlocked = await tryUnlockAdminPanel();
     if (admVal && unlocked) {
-        showStatus("✅ 金鑰已儲存，並已自動解鎖「👑 查詢統計後台」！", "#3fb950");
+        const hMsg = unlockedAdminHoldings.length > 0 ? `並自動同步 <b>${unlockedAdminHoldings.length} 隻</b>現有持倉` : "";
+        showStatus(`✅ 金鑰已儲存，已解鎖管理員功能${hMsg}！`, "#3fb950");
     } else if (admVal && !unlocked) {
         showStatus("⚠️ 執行金鑰已儲存，但管理員解密金鑰未能解開密文（請核對 RADAR_ADMIN_KEY）。", "#d29922");
     } else {
@@ -2084,12 +2201,14 @@ async function saveTokens() {
 function clearTokens() {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(ADMIN_KEY_STORAGE);
+    unlockedAdminHoldings = [];
     document.getElementById("pat-input").value = "";
     document.getElementById("admin-key-input").value = "";
     const adminBtn = document.getElementById("btn-admin-panel");
     if (adminBtn) adminBtn.style.display = "none";
     document.getElementById("admin-panel").style.display = "none";
-    showStatus("🗑️ 已清除本機瀏覽器儲存嘅所有金鑰。", "#8b949e");
+    updateWatchlistUI();
+    showStatus("🗑️ 已清除本機瀏覽器儲存嘅所有金鑰與加密持倉顯示。", "#8b949e");
 }
 
 function showStatus(msg, color) {
@@ -2158,7 +2277,6 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
 
     saveMyTickers(getMyTickers());
-    updateWatchlistUI();
     await tryUnlockAdminPanel();
 
     const savedScope = localStorage.getItem(MKT_SCOPE_KEY);
@@ -2189,6 +2307,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     js_script = (
         js_script
         .replace("__ENCRYPTED_STATS_JSON__", encrypted_stats_json)
+        .replace("__ENCRYPTED_HOLDINGS_JSON__", encrypted_holdings_json)
         .replace("__HK_COUNT__", str(hk_count))
         .replace("__US_COUNT__", str(us_count))
         .replace("__WK_HK_COUNT__", str(wk_hk_count))
@@ -2279,7 +2398,7 @@ def git_push_report():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.3.2 (AI 精簡摘要直連 + 現有持倉防守位版)")
+    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.4.0 (加密持倉跨裝置同步 + AI 摘要直連版)")
     parser.add_argument("--market", choices=["US", "HK", "ALL"], default="ALL", help="指定掃描市場 (US / HK / ALL)")
     parser.add_argument("--timeframe", choices=["1d", "1wk", "ALL"], default="1d", help="指定時間週期 (1d 日線 / 1wk 週線長線 / ALL 全部)")
     parser.add_argument("--force", action="store_true", help="忽略開市時間檢查強制立即執行")
