@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.3.1 - AI 精簡摘要直連版)
+daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.3.2 - AI 精簡摘要直連 + 現有持倉防守位版)
 功能更新：
-1. 新增自動生成 ai_digest.txt 純文字精簡摘要檔（僅收錄美股週線 ≥9.0 分、港股週線 ≥8.0 分及日線 ≥8.0 分強勢股），供 Grok Bot 直接透過 GitHub Raw 連結讀取，極致慳 Token
-2. 維持無 Plotly 圖表輕量版架構，網頁體積縮減逾 80%，雲端掃描速度提升一倍
-3. 保留總表、關鍵壓力/防守價位、四關明細及下方「文字點評詳解卡片」
-4. 動態策略提示框 (Dynamic Strategy Banner) 與「📋 複製今日 AI 分析數據」一鍵匯出按鈕
-5. 完整保留三層式視圖切換、統一「⭐ 我的監測清單」（含 <5.5 分轉弱保留）及加密管理員後台
+1. 新增 MY_HOLDINGS_US / MY_HOLDINGS_HK 現倉清單，於 ai_digest.txt 自動生成第 5 區「現有持倉技術防守位（由弱至強排序）」，讓 Grok 精準計算每隻持倉止蝕位及汰弱次序
+2. 自動生成 ai_digest.txt 純文字精簡摘要檔，供 Grok Bot 直接透過 GitHub Raw 連結讀取，極致慳 Token
+3. 維持無 Plotly 圖表輕量版架構，網頁體積縮減逾 80%，雲端掃描速度提升一倍
+4. 保留總表、關鍵壓力/防守價位、四關明細及下方「文字點評詳解卡片」
+5. 動態策略提示框 (Dynamic Strategy Banner) 與「📋 複製今日 AI 分析數據」一鍵匯出按鈕
+6. 完整保留三層式視圖切換、統一「⭐ 我的監測清單」（含 <5.5 分轉弱保留）及加密管理員後台
 """
 
 import os
@@ -47,11 +48,20 @@ GITHUB_OWNER = "llnaiplayground"
 GITHUB_REPO = "stock-radar"
 GITHUB_WORKFLOW_FILE = "update_radar.yml"
 
-# 公開大市榜單最低顯示分數門檻 (低於此分數不顯示於公開大市榜單，但仍保留供「我的監測清單」查閱)
+# 公開大市榜單最低顯示分數門檻 (低於此分數不顯示於公開大市榜單，但仍保留供「我的監測清單」及持倉防守位查閱)
 MIN_PUBLIC_SCORE = 5.5
 
-CUSTOM_US_WATCHLIST = ["NVDA", "AAPL", "MSFT", "META", "AMZN", "TSLA", "MELI", "APP", "FIGS", "SNDK"]
-CUSTOM_HK_WATCHLIST = ["0700.HK", "9988.HK", "1810.HK", "0992.HK", "3690.HK", "1211.HK", "0388.HK", "6869.HK"]
+# 現有持倉清單（每次買入新股或清倉舊股後更新此處，ai_digest.txt 第 5 區會自動輸出所有持倉防守位）
+MY_HOLDINGS_US = ["RGTI", "SNDK", "ZS", "ARQQ", "TMDX", "TEM", "PINS", "LLY", "TSLA", "SPCX"]
+MY_HOLDINGS_HK = ["02800.HK", "01810.HK", "00300.HK", "01888.HK", "00293.HK", "06181.HK"]
+
+# 強制納入掃描的觀察名單（已自動包含現有持倉，確保不被大市初篩遺漏）
+CUSTOM_US_WATCHLIST = list(dict.fromkeys(
+    MY_HOLDINGS_US + ["NVDA", "AAPL", "MSFT", "META", "AMZN", "MELI", "APP", "FIGS"]
+))
+CUSTOM_HK_WATCHLIST = list(dict.fromkeys(
+    MY_HOLDINGS_HK + ["0700.HK", "9988.HK", "3690.HK", "1211.HK", "0388.HK", "6869.HK"]
+))
 
 MAX_CANDIDATES_PER_MARKET = 25
 TOP_CARDS_TO_RENDER = 15
@@ -222,7 +232,7 @@ def should_run_now(market: str, force: bool = False, timeframe: str = "1d") -> b
 
 
 def screen_candidates_tv(market: str, name_cache: dict, timeframe: str = "1d") -> list:
-    """透過 TradingView 公開掃描接口初篩候選股（免第三方套件，異常時自動切換預設名單）"""
+    """透過 TradingView 公開掃描接口初篩候選股（異常時自動切換預設名單，並確保現倉全數掃描）"""
     candidates = {}
     is_weekly = (timeframe == "1wk")
     rsi_low, rsi_high = (30, 75) if is_weekly else (35, 68)
@@ -396,7 +406,6 @@ def _render_single_row_and_card(
         else ""
     )
 
-    # 供一鍵複製 AI 分析數據使用之結構化屬性
     ai_payload = {
         "ticker": norm_sym,
         "name": display_name,
@@ -631,7 +640,6 @@ def generate_html_report(cache_data: dict, security_report: dict):
         </section>
         """
 
-    # 隱藏池：保存所有低於 5.5 分的掃描結果，專供「⭐ 我的監測清單」在股票轉弱時仍能查閱
     lowscore_rows_html = ""
     lowscore_cards_html = ""
     for mkt_k, items_list, pref, s_tag in [
@@ -661,7 +669,6 @@ def generate_html_report(cache_data: dict, security_report: dict):
     </div>
     """
 
-    # 統一「⭐ 我的監測清單」整合區塊（單一表格 + 下方統一文字詳解區）
     watchlist_section = """
     <section class="market-section" id="section-WATCHLIST" style="display:none;">
         <div class="section-head">
@@ -1049,9 +1056,6 @@ let activePollTimer = null;
 const DAILY_COUNTS = { HK: __HK_COUNT__, US: __US_COUNT__ };
 const WEEKLY_COUNTS = { HK: __WK_HK_COUNT__, US: __WK_US_COUNT__ };
 
-// ==========================================
-// 0. 代號統一標準化 (5 / 0005 / 03988 / 03988.HK -> 3988.HK)
-// ==========================================
 function normalizeTickerStandard(raw) {
     const s = String(raw || "").trim().toUpperCase();
     if (!s) return "";
@@ -1080,9 +1084,6 @@ function parseTickerListStandard(rawText, maxItems) {
     return out;
 }
 
-// ==========================================
-// 1. 解析網址 # 錨點個人化偏好連結 (不含 Token)
-// ==========================================
 function consumeHashMagicLink() {
     const rawHash = window.location.hash;
     if (!rawHash || rawHash.length <= 1) return false;
@@ -1121,9 +1122,6 @@ function consumeHashMagicLink() {
     return applied;
 }
 
-// ==========================================
-// 2. Bookmark 股票與「我的監測清單」(localStorage)
-// ==========================================
 function getWatchlist() {
     try {
         const raw = JSON.parse(localStorage.getItem(WATCHLIST_STORAGE) || "[]");
@@ -1199,9 +1197,6 @@ function updateWatchlistUI() {
     applyViewAndFilter();
 }
 
-// ==========================================
-// 3. 統一「⭐ 我的監測清單」整合表格與文字詳解引擎
-// ==========================================
 function restoreTeleportedWatchlistCards() {
     const wlCardsWrap = document.getElementById("watchlist-unified-cards");
     if (!wlCardsWrap) return;
@@ -1340,9 +1335,6 @@ function renderUnifiedWatchlistView() {
     }
 }
 
-// ==========================================
-// 4. 個人化隔離顯示：「查詢其他股票」分頁控制
-// ==========================================
 function getMyTickers() {
     try {
         const arr = JSON.parse(localStorage.getItem(MY_TICKERS_STORAGE) || "[]");
@@ -1457,9 +1449,6 @@ function clearMyCustomTickers() {
     showStatus("🗑️ 已清除本機查詢過的手頭股票顯示紀錄。", "#8b949e");
 }
 
-// ==========================================
-// 5. 智能輪詢：主動偵測 GitHub Pages 新版 HTML 是否已上線
-// ==========================================
 async function checkCloudDeploymentNow(targetTickers) {
     const targets = targetTickers || getMyTickers().filter(tk => !getRenderedCustomTickersSet().has(tk));
     if (!targets || targets.length === 0) return true;
@@ -1504,9 +1493,6 @@ function startSmartDeploymentPoller(targetTickers) {
     }, 10000);
 }
 
-// ==========================================
-// 6. 即時查詢手頭股票
-// ==========================================
 async function submitFriendQuery() {
     const token = localStorage.getItem(STORAGE_KEY);
     if (!token) {
@@ -1569,9 +1555,6 @@ async function submitFriendQuery() {
     }
 }
 
-// ==========================================
-// 7. WebCrypto AES-256-GCM 端對端解密管理員後台
-// ==========================================
 function b64ToBytes(b64) {
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
@@ -1711,9 +1694,6 @@ function generateMagicLink() {
     }
 }
 
-// ==========================================
-// 8. 動態策略指南橫幅 + 一鍵複製 AI 分析數據
-// ==========================================
 function updateDynamicStrategyBanner() {
     const banner = document.getElementById("dynamic-strategy-banner");
     if (!banner) return;
@@ -1887,9 +1867,6 @@ function fallbackCopyText(text, count) {
     document.body.removeChild(ta);
 }
 
-// ==========================================
-// 9. 三層式視圖與策略篩選核心控制
-// ==========================================
 function setActiveStyleFilterUI(styleVal) {
     currentStyleFilter = styleVal || "ALL";
     document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
@@ -2257,6 +2234,10 @@ def generate_ai_digest(cache_data: dict):
     us_daily_top = [x for x in us_all if x.get("total_score", 0) >= 8.0]
     hk_daily_top = [x for x in hk_all if x.get("total_score", 0) >= 8.0]
 
+    my_holdings_set = {normalize_ticker_for_yf(s) for s in (MY_HOLDINGS_US + MY_HOLDINGS_HK)}
+    holdings_items = [x for x in (us_all + hk_all) if normalize_ticker_for_yf(x.get("ticker", "")) in my_holdings_set]
+    holdings_items.sort(key=lambda x: x.get("total_score", 0))
+
     out = [
         f"=== STOCK-RADAR AI DIGEST ({now_str}) ===",
         f"更新時間: 週線美股[{cache_data.get('WEEKLY_US', {}).get('updated_at', '-')}] | 週線港股[{cache_data.get('WEEKLY_HK', {}).get('updated_at', '-')}] | 日線美股[{cache_data.get('US', {}).get('updated_at', '-')}] | 日線港股[{cache_data.get('HK', {}).get('updated_at', '-')}]",
@@ -2273,6 +2254,9 @@ def generate_ai_digest(cache_data: dict):
 
     out.extend(["", "[4. 港股日線順勢精選 (1D >= 8.0分)]"])
     out.extend(_fmt_items(hk_daily_top, limit=5) or ["暫無 >= 8.0 分標的"])
+
+    out.extend(["", "[5. 我的現有持倉技術防守位 (含轉弱股，由弱至強排序)]"])
+    out.extend(_fmt_items(holdings_items, limit=25) or ["暫無持倉數據"])
 
     with open(AI_DIGEST_PATH, "w", encoding="utf-8") as f:
         f.write("\n".join(out) + "\n")
@@ -2295,7 +2279,7 @@ def git_push_report():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.3.1 (AI 精簡摘要直連版)")
+    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.3.2 (AI 精簡摘要直連 + 現有持倉防守位版)")
     parser.add_argument("--market", choices=["US", "HK", "ALL"], default="ALL", help="指定掃描市場 (US / HK / ALL)")
     parser.add_argument("--timeframe", choices=["1d", "1wk", "ALL"], default="1d", help="指定時間週期 (1d 日線 / 1wk 週線長線 / ALL 全部)")
     parser.add_argument("--force", action="store_true", help="忽略開市時間檢查強制立即執行")
@@ -2312,9 +2296,6 @@ def main():
     total_skipped = 0
     total_failed = 0
 
-    # ==========================================
-    # 模式 A：即時查詢手頭股票
-    # ==========================================
     if args.custom_tickers.strip():
         raw_list = [x.strip() for x in re.split(r"[,，;；、\s]+", args.custom_tickers) if x.strip()]
         seen_syms = []
@@ -2353,9 +2334,6 @@ def main():
         if evaluated_custom:
             record_friend_query_encrypted(cache_data, args.friend_name, evaluated_custom)
 
-    # ==========================================
-    # 模式 B：日線 (1d) 及/或 週線長線 (1wk) 市場掃描
-    # ==========================================
     else:
         timeframes_to_run = ["1d", "1wk"] if args.timeframe == "ALL" else [args.timeframe]
         markets_to_run = ["HK", "US"] if args.market == "ALL" else [args.market]
