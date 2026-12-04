@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.2.1)
+daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.2.2)
 功能更新：
 1. 動態策略提示框 (Dynamic Strategy Banner)：隨日線/週線及港股/美股切換，即時顯示回測結論與操作紀律
 2. 新增「👑 頂級精選 (≥9分)」策略篩選：切換至「週線長線雷達 + 只看美股」時自動套用 ≥9.0 分門檻
 3. 新增「📋 複製今日 AI 分析數據」按鈕：一鍵匯出當前畫面標的關鍵價位與結構化 Prompt，方便貼給 Gemini / Grok 計算買入、止蝕與止盈價
 4. 完整保留三層式視圖切換、統一「⭐ 我的監測清單」（含 <5.5 分轉弱保留）及加密管理員後台
+5. 修正 JavaScript 區塊改用 Raw String 輸出，徹底杜絕 Python f-string 轉義影響瀏覽器腳本執行
 """
 
 import os
@@ -787,7 +788,7 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
         compare_col_label="週線評分 / 較上週", anchor_prefix="wk-us-chart-", source_tag="週線 1W", hidden_section=True
     )
 
-    html = f"""<!DOCTYPE html>
+    html_head_and_body = f"""<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
@@ -1021,7 +1022,9 @@ def generate_html_report(cache_data: dict, chart_snippets: dict, security_report
 
     <footer>免責聲明：本頁面由自動化腳本生成，僅作個人技術圖表學習與數據整理用途，不構成任何投資買賣建議。</footer>
 </div>
+"""
 
+    js_script = r"""
 <script>
 const STORAGE_KEY = "gh_pat_stock_radar_v1";
 const ADMIN_KEY_STORAGE = "stock_radar_admin_key_v1";
@@ -1029,7 +1032,7 @@ const MY_TICKERS_STORAGE = "stock_radar_my_tickers_v1";
 const WATCHLIST_STORAGE = "radar_watchlist_v1";
 const VIEW_PREF_KEY = "stock_radar_view_v2";
 const MKT_SCOPE_KEY = "stock_radar_mkt_scope_v2";
-const ENCRYPTED_FRIEND_STATS = {encrypted_stats_json};
+const ENCRYPTED_FRIEND_STATS = __ENCRYPTED_STATS_JSON__;
 
 const VALID_PRIMARY_VIEWS = ["DAILY", "WEEKLY", "WATCHLIST", "CUSTOM"];
 const VALID_MARKET_SCOPES = ["ALL", "HK", "US"];
@@ -1040,44 +1043,44 @@ let currentStyleFilter = "ALL";
 let autoAppliedTop9ForUsWeekly = false;
 let activePollTimer = null;
 
-const DAILY_COUNTS = {{ HK: {hk_count}, US: {us_count} }};
-const WEEKLY_COUNTS = {{ HK: {wk_hk_count}, US: {wk_us_count} }};
+const DAILY_COUNTS = { HK: __HK_COUNT__, US: __US_COUNT__ };
+const WEEKLY_COUNTS = { HK: __WK_HK_COUNT__, US: __WK_US_COUNT__ };
 
 // ==========================================
 // 0. 代號統一標準化 (5 / 0005 / 03988 / 03988.HK -> 3988.HK)
 // ==========================================
-function normalizeTickerStandard(raw) {{
+function normalizeTickerStandard(raw) {
     const s = String(raw || "").trim().toUpperCase();
     if (!s) return "";
-    if (/^\\d{{1,5}}$/.test(s)) {{
+    if (/^\d{1,5}$/.test(s)) {
         const digits = s.replace(/^0+/, "") || "0";
         return digits.padStart(4, "0") + ".HK";
-    }}
-    const hkMatch = s.match(/^(\\d{{1,5}})\\.HK$/);
-    if (hkMatch) {{
+    }
+    const hkMatch = s.match(/^(\d{1,5})\.HK$/);
+    if (hkMatch) {
         const digits = hkMatch[1].replace(/^0+/, "") || "0";
         return digits.padStart(4, "0") + ".HK";
-    }}
-    return s.replace(/\\./g, "-");
-}}
+    }
+    return s.replace(/\./g, "-");
+}
 
-function parseTickerListStandard(rawText, maxItems) {{
-    const parts = String(rawText || "").split(/[,，;；、\\s]+/).map(x => x.trim()).filter(Boolean);
+function parseTickerListStandard(rawText, maxItems) {
+    const parts = String(rawText || "").split(/[,，;；、\s]+/).map(x => x.trim()).filter(Boolean);
     const out = [];
-    for (const p of parts) {{
+    for (const p of parts) {
         const norm = normalizeTickerStandard(p);
-        if (norm && !out.includes(norm)) {{
+        if (norm && !out.includes(norm)) {
             out.push(norm);
             if (maxItems && out.length >= maxItems) break;
-        }}
-    }}
+        }
+    }
     return out;
-}}
+}
 
 // ==========================================
 // 1. 解析網址 # 錨點個人化偏好連結 (不含 Token)
 // ==========================================
-function consumeHashMagicLink() {{
+function consumeHashMagicLink() {
     const rawHash = window.location.hash;
     if (!rawHash || rawHash.length <= 1) return false;
     const params = new URLSearchParams(rawHash.substring(1));
@@ -1086,150 +1089,150 @@ function consumeHashMagicLink() {{
     const wl = params.get("watchlist");
     let applied = false;
 
-    if (viewParam && VALID_PRIMARY_VIEWS.includes(viewParam.toUpperCase())) {{
+    if (viewParam && VALID_PRIMARY_VIEWS.includes(viewParam.toUpperCase())) {
         localStorage.setItem(VIEW_PREF_KEY, viewParam.toUpperCase());
         applied = true;
-    }}
-    if (mktParam) {{
+    }
+    if (mktParam) {
         const upM = mktParam.toUpperCase();
-        if (VALID_PRIMARY_VIEWS.includes(upM)) {{
+        if (VALID_PRIMARY_VIEWS.includes(upM)) {
             localStorage.setItem(VIEW_PREF_KEY, upM);
             applied = true;
-        }} else if (VALID_MARKET_SCOPES.includes(upM)) {{
+        } else if (VALID_MARKET_SCOPES.includes(upM)) {
             localStorage.setItem(MKT_SCOPE_KEY, upM);
             applied = true;
-        }}
-    }}
-    if (wl && wl.trim()) {{
+        }
+    }
+    if (wl && wl.trim()) {
         const parsedWl = parseTickerListStandard(wl, 50);
-        if (parsedWl.length > 0) {{
+        if (parsedWl.length > 0) {
             const merged = Array.from(new Set(getWatchlist().concat(parsedWl)));
             saveWatchlist(merged);
             applied = true;
-        }}
-    }}
+        }
+    }
 
-    if (applied || params.has("name") || params.has("view") || params.has("mkt") || params.has("watchlist")) {{
+    if (applied || params.has("name") || params.has("view") || params.has("mkt") || params.has("watchlist")) {
         history.replaceState(null, "", window.location.pathname + window.location.search);
-    }}
+    }
     return applied;
-}}
+}
 
 // ==========================================
 // 2. Bookmark 股票與「我的監測清單」(localStorage)
 // ==========================================
-function getWatchlist() {{
-    try {{
+function getWatchlist() {
+    try {
         const raw = JSON.parse(localStorage.getItem(WATCHLIST_STORAGE) || "[]");
         if (!Array.isArray(raw)) return [];
         const normalized = [];
-        for (const item of raw) {{
+        for (const item of raw) {
             const n = normalizeTickerStandard(item);
             if (n && !normalized.includes(n)) normalized.push(n);
-        }}
+        }
         return normalized;
-    }} catch (e) {{
+    } catch (e) {
         return [];
-    }}
-}}
+    }
+}
 
-function saveWatchlist(arr) {{
+function saveWatchlist(arr) {
     const unique = [];
-    for (const item of (arr || [])) {{
+    for (const item of (arr || [])) {
         const n = normalizeTickerStandard(item);
         if (n && !unique.includes(n)) unique.push(n);
-    }}
+    }
     localStorage.setItem(WATCHLIST_STORAGE, JSON.stringify(unique));
     updateWatchlistUI();
     return unique;
-}}
+}
 
-function toggleBookmark(rawTicker) {{
+function toggleBookmark(rawTicker) {
     const sym = normalizeTickerStandard(rawTicker);
     if (!sym) return;
     const list = getWatchlist();
     const idx = list.indexOf(sym);
-    if (idx >= 0) {{
+    if (idx >= 0) {
         list.splice(idx, 1);
         saveWatchlist(list);
-        showStatus(`☆ 已從「我的監測清單」移除 <b>${{escapeHtml(sym)}}</b>。`, "#8b949e");
-    }} else {{
+        showStatus(`☆ 已從「我的監測清單」移除 <b>${escapeHtml(sym)}</b>。`, "#8b949e");
+    } else {
         list.push(sym);
         saveWatchlist(list);
-        showStatus(`★ 已將 <b>${{escapeHtml(sym)}}</b> 加入「我的監測清單」。`, "#e3b341");
-    }}
-}}
+        showStatus(`★ 已將 <b>${escapeHtml(sym)}</b> 加入「我的監測清單」。`, "#e3b341");
+    }
+}
 
-function bookmarkInputTickers() {{
+function bookmarkInputTickers() {
     const inputEl = document.getElementById("friend-tickers-input");
     const rawText = inputEl ? inputEl.value.trim() : "";
-    if (!rawText) {{
+    if (!rawText) {
         showStatus("⚠️ 請先喺查詢框輸入股票代號（例如：3988、5、NVDA），再撳「加入監測清單」。", "#d29922");
         return;
-    }}
+    }
     const added = parseTickerListStandard(rawText, 20);
-    if (added.length === 0) {{
+    if (added.length === 0) {
         showStatus("⚠️ 未能辨識有效股票代號。", "#d29922");
         return;
-    }}
+    }
     const merged = Array.from(new Set(getWatchlist().concat(added)));
     saveWatchlist(merged);
-    showStatus(`★ 已將 <b>${{added.map(escapeHtml).join(", ")}}</b> 加入「我的監測清單」（現共 ${{merged.length}} 隻）。`, "#e3b341");
-}}
+    showStatus(`★ 已將 <b>${added.map(escapeHtml).join(", ")}</b> 加入「我的監測清單」（現共 ${merged.length} 隻）。`, "#e3b341");
+}
 
-function updateWatchlistUI() {{
+function updateWatchlistUI() {
     const list = getWatchlist();
     const badge = document.getElementById("watchlist-count-badge");
     if (badge) badge.textContent = String(list.length);
 
-    document.querySelectorAll("[data-bm-ticker]").forEach(btn => {{
+    document.querySelectorAll("[data-bm-ticker]").forEach(btn => {
         const tk = normalizeTickerStandard(btn.getAttribute("data-bm-ticker"));
         const isSaved = list.includes(tk);
         btn.textContent = isSaved ? "★" : "☆";
         btn.classList.toggle("active", isSaved);
         btn.setAttribute("aria-pressed", isSaved ? "true" : "false");
-    }});
+    });
 
     applyViewAndFilter();
-}}
+}
 
 // ==========================================
 // 3. 統一「⭐ 我的監測清單」整合表格與圖表引擎
 // ==========================================
-function restoreTeleportedWatchlistCards() {{
+function restoreTeleportedWatchlistCards() {
     const wlCardsWrap = document.getElementById("watchlist-unified-cards");
     if (!wlCardsWrap) return;
     const cards = Array.from(wlCardsWrap.querySelectorAll(".stock-card"));
-    for (const card of cards) {{
+    for (const card of cards) {
         const origId = card.getAttribute("data-orig-id");
-        if (origId) {{
+        if (origId) {
             card.id = origId;
-            const placeholder = document.querySelector(`.card-home-placeholder[data-for="${{origId}}"]`);
-            if (placeholder && placeholder.parentNode) {{
+            const placeholder = document.querySelector(`.card-home-placeholder[data-for="${origId}"]`);
+            if (placeholder && placeholder.parentNode) {
                 placeholder.parentNode.insertBefore(card, placeholder);
-            }}
-        }}
-    }}
-}}
+            }
+        }
+    }
+}
 
-function findBestRowForTicker(ticker) {{
+function findBestRowForTicker(ticker) {
     const selectors = [
-        `#section-HK tbody tr.stock-row[data-ticker="${{ticker}}"]`,
-        `#section-US tbody tr.stock-row[data-ticker="${{ticker}}"]`,
-        `#lowscore-pool-tbody tr.stock-row[data-ticker="${{ticker}}"][data-source="日線 1D"]`,
-        `#my-custom-tbody tr.stock-row[data-ticker="${{ticker}}"]`,
-        `#section-WEEKLY-HK tbody tr.stock-row[data-ticker="${{ticker}}"]`,
-        `#section-WEEKLY-US tbody tr.stock-row[data-ticker="${{ticker}}"]`,
-        `#lowscore-pool-tbody tr.stock-row[data-ticker="${{ticker}}"]`,
+        `#section-HK tbody tr.stock-row[data-ticker="${ticker}"]`,
+        `#section-US tbody tr.stock-row[data-ticker="${ticker}"]`,
+        `#lowscore-pool-tbody tr.stock-row[data-ticker="${ticker}"][data-source="日線 1D"]`,
+        `#my-custom-tbody tr.stock-row[data-ticker="${ticker}"]`,
+        `#section-WEEKLY-HK tbody tr.stock-row[data-ticker="${ticker}"]`,
+        `#section-WEEKLY-US tbody tr.stock-row[data-ticker="${ticker}"]`,
+        `#lowscore-pool-tbody tr.stock-row[data-ticker="${ticker}"]`,
     ];
-    for (const sel of selectors) {{
+    for (const sel of selectors) {
         const found = document.querySelector(sel);
         if (found) return found;
-    }}
+    }
     return null;
-}}
+}
 
-function renderUnifiedWatchlistView() {{
+function renderUnifiedWatchlistView() {
     const wlSec = document.getElementById("section-WATCHLIST");
     const wlTbody = document.getElementById("watchlist-unified-tbody");
     const wlCardsWrap = document.getElementById("watchlist-unified-cards");
@@ -1243,7 +1246,7 @@ function renderUnifiedWatchlistView() {{
     let hiddenLowScoreCount = 0;
     let renderedCount = 0;
 
-    for (const tk of watchlist) {{
+    for (const tk of watchlist) {
         const isHk = tk.endsWith(".HK");
         if (currentMarketScope === "HK" && !isHk) continue;
         if (currentMarketScope === "US" && isHk) continue;
@@ -1253,12 +1256,12 @@ function renderUnifiedWatchlistView() {{
 
         const scoreVal = parseFloat(srcRow.getAttribute("data-score") || "0");
         const styleOk = matchesStyleAndScore(srcRow, currentStyleFilter);
-        if (!styleOk) {{
-            if (scoreVal < {MIN_PUBLIC_SCORE}) {{
+        if (!styleOk) {
+            if (scoreVal < __MIN_PUBLIC_SCORE__) {
                 hiddenLowScoreCount += 1;
-            }}
+            }
             continue;
-        }}
+        }
 
         renderedCount += 1;
         const clonedRow = srcRow.cloneNode(true);
@@ -1267,344 +1270,341 @@ function renderUnifiedWatchlistView() {{
 
         const srcTag = srcRow.getAttribute("data-source") || "日線 1D";
         const rankCell = clonedRow.querySelector("td.rank-cell");
-        if (rankCell) {{
-            rankCell.innerHTML = `<strong>#${{renderedCount}}</strong><br><span class="source-tag-pill">${{escapeHtml(srcTag)}}</span>`;
-        }}
+        if (rankCell) {
+            rankCell.innerHTML = `<strong>#${renderedCount}</strong><br><span class="source-tag-pill">${escapeHtml(srcTag)}</span>`;
+        }
 
         const bmBtn = clonedRow.querySelector("[data-bm-ticker]");
-        if (bmBtn) {{
+        if (bmBtn) {
             bmBtn.textContent = "★";
             bmBtn.classList.add("active");
             bmBtn.setAttribute("aria-pressed", "true");
-        }}
+        }
 
         const origCardId = srcRow.getAttribute("data-card-id");
-        const wlAnchorId = `wl-card-${{tk.replace(/\\./g, "-")}}`;
+        const wlAnchorId = `wl-card-${tk.replace(/\./g, "-")}`;
         const chartLink = clonedRow.querySelector("a.btn-chart");
-        if (origCardId) {{
-            const cardEl = document.getElementById(origCardId) || document.querySelector(`.stock-card[data-orig-id="${{origCardId}}"]`);
-            if (cardEl && cardEl.parentNode) {{
-                if (!document.querySelector(`.card-home-placeholder[data-for="${{origCardId}}"]`)) {{
+        if (origCardId) {
+            const cardEl = document.getElementById(origCardId) || document.querySelector(`.stock-card[data-orig-id="${origCardId}"]`);
+            if (cardEl && cardEl.parentNode) {
+                if (!document.querySelector(`.card-home-placeholder[data-for="${origCardId}"]`)) {
                     const ph = document.createElement("div");
                     ph.className = "card-home-placeholder";
                     ph.setAttribute("data-for", origCardId);
                     ph.style.display = "none";
                     cardEl.parentNode.insertBefore(ph, cardEl);
-                }}
+                }
                 cardEl.id = wlAnchorId;
                 cardEl.style.display = "";
                 const cardBm = cardEl.querySelector("[data-bm-ticker]");
-                if (cardBm) {{
+                if (cardBm) {
                     cardBm.textContent = "★";
                     cardBm.classList.add("active");
-                }}
+                }
                 wlCardsWrap.appendChild(cardEl);
 
                 const plotDiv = cardEl.querySelector(".js-plotly-plot");
-                if (plotDiv && window.Plotly && window.Plotly.Plots) {{
-                    setTimeout(() => {{
-                        try {{ window.Plotly.Plots.resize(plotDiv); }} catch (e) {{}}
-                    }}, 60);
-                }}
-                if (chartLink) {{
-                    chartLink.setAttribute("href", `#${{wlAnchorId}}`);
-                }}
-            }}
-        }}
+                if (plotDiv && window.Plotly && window.Plotly.Plots) {
+                    setTimeout(() => {
+                        try { window.Plotly.Plots.resize(plotDiv); } catch (e) {}
+                    }, 60);
+                }
+                if (chartLink) {
+                    chartLink.setAttribute("href", `#${wlAnchorId}`);
+                }
+            }
+        }
 
         wlTbody.appendChild(clonedRow);
-    }}
+    }
 
-    if (wlHintBar) {{
-        if (hiddenLowScoreCount > 0) {{
+    if (wlHintBar) {
+        if (hiddenLowScoreCount > 0) {
             wlHintBar.style.display = "flex";
             wlHintBar.innerHTML = `
-                <span>ℹ️ 另有 <b>${{hiddenLowScoreCount}} 隻</b>監測股票目前評分低於 {MIN_PUBLIC_SCORE} 分（已按第 3 層策略篩選暫時隱藏）。</span>
+                <span>ℹ️ 另有 <b>${hiddenLowScoreCount} 隻</b>監測股票目前評分低於 __MIN_PUBLIC_SCORE__ 分（已按第 3 層策略篩選暫時隱藏）。</span>
                 <button type="button" class="btn-token" style="padding:4px 10px; font-size:0.78rem;" onclick="filterRows('ALL', document.getElementById('btn-filter-ALL'))">顯示全部監測股</button>
             `;
-        }} else {{
+        } else {
             wlHintBar.style.display = "none";
-        }}
-    }}
+        }
+    }
 
-    if (wlEmptyRow) {{
-        if (watchlist.length === 0) {{
+    if (wlEmptyRow) {
+        if (watchlist.length === 0) {
             wlEmptyRow.style.display = "";
             wlEmptyRow.querySelector("td").innerHTML = "尚未加入任何監測股票。撳榜單或查詢結果旁嘅 <b>☆</b> 即可收藏（亦可喺「🔎 查詢其他股票」輸入代號後撳「☆ 加入監測清單」）。";
-        }} else if (renderedCount === 0) {{
+        } else if (renderedCount === 0) {
             wlEmptyRow.style.display = "";
             wlEmptyRow.querySelector("td").innerHTML = "目前「市場範圍」或「策略篩選」條件下暫無顯示的監測股票，可切換上方第 2／第 3 層篩選條件查看。";
-        }} else {{
+        } else {
             wlEmptyRow.style.display = "none";
-        }}
-    }}
-}}
+        }
+    }
+}
 
 // ==========================================
 // 4. 個人化隔離顯示：「查詢其他股票」分頁控制
 // ==========================================
-function getMyTickers() {{
-    try {{
+function getMyTickers() {
+    try {
         const arr = JSON.parse(localStorage.getItem(MY_TICKERS_STORAGE) || "[]");
         if (!Array.isArray(arr)) return [];
         const out = [];
-        for (const x of arr) {{
+        for (const x of arr) {
             const n = normalizeTickerStandard(x);
             if (n && !out.includes(n)) out.push(n);
-        }}
+        }
         return out;
-    }} catch (e) {{
+    } catch (e) {
         return [];
-    }}
-}}
+    }
+}
 
-function saveMyTickers(arr) {{
+function saveMyTickers(arr) {
     const unique = [];
-    for (const x of (arr || [])) {{
+    for (const x of (arr || [])) {
         const n = normalizeTickerStandard(x);
         if (n && !unique.includes(n)) unique.push(n);
-    }}
+    }
     localStorage.setItem(MY_TICKERS_STORAGE, JSON.stringify(unique));
     const badge = document.getElementById("custom-count-badge");
     if (badge) badge.textContent = String(unique.length);
     return unique;
-}}
+}
 
-function getRenderedCustomTickersSet() {{
+function getRenderedCustomTickersSet() {
     const rendered = new Set();
-    document.querySelectorAll("#my-custom-tbody tr.my-custom-item").forEach(el => {{
+    document.querySelectorAll("#my-custom-tbody tr.my-custom-item").forEach(el => {
         const tk = normalizeTickerStandard(el.getAttribute("data-ticker") || "");
         if (tk) rendered.add(tk);
-    }});
+    });
     return rendered;
-}}
+}
 
-function updateCustomSectionContent() {{
+function updateCustomSectionContent() {
     const myTickers = saveMyTickers(getMyTickers());
     const sec = document.getElementById("section-MY-CUSTOM");
     if (!sec) return;
 
-    if (currentPrimaryView !== "CUSTOM") {{
+    if (currentPrimaryView !== "CUSTOM") {
         sec.style.display = "none";
         return;
-    }}
+    }
 
     sec.style.display = "";
     const renderedSet = getRenderedCustomTickersSet();
 
-    sec.querySelectorAll("tbody tr.my-custom-item").forEach(el => {{
+    sec.querySelectorAll("tbody tr.my-custom-item").forEach(el => {
         const tk = normalizeTickerStandard(el.getAttribute("data-ticker") || "");
         const isHk = tk.endsWith(".HK");
         const mktOk = (currentMarketScope === "ALL") || (currentMarketScope === "HK" && isHk) || (currentMarketScope === "US" && !isHk);
         const styleOk = matchesStyleAndScore(el, currentStyleFilter);
         el.style.display = (myTickers.includes(tk) && mktOk && styleOk) ? "" : "none";
-    }});
+    });
 
-    sec.querySelectorAll(".stock-card.my-custom-item").forEach(el => {{
+    sec.querySelectorAll(".stock-card.my-custom-item").forEach(el => {
         const tk = normalizeTickerStandard(el.getAttribute("data-ticker") || "");
         const isHk = tk.endsWith(".HK");
         const mktOk = (currentMarketScope === "ALL") || (currentMarketScope === "HK" && isHk) || (currentMarketScope === "US" && !isHk);
         const styleOk = matchesStyleAndScore(el, currentStyleFilter);
         el.style.display = (myTickers.includes(tk) && mktOk && styleOk) ? "" : "none";
-    }});
+    });
 
     const emptyRow = document.getElementById("my-custom-empty-row");
     const pendingRow = document.getElementById("my-custom-pending-row");
     const pendingText = document.getElementById("pending-msg-text");
 
     const missingTickers = myTickers.filter(tk => !renderedSet.has(tk));
-    if (pendingRow) {{
-        if (missingTickers.length > 0) {{
+    if (pendingRow) {
+        if (missingTickers.length > 0) {
             pendingRow.style.display = "";
-            if (pendingText) {{
-                pendingText.innerHTML = `⏳ 正在等待雲端計算及 GitHub Pages 部署 <b>${{missingTickers.map(escapeHtml).join(", ")}}</b>（約 60 至 90 秒），系統會每 10 秒自動偵測並刷新...`;
-            }}
-        }} else {{
+            if (pendingText) {
+                pendingText.innerHTML = `⏳ 正在等待雲端計算及 GitHub Pages 部署 <b>${missingTickers.map(escapeHtml).join(", ")}</b>（約 60 至 90 秒），系統會每 10 秒自動偵測並刷新...`;
+            }
+        } else {
             pendingRow.style.display = "none";
-        }}
-    }}
-    if (emptyRow) {{
+        }
+    }
+    if (emptyRow) {
         emptyRow.style.display = (myTickers.length === 0) ? "" : "none";
-    }}
-}}
+    }
+}
 
-function removeMyCustomTicker(rawTicker) {{
+function removeMyCustomTicker(rawTicker) {
     const sym = normalizeTickerStandard(rawTicker);
     const updated = getMyTickers().filter(x => x !== sym);
     saveMyTickers(updated);
     updateCustomSectionContent();
-}}
+}
 
-function cancelPendingTickers() {{
+function cancelPendingTickers() {
     const renderedSet = getRenderedCustomTickersSet();
     const kept = getMyTickers().filter(tk => renderedSet.has(tk));
     saveMyTickers(kept);
-    if (activePollTimer) {{
+    if (activePollTimer) {
         clearInterval(activePollTimer);
         activePollTimer = null;
-    }}
+    }
     updateCustomSectionContent();
     showStatus("ℹ️ 已取消等待中之查詢項目。", "#8b949e");
-}}
+}
 
-function clearMyCustomTickers() {{
+function clearMyCustomTickers() {
     localStorage.removeItem(MY_TICKERS_STORAGE);
-    if (activePollTimer) {{
+    if (activePollTimer) {
         clearInterval(activePollTimer);
         activePollTimer = null;
-    }}
+    }
     updateCustomSectionContent();
     showStatus("🗑️ 已清除本機查詢過的手頭股票顯示紀錄。", "#8b949e");
-}}
+}
 
 // ==========================================
 // 5. 智能輪詢：主動偵測 GitHub Pages 新版 HTML 是否已上線
 // ==========================================
-async function checkCloudDeploymentNow(targetTickers) {{
+async function checkCloudDeploymentNow(targetTickers) {
     const targets = targetTickers || getMyTickers().filter(tk => !getRenderedCustomTickersSet().has(tk));
     if (!targets || targets.length === 0) return true;
 
-    try {{
-        const checkUrl = `${{window.location.pathname}}?nocache=${{Date.now()}}`;
-        const resp = await fetch(checkUrl, {{ cache: "no-store" }});
+    try {
+        const checkUrl = `${window.location.pathname}?nocache=${Date.now()}`;
+        const resp = await fetch(checkUrl, { cache: "no-store" });
         if (!resp.ok) return false;
         const htmlText = await resp.text();
-        const allReady = targets.every(tk => htmlText.includes(`data-ticker="${{tk}}"`));
-        if (allReady) {{
-            if (activePollTimer) {{
+        const allReady = targets.every(tk => htmlText.includes(`data-ticker="${tk}"`));
+        if (allReady) {
+            if (activePollTimer) {
                 clearInterval(activePollTimer);
                 activePollTimer = null;
-            }}
-            showStatus(`✅ 雲端計算及網頁部署完成（<b>${{targets.join(", ")}}</b>），正在載入最新結果...`, "#3fb950");
-            setTimeout(() => {{
-                window.location.replace(`${{window.location.pathname}}?v=${{Date.now()}}`);
-            }}, 500);
+            }
+            showStatus(`✅ 雲端計算及網頁部署完成（<b>${targets.join(", ")}</b>），正在載入最新結果...`, "#3fb950");
+            setTimeout(() => {
+                window.location.replace(`${window.location.pathname}?v=${Date.now()}`);
+            }, 500);
             return true;
-        }}
-    }} catch (e) {{
-        // 忽略單次網絡波動
-    }}
+        }
+    } catch (e) {}
     return false;
-}}
+}
 
-function startSmartDeploymentPoller(targetTickers) {{
-    if (activePollTimer) {{
+function startSmartDeploymentPoller(targetTickers) {
+    if (activePollTimer) {
         clearInterval(activePollTimer);
         activePollTimer = null;
-    }}
+    }
     let elapsed = 0;
     const maxWait = 150;
-    activePollTimer = setInterval(async () => {{
+    activePollTimer = setInterval(async () => {
         elapsed += 10;
-        showStatus(`🚀 雲端已接收查詢（<b>${{targetTickers.join(", ")}}</b>）！已用 <b>${{elapsed}} 秒</b>，系統正每 10 秒自動偵測 GitHub Pages 部署狀態...`, "#3fb950");
+        showStatus(`🚀 雲端已接收查詢（<b>${targetTickers.join(", ")}</b>）！已用 <b>${elapsed} 秒</b>，系統正每 10 秒自動偵測 GitHub Pages 部署狀態...`, "#3fb950");
         const ready = await checkCloudDeploymentNow(targetTickers);
-        if (!ready && elapsed >= maxWait) {{
+        if (!ready && elapsed >= maxWait) {
             clearInterval(activePollTimer);
             activePollTimer = null;
-            showStatus(`⚠️ 已等待 ${{maxWait}} 秒仍未偵測到新版網頁（請檢查 GitHub 倉庫 Actions 分頁確認 update_radar.yml 是否執行成功）。`, "#d29922");
-        }}
-    }}, 10000);
-}}
+            showStatus(`⚠️ 已等待 ${maxWait} 秒仍未偵測到新版網頁（請檢查 GitHub 倉庫 Actions 分頁確認 update_radar.yml 是否執行成功）。`, "#d29922");
+        }
+    }, 10000);
+}
 
 // ==========================================
 // 6. 即時查詢手頭股票
 // ==========================================
-async function submitFriendQuery() {{
+async function submitFriendQuery() {
     const token = localStorage.getItem(STORAGE_KEY);
-    if (!token) {{
+    if (!token) {
         togglePanel("token-panel");
         showStatus("⚠️ 純睇榜單免金鑰；如需觸發雲端即時查詢，請先喺「🔑 金鑰設定」輸入具觸發權限嘅 GitHub Token。", "#d29922");
         return;
-    }}
+    }
 
     const rawTickers = (document.getElementById("friend-tickers-input").value || "").trim();
-    if (!rawTickers) {{
+    if (!rawTickers) {
         showStatus("⚠️ 請輸入至少一個港股或美股代號（例如：3988、5、NVDA）。", "#d29922");
         return;
-    }}
+    }
 
     const tickers = parseTickerListStandard(rawTickers, 10);
+    showStatus(`⏳ 正在向 GitHub 雲端發送查詢指令（<b>${tickers.join(", ")}</b>）...`, "#58a6ff");
 
-    showStatus(`⏳ 正在向 GitHub 雲端發送查詢指令（<b>${{tickers.join(", ")}}</b>）...`, "#58a6ff");
-
-    try {{
-        const url = "https://api.github.com/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW_FILE}/dispatches";
-        const resp = await fetch(url, {{
+    try {
+        const url = "https://api.github.com/repos/__GITHUB_OWNER__/__GITHUB_REPO__/actions/workflows/__GITHUB_WORKFLOW_FILE__/dispatches";
+        const resp = await fetch(url, {
             method: "POST",
-            headers: {{
+            headers: {
                 "Accept": "application/vnd.github+json",
                 "Authorization": "Bearer " + token,
                 "X-GitHub-Api-Version": "2022-11-28",
                 "Content-Type": "application/json"
-            }},
-            body: JSON.stringify({{
+            },
+            body: JSON.stringify({
                 ref: "main",
-                inputs: {{
+                inputs: {
                     mode: "custom",
                     custom_tickers: tickers.join(","),
                     friend_name: "自用"
-                }}
-            }})
-        }});
+                }
+            })
+        });
 
-        if (resp.status === 204) {{
+        if (resp.status === 204) {
             saveMyTickers(getMyTickers().concat(tickers));
             switchPrimaryView("CUSTOM");
             document.getElementById("friend-tickers-input").value = "";
-            showStatus(`🚀 雲端已成功接收查詢（<b>${{tickers.join(", ")}}</b>）！預計 60 至 90 秒完成計算與部署，系統將自動刷新...`, "#3fb950");
+            showStatus(`🚀 雲端已成功接收查詢（<b>${tickers.join(", ")}</b>）！預計 60 至 90 秒完成計算與部署，系統將自動刷新...`, "#3fb950");
             startSmartDeploymentPoller(tickers);
-        }} else {{
+        } else {
             let detailMsg = "";
-            try {{
+            try {
                 const errObj = await resp.json();
-                detailMsg = errObj && errObj.message ? `（${{escapeHtml(errObj.message)}}）` : "";
-            }} catch (e) {{}}
-            if (resp.status === 422) {{
-                showStatus(`❌ 觸發被拒 (HTTP 422)${{detailMsg}}：請確認倉庫內 .github/workflows/update_radar.yml 已更新至最新版本。`, "#f85149");
-            }} else if (resp.status === 401 || resp.status === 403) {{
-                showStatus(`❌ 金鑰無效或權限不足 (HTTP ${{resp.status}})${{detailMsg}}：請確認 Token 已開啟 Actions: Read and write 權限。`, "#f85149");
-            }} else {{
-                showStatus(`❌ 查詢觸發失敗 (HTTP ${{resp.status}})${{detailMsg}}，請稍後再試。`, "#f85149");
-            }}
-        }}
-    }} catch (err) {{
+                detailMsg = errObj && errObj.message ? `（${escapeHtml(errObj.message)}）` : "";
+            } catch (e) {}
+            if (resp.status === 422) {
+                showStatus(`❌ 觸發被拒 (HTTP 422)${detailMsg}：請確認倉庫內 .github/workflows/update_radar.yml 已更新至最新版本。`, "#f85149");
+            } else if (resp.status === 401 || resp.status === 403) {
+                showStatus(`❌ 金鑰無效或權限不足 (HTTP ${resp.status})${detailMsg}：請確認 Token 已開啟 Actions: Read and write 權限。`, "#f85149");
+            } else {
+                showStatus(`❌ 查詢觸發失敗 (HTTP ${resp.status})${detailMsg}，請稍後再試。`, "#f85149");
+            }
+        }
+    } catch (err) {
         showStatus("❌ 網絡連線異常：" + escapeHtml(err.message), "#f85149");
-    }}
-}}
+    }
+}
 
 // ==========================================
 // 7. WebCrypto AES-256-GCM 端對端解密管理員後台
 // ==========================================
-function b64ToBytes(b64) {{
+function b64ToBytes(b64) {
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return bytes;
-}}
+}
 
-function escapeHtml(str) {{
+function escapeHtml(str) {
     return String(str)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
-}}
+}
 
-async function tryUnlockAdminPanel() {{
+async function tryUnlockAdminPanel() {
     const adminKey = localStorage.getItem(ADMIN_KEY_STORAGE);
     const adminBtn = document.getElementById("btn-admin-panel");
-    if (!adminKey) {{
+    if (!adminKey) {
         if (adminBtn) adminBtn.style.display = "none";
         return false;
-    }}
+    }
 
-    if (!ENCRYPTED_FRIEND_STATS || !ENCRYPTED_FRIEND_STATS.ct) {{
+    if (!ENCRYPTED_FRIEND_STATS || !ENCRYPTED_FRIEND_STATS.ct) {
         if (adminBtn) adminBtn.style.display = "inline-block";
         document.getElementById("admin-stats-content").innerHTML = "尚未有加密統計紀錄。";
         return true;
-    }}
+    }
 
-    try {{
+    try {
         const enc = new TextEncoder();
         const salt = b64ToBytes(ENCRYPTED_FRIEND_STATS.salt);
         const iv = b64ToBytes(ENCRYPTED_FRIEND_STATS.iv);
@@ -1615,14 +1615,14 @@ async function tryUnlockAdminPanel() {{
             "raw", enc.encode(adminKey), "PBKDF2", false, ["deriveKey"]
         );
         const aesKey = await window.crypto.subtle.deriveKey(
-            {{ name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" }},
+            { name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" },
             baseKey,
-            {{ name: "AES-GCM", length: 256 }},
+            { name: "AES-GCM", length: 256 },
             false,
             ["decrypt"]
         );
         const plainBuf = await window.crypto.subtle.decrypt(
-            {{ name: "AES-GCM", iv: iv }},
+            { name: "AES-GCM", iv: iv },
             aesKey,
             ct
         );
@@ -1631,43 +1631,43 @@ async function tryUnlockAdminPanel() {{
         if (adminBtn) adminBtn.style.display = "inline-block";
         renderAdminStatsTable(stats);
         return true;
-    }} catch (e) {{
+    } catch (e) {
         if (adminBtn) adminBtn.style.display = "none";
         return false;
-    }}
-}}
+    }
+}
 
-function renderAdminStatsTable(stats) {{
+function renderAdminStatsTable(stats) {
     const container = document.getElementById("admin-stats-content");
-    const friends = stats.friends || {{}};
+    const friends = stats.friends || {};
     const names = Object.keys(friends);
-    if (names.length === 0) {{
+    if (names.length === 0) {
         container.innerHTML = "暫無查詢紀錄。";
         return;
-    }}
+    }
 
     names.sort((a, b) => (friends[b].total_queries || 0) - (friends[a].total_queries || 0));
 
     let rows = "";
-    for (const fname of names) {{
+    for (const fname of names) {
         const info = friends[fname];
-        const tObj = info.tickers || {{}};
+        const tObj = info.tickers || {};
         const tList = Object.keys(tObj)
             .sort((x, y) => (tObj[y].count || 0) - (tObj[x].count || 0))
-            .map(sym => {{
-                const nm = tObj[sym].name && tObj[sym].name !== sym ? ` ${{escapeHtml(tObj[sym].name)}}` : "";
-                return `<span style="display:inline-block; background:#21262d; border:1px solid #30363d; border-radius:5px; padding:2px 7px; margin:2px 4px 2px 0; font-size:0.78rem;"><b style="color:#58a6ff;">${{escapeHtml(sym)}}</b>${{nm}} <span style="color:#3fb950;">(${{tObj[sym].count}}次)</span></span>`;
-            }})
+            .map(sym => {
+                const nm = tObj[sym].name && tObj[sym].name !== sym ? ` ${escapeHtml(tObj[sym].name)}` : "";
+                return `<span style="display:inline-block; background:#21262d; border:1px solid #30363d; border-radius:5px; padding:2px 7px; margin:2px 4px 2px 0; font-size:0.78rem;"><b style="color:#58a6ff;">${escapeHtml(sym)}</b>${nm} <span style="color:#3fb950;">(${tObj[sym].count}次)</span></span>`;
+            })
             .join("");
 
         rows += `
         <tr>
-            <td><b style="color:#f0f6fc;">${{escapeHtml(fname)}}</b></td>
-            <td><span class="score-pill">${{info.total_queries || 0}} 次</span></td>
-            <td>${{tList || "-"}}</td>
-            <td style="color:#8b949e; font-size:0.78rem;">${{escapeHtml(info.last_active || "-")}}</td>
+            <td><b style="color:#f0f6fc;">${escapeHtml(fname)}</b></td>
+            <td><span class="score-pill">${info.total_queries || 0} 次</span></td>
+            <td>${tList || "-"}</td>
+            <td style="color:#8b949e; font-size:0.78rem;">${escapeHtml(info.last_active || "-")}</td>
         </tr>`;
-    }}
+    }
 
     container.innerHTML = `
     <div style="overflow-x:auto;">
@@ -1680,12 +1680,12 @@ function renderAdminStatsTable(stats) {{
                     <th>最後活躍時間</th>
                 </tr>
             </thead>
-            <tbody>${{rows}}</tbody>
+            <tbody>${rows}</tbody>
         </table>
     </div>`;
-}}
+}
 
-function generateMagicLink() {{
+function generateMagicLink() {
     const fview = (document.getElementById("gen-friend-mkt").value || "DAILY").trim();
     const fwlRaw = (document.getElementById("gen-friend-watchlist").value || "").trim();
     const fwlNorm = parseTickerListStandard(fwlRaw, 30);
@@ -1695,7 +1695,7 @@ function generateMagicLink() {{
     if (fwlNorm.length > 0) hashParams.set("watchlist", fwlNorm.join(","));
 
     const baseUrl = window.location.origin + window.location.pathname;
-    const magicUrl = hashParams.toString() ? `${{baseUrl}}#${{hashParams.toString()}}` : baseUrl;
+    const magicUrl = hashParams.toString() ? `${baseUrl}#${hashParams.toString()}` : baseUrl;
 
     const outBox = document.getElementById("magic-link-output");
     const urlInput = document.getElementById("magic-link-url");
@@ -1703,21 +1703,21 @@ function generateMagicLink() {{
     urlInput.value = magicUrl;
     urlInput.select();
 
-    if (navigator.clipboard && navigator.clipboard.writeText) {{
-        navigator.clipboard.writeText(magicUrl).then(() => {{
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(magicUrl).then(() => {
             showStatus("✅ 已產生並複製個人化偏好連結（不含 Token，可安全分享）。", "#3fb950");
-        }}).catch(() => {{
+        }).catch(() => {
             showStatus("✅ 已產生個人化偏好連結，請複製上方網址框內容發送。", "#3fb950");
-        }});
-    }} else {{
+        });
+    } else {
         showStatus("✅ 已產生個人化偏好連結，請複製上方網址框內容發送。", "#3fb950");
-    }}
-}}
+    }
+}
 
 // ==========================================
 // 8. 動態策略指南橫幅 + 一鍵複製 AI 分析數據
 // ==========================================
-function updateDynamicStrategyBanner() {{
+function updateDynamicStrategyBanner() {
     const banner = document.getElementById("dynamic-strategy-banner");
     if (!banner) return;
 
@@ -1726,8 +1726,8 @@ function updateDynamicStrategyBanner() {{
     let pill = "";
     let bullets = [];
 
-    if (currentPrimaryView === "WEEKLY") {{
-        if (currentMarketScope === "US") {{
+    if (currentPrimaryView === "WEEKLY") {
+        if (currentMarketScope === "US") {
             cls += " banner-gold";
             title = "👑 美股週線長線實戰紀律（建議只揀 ≥ 9.0 分頂級精選）";
             pill = "中長線波段 · 持倉數週至數月";
@@ -1735,7 +1735,7 @@ function updateDynamicStrategyBanner() {{
                 "<b>分數門檻影響：</b>回測顯示美股週線 <b>≥ 9.0 分</b> 代表 20 週生命線承接、週線零軸上 MACD 多頭、低中位 KDJ 及充沛 RSI 四關齊備，能有效過濾平庸跟隨股；8.0 至 8.5 分僅建議作次選觀察。",
                 "<b>買賣節奏：</b>每週六收週確認後檢視，優先於回踩 20 週中軌附近分注吸納，跌穿 20 週生命線收週即嚴格止蝕。"
             ];
-        }} else if (currentMarketScope === "HK") {{
+        } else if (currentMarketScope === "HK") {
             cls += " banner-green";
             title = "🇭🇰 港股週線長線實戰紀律（聚焦 ≥ 8.0 分週線零軸轉強股）";
             pill = "中長線波段 · 避開下跌通道";
@@ -1743,7 +1743,7 @@ function updateDynamicStrategyBanner() {{
                 "<b>分數門檻影響：</b>港股大市波幅較大，週線 <b>≥ 8.0 分</b> 代表股價已收復並穩企 20 週生命線，且週線 MACD 出現零軸附近金叉或強勢多頭，勝率遠高於 5.5 至 7.5 分左側反彈股。",
                 "<b>買賣節奏：</b>宜等週線放量（週量比 ≥ 1.2x）確認突破後順勢跟進，避免重倉追高已偏離週線上軌的標的。"
             ];
-        }} else {{
+        } else {
             cls += " banner-gold";
             title = "📅 週線長線雷達 (1W) 選股與分數門檻指南";
             pill = "過濾日線雜訊 · 捕捉主升浪";
@@ -1751,31 +1751,31 @@ function updateDynamicStrategyBanner() {{
                 "<b>週線 vs 日線：</b>週線以「20 週生命線 + 週線 MACD」為核心，專捉大級別波段趨勢；適合上班族每週檢視一次，無需每日盯盤。",
                 "<b>分數差異指引：</b><b>美股建議嚴選 ≥ 9.0 分</b>（已自動為「只看美股」預設篩選）；<b>港股建議聚焦 ≥ 8.0 分</b>；5.5 至 7.5 分僅屬早期築底或觀察階段。"
             ];
-        }}
-    }} else if (currentPrimaryView === "DAILY") {{
-        if (currentMarketScope === "US") {{
+        }
+    } else if (currentPrimaryView === "DAILY") {
+        if (currentMarketScope === "US") {
             title = "🇺🇸 美股日線雷達 (1D) 短線波段指南";
             pill = "短線波段 · 持倉數日至兩週";
             bullets = [
                 "<b>適用場景：</b>開市前 45 分鐘掃描昨日收市定型訊號，專捉日線級別剛啟動的波段機會。",
                 "<b>分數差異指引：</b><b>≥ 8.0 分（嚴格順勢）</b>代表 MACD 零軸上多頭加上 KDJ 低位啟動，爆發力最強；<b>5.5 至 7.5 分（機會波段）</b>屬超賣反彈或空中加油，必須配合第一支持位設好止蝕。"
             ];
-        }} else if (currentMarketScope === "HK") {{
+        } else if (currentMarketScope === "HK") {
             title = "🇭🇰 港股日線雷達 (1D) 盤中防騙線指南";
             pill = "開市前 + 盤中每小時追蹤";
             bullets = [
                 "<b>盤中防騙線重點：</b>港股交易時段內指標會隨現價跳動，若股價上升但推算全日量比 <b>&lt; 0.80x（縮量）</b>，慎防無量虛升騙線，建議等 15:30 臨近收市再確認。",
                 "<b>分數差異指引：</b><b>≥ 8.0 分</b>為順勢強勢股；<b>5.5 至 7.5 分</b>宜嚴守 BOLL 中軌或下軌防守位，跌破即走。"
             ];
-        }} else {{
+        } else {
             title = "📊 日線市場雷達 (1D) 選股與分數門檻指南";
             pill = "短線波段節奏 · 嚴守支持阻力";
             bullets = [
                 "<b>日線 vs 週線：</b>日線反應靈敏，適合捕捉 3 至 15 個交易日的短線波段；若想部署數月長線趨勢，請切換至「📅 週線長線雷達」。",
                 "<b>分數差異指引：</b><b>≥ 8.0 分</b>代表四關高度共振；<b>5.5 至 7.5 分</b>代表部分指標轉強（如零軸下金叉反彈），倉位應較 8 分以上標的減半並嚴設止蝕。"
             ];
-        }}
-    }} else if (currentPrimaryView === "WATCHLIST") {{
+        }
+    } else if (currentPrimaryView === "WATCHLIST") {
         cls += " banner-green";
         title = "⭐ 我的監測清單使用提示（完整保留轉弱股）";
         pill = "持倉與觀察追蹤";
@@ -1783,79 +1783,79 @@ function updateDynamicStrategyBanner() {{
             "<b>轉弱預警：</b>即使收藏標的評分跌穿 5.5 分（公開大市榜單已隱藏），此處仍會完整保留，方便你第一時間察覺趨勢轉弱並執行止蝕或止盈。",
             "<b>AI 診斷建議：</b>可直接點擊右上角「📋 複製今日 AI 分析數據」，一鍵匯出清單內所有股票的關鍵價位給 Gemini 或 Grok 檢視持倉防守位。"
         ];
-    }} else {{
+    } else {
         title = "🔎 查詢其他股票（手頭自選即時診斷）";
         pill = "不受最低分限制";
         bullets = [
             "<b>使用方法：</b>輸入港股（如 5、3988）或美股（如 NVDA）後按「🚀 立即計算四關評分」，約 60 至 90 秒完成雲端計算並自動顯示。",
             "<b>配合策略：</b>查詢結果可按星號「☆」加入監測清單，或按右上角「📋 複製今日 AI 分析數據」貼給 AI 制定買賣計劃。"
         ];
-    }}
+    }
 
-    const liHtml = bullets.map(b => `<li>${{b}}</li>`).join("");
+    const liHtml = bullets.map(b => `<li>${b}</li>`).join("");
     banner.className = cls;
     banner.innerHTML = `
         <div class="strategy-banner-head">
-            <span class="strategy-banner-title">${{title}}</span>
-            <span class="strategy-pill">${{pill}}</span>
+            <span class="strategy-banner-title">${title}</span>
+            <span class="strategy-pill">${pill}</span>
         </div>
-        <ul>${{liHtml}}</ul>
+        <ul>${liHtml}</ul>
     `;
-}}
+}
 
-function copyAiAnalysisPrompt() {{
-    const visibleRows = Array.from(document.querySelectorAll("tr.stock-row[data-ai-b64]")).filter(tr => {{
+function copyAiAnalysisPrompt() {
+    const visibleRows = Array.from(document.querySelectorAll("tr.stock-row[data-ai-b64]")).filter(tr => {
         if (tr.style.display === "none") return false;
         const sec = tr.closest(".market-section");
         if (sec && sec.style.display === "none") return false;
         const pool = tr.closest("#lowscore-watchlist-pool");
         if (pool) return false;
         return true;
-    }});
+    });
 
-    if (visibleRows.length === 0) {{
+    if (visibleRows.length === 0) {
         showStatus("⚠️ 目前畫面暫無已顯示的股票數據可供複製（請先切換視圖或放寬策略篩選條件）。", "#d29922");
         return;
-    }}
+    }
 
-    const viewLabelMap = {{
+    const viewLabelMap = {
         DAILY: "日線市場雷達 (1D)",
         WEEKLY: "週線長線雷達 (1W)",
         WATCHLIST: "我的監測清單",
         CUSTOM: "自選查詢診斷"
-    }};
-    const mktLabelMap = {{
+    };
+    const mktLabelMap = {
         ALL: "港股 + 美股",
         HK: "只看港股",
         US: "只看美股"
-    }};
+    };
 
     const stocksLines = [];
-    visibleRows.slice(0, 20).forEach((tr, idx) => {{
-        try {{
+    visibleRows.slice(0, 20).forEach((tr, idx) => {
+        try {
             const b64 = tr.getAttribute("data-ai-b64");
             const jsonStr = new TextDecoder().decode(b64ToBytes(b64));
             const d = JSON.parse(jsonStr);
-            const namePart = d.name && d.name !== d.ticker ? ` (${{d.name}})` : "";
+            const namePart = d.name && d.name !== d.ticker ? ` (${d.name})` : "";
             stocksLines.push(
-                `${{idx + 1}}. ${{d.ticker}}${{namePart}}｜週期：${{d.source}}｜現價：${{d.close}} (${{d.chg_pct >= 0 ? "+" : ""}}${{d.chg_pct}}%)｜總分：${{d.score}}/10 (前值 ${{d.prev_score}}) [${{d.style}}]\n` +
-                `   - 量價狀態：${{d.rvol_status}}｜RSI1：${{d.rsi1}} (${{d.divergence}})\n` +
-                `   - 四關明細：${{d.gates}}\n` +
-                `   - BOLL軌道：下軌 ${{d.boll_low}} / 中軌 ${{d.boll_mid}} / 上軌 ${{d.boll_up}}\n` +
-                `   - 關鍵價位：上行第一阻力 ${{d.res1}}，第二阻力 ${{d.res2}}；下行第一防守 ${{d.sup1}}，第二防守 ${{d.sup2}}`
+                `${idx + 1}. ${d.ticker}${namePart}｜週期：${d.source}｜現價：${d.close} (${d.chg_pct >= 0 ? "+" : ""}${d.chg_pct}%)｜總分：${d.score}/10 (前值 ${d.prev_score}) [${d.style}]\n` +
+                `   - 量價狀態：${d.rvol_status}｜RSI1：${d.rsi1} (${d.divergence})\n` +
+                `   - 四關明細：${d.gates}\n` +
+                `   - BOLL軌道：下軌 ${d.boll_low} / 中軌 ${d.boll_mid} / 上軌 ${d.boll_up}\n` +
+                `   - 關鍵價位：上行第一阻力 ${d.res1}，第二阻力 ${d.res2}；下行第一防守 ${d.sup1}，第二防守 ${d.sup2}`
             );
-        }} catch (e) {{}}
-    }});
+        } catch (e) {}
+    });
 
     const promptText =
-`請以專業技術分析交易顧問身份，根據以下「港美股技術流水線雷達」最新掃描數據（當前視圖：${{viewLabelMap[currentPrimaryView] || currentPrimaryView}}｜範圍：${{mktLabelMap[currentMarketScope] || currentMarketScope}}），為我評估以下標的並制定具體交易計劃：
+`請以專業技術分析交易顧問身份，根據以下「港美股技術流水線雷達」最新掃描數據（當前視圖：${viewLabelMap[currentPrimaryView] || currentPrimaryView}｜範圍：${mktLabelMap[currentMarketScope] || currentMarketScope}），為我評估以下標的並制定具體交易計劃：
 
 【核心交易紀律】
 - 美股週線長線策略嚴格優先考慮 ≥ 9.0 分標的；港股週線優先考慮 ≥ 8.0 分標的；日線波段需嚴防縮量（量比 < 0.80x）假突破。
 - 系統依序評估：1. BOLL 賽道 → 2. MACD 方向 → 3. KDJ 低位時機 → 4. RSI 氣力與背離。
 
 【今日篩選標的數據】
-${{stocksLines.join("\n\n")}}
+${stocksLines.join("\n\n")}
 
 【請為每隻標的提供以下實戰建議】
 1. 買入策略與建議買入區間（現價順勢切入 vs 回踩 20 日／20 週中軌低吸）
@@ -1863,64 +1863,64 @@ ${{stocksLines.join("\n\n")}}
 3. 分批止盈目標價（結合第一／第二阻力位及潛在盈虧比 R:R 評估）
 4. 風險提示與倉位配置優先次序（哪幾隻最值得優先部署，哪幾隻應觀望）`;
 
-    if (navigator.clipboard && navigator.clipboard.writeText) {{
-        navigator.clipboard.writeText(promptText).then(() => {{
-            showStatus(`📋 已複製 <b>${{stocksLines.length}} 隻</b>標的完整數據與 AI 分析指令！請直接貼上給 Gemini 或 Grok 獲取買入、止蝕及止盈建議。`, "#3fb950");
-        }}).catch(() => {{
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(promptText).then(() => {
+            showStatus(`📋 已複製 <b>${stocksLines.length} 隻</b>標的完整數據與 AI 分析指令！請直接貼上給 Gemini 或 Grok 獲取買入、止蝕及止盈建議。`, "#3fb950");
+        }).catch(() => {
             fallbackCopyText(promptText, stocksLines.length);
-        }});
-    }} else {{
+        });
+    } else {
         fallbackCopyText(promptText, stocksLines.length);
-    }}
-}}
+    }
+}
 
-function fallbackCopyText(text, count) {{
+function fallbackCopyText(text, count) {
     const ta = document.createElement("textarea");
     ta.value = text;
     ta.style.position = "fixed";
     ta.style.opacity = "0";
     document.body.appendChild(ta);
     ta.select();
-    try {{
+    try {
         document.execCommand("copy");
-        showStatus(`📋 已複製 <b>${{count}} 隻</b>標的完整數據與 AI 分析指令！請直接貼上給 Gemini 或 Grok。`, "#3fb950");
-    }} catch (e) {{
+        showStatus(`📋 已複製 <b>${count} 隻</b>標的完整數據與 AI 分析指令！請直接貼上給 Gemini 或 Grok。`, "#3fb950");
+    } catch (e) {
         showStatus("⚠️ 瀏覽器限制自動複製，請允許剪貼簿權限後再試。", "#d29922");
-    }}
+    }
     document.body.removeChild(ta);
-}}
+}
 
 // ==========================================
 // 9. 三層式視圖與策略篩選核心控制
 // ==========================================
-function setActiveStyleFilterUI(styleVal) {{
+function setActiveStyleFilterUI(styleVal) {
     currentStyleFilter = styleVal || "ALL";
     document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-    const idMap = {{
+    const idMap = {
         "ALL": "btn-filter-ALL",
         "TOP9": "btn-filter-TOP9",
         "嚴格順勢精選": "btn-filter-STRICT",
         "寬鬆機會波段": "btn-filter-OPP",
         "觀察名單": "btn-filter-WATCH"
-    }};
+    };
     const targetBtn = document.getElementById(idMap[currentStyleFilter] || "btn-filter-ALL");
     if (targetBtn) targetBtn.classList.add("active");
-}}
+}
 
-function maybeAutoSelectUsWeeklyFilter() {{
+function maybeAutoSelectUsWeeklyFilter() {
     const isUsWeekly = (currentPrimaryView === "WEEKLY" && currentMarketScope === "US");
-    if (isUsWeekly) {{
-        if (currentStyleFilter === "ALL") {{
+    if (isUsWeekly) {
+        if (currentStyleFilter === "ALL") {
             setActiveStyleFilterUI("TOP9");
             autoAppliedTop9ForUsWeekly = true;
-        }}
-    }} else if (autoAppliedTop9ForUsWeekly) {{
+        }
+    } else if (autoAppliedTop9ForUsWeekly) {
         setActiveStyleFilterUI("ALL");
         autoAppliedTop9ForUsWeekly = false;
-    }}
-}}
+    }
+}
 
-function switchPrimaryView(viewName) {{
+function switchPrimaryView(viewName) {
     currentPrimaryView = VALID_PRIMARY_VIEWS.includes(viewName) ? viewName : "DAILY";
     localStorage.setItem(VIEW_PREF_KEY, currentPrimaryView);
 
@@ -1930,9 +1930,9 @@ function switchPrimaryView(viewName) {{
 
     maybeAutoSelectUsWeeklyFilter();
     applyViewAndFilter();
-}}
+}
 
-function switchMarketScope(scopeName) {{
+function switchMarketScope(scopeName) {
     currentMarketScope = VALID_MARKET_SCOPES.includes(scopeName) ? scopeName : "ALL";
     localStorage.setItem(MKT_SCOPE_KEY, currentMarketScope);
 
@@ -1942,54 +1942,54 @@ function switchMarketScope(scopeName) {{
 
     maybeAutoSelectUsWeeklyFilter();
     applyViewAndFilter();
-}}
+}
 
-function updateSubMarketCounts() {{
+function updateSubMarketCounts() {
     const hkSpan = document.getElementById("submkt-hk-count");
     const usSpan = document.getElementById("submkt-us-count");
     if (!hkSpan || !usSpan) return;
 
-    if (currentPrimaryView === "DAILY") {{
-        hkSpan.textContent = `(${{DAILY_COUNTS.HK}})`;
-        usSpan.textContent = `(${{DAILY_COUNTS.US}})`;
-    }} else if (currentPrimaryView === "WEEKLY") {{
-        hkSpan.textContent = `(${{WEEKLY_COUNTS.HK}})`;
-        usSpan.textContent = `(${{WEEKLY_COUNTS.US}})`;
-    }} else if (currentPrimaryView === "WATCHLIST") {{
+    if (currentPrimaryView === "DAILY") {
+        hkSpan.textContent = `(${DAILY_COUNTS.HK})`;
+        usSpan.textContent = `(${DAILY_COUNTS.US})`;
+    } else if (currentPrimaryView === "WEEKLY") {
+        hkSpan.textContent = `(${WEEKLY_COUNTS.HK})`;
+        usSpan.textContent = `(${WEEKLY_COUNTS.US})`;
+    } else if (currentPrimaryView === "WATCHLIST") {
         const wl = getWatchlist();
         const hkN = wl.filter(x => x.endsWith(".HK")).length;
         const usN = wl.filter(x => !x.endsWith(".HK")).length;
-        hkSpan.textContent = `(${{hkN}})`;
-        usSpan.textContent = `(${{usN}})`;
-    }} else if (currentPrimaryView === "CUSTOM") {{
+        hkSpan.textContent = `(${hkN})`;
+        usSpan.textContent = `(${usN})`;
+    } else if (currentPrimaryView === "CUSTOM") {
         const my = getMyTickers();
         const hkN = my.filter(x => x.endsWith(".HK")).length;
         const usN = my.filter(x => !x.endsWith(".HK")).length;
-        hkSpan.textContent = `(${{hkN}})`;
-        usSpan.textContent = `(${{usN}})`;
-    }}
-}}
+        hkSpan.textContent = `(${hkN})`;
+        usSpan.textContent = `(${usN})`;
+    }
+}
 
-function matchesStyleAndScore(el, style) {{
+function matchesStyleAndScore(el, style) {
     if (style === "ALL") return true;
     const itemStyle = el.getAttribute("data-style") || "";
     const itemScore = parseFloat(el.getAttribute("data-score") || "0");
-    if (style === "TOP9") {{
+    if (style === "TOP9") {
         return itemScore >= 9.0;
-    }}
-    if (style === "嚴格順勢精選") {{
+    }
+    if (style === "嚴格順勢精選") {
         return (itemStyle === "嚴格順勢精選" || itemStyle === "嚴格順勢") && itemScore >= 8.0;
-    }}
-    if (style === "寬鬆機會波段") {{
+    }
+    if (style === "寬鬆機會波段") {
         return itemStyle === "寬鬆機會波段" && itemScore >= 5.5 && itemScore < 8.0;
-    }}
-    if (style === "觀察名單") {{
+    }
+    if (style === "觀察名單") {
         return itemStyle === "觀察名單" || itemScore < 5.5;
-    }}
+    }
     return itemStyle === style;
-}}
+}
 
-function applyViewAndFilter() {{
+function applyViewAndFilter() {
     restoreTeleportedWatchlistCards();
     updateSubMarketCounts();
     updateDynamicStrategyBanner();
@@ -2003,111 +2003,111 @@ function applyViewAndFilter() {{
     const showHkScope = (currentMarketScope === "ALL" || currentMarketScope === "HK");
     const showUsScope = (currentMarketScope === "ALL" || currentMarketScope === "US");
 
-    if (currentPrimaryView === "DAILY") {{
+    if (currentPrimaryView === "DAILY") {
         if (hkSec) hkSec.style.display = showHkScope ? "" : "none";
         if (usSec) usSec.style.display = showUsScope ? "" : "none";
         if (wkHkSec) wkHkSec.style.display = "none";
         if (wkUsSec) wkUsSec.style.display = "none";
         if (wlSec) wlSec.style.display = "none";
-    }} else if (currentPrimaryView === "WEEKLY") {{
+    } else if (currentPrimaryView === "WEEKLY") {
         if (hkSec) hkSec.style.display = "none";
         if (usSec) usSec.style.display = "none";
         if (wkHkSec) wkHkSec.style.display = showHkScope ? "" : "none";
         if (wkUsSec) wkUsSec.style.display = showUsScope ? "" : "none";
         if (wlSec) wlSec.style.display = "none";
-    }} else if (currentPrimaryView === "WATCHLIST") {{
+    } else if (currentPrimaryView === "WATCHLIST") {
         if (hkSec) hkSec.style.display = "none";
         if (usSec) usSec.style.display = "none";
         if (wkHkSec) wkHkSec.style.display = "none";
         if (wkUsSec) wkUsSec.style.display = "none";
         if (wlSec) wlSec.style.display = "";
         renderUnifiedWatchlistView();
-    }} else if (currentPrimaryView === "CUSTOM") {{
+    } else if (currentPrimaryView === "CUSTOM") {
         if (hkSec) hkSec.style.display = "none";
         if (usSec) usSec.style.display = "none";
         if (wkHkSec) wkHkSec.style.display = "none";
         if (wkUsSec) wkUsSec.style.display = "none";
         if (wlSec) wlSec.style.display = "none";
-    }}
+    }
 
-    ["section-HK", "section-US", "section-WEEKLY-HK", "section-WEEKLY-US"].forEach(secId => {{
+    ["section-HK", "section-US", "section-WEEKLY-HK", "section-WEEKLY-US"].forEach(secId => {
         const sec = document.getElementById(secId);
         if (!sec || sec.style.display === "none") return;
 
         let visibleRows = 0;
-        sec.querySelectorAll("tbody tr[data-style]").forEach(tr => {{
+        sec.querySelectorAll("tbody tr[data-style]").forEach(tr => {
             const styleOk = matchesStyleAndScore(tr, currentStyleFilter);
             tr.style.display = styleOk ? "" : "none";
             if (styleOk) visibleRows += 1;
-        }});
+        });
 
         let visibleCards = 0;
-        sec.querySelectorAll(".stock-card[data-style]").forEach(card => {{
+        sec.querySelectorAll(".stock-card[data-style]").forEach(card => {
             const styleOk = matchesStyleAndScore(card, currentStyleFilter);
             card.style.display = styleOk ? "" : "none";
             if (styleOk) visibleCards += 1;
-        }});
+        });
 
         const emptyTr = sec.querySelector(".empty-filter-row");
-        if (emptyTr) {{
+        if (emptyTr) {
             emptyTr.style.display = (visibleRows === 0) ? "" : "none";
-        }}
+        }
         const emptyCardMsg = sec.querySelector(".empty-cards-msg");
-        if (emptyCardMsg) {{
+        if (emptyCardMsg) {
             emptyCardMsg.style.display = (visibleCards === 0) ? "" : "none";
-        }}
-    }});
+        }
+    });
 
     updateCustomSectionContent();
-}}
+}
 
-function filterRows(style, btn) {{
+function filterRows(style, btn) {
     autoAppliedTop9ForUsWeekly = false;
     setActiveStyleFilterUI(style || "ALL");
     applyViewAndFilter();
-}}
+}
 
-function togglePanel(panelId) {{
+function togglePanel(panelId) {
     const target = document.getElementById(panelId);
     const isOpening = target.style.display !== "block";
     document.querySelectorAll(".info-panel").forEach(p => p.style.display = "none");
-    if (isOpening) {{
+    if (isOpening) {
         target.style.display = "block";
-        if (panelId === "token-panel") {{
+        if (panelId === "token-panel") {
             const existingPat = localStorage.getItem(STORAGE_KEY);
             const existingAdm = localStorage.getItem(ADMIN_KEY_STORAGE);
             if (existingPat) document.getElementById("pat-input").value = existingPat;
             if (existingAdm) document.getElementById("admin-key-input").value = existingAdm;
-        }}
-    }}
-}}
+        }
+    }
+}
 
-async function saveTokens() {{
+async function saveTokens() {
     const patVal = document.getElementById("pat-input").value.trim();
     const admVal = document.getElementById("admin-key-input").value.trim();
-    if (!patVal && !admVal) {{
+    if (!patVal && !admVal) {
         alert("請輸入至少一項金鑰");
         return;
-    }}
+    }
     if (patVal) localStorage.setItem(STORAGE_KEY, patVal);
-    if (admVal) {{
+    if (admVal) {
         localStorage.setItem(ADMIN_KEY_STORAGE, admVal);
-    }} else {{
+    } else {
         localStorage.removeItem(ADMIN_KEY_STORAGE);
-    }}
+    }
     document.getElementById("token-panel").style.display = "none";
 
     const unlocked = await tryUnlockAdminPanel();
-    if (admVal && unlocked) {{
+    if (admVal && unlocked) {
         showStatus("✅ 金鑰已儲存，並已自動解鎖「👑 查詢統計後台」！", "#3fb950");
-    }} else if (admVal && !unlocked) {{
+    } else if (admVal && !unlocked) {
         showStatus("⚠️ 執行金鑰已儲存，但管理員解密金鑰未能解開密文（請核對 RADAR_ADMIN_KEY）。", "#d29922");
-    }} else {{
+    } else {
         showStatus("✅ 金鑰已安全儲存在本機瀏覽器！", "#3fb950");
-    }}
-}}
+    }
+}
 
-function clearTokens() {{
+function clearTokens() {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(ADMIN_KEY_STORAGE);
     document.getElementById("pat-input").value = "";
@@ -2116,101 +2116,116 @@ function clearTokens() {{
     if (adminBtn) adminBtn.style.display = "none";
     document.getElementById("admin-panel").style.display = "none";
     showStatus("🗑️ 已清除本機瀏覽器儲存嘅所有金鑰。", "#8b949e");
-}}
+}
 
-function showStatus(msg, color) {{
+function showStatus(msg, color) {
     const box = document.getElementById("trigger-status");
     box.style.display = "block";
     box.style.color = color || "#c9d1d9";
     box.innerHTML = msg;
-}}
+}
 
-async function triggerCloudScan(scanMode) {{
+async function triggerCloudScan(scanMode) {
     const token = localStorage.getItem(STORAGE_KEY);
-    if (!token) {{
+    if (!token) {
         togglePanel("token-panel");
         showStatus("⚠️ 純睇榜單免金鑰；如需觸發雲端掃描，請先喺「🔑 金鑰設定」輸入具觸發權限嘅 GitHub Token。", "#d29922");
         return;
-    }}
+    }
 
     const label = scanMode === "weekly" ? "週線長線雷達 (1W)" : "全市場日線榜單 (1D)";
-    showStatus(`⏳ 正在向 GitHub 雲端發送「${{label}}」掃描指令...`, "#58a6ff");
-    try {{
-        const url = "https://api.github.com/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW_FILE}/dispatches";
-        const resp = await fetch(url, {{
+    showStatus(`⏳ 正在向 GitHub 雲端發送「${label}」掃描指令...`, "#58a6ff");
+    try {
+        const url = "https://api.github.com/repos/__GITHUB_OWNER__/__GITHUB_REPO__/actions/workflows/__GITHUB_WORKFLOW_FILE__/dispatches";
+        const resp = await fetch(url, {
             method: "POST",
-            headers: {{
+            headers: {
                 "Accept": "application/vnd.github+json",
                 "Authorization": "Bearer " + token,
                 "X-GitHub-Api-Version": "2022-11-28",
                 "Content-Type": "application/json"
-            }},
-            body: JSON.stringify({{
+            },
+            body: JSON.stringify({
                 ref: "main",
-                inputs: {{
+                inputs: {
                     mode: scanMode
-                }}
-            }})
-        }});
+                }
+            })
+        });
 
-        if (resp.status === 204) {{
-            if (scanMode === "weekly") {{
+        if (resp.status === 204) {
+            if (scanMode === "weekly") {
                 localStorage.setItem(VIEW_PREF_KEY, "WEEKLY");
-            }}
+            }
             let sec = 85;
-            const timer = setInterval(() => {{
+            const timer = setInterval(() => {
                 sec -= 1;
-                showStatus(`🚀 雲端已開始計算「${{label}}」！預計 <b>${{sec}} 秒</b>後自動刷新網頁...`, "#3fb950");
-                if (sec <= 0) {{
+                showStatus(`🚀 雲端已開始計算「${label}」！預計 <b>${sec} 秒</b>後自動刷新網頁...`, "#3fb950");
+                if (sec <= 0) {
                     clearInterval(timer);
-                    window.location.replace(`${{window.location.pathname}}?v=${{Date.now()}}`);
-                }}
-            }}, 1000);
-        }} else if (resp.status === 401 || resp.status === 403) {{
+                    window.location.replace(`${window.location.pathname}?v=${Date.now()}`);
+                }
+            }, 1000);
+        } else if (resp.status === 401 || resp.status === 403) {
             showStatus("❌ 金鑰無效或權限不足（請確認 Token 已開啟 Actions: Read and write 權限）。", "#f85149");
-        }} else {{
-            showStatus(`❌ 觸發失敗 (HTTP ${{resp.status}})，請稍後再試。`, "#f85149");
-        }}
-    }} catch (err) {{
+        } else {
+            showStatus(`❌ 觸發失敗 (HTTP ${resp.status})，請稍後再試。`, "#f85149");
+        }
+    } catch (err) {
         showStatus("❌ 網絡連線異常：" + escapeHtml(err.message), "#f85149");
-    }}
-}}
+    }
+}
 
-window.addEventListener("DOMContentLoaded", async () => {{
+window.addEventListener("DOMContentLoaded", async () => {
     const fromMagicLink = consumeHashMagicLink();
 
-    if (fromMagicLink) {{
+    if (fromMagicLink) {
         showStatus("👋 已套用個人化偏好設定（純睇榜單及書籤免金鑰）。", "#3fb950");
-    }}
+    }
 
     saveMyTickers(getMyTickers());
     updateWatchlistUI();
     await tryUnlockAdminPanel();
 
     const savedScope = localStorage.getItem(MKT_SCOPE_KEY);
-    if (savedScope && VALID_MARKET_SCOPES.includes(savedScope)) {{
+    if (savedScope && VALID_MARKET_SCOPES.includes(savedScope)) {
         currentMarketScope = savedScope;
         document.querySelectorAll(".mkt-sub-btn").forEach(b => b.classList.remove("active"));
         const subBtn = document.getElementById("btn-submkt-" + currentMarketScope);
         if (subBtn) subBtn.classList.add("active");
-    }}
+    }
 
     const savedView = localStorage.getItem(VIEW_PREF_KEY);
-    if (savedView && VALID_PRIMARY_VIEWS.includes(savedView)) {{
+    if (savedView && VALID_PRIMARY_VIEWS.includes(savedView)) {
         switchPrimaryView(savedView);
-    }} else {{
+    } else {
         switchPrimaryView("DAILY");
-    }}
+    }
 
     const missingOnLoad = getMyTickers().filter(tk => !getRenderedCustomTickersSet().has(tk));
-    if (missingOnLoad.length > 0) {{
+    if (missingOnLoad.length > 0) {
         startSmartDeploymentPoller(missingOnLoad);
-    }}
-}});
+    }
+});
 </script>
 </body>
 </html>
 """
+
+    js_script = (
+        js_script
+        .replace("__ENCRYPTED_STATS_JSON__", encrypted_stats_json)
+        .replace("__HK_COUNT__", str(hk_count))
+        .replace("__US_COUNT__", str(us_count))
+        .replace("__WK_HK_COUNT__", str(wk_hk_count))
+        .replace("__WK_US_COUNT__", str(wk_us_count))
+        .replace("__MIN_PUBLIC_SCORE__", str(MIN_PUBLIC_SCORE))
+        .replace("__GITHUB_OWNER__", GITHUB_OWNER)
+        .replace("__GITHUB_REPO__", GITHUB_REPO)
+        .replace("__GITHUB_WORKFLOW_FILE__", GITHUB_WORKFLOW_FILE)
+    )
+
+    html = html_head_and_body + js_script
     with open(OUTPUT_HTML_PATH, "w", encoding="utf-8") as f:
         f.write(html)
     print(f"[OK] 已成功生成網頁報告：{OUTPUT_HTML_PATH}")
@@ -2253,7 +2268,7 @@ def _hydrate_cached_charts(cache_data: dict, name_cache: dict, chart_snippets: d
 
 
 def main():
-    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.2.1 (動態策略指南 + AI數據匯出 + 三層視圖)")
+    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.2.2 (動態策略指南 + AI數據匯出 + 三層視圖)")
     parser.add_argument("--market", choices=["US", "HK", "ALL"], default="ALL", help="指定掃描市場 (US / HK / ALL)")
     parser.add_argument("--timeframe", choices=["1d", "1wk", "ALL"], default="1d", help="指定時間週期 (1d 日線 / 1wk 週線長線 / ALL 全部)")
     parser.add_argument("--force", action="store_true", help="忽略開市時間檢查強制立即執行")
