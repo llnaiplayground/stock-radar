@@ -23,6 +23,7 @@ from analyzer import (
     normalize_ticker_for_yf,
     resolve_stock_name,
     evaluate_stock,
+    apply_market_dual_track_scoring,
 )
 from radar_signals.trend_rs_vcp import evaluate_trend_rs_vcp
 from security_audit import run_security_audit
@@ -429,7 +430,7 @@ def _get_benchmark_close_map(name_cache: dict) -> dict:
     return bench_map
 
 def _attach_trend_rs_vcp(res: dict | None, market: str, bench_close_map: dict):
-    """在不改動原有 10 分制評分前提下，為單一股票結果掛上 Trend / RS / VCP 精簡欄位。"""
+    """在不改動原有 10 分制基礎計算前提下，掛上 Trend/RS/VCP 並套用港美股雙軌評分尺與白話點評。"""
     if not isinstance(res, dict):
         return
     df = res.get("df")
@@ -458,6 +459,7 @@ def _attach_trend_rs_vcp(res: dict | None, market: str, bench_close_map: dict):
     res["vcp_tight"] = sig["vcp_tight"]
     res["near_sma20"] = sig["near_sma20"]
     res["badge_text"] = sig["badge_text"]
+    apply_market_dual_track_scoring(res, sig)
 
 
 def _render_single_row_and_card(
