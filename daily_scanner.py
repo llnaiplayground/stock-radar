@@ -356,7 +356,7 @@ def _get_benchmark_close_map(name_cache: dict) -> dict:
         ("HK", "02800.HK", "1y", 65),
     ]
     for mkt, sym, period_str, min_bars in configs:
-        for attempt in range(1, MAX_RETRIES + 1):
+        for attempt in range(1, 4):
             try:
                 df = yf.download(
                     sym,
@@ -370,9 +370,9 @@ def _get_benchmark_close_map(name_cache: dict) -> dict:
                     bench_map[mkt] = s
                     break
             except Exception as e:
-                if attempt == MAX_RETRIES:
+                if attempt == 3:
                     print(f"[WARN] 取得基準 {sym} ({mkt}) 第 {attempt} 次失敗：{e}")
-            if attempt < MAX_RETRIES:
+            if attempt < 3:
                 time.sleep(RETRY_DELAY_SECONDS)
 
         if bench_map[mkt] is None:
