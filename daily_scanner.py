@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.4.1 - 加密持倉跨裝置同步 + AI 摘要直連版)
+daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.4.2 - 加密持倉同步 + Trend/RS/VCP 標籤 + AI 摘要直連版)
 功能更新：
 1. 新增 RADAR_ADMIN_KEY 端對端加密持倉同步：將 MY_HOLDINGS_US / MY_HOLDINGS_HK 以 AES-256-GCM 加密寫入網頁，僅持有管理員金鑰之裝置自動解鎖並同步至「⭐ 我的監測清單」及顯示「💼 持倉」標記，分享連結給朋友完全隱形
-2. 維持 ai_digest.txt 純文字精簡摘要檔（含第 5 區現有持倉技術防守位由弱至強排序，並確保持倉全數納入掃描與回退查閱），供 Grok Bot 直接讀取
+2. 整合 radar_signals.trend_rs_vcp 獨立模組（不更動原有 BOLL/MACD/KDJ/RSI 十分制計分），輸出精簡欄位至 ai_digest.txt 供 Grok Bot 直接讀取
 3. 支援 AUTO_GIT_PUSH 環境變數（預設 false，由 GitHub Actions 統一 commit 與 push，避免重跑與衝突）
 """
 
@@ -23,6 +23,7 @@ from analyzer import (
     resolve_stock_name,
     evaluate_stock,
 )
+from radar_signals.trend_rs_vcp import evaluate_trend_rs_vcp
 from security_audit import run_security_audit
 
 try:
@@ -331,6 +332,34 @@ def save_cache(cache_data: dict):
             time.sleep(RETRY_DELAY_SECONDS)
 
 
+def _get_benchmark_close_map(name_cache: dict) -> dict:
+    """取得美股 SPY 與港股 2800.HK 日線收市價序列供 RS 計算；失敗時安全回退 None。"""
+    bench_map = {"US": None, "HK": None}
+    for mkt, sym in [("US", "SPY"), ("HK", "02800.HK")]:
+        try:
+            res = evaluate_stock(sym, display_name=sym, market=mkt, name_cache=name_cache, timeframe="1d")
+            df = res.get("df") if isinstance(res, dict) else None
+            if df is not None and not getattr(df, "empty", True) and "Close" in df.columns:
+                bench_map[mkt] = df["Close"]
+        except Exception as e:
+            print(f"[WARN] 取得基準指數 {sym} ({mkt}) 收市價失敗：{e}")
+    return bench_map
+
+
+def _attach_trend_rs_vcp(res: dict | None, market: str, bench_close_map: dict):
+    """在不改動原有 10 分制評分前提下，為單一股票結果掛上 Trend / RS / VCP 精簡欄位。"""
+    if not isinstance(res, dict):
+        return
+    df = res.get("df")
+    bench_close = bench_close_map.get(market)
+    sig = evaluate_trend_rs_vcp(df=df, benchmark_close=bench_close, market=market)
+    res["trend_ok"] = sig["trend_ok"]
+    res["rs_value"] = sig["rs_value"]
+    res["vcp_tight"] = sig["vcp_tight"]
+    res["near_sma20"] = sig["near_sma20"]
+    res["badge_text"] = sig["badge_text"]
+
+
 def _render_single_row_and_card(
     idx_label: str,
     item: dict,
@@ -435,6 +464,10 @@ def _render_single_row_and_card(
         "gates": f"BOLL {item['boll_score']}/{boll_max}({item['boll_tag']}) | MACD {item['macd_score']}/{macd_max}({item['macd_tag']}) | KDJ {item['kdj_score']}/{kdj_max}({item['kdj_tag']}) | RSI {item['rsi_score']}/{rsi_max}({item['rsi_tag']})",
         "rsi1": item["rsi1"],
         "divergence": item["divergence"],
+        "trend_ok": item.get("trend_ok"),
+        "rs_value": item.get("rs_value"),
+        "vcp_tight": item.get("vcp_tight"),
+        "badge_text": item.get("badge_text", ""),
     }
     ai_data_attr = base64.b64encode(json.dumps(ai_payload, ensure_ascii=False).encode("utf-8")).decode("ascii")
 
@@ -2336,10 +2369,13 @@ def generate_ai_digest(cache_data: dict):
             name_str = f"({nm})" if nm and nm != sym else ""
             chg = it.get("chg_pct", 0.0)
             chg_s = f"+{chg}%" if chg >= 0 else f"{chg}%"
+            tag_s = it.get("badge_text") or (
+                f"Trend:{it.get('trend_ok')}|RS:{it.get('rs_value')}|VCP:{it.get('vcp_tight')}"
+            )
             lines.append(
                 f"{idx}. {sym}{name_str} | 現價:{it.get('close')} ({chg_s}) | 總分:{it.get('total_score')}/10 (前:{it.get('prev_score', it.get('total_score'))}) | {it.get('fakeout_status', '')}\n"
                 f"   BOLL中:{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{it.get('res1_price')} 阻力2:{it.get('res2_price')} | 防守1:{it.get('sup1_price')} 防守2:{it.get('sup2_price')}\n"
-                f"   四關: BOLL({it.get('boll_tag')}) / MACD({it.get('macd_tag')}) / KDJ({it.get('kdj_tag')}) / RSI({it.get('rsi1')},{it.get('divergence')})"
+                f"   四關: BOLL({it.get('boll_tag')}) / MACD({it.get('macd_tag')}) / KDJ({it.get('kdj_tag')}) / RSI({it.get('rsi1')},{it.get('divergence')}) | 標籤:{tag_s}"
             )
         return lines
 
@@ -2432,7 +2468,7 @@ def git_push_report():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.4.1 (加密持倉跨裝置同步 + AI 摘要直連版)")
+    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.4.2 (加密持倉跨裝置同步 + Trend/RS/VCP 標籤 + AI 摘要直連版)")
     parser.add_argument("--market", choices=["US", "HK", "ALL"], default="ALL", help="指定掃描市場 (US / HK / ALL)")
     parser.add_argument("--timeframe", choices=["1d", "1wk", "ALL"], default="1d", help="指定時間週期 (1d 日線 / 1wk 週線長線 / ALL 全部)")
     parser.add_argument("--force", action="store_true", help="忽略開市時間檢查強制立即執行")
@@ -2443,6 +2479,7 @@ def main():
     cache_data = load_cache()
     name_cache = cache_data.setdefault("name_cache", {})
     custom_pool = cache_data.setdefault("CUSTOM", {})
+    bench_close_map = _get_benchmark_close_map(name_cache)
 
     total_checked = 0
     total_success = 0
@@ -2467,6 +2504,7 @@ def main():
             try:
                 res = evaluate_stock(yf_sym, display_name=display_name, market=mkt, name_cache=name_cache, timeframe="1d")
                 if res:
+                    _attach_trend_rs_vcp(res, mkt, bench_close_map)
                     clean_item = {k: v for k, v in res.items() if k != "df"}
                     clean_item["queried_at"] = datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT")
                     custom_pool.pop(yf_sym, None)
@@ -2515,6 +2553,7 @@ def main():
                     try:
                         res = evaluate_stock(yf_sym, display_name=name, market=mkt, name_cache=name_cache, timeframe=tf)
                         if res:
+                            _attach_trend_rs_vcp(res, mkt, bench_close_map)
                             all_results.append(res)
                             if res["total_score"] >= MIN_PUBLIC_SCORE:
                                 total_success += 1
