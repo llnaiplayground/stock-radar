@@ -347,31 +347,46 @@ def _extract_close_from_df(df) -> "object | None":
                 return s
     return None
 
-
+  
 def _get_benchmark_close_map(name_cache: dict) -> dict:
-    """取得美股 SPY 與港股 2800.HK 日線收市價序列供 RS 計算；先走 evaluate_stock，失敗退回 yfinance 直抓。"""
+    """取得美股 SPY（至少 1 年日線供 225+ 根與 63 日 RS 計算）與港股 02800.HK 日線收市價序列。"""
     bench_map = {"US": None, "HK": None}
-    for mkt, sym in [("US", "SPY"), ("HK", "02800.HK")]:
-        try:
-            res = evaluate_stock(sym, display_name=sym, market=mkt, name_cache=name_cache, timeframe="1d")
-            s = _extract_close_from_df(res.get("df") if isinstance(res, dict) else None)
-            if s is not None and len(s) >= 25:
-                bench_map[mkt] = s
-                continue
-        except Exception as e:
-            print(f"[WARN] evaluate_stock 取得基準 {sym} ({mkt}) 失敗：{e}")
+    configs = [
+        ("US", "SPY", "1y", 225),
+        ("HK", "02800.HK", "1y", 65),
+    ]
+    for mkt, sym, period_str, min_bars in configs:
+        for attempt in range(1, MAX_RETRIES + 1):
+            try:
+                df = yf.download(
+                    sym,
+                    period=period_str,
+                    interval="1d",
+                    progress=False,
+                    auto_adjust=False,
+                )
+                s = _extract_close_from_df(df)
+                if s is not None and len(s) >= min_bars:
+                    bench_map[mkt] = s
+                    break
+            except Exception as e:
+                if attempt == MAX_RETRIES:
+                    print(f"[WARN] 取得基準 {sym} ({mkt}) 第 {attempt} 次失敗：{e}")
+            if attempt < MAX_RETRIES:
+                time.sleep(RETRY_DELAY_SECONDS)
 
-        try:
-            hist = yf.Ticker(sym).history(period="1y", interval="1d", auto_adjust=False)
-            s_fb = _extract_close_from_df(hist)
-            if s_fb is not None and len(s_fb) >= 25:
-                bench_map[mkt] = s_fb
-            else:
-                print(f"[WARN] yfinance 後備取得基準 {sym} ({mkt}) 資料不足")
-        except Exception as e2:
-            print(f"[WARN] yfinance 後備取得基準 {sym} ({mkt}) 失敗：{e2}")
+        if bench_map[mkt] is None:
+            try:
+                res = evaluate_stock(sym, display_name=sym, market=mkt, name_cache=name_cache, timeframe="1d")
+                s_fb = _extract_close_from_df(res.get("df") if isinstance(res, dict) else None)
+                if s_fb is not None and len(s_fb) >= min_bars:
+                    bench_map[mkt] = s_fb
+                else:
+                    print(f"[WARN] 基準 {sym} ({mkt}) 可用日線長度不足（需 {min_bars} 根）")
+            except Exception as e2:
+                print(f"[WARN] 後備取得基準 {sym} ({mkt}) 失敗：{e2}")
+
     return bench_map
-
 
 def _attach_trend_rs_vcp(res: dict | None, market: str, bench_close_map: dict):
     """在不改動原有 10 分制評分前提下，為單一股票結果掛上 Trend / RS / VCP 精簡欄位。"""
