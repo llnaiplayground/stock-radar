@@ -1,22 +1,27 @@
 # Stock-Radar 專案最新狀態 (PROJECT_STATE)
 
 - **GitHub Repo**: `llnaiplayground/stock-radar`
-- **最後更新**: 2026-12-06
+- **最後更新**: 2026-12-06 (`daily_scanner.py v5.5.0`)
 - **核心設計原則**:
-  - **前後端分層**: 網頁前端保持無術語白話（只顯示總分、策略分類、`🏆 跑贏大市` 中文徽章及具體操作條件，方便無投資經驗朋友使用）；完整 `Trend / RS / VCP` 標籤寫入 `ai_digest.txt` 與「📋 複製今日 AI 分析數據」按鈕供 Grok Bot 深度分析。
+  - **前後端分層**: 網頁前端保持無術語白話（僅顯示總分、策略分類、`🏆 跑贏大市` 中文徽章、量比懸停防騙線提示及「情況 A / B / C」倉位分配指南，方便無投資經驗朋友使用）；完整 `Trend / RS / VCP` 標籤寫入 `ai_digest.txt` 與「📋 複製今日 AI 分析數據」按鈕供 Grok Bot 深度分析。
   - **港股日線評分尺 (`HK_MidTrend_RS20`)**: 保留四關（BOLL/MACD/KDJ/RSI）基礎分；若 `Close <= SMA50` 或 `RS_20d <= 0`（跑輸 `2800.HK`），總分上限封頂 `6.5` 分；點評自動標註 `-8%` 硬止損參考價（`close * 0.92`）。
   - **美股日線評分尺 (`US_Trend_RS_VCP`)**: 四關基礎分為主；若符合 `Stage 2 + RS_63d > 0`（跑贏 `SPY`）加 `+0.5` 分，若同時出現 `VCP 波動收縮` 再加 `+0.5` 分（滿分 `10.0` 分封頂）；點評提示靠近 20 日線低吸或放量突破跟進。
 
 ## 檔案職責地圖
-1. `daily_scanner.py`: 主掃描流程、基準指數抓取（`SPY` 251 根 + `02800.HK` 多重後備）、美股 `1y` 日線補抓（滿足 `min_bars = 225`）、`index.html` 生成、`ai_digest.txt` 輸出、AES-256-GCM 加密持倉同步。
+1. `daily_scanner.py` (`v5.5.0`): 主掃描流程、基準指數抓取（`SPY` 251 根 + `02800.HK` 多重後備）、美股 `1y` 日線補抓（滿足 `min_bars = 225`）、`index.html` 生成（含 `🏆 跑贏大市` 徽章、量比防騙線提示與「情況 A/B/C」指南）、`ai_digest.txt` 輸出、AES-256-GCM 加密持倉同步。
 2. `analyzer.py`: 四關 10 分制引擎、`evaluate_stock`（回傳完整 `df`）、`apply_market_dual_track_scoring`（港美股各自計分尺與白話點評）。
 3. `radar_signals/trend_rs_vcp.py`: 獨立計算 `trend_ok`、`rs_value`、`vcp_tight`、`near_sma20` 與 `badge_text`。
 4. `security_audit.py` & `.github/workflows/update_radar.yml`: 倉庫安全檢查與 GitHub Actions 自動化排程。
 
+## Grok Bot 交易執行顧問對齊規則
+- **數據源**: 唯讀富途 OpenD API + `ai_digest.txt` Raw URL（嚴禁讀取 `index.html`）。
+- **選股過濾**: 從 `ai_digest.txt` 達標名單中，先排除「已持有倉位（除非符合浮盈加碼條件）」及「傳統高息／內銀／公用股」，再強制選出最優 1–2 隻（全數不符則明確輸出今日無新增開倉標的）。
+- **分級風險與止損**:
+  - 標準主攻倉（`1%` 風險／約 4,000 港元）：高分 + 跑贏大市標籤（`US趨勢+RS63` 或 `HK中趨勢+RS20`）。
+  - 半注波段倉（`0.5%` 風險／約 2,000 港元）：日線高分但無跑贏大市標籤，或高波幅小型股。
+  - 港股單筆止蝕上限 `-8%`，買入前必須核實港交所標準每手股數（Lot Size）並向下取整。
+- **富途下單紀律**: 全部使用 `Limit` / `Stop-Limit` + `GTC`；美股止蝕嚴禁勾選夜盤，美股止賺必須勾選盤前盤後 + 夜盤；常規輸出限 550 字以內。
+
 ## 目前持倉清單 (`daily_scanner.py`)
 - **美股 (`MY_HOLDINGS_US`)**: `["RGTI", "SNDK", "ZS", "ARQQ", "TMDX", "TEM", "PINS", "LLY", "TSLA", "SPCX"]`
 - **港股 (`MY_HOLDINGS_HK`)**: `["02800.HK", "01810.HK", "00300.HK", "01888.HK", "00293.HK", "06181.HK"]`
-
-## 待辦 / 下一步
-- 手動觸發一次 `weekly` 掃描，更新第 1、2 區週線快取時間戳。
-- 檢視雙軌評分跑通後嘅最新 `ai_digest.txt` 並配合 Grok Bot 執行持倉風險檢視。
