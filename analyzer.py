@@ -792,9 +792,104 @@ def evaluate_stock(
         "rsi1": round(rsi1, 1),
         "divergence": divergence,
         "summary_comment": summary_comment,
-        "df": df.tail(65),
+        "df": df,
     }
 
+
+def apply_market_dual_track_scoring(res: dict, sig: dict) -> None:
+    """根據港美股回測驗證結果，套用各自市場評分尺與無術語白話點評（僅作用於日線 1D）。"""
+    if not isinstance(res, dict) or not isinstance(sig, dict):
+        return
+    if res.get("timeframe") != "1d":
+        return
+
+    mkt = str(res.get("market", "US")).upper()
+    raw_score = float(res.get("total_score", 0.0))
+    prev_score = float(res.get("prev_score", raw_score))
+    close = float(res.get("close", 0.0))
+    boll_mid = float(res.get("boll_mid", 0.0))
+    rvol = float(res.get("rvol", 1.0))
+
+    trend_ok = bool(sig.get("trend_ok"))
+    rs_val = sig.get("rs_value")
+    vcp_tight = bool(sig.get("vcp_tight"))
+    near_sma20 = bool(sig.get("near_sma20"))
+
+    final_score = raw_score
+    market_rule_note = ""
+
+    if mkt == "HK":
+        stop_8pct = round(close * 0.92, 2) if close > 0 else 0.0
+        rs_desc = f"跑贏盈富 {rs_val:+.1f}%" if (rs_val is not None and rs_val > 0) else (
+            f"跑輸盈富 {rs_val:+.1f}%" if rs_val is not None else "大市強弱數據不足"
+        )
+        if trend_ok:
+            market_rule_note = (
+                f"【🇭🇰 港股中期趨勢確認】股價穩企 50 日中期線上方且近 20 日{rs_desc}，符合港股順勢標準；"
+                f"若進場，建議嚴格以買入價 -8%（現價參考約 {stop_8pct:.2f}）作為硬止損底線。"
+            )
+        else:
+            if final_score > 6.5:
+                final_score = 6.5
+            market_rule_note = (
+                f"【🇭🇰 港股趨勢未達標（分數上限 6.5 分）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日{rs_desc}），"
+                f"只宜作反彈觀察，切忌重倉；如短線參與必須嚴守 -8%（約 {stop_8pct:.2f}）止損。"
+            )
+    else:
+        rs_desc = f"跑贏標普 {rs_val:+.1f}%" if (rs_val is not None and rs_val > 0) else (
+            f"跑輸標普 {rs_val:+.1f}%" if rs_val is not None else "大市強弱數據不足"
+        )
+        bonus = 0.0
+        if trend_ok:
+            bonus += 0.5
+            if vcp_tight:
+                bonus += 0.5
+        final_score = min(10.0, round(raw_score + bonus, 1))
+
+        if near_sma20:
+            entry_tip = f"現價貼近 20 日平均線（{boll_mid:.2f}）支持位，可留意企穩表現分注考慮，唔使高追。"
+        elif close > boll_mid * 1.04:
+            entry_tip = f"現價已升離 20 日平均線（{boll_mid:.2f}）較遠，切忌盲目高追，宜等股價回落靠近 20 日線企穩先考慮。"
+        elif rvol >= 1.25:
+            entry_tip = "今日成交量明顯放大，屬放量轉強訊號，可留意突破近期阻力位後嘅順勢跟進機會。"
+        else:
+            entry_tip = "現價處於 20 日平均線附近整固，宜等成交量放大並企穩阻力位先確認跟進。"
+
+        if trend_ok and vcp_tight:
+            market_rule_note = (
+                f"【🇺🇸 美股強勢領頭羊 +{bonus:.1f} 分】中長線上升趨勢完整、近 3 個月{rs_desc}，且近期波幅明顯收窄蓄勢；{entry_tip}"
+            )
+        elif trend_ok:
+            market_rule_note = (
+                f"【🇺🇸 美股強勢趨勢 +{bonus:.1f} 分】中長線上升趨勢完整且近 3 個月{rs_desc}；{entry_tip}"
+            )
+        else:
+            market_rule_note = (
+                f"【🇺🇸 美股波段觀察】目前未完全符合中長線領頭羊條件（近 3 個月{rs_desc}），主要按四關短線指標評估；{entry_tip}"
+            )
+
+    res["raw_four_gate_score"] = raw_score
+    res["total_score"] = final_score
+    res["score_diff"] = round(final_score - prev_score, 1)
+
+    if final_score >= 8.0:
+        res["style_label"] = "嚴格順勢精選"
+        res["style_badge"] = "badge-strict"
+    elif final_score >= 5.5:
+        res["style_label"] = "寬鬆機會波段"
+        res["style_badge"] = "badge-opp"
+    else:
+        res["style_label"] = "觀察名單"
+        res["style_badge"] = "badge-watch"
+
+    old_comment = res.get("summary_comment", "")
+    # 同步更新評語開頭嘅總分與策略標籤，並將市場白話指引放喺最當眼位置
+    updated_header = f"【{res['style_label']}｜總分 {final_score}/10（{res.get('compare_unit', '較上日')} {prev_score}/10）】{market_rule_note} "
+    if "】" in old_comment:
+        rest_comment = old_comment.split("】", 1)[1].lstrip()
+        res["summary_comment"] = updated_header + rest_comment
+    else:
+        res["summary_comment"] = updated_header + old_comment
 
 def build_plotly_html_snippet(result: dict) -> str:
     """生成單隻股票嘅四合一互動 Plotly 圖表 HTML 片段 (自動適配日線 1D 或週線 1W)"""
