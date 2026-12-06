@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-analyzer.py - 核心技術指標計算、港股中文名稱解析、日線/週線雙週期10分制評分、防騙線驗證、持倉關鍵價位及互動圖表引擎
+analyzer.py - 核心技術指標計算、港股中文名稱解析、日線/週線雙週期10分制評分、防騙線與賺蝕比驗證、持倉關鍵價位及互動圖表引擎
 """
 
 import time
@@ -301,6 +301,17 @@ def check_hk_session_status() -> tuple[bool, float]:
     return True, fraction
 
 
+def compute_reward_risk_ratio(close: float, target_price: float, stop_price: float) -> float:
+    """計算潛在賺蝕比例 (Reward-to-Risk Ratio)"""
+    if close <= 0 or target_price <= close or stop_price >= close:
+        return 0.0
+    reward = target_price - close
+    risk = close - stop_price
+    if risk <= 0:
+        return 0.0
+    return round(reward / risk, 2)
+
+
 def _score_daily_snapshot(df_slice: pd.DataFrame, divergence: str) -> tuple[float, dict]:
     """日線 (1D) 10 分制評分引擎"""
     curr = df_slice.iloc[-1]
@@ -566,7 +577,7 @@ def evaluate_stock(
     name_cache: dict = None,
     timeframe: str = "1d",
 ) -> dict:
-    """執行日線 (1d) 或週線 (1wk) 完整流水線評分 (10分制)、名稱解析、量比驗證、關鍵價位與評語生成"""
+    """執行日線 (1d) 或週線 (1wk) 完整流水線評分 (10分制)、名稱解析、量比與賺蝕比驗證、關鍵價位與評語生成"""
     yf_ticker = normalize_ticker_for_yf(yf_ticker)
     is_weekly = (timeframe == "1wk")
     df_raw = fetch_ohlcv(yf_ticker, interval="1wk" if is_weekly else "1d")
@@ -719,6 +730,17 @@ def evaluate_stock(
     sup1_pct = round((sup1_price - close) / close * 100, 1)
     sup2_pct = round((sup2_price - close) / close * 100, 1)
 
+    rr_ratio = compute_reward_risk_ratio(close, res1_price, sup1_price)
+    if rr_ratio > 0:
+        if rr_ratio < 1.5:
+            rr_note = f"（⚠️ 潛在賺蝕比約 1 : {rr_ratio:.1f}，距離上方阻力較近，慎防高追撞頂）"
+        elif rr_ratio >= 2.0:
+            rr_note = f"（潛在賺蝕比約 1 : {rr_ratio:.1f}，空間充裕）"
+        else:
+            rr_note = f"（潛在賺蝕比約 1 : {rr_ratio:.1f}）"
+    else:
+        rr_note = ""
+
     if total_score >= 8.0:
         style_label = "嚴格順勢精選"
         style_badge = "badge-strict"
@@ -737,7 +759,7 @@ def evaluate_stock(
         f"3. KDJ：{det['kdj_note']} "
         f"4. RSI：{det['rsi_note']} "
         f"【持倉參考】上行壓力留意 {res1_price:.2f}（{res1_label}，+{res1_pct}%）及前頂 {res2_price:.2f}（+{res2_pct}%）；"
-        f"下行心理防守位留意 {sup1_price:.2f}（{sup1_label}，{sup1_pct}%）及近期低位 {sup2_price:.2f}（{sup2_pct}%）。"
+        f"下行心理防守位留意 {sup1_price:.2f}（{sup1_label}，{sup1_pct}%）及近期低位 {sup2_price:.2f}（{sup2_pct}%）{rr_note}。"
     )
 
     return {
@@ -753,6 +775,7 @@ def evaluate_stock(
         "compare_unit": compare_unit,
         "session_badge": session_badge,
         "rvol": rvol,
+        "rr_ratio": rr_ratio,
         "fakeout_status": fakeout_status,
         "fakeout_cls": fakeout_cls,
         "style_label": style_label,
@@ -808,6 +831,8 @@ def apply_market_dual_track_scoring(res: dict, sig: dict) -> None:
     prev_score = float(res.get("prev_score", raw_score))
     close = float(res.get("close", 0.0))
     boll_mid = float(res.get("boll_mid", 0.0))
+    res1_price = float(res.get("res1_price", 0.0))
+    sup1_price = float(res.get("sup1_price", 0.0))
     rvol = float(res.get("rvol", 1.0))
 
     trend_ok = bool(sig.get("trend_ok"))
@@ -820,22 +845,37 @@ def apply_market_dual_track_scoring(res: dict, sig: dict) -> None:
 
     if mkt == "HK":
         stop_8pct = round(close * 0.92, 2) if close > 0 else 0.0
+        effective_stop = max(sup1_price, stop_8pct) if sup1_price > 0 else stop_8pct
+        rr_ratio = compute_reward_risk_ratio(close, res1_price, effective_stop)
+        res["rr_ratio"] = rr_ratio
+        rr_warn = (
+            f"【⚠️ 賺蝕空間提醒】距離第一阻力 {res1_price:.2f} 空間有限，潛在賺蝕比僅 1 : {rr_ratio:.1f}，切忌高追。"
+            if (0 < rr_ratio < 1.5) else ""
+        )
+
         rs_desc = f"跑贏盈富 {rs_val:+.1f}%" if (rs_val is not None and rs_val > 0) else (
             f"跑輸盈富 {rs_val:+.1f}%" if rs_val is not None else "大市強弱數據不足"
         )
         if trend_ok:
             market_rule_note = (
                 f"【🇭🇰 港股中期趨勢確認】股價穩企 50 日中期線上方且近 20 日{rs_desc}，符合港股順勢標準；"
-                f"若進場，建議嚴格以買入價 -8%（現價參考約 {stop_8pct:.2f}）作為硬止損底線。"
+                f"若進場，建議嚴格以買入價 -8%（現價參考約 {stop_8pct:.2f}）作為硬止損底線。{rr_warn}"
             )
         else:
             if final_score > 6.5:
                 final_score = 6.5
             market_rule_note = (
                 f"【🇭🇰 港股趨勢未達標（分數上限 6.5 分）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日{rs_desc}），"
-                f"只宜作反彈觀察，切忌重倉；如短線參與必須嚴守 -8%（約 {stop_8pct:.2f}）止損。"
+                f"只宜作反彈觀察，切忌重倉；如短線參與必須嚴守 -8%（約 {stop_8pct:.2f}）止損。{rr_warn}"
             )
     else:
+        rr_ratio = compute_reward_risk_ratio(close, res1_price, sup1_price)
+        res["rr_ratio"] = rr_ratio
+        rr_warn = (
+            f"【⚠️ 賺蝕空間提醒】現價貼近第一阻力 {res1_price:.2f}，潛在賺蝕比僅 1 : {rr_ratio:.1f}，宜等回落靠近 20 日線或放量突破後再部署。"
+            if (0 < rr_ratio < 1.5) else ""
+        )
+
         rs_desc = f"跑贏標普 {rs_val:+.1f}%" if (rs_val is not None and rs_val > 0) else (
             f"跑輸標普 {rs_val:+.1f}%" if rs_val is not None else "大市強弱數據不足"
         )
@@ -857,15 +897,15 @@ def apply_market_dual_track_scoring(res: dict, sig: dict) -> None:
 
         if trend_ok and vcp_tight:
             market_rule_note = (
-                f"【🇺🇸 美股強勢領頭羊 +{bonus:.1f} 分】中長線上升趨勢完整、近 3 個月{rs_desc}，且近期波幅明顯收窄蓄勢；{entry_tip}"
+                f"【🇺🇸 美股強勢領頭羊 +{bonus:.1f} 分】中長線上升趨勢完整、近 3 個月{rs_desc}，且近期波幅明顯收窄蓄勢；{entry_tip}{rr_warn}"
             )
         elif trend_ok:
             market_rule_note = (
-                f"【🇺🇸 美股強勢趨勢 +{bonus:.1f} 分】中長線上升趨勢完整且近 3 個月{rs_desc}；{entry_tip}"
+                f"【🇺🇸 美股強勢趨勢 +{bonus:.1f} 分】中長線上升趨勢完整且近 3 個月{rs_desc}；{entry_tip}{rr_warn}"
             )
         else:
             market_rule_note = (
-                f"【🇺🇸 美股波段觀察】目前未完全符合中長線領頭羊條件（近 3 個月{rs_desc}），主要按四關短線指標評估；{entry_tip}"
+                f"【🇺🇸 美股波段觀察】目前未完全符合中長線領頭羊條件（近 3 個月{rs_desc}），主要按四關短線指標評估；{entry_tip}{rr_warn}"
             )
 
     res["raw_four_gate_score"] = raw_score
@@ -883,13 +923,13 @@ def apply_market_dual_track_scoring(res: dict, sig: dict) -> None:
         res["style_badge"] = "badge-watch"
 
     old_comment = res.get("summary_comment", "")
-    # 同步更新評語開頭嘅總分與策略標籤，並將市場白話指引放喺最當眼位置
     updated_header = f"【{res['style_label']}｜總分 {final_score}/10（{res.get('compare_unit', '較上日')} {prev_score}/10）】{market_rule_note} "
     if "】" in old_comment:
         rest_comment = old_comment.split("】", 1)[1].lstrip()
         res["summary_comment"] = updated_header + rest_comment
     else:
         res["summary_comment"] = updated_header + old_comment
+
 
 def build_plotly_html_snippet(result: dict) -> str:
     """生成單隻股票嘅四合一互動 Plotly 圖表 HTML 片段 (自動適配日線 1D 或週線 1W)"""
@@ -916,7 +956,6 @@ def build_plotly_html_snippet(result: dict) -> str:
             "RSI (6,12,24)",
         ),
     )
-   
 
     fig.add_trace(
         go.Candlestick(
