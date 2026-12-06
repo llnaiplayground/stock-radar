@@ -433,6 +433,24 @@ def _attach_trend_rs_vcp(res: dict | None, market: str, bench_close_map: dict):
     if not isinstance(res, dict):
         return
     df = res.get("df")
+    sym = res.get("ticker", "")
+    if market == "US" and sym and (df is None or len(df) < 225):
+        for attempt in range(1, 3):
+            try:
+                full_df = yf.download(sym, period="1y", interval="1d", progress=False, auto_adjust=False)
+                if full_df is not None and not full_df.empty:
+                    if hasattr(full_df.columns, "nlevels") and full_df.columns.nlevels > 1:
+                        full_df = full_df.copy()
+                        full_df.columns = full_df.columns.get_level_values(0)
+                    full_df = full_df.dropna(subset=["Close", "High", "Low"])
+                    if len(full_df) >= 225:
+                        df = full_df
+                        break
+            except Exception:
+                pass
+            if attempt < 2:
+                time.sleep(RETRY_DELAY_SECONDS)
+
     bench_close = bench_close_map.get(market)
     sig = evaluate_trend_rs_vcp(df=df, benchmark_close=bench_close, market=market)
     res["trend_ok"] = sig["trend_ok"]
