@@ -1095,6 +1095,23 @@ def generate_html_report(cache_data: dict, security_report: dict):
     print(f"[OK] 已成功生成網頁報告：{OUTPUT_HTML_PATH}")
 
 
+def _update_market_regime_cache(cache_data: dict, bench_close_map: dict):
+    """計算 SPY 與 02800.HK 相對 20 日均線狀態並存入快取，供 ai_digest.txt 判斷大市強弱"""
+    regime = cache_data.setdefault("market_regime", {})
+    configs = [("US", "SPY"), ("HK", "02800.HK")]
+    for mkt, label in configs:
+        s = (bench_close_map or {}).get(mkt)
+        if s is not None and len(s) >= 20:
+            last_c = float(s.iloc[-1])
+            sma20 = float(s.iloc[-20:].mean())
+            diff_pct = ((last_c - sma20) / sma20) * 100 if sma20 > 0 else 0.0
+            status = "偏強(企穩20日線)" if last_c >= sma20 else "偏弱(跌穿20日線)"
+            sign = "+" if diff_pct >= 0 else ""
+            regime[mkt] = f"{label} {last_c:.2f} [{status} {sign}{diff_pct:.1f}%]"
+        else:
+            regime.setdefault(mkt, f"{label} [暫無基準數據]")
+
+
 def generate_ai_digest(cache_data: dict):
     """生成純文字超精簡 AI 摘要檔 (ai_digest.txt)，供 Grok Bot 直接透過 Raw URL 讀取以節省 Token"""
     now_str = datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT")
@@ -1112,9 +1129,18 @@ def generate_ai_digest(cache_data: dict):
             )
             rr_val = _get_item_rr_ratio(it, mkt_hint, src_hint)
             rr_s = f" | 賺蝕比:1:{rr_val:.1f}" if rr_val > 0 else ""
+            close_v = float(it.get("close") or 0.0)
+            r1_v = float(it.get("res1_price") or 0.0)
+            r2_v = float(it.get("res2_price") or 0.0)
+            s1_v = float(it.get("sup1_price") or 0.0)
+            s2_v = float(it.get("sup2_price") or 0.0)
+            r1_pct = it.get("res1_pct") if it.get("res1_pct") is not None else (((r1_v - close_v) / close_v * 100) if close_v > 0 and r1_v > 0 else 0.0)
+            r2_pct = it.get("res2_pct") if it.get("res2_pct") is not None else (((r2_v - close_v) / close_v * 100) if close_v > 0 and r2_v > 0 else 0.0)
+            s1_pct = it.get("sup1_pct") if it.get("sup1_pct") is not None else (((s1_v - close_v) / close_v * 100) if close_v > 0 and s1_v > 0 else 0.0)
+            s2_pct = it.get("sup2_pct") if it.get("sup2_pct") is not None else (((s2_v - close_v) / close_v * 100) if close_v > 0 and s2_v > 0 else 0.0)
             lines.append(
-                f"{idx}. {sym}{name_str} | 現價:{it.get('close')} ({chg_s}) | 總分:{it.get('total_score')}/10 (前:{it.get('prev_score', it.get('total_score'))}) | {it.get('fakeout_status', '')}{rr_s}\n"
-                f"   BOLL中:{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{it.get('res1_price')} 阻力2:{it.get('res2_price')} | 防守1:{it.get('sup1_price')} 防守2:{it.get('sup2_price')}\n"
+                f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | 總分:{it.get('total_score')}/10 (前:{it.get('prev_score', it.get('total_score'))}) | {it.get('fakeout_status', '')}{rr_s}\n"
+                f"   BOLL中:{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} (距阻力1:{r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%)\n"
                 f"   四關: BOLL({it.get('boll_tag')}) / MACD({it.get('macd_tag')}) / KDJ({it.get('kdj_tag')}) / RSI({it.get('rsi1')},{it.get('divergence')}) | 標籤:{tag_s}"
             )
         return lines
@@ -1164,9 +1190,13 @@ def generate_ai_digest(cache_data: dict):
 
     holdings_items.sort(key=lambda x: x.get("total_score", 0))
 
+    regime = cache_data.get("market_regime", {})
+    us_regime_s = regime.get("US", "SPY [暫無基準數據]")
+    hk_regime_s = regime.get("HK", "02800.HK [暫無基準數據]")
     out = [
         f"=== STOCK-RADAR AI DIGEST ({now_str}) ===",
         f"更新時間: 週線美股[{cache_data.get('WEEKLY_US', {}).get('updated_at', '-')}] | 週線港股[{cache_data.get('WEEKLY_HK', {}).get('updated_at', '-')}] | 日線美股[{cache_data.get('US', {}).get('updated_at', '-')}] | 日線港股[{cache_data.get('HK', {}).get('updated_at', '-')}]",
+        f"大市基準狀態: 美股 {us_regime_s} | 港股 {hk_regime_s}",
         "",
         "[1. 美股週線長線頂級精選 (1W >= 9.0分)]",
     ]
@@ -1316,6 +1346,7 @@ def main():
                     "all_items": serializable_all,
                 }
 
+    _update_market_regime_cache(cache_data, bench_close_map)
     save_cache(cache_data)
     try:
         security_report = run_security_audit(PROJECT_DIR)
