@@ -348,14 +348,33 @@ def _extract_close_from_df(df) -> "object | None":
     return None
 
   
+def _fetch_stooq_close_series(symbol: str) -> "object | None":
+    """透過 Stooq 公開 CSV 取得日線收市價 Series（作最後後備）。"""
+    import io
+    import pandas as pd
+
+    url = f"https://stooq.com/q/d/l/?s={symbol.lower()}&i=d"
+    resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+    resp.raise_for_status()
+    if not resp.text or "Date,Open,High,Low,Close" not in resp.text:
+        return None
+    df = pd.read_csv(io.StringIO(resp.text))
+    if df.empty or "Date" not in df.columns or "Close" not in df.columns:
+        return None
+    df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
+    df = df.dropna(subset=["Date", "Close"]).sort_values("Date").set_index("Date")
+    s = df["Close"].astype(float).dropna()
+    return s if len(s) > 0 else None
+
+
 def _get_benchmark_close_map(name_cache: dict) -> dict:
     """取得美股 SPY（至少 1 年日線供 225+ 根與 63 日 RS 計算）與港股 02800.HK 日線收市價序列。"""
     bench_map = {"US": None, "HK": None}
     configs = [
-        ("US", "SPY", "1y", 225),
-        ("HK", "02800.HK", "1y", 65),
+        ("US", "SPY", "spy.us", "1y", 225),
+        ("HK", "02800.HK", "2800.hk", "1y", 65),
     ]
-    for mkt, sym, period_str, min_bars in configs:
+    for mkt, sym, stooq_sym, period_str, min_bars in configs:
         for attempt in range(1, 4):
             try:
                 df = yf.download(
@@ -368,23 +387,44 @@ def _get_benchmark_close_map(name_cache: dict) -> dict:
                 s = _extract_close_from_df(df)
                 if s is not None and len(s) >= min_bars:
                     bench_map[mkt] = s
+                    print(f"[BENCH] {mkt} ({sym}) 已從 yf.download 取得 {len(s)} 根日線")
                     break
             except Exception as e:
                 if attempt == 3:
-                    print(f"[WARN] 取得基準 {sym} ({mkt}) 第 {attempt} 次失敗：{e}")
+                    print(f"[WARN] yf.download 取得基準 {sym} ({mkt}) 失敗：{e}")
             if attempt < 3:
                 time.sleep(RETRY_DELAY_SECONDS)
 
         if bench_map[mkt] is None:
             try:
+                hist = yf.Ticker(sym).history(period=period_str, interval="1d", auto_adjust=False)
+                s_tk = _extract_close_from_df(hist)
+                if s_tk is not None and len(s_tk) >= min_bars:
+                    bench_map[mkt] = s_tk
+                    print(f"[BENCH] {mkt} ({sym}) 已從 yf.Ticker.history 取得 {len(s_tk)} 根日線")
+            except Exception as e1:
+                print(f"[WARN] yf.Ticker.history 取得基準 {sym} ({mkt}) 失敗：{e1}")
+
+        if bench_map[mkt] is None:
+            try:
                 res = evaluate_stock(sym, display_name=sym, market=mkt, name_cache=name_cache, timeframe="1d")
-                s_fb = _extract_close_from_df(res.get("df") if isinstance(res, dict) else None)
-                if s_fb is not None and len(s_fb) >= min_bars:
-                    bench_map[mkt] = s_fb
-                else:
-                    print(f"[WARN] 基準 {sym} ({mkt}) 可用日線長度不足（需 {min_bars} 根）")
+                s_ev = _extract_close_from_df(res.get("df") if isinstance(res, dict) else None)
+                if s_ev is not None and len(s_ev) >= min_bars:
+                    bench_map[mkt] = s_ev
+                    print(f"[BENCH] {mkt} ({sym}) 已從 evaluate_stock 取得 {len(s_ev)} 根日線")
             except Exception as e2:
-                print(f"[WARN] 後備取得基準 {sym} ({mkt}) 失敗：{e2}")
+                print(f"[WARN] evaluate_stock 後備取得基準 {sym} ({mkt}) 失敗：{e2}")
+
+        if bench_map[mkt] is None:
+            try:
+                s_stooq = _fetch_stooq_close_series(stooq_sym)
+                if s_stooq is not None and len(s_stooq) >= min_bars:
+                    bench_map[mkt] = s_stooq
+                    print(f"[BENCH] {mkt} ({sym}) 已從 Stooq ({stooq_sym}) 取得 {len(s_stooq)} 根日線")
+                else:
+                    print(f"[WARN] 基準 {sym} ({mkt}) 所有來源均未達 {min_bars} 根日線")
+            except Exception as e3:
+                print(f"[WARN] Stooq 後備取得基準 {sym} ({mkt}) 失敗：{e3}")
 
     return bench_map
 
