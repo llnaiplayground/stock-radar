@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.4.3 - 加密持倉同步 + 穩健基準序列 + Trend/RS/VCP + AI 摘要直連版)
+daily_scanner.py - 港美股技術流水線全自動掃描與互動網頁生成器 (v5.5.0 - 港美股雙軌評分 + 新手友善指南 + AI 摘要直連版)
 功能更新：
 1. 新增 RADAR_ADMIN_KEY 端對端加密持倉同步：將 MY_HOLDINGS_US / MY_HOLDINGS_HK 以 AES-256-GCM 加密寫入網頁，僅持有管理員金鑰之裝置自動解鎖並同步至「⭐ 我的監測清單」及顯示「💼 持倉」標記，分享連結給朋友完全隱形
-2. 強化基準指數（SPY / 02800.HK）日線收市價抓取並整合 radar_signals.trend_rs_vcp 獨立模組（不更動原有 BOLL/MACD/KDJ/RSI 十分制計分），輸出精簡欄位至 ai_digest.txt 供 Grok Bot 直接讀取
-3. 支援 AUTO_GIT_PUSH 環境變數（預設 false，由 GitHub Actions 統一 commit 與 push，避免重跑與衝突）
+2. 強化基準指數（SPY / 02800.HK）日線收市價抓取並整合 radar_signals.trend_rs_vcp 與港美股雙軌評分尺，輸出精簡欄位至 ai_digest.txt 與 AI 複製按鈕供 Grok Bot 直接讀取
+3. 網頁前端保持極簡白話：僅顯示「🏆 跑贏大市」中文徽章、量比防騙線懸停提示及「情況 A / B / C」倉位分配指南，方便無投資經驗朋友使用
 """
 
 import os
@@ -348,7 +348,7 @@ def _extract_close_from_df(df) -> "object | None":
                 return s
     return None
 
-  
+
 def _fetch_stooq_close_series(symbol: str) -> "object | None":
     """透過 Stooq 公開 CSV 取得日線收市價 Series（作最後後備）。"""
     import io
@@ -429,8 +429,9 @@ def _get_benchmark_close_map(name_cache: dict) -> dict:
 
     return bench_map
 
+
 def _attach_trend_rs_vcp(res: dict | None, market: str, bench_close_map: dict):
-    """在不改動原有 10 分制基礎計算前提下，掛上 Trend/RS/VCP 並套用港美股雙軌評分尺與白話點評。"""
+    """在不改動原有 10 分制基礎計算前提下，掛上 Trend / RS / VCP 並套用港美股雙軌評分尺與白話點評。"""
     if not isinstance(res, dict):
         return
     df = res.get("df")
@@ -495,6 +496,12 @@ def _render_single_row_and_card(
     session_badge = item.get("session_badge", "已收市確認")
     fakeout_status = item.get("fakeout_status", f"量比 {item.get('rvol', 1.0)}x")
     fakeout_cls = item.get("fakeout_cls", "vol-neutral")
+    if fakeout_cls == "vol-ok":
+        vol_tooltip = "成交量高於過去20日平均1.25倍以上，代表有真實資金配合，升勢較可信"
+    elif fakeout_cls == "vol-warn":
+        vol_tooltip = "警告：股價上升但成交量低於20日平均0.8倍（價升量縮），最易出現假突破／騙線誘多陷阱，慎防高追"
+    else:
+        vol_tooltip = "成交量處於正常或健康整固水平（下跌或橫行時縮量代表沽壓減輕）"
 
     res1_p = item.get("res1_price", item["boll_mid"])
     res1_l = item.get("res1_label", "阻力1")
@@ -529,6 +536,15 @@ def _render_single_row_and_card(
         f"{idx_label} {norm_sym} · {display_name}"
         if display_name and display_name != norm_sym
         else f"{idx_label} {norm_sym}"
+    )
+
+    is_daily_row = (source_tag == "日線 1D" or source_tag == "自選查詢")
+    rs_val = item.get("rs_value")
+    is_outperform = is_daily_row and bool(item.get("trend_ok")) and (rs_val is not None and rs_val > 0)
+    outperform_badge_html = (
+        ' <span class="badge badge-strict">🏆 跑贏大市</span>'
+        if is_outperform
+        else ""
     )
 
     hide_attr = ' style="display:none;"' if hidden_by_default else ""
@@ -579,7 +595,7 @@ def _render_single_row_and_card(
         <td class="stock-id-cell">
             <div class="ticker-line">{bm_btn_html}<span class="ticker">{norm_sym}</span></div>
             {name_line}
-            <span class="session-pill">{session_badge}</span>
+            <span class="session-pill">{session_badge}</span>{outperform_badge_html}
         </td>
         <td>
             <strong class="price-val">{item['close']}</strong><br>
@@ -591,7 +607,7 @@ def _render_single_row_and_card(
             {diff_html}
         </td>
         <td>
-            <span class="vol-pill {fakeout_cls}">{fakeout_status}</span><br>
+            <span class="vol-pill {fakeout_cls}" title="{vol_tooltip}">{fakeout_status}</span><br>
             <small>RSI1: {item['rsi1']}｜{item['divergence']}</small>
         </td>
         <td class="levels-cell">
@@ -616,8 +632,8 @@ def _render_single_row_and_card(
                 <div>
                     <h3>{bm_btn_html} {card_title}</h3>
                     <span class="badge {item['style_badge']}">{item['style_label']}｜總分 {item['total_score']}/10</span>
-                    <span class="session-pill">{source_tag} · {session_badge}</span>
-                    <span class="vol-pill {fakeout_cls}">{fakeout_status}</span>
+                    <span class="session-pill">{source_tag} · {session_badge}</span>{outperform_badge_html}
+                    <span class="vol-pill {fakeout_cls}" title="{vol_tooltip}">{fakeout_status}</span>
                 </div>
                 <div class="price-box">
                     <span class="big-price">{item['close']}</span>
@@ -1020,7 +1036,7 @@ def generate_html_report(cache_data: dict, security_report: dict):
         .strategy-banner-title {{ font-weight: 700; font-size: 0.9rem; color: #f0f6fc; }}
         .strategy-pill {{ font-size: 0.74rem; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #21262d; color: #79c0ff; border: 1px solid #30363d; }}
         .strategy-banner ul {{ margin: 4px 0 0 18px; padding: 0; }}
-        .strategy-banner li {{ margin-bottom: 2px; }}
+        .strategy-banner li {{ margin-bottom: 3px; }}
         .watchlist-admin-bar {{ margin-bottom: 10px; padding: 9px 14px; border-radius: 8px; background: rgba(63,185,80,0.1); border: 1px solid rgba(63,185,80,0.4); color: #3fb950; font-size: 0.83rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }}
         .watchlist-hint-bar {{ margin-bottom: 12px; padding: 10px 14px; border-radius: 8px; background: rgba(210,153,34,0.12); border: 1px solid rgba(210,153,34,0.45); color: #e3b341; font-size: 0.84rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }}
         .source-tag-pill {{ display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.71rem; background: rgba(88,166,255,0.14); color: #79c0ff; border: 1px solid rgba(88,166,255,0.35); margin-top: 3px; }}
@@ -1044,7 +1060,7 @@ def generate_html_report(cache_data: dict, security_report: dict):
         .badge-opp {{ background: rgba(210,153,34,0.2); color: #d29922; border: 1px solid #d29922; }}
         .badge-watch {{ background: rgba(139,148,158,0.2); color: #8b949e; border: 1px solid #8b949e; }}
         .session-pill {{ display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.72rem; background: #21262d; color: #8b949e; margin-top: 4px; }}
-        .vol-pill {{ display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; }}
+        .vol-pill {{ display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; cursor: help; }}
         .vol-ok {{ background: rgba(63,185,80,0.15); color: #3fb950; }}
         .vol-warn {{ background: rgba(248,81,73,0.18); color: #ff7b72; }}
         .vol-neutral {{ background: #21262d; color: #c9d1d9; }}
@@ -1961,7 +1977,7 @@ function updateDynamicStrategyBanner() {
             pill = "中長線波段 · 持倉數週至數月";
             bullets = [
                 "<b>分數門檻影響：</b>回測顯示美股週線 <b>≥ 9.0 分</b> 代表 20 週生命線承接、週線零軸上 MACD 多頭、低中位 KDJ 及充沛 RSI 四關齊備，能有效過濾平庸跟隨股；8.0 至 8.5 分僅建議作次選觀察。",
-                "<b>買賣節奏：</b>每週六收週確認後檢視，優先於回踩 20 週中軌附近分注吸納，跌穿 20 週生命線收週即嚴格止蝕。"
+                "<b>買賣節奏：</b>每週六收週確認後檢視，優先於回落靠近 20 週中軌企穩時分注吸納，跌穿 20 週生命線收週即嚴格止蝕。"
             ];
         } else if (currentMarketScope === "HK") {
             cls += " banner-green";
@@ -1974,34 +1990,38 @@ function updateDynamicStrategyBanner() {
         } else {
             cls += " banner-gold";
             title = "📅 週線長線雷達 (1W) 選股與分數門檻指南";
-            pill = "過濾日線雜訊 · 捕捉主升浪";
+            pill = "過濾日線雜訊 · 捕捉大級別波段";
             bullets = [
                 "<b>週線 vs 日線：</b>週線以「20 週生命線 + 週線 MACD」為核心，專捉大級別波段趨勢；適合上班族每週檢視一次，無需每日盯盤。",
                 "<b>分數差異指引：</b><b>美股建議嚴選 ≥ 9.0 分</b>（已自動為「只看美股」預設篩選）；<b>港股建議聚焦 ≥ 8.0 分</b>；5.5 至 7.5 分僅屬早期築底或觀察階段。"
             ];
         }
- } else if (currentPrimaryView === "DAILY") {
+    } else if (currentPrimaryView === "DAILY") {
+        const volRule = "<b>量比（防騙線）點樣睇：</b>🟢 <b>綠色（≥ 1.25x）</b>代表真金白銀放量配合，升勢可信；🔴 <b>紅色（升幅 &gt; 1% 但量比 &lt; 0.80x）</b>代表「價升量縮」，最易出現<b>假突破／騙線誘多陷阱</b>，切忌高追；⚪ <b>灰色</b>代表常態或健康縮量整固。";
+        const sizingRules = [
+            "<b>情況 A｜≥ 9.0 分 ＋ 🏆 跑贏大市（優先重拳部署）：</b>中長線大方向跑贏大市（資金站喺你嗰邊），同時短線四關指標發出最佳買入時機，屬真正頂級精選，可用足標準倉位（嚴守單筆 1% 最大止損風險）。",
+            "<b>情況 B｜只有 ≥ 9.0 分、無 🏆 跑贏大市（短線反彈波段）：</b>短線買盤動能極強，但過去 3 個月大趨勢仍跑輸大市，屬「跌深反彈」或「剛起步轉勢」；可參與但注碼減半，到阻力位宜分批鎖定利潤。",
+            "<b>情況 C｜只有 🏆 跑贏大市、分數 &lt; 8.0 分（等買點，唔好急）：</b>底子強但短線可能升過龍超買，今日並非理想買入價；先放入觀察名單，等股價回落靠近 20 日線冷卻、分數重上 8.0 分先出手。",
+            volRule
+        ];
+
         if (currentMarketScope === "US") {
-            title = "🇺🇸 美股日線雷達 (1D) 選股與買入指南";
-            pill = "短線波段 · 順勢為主";
-            bullets = [
-                "<b>評分標準（美股尺）：</b>以四關技術指標為基礎，若同時符合「中長線上升趨勢 + 跑贏標普 500」及「波幅收窄蓄勢」，系統會額外加分（最高 10 分），優先選出強勢領頭羊。",
-                "<b>操作紀律：</b><b>≥ 8.0 分</b>先考慮順勢部署；若股價已升離 20 日平均線較遠，宜等回落靠近 20 日線企穩先分注考慮，避免縮量高追。"
-            ];
+            title = "🇺🇸 美股日線雷達 (1D) 選股與注碼指南";
+            pill = "美股尺 · 四關動能 + 領頭羊加分";
+            bullets = sizingRules;
         } else if (currentMarketScope === "HK") {
             title = "🇭🇰 港股日線雷達 (1D) 選股與止損指南";
-            pill = "寧缺勿濫 · 嚴守 -8% 止損";
+            pill = "港股尺 · 企穩 50 日線 + 嚴守 -8% 止損";
             bullets = [
-                "<b>評分標準（港股尺）：</b>必須同時「企穩 50 日中期線」及「近 20 日跑贏盈富基金 (2800.HK)」先有機會達 8.0 分以上；未達標者最高封頂 6.5 分，幫你自動過濾下跌通道弱勢股。",
-                "<b>操作紀律：</b>只考慮 <b>≥ 8.0 分</b>標的；買入後必須嚴格執行 <b>-8% 硬止損</b>，跌穿防守位即果斷離場。"
+                "<b>港股計分尺把關：</b>必須同時「企穩 50 日中期線」及「近 20 日跑贏盈富基金 (2800.HK)」先有機會達 8.0 分以上；未達標者最高封頂 6.5 分，自動過濾下跌通道弱勢股。",
+                "<b>情況 A（≥ 9.0 分 ＋ 🏆 跑贏大市）：</b>中期趨勢與短線買點共振，可用標準倉位順勢跟進，但進場後必須嚴格執行 <b>-8% 硬止損</b>。",
+                "<b>情況 C（只有 🏆 跑贏大市、分數 &lt; 8.0 分）：</b>大勢跑贏盈富但短線未到最佳買點，先放入監測清單，等回落靠近 20 日線企穩、分數重上 8.0 分先出手。",
+                volRule
             ];
         } else {
-            title = "📊 日線市場雷達 (1D) 港美股雙軌指南";
-            pill = "港美股各自計分尺 · 統一 ≥8 分出手";
-            bullets = [
-                "<b>新手點樣睇分數：</b>系統已喺後台按港股、美股各自脾性調整計分尺，你只需要記住同一條規矩——<b>日線 ≥ 8.0 分先考慮順勢部署</b>，5.5 至 7.5 分只作觀察。",
-                "<b>市場差異提示：</b><b>港股</b>嚴格要求企穩 50 日線並跑贏盈富，進場須嚴守 <b>-8% 止損</b>；<b>美股</b>會為跑贏標普且波幅收窄嘅強勢股額外加分，點開「查看詳解」可見白話操作提示。"
-            ];
+            title = "📊 日線市場雷達 (1D) 分數與「🏆 跑贏大市」注碼分配指南";
+            pill = "港美股各自計分尺 · 看懂落幾大注";
+            bullets = sizingRules;
         }
     } else if (currentPrimaryView === "WATCHLIST") {
         cls += " banner-green";
@@ -2065,8 +2085,11 @@ function copyAiAnalysisPrompt() {
             const jsonStr = new TextDecoder().decode(b64ToBytes(b64));
             const d = JSON.parse(jsonStr);
             const namePart = d.name && d.name !== d.ticker ? ` (${d.name})` : "";
+            const rsPart = (d.rs_value !== null && d.rs_value !== undefined) ? ` · RS ${d.rs_value >= 0 ? "+" : ""}${d.rs_value}%` : "";
+            const advSignal = d.badge_text ? d.badge_text : `Trend:${d.trend_ok} | VCP:${d.vcp_tight}${rsPart}`;
             stocksLines.push(
                 `${idx + 1}. ${d.ticker}${namePart}｜週期：${d.source}｜現價：${d.close} (${d.chg_pct >= 0 ? "+" : ""}${d.chg_pct}%)｜總分：${d.score}/10 (前值 ${d.prev_score}) [${d.style}]\n` +
+                `   - 趨勢與相對強弱：${advSignal}\n` +
                 `   - 量價狀態：${d.rvol_status}｜RSI1：${d.rsi1} (${d.divergence})\n` +
                 `   - 四關明細：${d.gates}\n` +
                 `   - BOLL軌道：下軌 ${d.boll_low} / 中軌 ${d.boll_mid} / 上軌 ${d.boll_up}\n` +
@@ -2079,14 +2102,14 @@ function copyAiAnalysisPrompt() {
 `請以專業技術分析交易顧問身份，根據以下「港美股技術流水線雷達」最新掃描數據（當前視圖：${viewLabelMap[currentPrimaryView] || currentPrimaryView}｜範圍：${mktLabelMap[currentMarketScope] || currentMarketScope}），為我評估以下標的並制定具體交易計劃：
 
 【核心交易紀律】
-- 美股週線長線策略嚴格優先考慮 ≥ 9.0 分標的；港股週線優先考慮 ≥ 8.0 分標的；日線波段需嚴防縮量（量比 < 0.80x）假突破。
-- 系統依序評估：1. BOLL 賽道 → 2. MACD 方向 → 3. KDJ 低位時機 → 4. RSI 氣力與背離。
+- 港股優先篩選具備「HK中趨勢+RS20」跑贏大市動能之標的，並嚴格執行 -8% 止損紀律；美股以「US趨勢+RS63 / VCP波動收縮」作優先級加分，真正落單時機必須通過 BOLL → MACD → KDJ → RSI 四關高分確認。
+- 美股週線長線嚴選 ≥ 9.0 分標的；港股週線聚焦 ≥ 8.0 分標的；日線波段需嚴防縮量（量比 < 0.80x）假突破。
 
 【今日篩選標的數據】
 ${stocksLines.join("\n\n")}
 
 【請為每隻標的提供以下實戰建議】
-1. 買入策略與建議買入區間（現價順勢切入 vs 回踩 20 日／20 週中軌低吸）
+1. 買入策略與建議買入區間（現價順勢切入 vs 回落靠近 20 日／20 週中軌企穩低吸）
 2. 明確止蝕價位（結合第一／第二防守位與技術結構破壞點）
 3. 分批止盈目標價（結合第一／第二阻力位及潛在盈虧比 R:R 評估）
 4. 風險提示與倉位配置優先次序（哪幾隻最值得優先部署，哪幾隻應觀望）`;
@@ -2570,7 +2593,7 @@ def git_push_report():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.4.3 (加密持倉跨裝置同步 + 穩健基準序列 + Trend/RS/VCP + AI 摘要直連版)")
+    parser = argparse.ArgumentParser(description="港美股技術流水線掃描器 v5.5.0 (港美股雙軌評分 + 新手友善指南 + AI 摘要直連版)")
     parser.add_argument("--market", choices=["US", "HK", "ALL"], default="ALL", help="指定掃描市場 (US / HK / ALL)")
     parser.add_argument("--timeframe", choices=["1d", "1wk", "ALL"], default="1d", help="指定時間週期 (1d 日線 / 1wk 週線長線 / ALL 全部)")
     parser.add_argument("--force", action="store_true", help="忽略開市時間檢查強制立即執行")
