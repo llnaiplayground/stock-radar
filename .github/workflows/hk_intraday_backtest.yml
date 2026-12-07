@@ -102,7 +102,7 @@ jobs:
             exit 0
           fi
 
-          git commit -m "chore(backtest): add tiered position sizing (Option C) comparison"
+          git commit -m "chore(backtest): update hk intraday grid backtest results"
 
           for i in 1 2 3; do
             git pull --rebase --autostash origin HEAD
