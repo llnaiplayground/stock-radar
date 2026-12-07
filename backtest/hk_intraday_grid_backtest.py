@@ -31,6 +31,7 @@ DEFAULT_FEE_RATE = 0.0035
 RETRY_COUNT = 3
 RETRY_DELAY_SECONDS = 2.0
 OUTPUT_DIR = os.path.join("backtest", "results")
+DEFAULT_SNAPSHOT_CSV = os.path.join("backtest", "results", "hk_intraday_snapshots.csv")
 
 # 方向 C 分級倉位設定（嚴守總上限 10%）
 TIER_A_ALLOC = 0.10   # RVOL >= 3.0 且 VWAP 乖離 <= 3.5%
@@ -326,25 +327,119 @@ def simulate_daily_proxy_grid(
     return res_df.sort_values(by=["Profit_Factor", "Win_Rate_Pct", "Cum_Portfolio_Ret_Pct"], ascending=False).reset_index(drop=True)
 
 
+def _normalize_snapshot_dataframe(raw_df: pd.DataFrame) -> pd.DataFrame:
+    """標準化 hk_intraday_snapshots.csv 欄位，兼容最新快照與舊版欄位"""
+    df = raw_df.copy()
+    rename_map = {}
+    for col in df.columns:
+        low = str(col).strip().lower()
+        if low == "ticker":
+            rename_map[col] = "Ticker"
+        elif low in ("datetime", "logged_at_hk"):
+            rename_map[col] = "Datetime"
+        elif low == "open":
+            rename_map[col] = "Open"
+        elif low == "high":
+            rename_map[col] = "High"
+        elif low == "low":
+            rename_map[col] = "Low"
+        elif low == "close":
+            rename_map[col] = "Close"
+        elif low == "volume":
+            rename_map[col] = "Volume"
+        elif low == "prev_close":
+            rename_map[col] = "Prev_Close"
+        elif low == "rvol":
+            rename_map[col] = "RVOL"
+        elif low == "vwap":
+            rename_map[col] = "VWAP"
+        elif low == "vwap_diff_pct":
+            rename_map[col] = "VWAP_Diff_Pct"
+        elif low == "chg_pct":
+            rename_map[col] = "Chg_Pct"
+        elif low == "turnover_hkd":
+            rename_map[col] = "Turnover_HKD"
+        elif low == "sma60":
+            rename_map[col] = "SMA60"
+        elif low == "rvol_5d":
+            rename_map[col] = "RVOL_5d"
+
+    df = df.rename(columns=rename_map)
+    required = {"Ticker", "Datetime", "Close", "RVOL", "VWAP"}
+    if not required.issubset(set(df.columns)):
+        raise ValueError(f"快照 CSV 缺少必要欄位：{sorted(required - set(df.columns))}")
+
+    for num_col in ["Open", "High", "Low", "Close", "Volume", "Prev_Close", "RVOL", "VWAP", "Chg_Pct", "Turnover_HKD", "SMA60", "RVOL_5d"]:
+        if num_col in df.columns:
+            df[num_col] = pd.to_numeric(df[num_col], errors="coerce")
+
+    df = df.dropna(subset=["Ticker", "Datetime", "Close", "RVOL", "VWAP"]).copy()
+    df["Ticker"] = df["Ticker"].astype(str).str.strip()
+
+    if "Open" not in df.columns or df["Open"].isna().all():
+        df["Open"] = df["Close"]
+    else:
+        df["Open"] = df["Open"].fillna(df["Close"])
+
+    if "High" not in df.columns or df["High"].isna().all():
+        df["High"] = np.maximum(df["Open"], df["Close"])
+    else:
+        df["High"] = df["High"].fillna(np.maximum(df["Open"], df["Close"]))
+
+    if "Low" not in df.columns or df["Low"].isna().all():
+        df["Low"] = np.minimum(df["Open"], df["Close"])
+    else:
+        df["Low"] = df["Low"].fillna(np.minimum(df["Open"], df["Close"]))
+
+    if "Turnover_HKD" not in df.columns:
+        df["Turnover_HKD"] = np.nan
+
+    if "Volume" not in df.columns or df["Volume"].isna().all():
+        df["Volume"] = np.where(df["Close"] > 0, df["Turnover_HKD"].fillna(0.0) / df["Close"].replace(0, np.nan), 0.0)
+    else:
+        df["Volume"] = df["Volume"].fillna(0.0)
+
+    if "Turnover_HKD" in df.columns:
+        df["Turnover_HKD"] = df["Turnover_HKD"].fillna(df["Close"] * df["Volume"])
+    else:
+        df["Turnover_HKD"] = df["Close"] * df["Volume"]
+
+    if "Prev_Close" not in df.columns or df["Prev_Close"].isna().all():
+        if "Chg_Pct" in df.columns:
+            denom = 1.0 + (df["Chg_Pct"].fillna(0.0) / 100.0)
+            est_prev = np.where(np.abs(denom) > 1e-6, df["Close"] / denom, df["Close"])
+            df["Prev_Close"] = pd.Series(est_prev, index=df.index).fillna(df["Close"])
+        else:
+            df["Prev_Close"] = df["Close"]
+    else:
+        df["Prev_Close"] = df["Prev_Close"].fillna(df["Close"])
+
+    return df
+
+
 def run_intraday_csv_backtest(
     csv_path: str,
     param_grid: dict[str, list],
     tier_mode: str = "tiered",
     fee_rate: float = DEFAULT_FEE_RATE,
 ) -> pd.DataFrame:
-    df = pd.read_csv(csv_path)
-    required = {"Ticker", "Datetime", "Open", "High", "Low", "Close", "Volume", "Prev_Close", "RVOL", "VWAP"}
-    if not required.issubset(set(df.columns)):
-        raise ValueError(f"CSV 缺少必要欄位：{sorted(required - set(df.columns))}")
+    raw_df = pd.read_csv(csv_path)
+    df = _normalize_snapshot_dataframe(raw_df)
+    if df.empty:
+        return pd.DataFrame()
 
     has_sma60 = "SMA60" in df.columns
     has_rvol5 = "RVOL_5d" in df.columns
 
-    parsed_dt = pd.to_datetime(df["Datetime"])
-    if parsed_dt.dt.tz is None:
-        df["dt_hk"] = parsed_dt.dt.tz_localize(HK_TZ, ambiguous="NaT", nonexistent="shift_forward")
+    clean_dt_str = df["Datetime"].astype(str).str.replace("HKT", "", regex=False).str.strip()
+    parsed_dt = pd.to_datetime(clean_dt_str, errors="coerce")
+    df["dt_check"] = parsed_dt
+    df = df.dropna(subset=["dt_check"]).copy()
+
+    if df["dt_check"].dt.tz is None:
+        df["dt_hk"] = df["dt_check"].dt.tz_localize(HK_TZ, ambiguous="NaT", nonexistent="shift_forward")
     else:
-        df["dt_hk"] = parsed_dt.dt.tz_convert(HK_TZ)
+        df["dt_hk"] = df["dt_check"].dt.tz_convert(HK_TZ)
 
     df = df.dropna(subset=["dt_hk"]).sort_values(["Ticker", "dt_hk"])
     df["trade_date"] = df["dt_hk"].dt.date
@@ -378,13 +473,13 @@ def run_intraday_csv_backtest(
                 high_px = float(bar["High"])
                 vwap = float(bar["VWAP"])
                 prev_close = float(bar["Prev_Close"])
-                rvol = float(bar["RVOL_5d"]) if (rvol_win == 5 and has_rvol5) else float(bar["RVOL"])
-                turnover = px * float(bar["Volume"])
+                rvol = float(bar["RVOL_5d"]) if (rvol_win == 5 and has_rvol5 and pd.notna(bar["RVOL_5d"])) else float(bar["RVOL"])
+                turnover = float(bar["Turnover_HKD"]) if pd.notna(bar["Turnover_HKD"]) else (px * float(bar["Volume"]))
                 chg_pct = ((px - prev_close) / prev_close * 100.0) if prev_close > 0 else 0.0
                 vwap_diff = ((px - vwap) / vwap * 100.0) if vwap > 0 else 999.0
 
                 sma60_ok = True
-                if has_sma60 and sma60_mode != "none":
+                if has_sma60 and sma60_mode != "none" and pd.notna(bar["SMA60"]):
                     sma60_val = float(bar["SMA60"])
                     if sma60_val > 0:
                         if sma60_mode == "above":
@@ -411,6 +506,12 @@ def run_intraday_csv_backtest(
                         tp_px = entry_px * (1.0 + tp_pct / 100.0)
                         tier_label, entry_alloc = resolve_position_alloc(rvol, vwap_diff, tier_mode=tier_mode)
                         tier_counts[tier_label] = tier_counts.get(tier_label, 0) + 1
+
+                        # 若當日僅有一筆快照樣本，直接於該快照收盤／15:45 結算，避免單點快照無法平倉
+                        if len(g) == 1 or bar["bar_time"] >= FORCE_EXIT_TIME:
+                            net_ret = (px - entry_px) / entry_px - fee_rate
+                            pnls.append(net_ret * entry_alloc)
+                            break
                 else:
                     exit_px = None
                     if bar["bar_time"] >= FORCE_EXIT_TIME or i == len(g) - 1:
@@ -485,7 +586,7 @@ def main():
     parser = argparse.ArgumentParser(description="HK Intraday Radar Parameter Grid Backtest (Tiered Allocation + SMA60)")
     parser.add_argument("--mode", choices=["daily_proxy", "intraday_csv"], default="daily_proxy")
     parser.add_argument("--tier-mode", choices=["tiered", "flat_10pct", "both"], default="both")
-    parser.add_argument("--csv", default="", help="分鐘級回測 CSV 路徑（mode=intraday_csv 時使用）")
+    parser.add_argument("--csv", default=DEFAULT_SNAPSHOT_CSV, help="盤中快照或分鐘級回測 CSV 路徑（mode=intraday_csv 時使用）")
     parser.add_argument("--period", default=DEFAULT_PERIOD, help="日線代理回測期間，例如 6mo, 1y, 2y")
     parser.add_argument("--tickers", nargs="*", default=DEFAULT_HK_UNIVERSE)
     parser.add_argument("--min-price", type=float, default=MIN_PRICE_HKD)
@@ -503,6 +604,9 @@ def main():
     if args.mode == "intraday_csv":
         if not args.csv:
             raise ValueError("使用 --mode intraday_csv 時必須提供 --csv 路徑。")
+        if not os.path.exists(args.csv):
+            print(f"[WARN] 找不到快照檔案 {args.csv}，尚未累積盤中快照，略過本次 intraday_csv 回測。")
+            return
         for tm in modes_to_run:
             frames.append(run_intraday_csv_backtest(args.csv, param_grid, tier_mode=tm))
         out_path = os.path.join(OUTPUT_DIR, f"hk_intraday_grid_csv_{stamp}.csv")
