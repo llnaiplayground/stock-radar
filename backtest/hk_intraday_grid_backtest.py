@@ -6,7 +6,9 @@ backtest/hk_intraday_grid_backtest.py
 """
 import argparse
 import itertools
+import json
 import os
+import time
 from datetime import datetime, time as dt_time
 from zoneinfo import ZoneInfo
 
@@ -14,23 +16,65 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
+# ==============================================================================
+# 頂層設定常數（ALL_CAPS）
+# ==============================================================================
 HK_TZ = ZoneInfo("Asia/Hong_Kong")
 FORCE_EXIT_TIME = dt_time(15, 45)
+DEFAULT_PERIOD = "1y"
+MIN_PRICE_HKD = 0.50
+MAX_PRICE_HKD = 15.00
+MIN_TURNOVER_HKD = 15_000_000.0
+SPEC_ALLOC_CAP = 0.10
+MAX_STOP_LOSS_PCT = 8.0
+DEFAULT_FEE_RATE = 0.0035
+RETRY_COUNT = 3
+RETRY_DELAY_SECONDS = 2.0
+OUTPUT_DIR = os.path.join("backtest", "results")
 
+# 擴充 $0.50 - $15.00 港股中小型與活躍標的池，並保留部分高成交港股作對照
 DEFAULT_HK_UNIVERSE = [
-    "0700.HK", "9988.HK", "3690.HK", "1211.HK", "0992.HK", "0763.HK",
-    "6869.HK", "0268.HK", "3888.HK", "0941.HK", "1810.HK", "2382.HK",
-    "0300.HK", "0293.HK", "6181.HK", "01888.HK",
+    # $0.50 - $15.00 港股中小型 / 活躍標的
+    "0020.HK", "9660.HK", "0003.HK", "0008.HK", "0010.HK", "0017.HK",
+    "0025.HK", "0135.HK", "0144.HK", "0151.HK", "0175.HK", "0241.HK",
+    "0267.HK", "0268.HK", "0285.HK", "0293.HK", "0300.HK", "0316.HK",
+    "0358.HK", "0386.HK", "0576.HK", "0586.HK", "0669.HK", "0688.HK",
+    "0763.HK", "0823.HK", "0857.HK", "0883.HK", "0939.HK", "0960.HK",
+    "0992.HK", "1030.HK", "1044.HK", "1066.HK", "1093.HK", "1109.HK",
+    "1177.HK", "1347.HK", "1378.HK", "1801.HK", "1888.HK", "1919.HK",
+    "1928.HK", "1997.HK", "2020.HK", "2202.HK", "2313.HK", "2318.HK",
+    "2319.HK", "2331.HK", "2382.HK", "2688.HK", "2899.HK", "3328.HK",
+    "3690.HK", "3888.HK", "3968.HK", "6181.HK", "6618.HK", "6690.HK",
+    "6869.HK", "9618.HK", "9626.HK", "9633.HK", "9888.HK", "9988.HK",
+    "9999.HK", "0700.HK", "1211.HK", "1810.HK",
 ]
 
+# 擴充參數網格（特別加大 min_rvol 掃描範圍，並維持單筆止蝕上限 -8.0%）
 DEFAULT_PARAM_GRID = {
-    "min_chg_pct": [3.0, 5.0],
-    "max_chg_pct": [15.0, 18.0],
-    "min_rvol": [2.5, 3.5],
-    "max_vwap_diff_pct": [3.5, 6.0],
-    "stop_loss_pct": [3.5, 5.0],  # 嚴格受制於港股單筆止蝕上限 -8.0%
-    "take_profit_pct": [5.0, 7.5],
+    "min_chg_pct": [2.0, 3.0, 5.0],
+    "max_chg_pct": [15.0, 20.0],
+    "min_rvol": [1.5, 2.0, 2.5, 3.5],
+    "max_vwap_diff_pct": [3.5, 6.0, 8.0],
+    "stop_loss_pct": [3.5, 5.0, 7.0],
+    "take_profit_pct": [5.0, 7.5, 10.0],
 }
+
+
+def download_ticker_history(ticker: str, period: str) -> pd.DataFrame:
+    """帶重試機制的 yfinance 下載函式，避免暫時性網路或限流中斷。"""
+    last_err = None
+    for attempt in range(1, RETRY_COUNT + 1):
+        try:
+            raw = yf.download(ticker, period=period, progress=False, auto_adjust=True)
+            if raw is not None and not raw.empty:
+                return raw
+        except Exception as exc:
+            last_err = exc
+        if attempt < RETRY_COUNT:
+            time.sleep(RETRY_DELAY_SECONDS * attempt)
+    if last_err is not None:
+        print(f"[WARN] 下載 {ticker} 失敗（已重試 {RETRY_COUNT} 次）：{last_err}")
+    return pd.DataFrame()
 
 
 def normalize_ohlcv(df: pd.DataFrame) -> pd.DataFrame:
@@ -46,53 +90,81 @@ def normalize_ohlcv(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def prepare_daily_proxy_data(tickers: list[str], period: str = "1y", min_turnover_hkd: float = 15_000_000.0) -> dict[str, pd.DataFrame]:
+def prepare_daily_proxy_data(
+    tickers: list[str],
+    period: str = DEFAULT_PERIOD,
+    min_turnover_hkd: float = MIN_TURNOVER_HKD,
+) -> dict[str, pd.DataFrame]:
     """用日線建立盤中代理特徵（僅作初步參數網格探索，非精準分鐘回測）"""
     data_map: dict[str, pd.DataFrame] = {}
-    for ticker in tickers:
-        raw = yf.download(ticker, period=period, progress=False, auto_adjust=True)
-        df = normalize_ohlcv(raw)
-        if len(df) < 35:
-            continue
+    total = len(tickers)
+    loaded = 0
+    skipped = 0
+    failed = 0
 
-        df["Prev_Close"] = df["Close"].shift(1)
-        df["Prev_High"] = df["High"].shift(1)
-        df["Turnover_HKD"] = df["Close"] * df["Volume"]
-        df["Prev_Turnover_HKD"] = df["Turnover_HKD"].shift(1)
+    for idx, ticker in enumerate(tickers, start=1):
+        print(f"[{idx}/{total}] 處理日線代理資料：{ticker}...")
+        try:
+            raw = download_ticker_history(ticker, period=period)
+            df = normalize_ohlcv(raw)
+            if len(df) < 35:
+                skipped += 1
+                continue
 
-        # 用前 10 日均量作為 RVOL 代理（避免未來函數）
-        vol_10d_prev = df["Volume"].shift(1).rolling(10).mean()
-        df["RVOL_Proxy"] = df["Volume"] / vol_10d_prev.replace(0, np.nan)
+            df["Prev_Close"] = df["Close"].shift(1)
+            df["Prev_High"] = df["High"].shift(1)
+            df["Turnover_HKD"] = df["Close"] * df["Volume"]
+            df["Prev_Turnover_HKD"] = df["Turnover_HKD"].shift(1)
 
-        # 盤中開盤相對昨日收市升幅與 VWAP 代理（典型價 Typical Price）
-        df["Open_Chg_Pct"] = (df["Open"] - df["Prev_Close"]) / df["Prev_Close"].replace(0, np.nan) * 100.0
-        df["Day_Chg_Pct"] = (df["Close"] - df["Prev_Close"]) / df["Prev_Close"].replace(0, np.nan) * 100.0
-        df["Typical_Price"] = (df["High"] + df["Low"] + df["Close"]) / 3.0
-        df["VWAP_Diff_Pct"] = (df["Open"] - df["Typical_Price"]) / df["Typical_Price"].replace(0, np.nan) * 100.0
+            # 用前 10 日均量作為 RVOL 代理（避免未來函數）
+            vol_10d_prev = df["Volume"].shift(1).rolling(10).mean()
+            df["RVOL_Proxy"] = df["Volume"] / vol_10d_prev.replace(0, np.nan)
 
-        # 下一日表現作簡化平倉代理（實盤需以 15:45 HKT 前分鐘 bar 準確計算）
-        df["Next_Open"] = df["Open"].shift(-1)
-        df["Next_High"] = df["High"].shift(-1)
-        df["Next_Low"] = df["Low"].shift(-1)
-        df["Next_Close"] = df["Close"].shift(-1)
+            # 盤中開盤相對昨日收市升幅與 VWAP 代理（典型價 Typical Price）
+            df["Open_Chg_Pct"] = (df["Open"] - df["Prev_Close"]) / df["Prev_Close"].replace(0, np.nan) * 100.0
+            df["Day_Chg_Pct"] = (df["Close"] - df["Prev_Close"]) / df["Prev_Close"].replace(0, np.nan) * 100.0
+            df["Typical_Price"] = (df["High"] + df["Low"] + df["Close"]) / 3.0
+            df["VWAP_Diff_Pct"] = (df["Open"] - df["Typical_Price"]) / df["Typical_Price"].replace(0, np.nan) * 100.0
 
-        valid = df.dropna(
-            subset=["Prev_Close", "Prev_Turnover_HKD", "RVOL_Proxy", "Open_Chg_Pct", "VWAP_Diff_Pct", "Next_Open", "Next_Low", "Next_High", "Next_Close"]
-        ).copy()
-        valid = valid[valid["Prev_Turnover_HKD"] >= min_turnover_hkd * 0.5]
-        if not valid.empty:
-            data_map[ticker] = valid
+            # 下一日表現作簡化平倉代理（實盤需以 15:45 HKT 前分鐘 bar 準確計算）
+            df["Next_Open"] = df["Open"].shift(-1)
+            df["Next_High"] = df["High"].shift(-1)
+            df["Next_Low"] = df["Low"].shift(-1)
+            df["Next_Close"] = df["Close"].shift(-1)
+
+            valid = df.dropna(
+                subset=[
+                    "Prev_Close", "Prev_Turnover_HKD", "RVOL_Proxy",
+                    "Open_Chg_Pct", "VWAP_Diff_Pct", "Next_Open",
+                    "Next_Low", "Next_High", "Next_Close",
+                ]
+            ).copy()
+            valid = valid[valid["Prev_Turnover_HKD"] >= min_turnover_hkd * 0.5]
+            if not valid.empty:
+                data_map[ticker] = valid
+                loaded += 1
+            else:
+                skipped += 1
+        except Exception as exc:
+            failed += 1
+            print(f"[ERROR] 處理 {ticker} 時發生例外：{exc}")
+
+    print(
+        "\n================ DATA PREP JOB SUMMARY ================"
+        f"\ntotal: {total} | success: {loaded} | skipped: {skipped} | failed: {failed}"
+        "\n======================================================\n"
+    )
     return data_map
 
 
 def simulate_daily_proxy_grid(
     data_map: dict[str, pd.DataFrame],
     param_grid: dict[str, list],
-    min_price: float = 0.50,
-    max_price: float = 15.00,
-    min_turnover_hkd: float = 15_000_000.0,
-    spec_alloc_cap: float = 0.10,
-    fee_rate: float = 0.0035,
+    min_price: float = MIN_PRICE_HKD,
+    max_price: float = MAX_PRICE_HKD,
+    min_turnover_hkd: float = MIN_TURNOVER_HKD,
+    spec_alloc_cap: float = SPEC_ALLOC_CAP,
+    fee_rate: float = DEFAULT_FEE_RATE,
 ) -> pd.DataFrame:
     keys = list(param_grid.keys())
     combos = list(itertools.product(*(param_grid[k] for k in keys)))
@@ -100,11 +172,11 @@ def simulate_daily_proxy_grid(
 
     for idx, values in enumerate(combos, start=1):
         params = dict(zip(keys, values))
-        stop_pct = min(float(params["stop_loss_pct"]), 8.0)  # 港股單筆止蝕上限 -8%
+        stop_pct = min(float(params["stop_loss_pct"]), MAX_STOP_LOSS_PCT)  # 港股單筆止蝕上限 -8%
         tp_pct = float(params["take_profit_pct"])
 
         trade_rets = []
-        for ticker, df in data_map.items():
+        for _, df in data_map.items():
             cond = (
                 (df["Open"] >= min_price)
                 & (df["Open"] <= max_price)
@@ -172,7 +244,12 @@ def simulate_daily_proxy_grid(
     return res_df.sort_values(by=["Profit_Factor", "Win_Rate_Pct", "Cum_Portfolio_Ret_Pct"], ascending=False).reset_index(drop=True)
 
 
-def run_intraday_csv_backtest(csv_path: str, param_grid: dict[str, list], spec_alloc_cap: float = 0.10, fee_rate: float = 0.0035) -> pd.DataFrame:
+def run_intraday_csv_backtest(
+    csv_path: str,
+    param_grid: dict[str, list],
+    spec_alloc_cap: float = SPEC_ALLOC_CAP,
+    fee_rate: float = DEFAULT_FEE_RATE,
+) -> pd.DataFrame:
     """
     若提供港股分鐘級 CSV（需含 Ticker, Datetime, Open, High, Low, Close, Volume, Prev_Close, RVOL, VWAP），
     嚴格執行跌穿 VWAP 或止蝕位即走，並於 15:45 HKT 前最後一根 bar 平倉不過夜。
@@ -182,7 +259,12 @@ def run_intraday_csv_backtest(csv_path: str, param_grid: dict[str, list], spec_a
     if not required.issubset(set(df.columns)):
         raise ValueError(f"CSV 缺少必要欄位：{sorted(required - set(df.columns))}")
 
-    df["dt_hk"] = pd.to_datetime(df["Datetime"]).dt.tz_localize(HK_TZ, ambiguous="NaT", nonexistent="shift_forward") if pd.to_datetime(df["Datetime"]).dt.tz is None else pd.to_datetime(df["Datetime"]).dt.tz_convert(HK_TZ)
+    parsed_dt = pd.to_datetime(df["Datetime"])
+    if parsed_dt.dt.tz is None:
+        df["dt_hk"] = parsed_dt.dt.tz_localize(HK_TZ, ambiguous="NaT", nonexistent="shift_forward")
+    else:
+        df["dt_hk"] = parsed_dt.dt.tz_convert(HK_TZ)
+
     df = df.dropna(subset=["dt_hk"]).sort_values(["Ticker", "dt_hk"])
     df["trade_date"] = df["dt_hk"].dt.date
     df["bar_time"] = df["dt_hk"].dt.time
@@ -194,7 +276,7 @@ def run_intraday_csv_backtest(csv_path: str, param_grid: dict[str, list], spec_a
 
     for idx, values in enumerate(combos, start=1):
         params = dict(zip(keys, values))
-        stop_pct = min(float(params["stop_loss_pct"]), 8.0)
+        stop_pct = min(float(params["stop_loss_pct"]), MAX_STOP_LOSS_PCT)
         tp_pct = float(params["take_profit_pct"])
         pnls = []
 
@@ -220,8 +302,8 @@ def run_intraday_csv_backtest(csv_path: str, param_grid: dict[str, list], spec_a
                     if bar["bar_time"] >= FORCE_EXIT_TIME:
                         continue
                     if (
-                        0.50 <= px <= 15.00
-                        and turnover >= 15_000_000
+                        MIN_PRICE_HKD <= px <= MAX_PRICE_HKD
+                        and turnover >= MIN_TURNOVER_HKD
                         and params["min_chg_pct"] <= chg_pct <= params["max_chg_pct"]
                         and rvol >= params["min_rvol"]
                         and vwap > 0
@@ -271,27 +353,69 @@ def run_intraday_csv_backtest(csv_path: str, param_grid: dict[str, list], spec_a
     return pd.DataFrame(rows).sort_values(by=["Profit_Factor", "Win_Rate_Pct", "Cum_Portfolio_Ret_Pct"], ascending=False).reset_index(drop=True)
 
 
+def parse_param_grid(grid_json: str) -> dict[str, list]:
+    """支援以 JSON 字串覆寫 DEFAULT_PARAM_GRID，確保鍵值型態一致。"""
+    if not grid_json.strip():
+        return DEFAULT_PARAM_GRID
+    parsed = json.loads(grid_json)
+    if not isinstance(parsed, dict) or not parsed:
+        raise ValueError("--param-grid 必須是非空的 JSON 物件。")
+    merged = dict(DEFAULT_PARAM_GRID)
+    for k, v in parsed.items():
+        if not isinstance(v, list) or not v:
+            raise ValueError(f"參數 {k} 必須是非空清單。")
+        merged[k] = v
+    return merged
+
+
+def write_csv_with_retry(df: pd.DataFrame, out_path: str) -> None:
+    last_err = None
+    for attempt in range(1, RETRY_COUNT + 1):
+        try:
+            df.to_csv(out_path, index=False, encoding="utf-8-sig")
+            return
+        except Exception as exc:
+            last_err = exc
+            if attempt < RETRY_COUNT:
+                time.sleep(RETRY_DELAY_SECONDS)
+    raise RuntimeError(f"寫入 CSV 失敗（{out_path}）：{last_err}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="HK Intraday Radar Parameter Grid Backtest")
     parser.add_argument("--mode", choices=["daily_proxy", "intraday_csv"], default="daily_proxy")
     parser.add_argument("--csv", default="", help="分鐘級回測 CSV 路徑（mode=intraday_csv 時使用）")
-    parser.add_argument("--period", default="1y", help="日線代理回測期間，例如 6mo, 1y, 2y")
+    parser.add_argument("--period", default=DEFAULT_PERIOD, help="日線代理回測期間，例如 6mo, 1y, 2y")
     parser.add_argument("--tickers", nargs="*", default=DEFAULT_HK_UNIVERSE)
+    parser.add_argument("--min-price", type=float, default=MIN_PRICE_HKD)
+    parser.add_argument("--max-price", type=float, default=MAX_PRICE_HKD)
+    parser.add_argument("--min-turnover", type=float, default=MIN_TURNOVER_HKD)
+    parser.add_argument("--param-grid", default="", help="可選 JSON 字串，用以覆寫預設參數網格")
     args = parser.parse_args()
 
-    os.makedirs("backtest/results", exist_ok=True)
+    param_grid = parse_param_grid(args.param_grid)
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
     stamp = datetime.now(HK_TZ).strftime("%Y%m%d_%H%M")
 
     if args.mode == "intraday_csv":
         if not args.csv:
             raise ValueError("使用 --mode intraday_csv 時必須提供 --csv 路徑。")
-        res_df = run_intraday_csv_backtest(args.csv, DEFAULT_PARAM_GRID)
-        out_path = f"backtest/results/hk_intraday_grid_csv_{stamp}.csv"
+        res_df = run_intraday_csv_backtest(args.csv, param_grid)
+        out_path = os.path.join(OUTPUT_DIR, f"hk_intraday_grid_csv_{stamp}.csv")
     else:
-        print(f"[INFO] 啟動港股盤中參數網格回測（日線代理模式，period={args.period}，標的數={len(args.tickers)}）...")
-        data_map = prepare_daily_proxy_data(args.tickers, period=args.period)
-        res_df = simulate_daily_proxy_grid(data_map, DEFAULT_PARAM_GRID)
-        out_path = f"backtest/results/hk_intraday_grid_proxy_{stamp}.csv"
+        print(
+            f"[INFO] 啟動港股盤中參數網格回測（日線代理模式，period={args.period}，"
+            f"標的數={len(args.tickers)}，價位={args.min_price:.2f}-{args.max_price:.2f} HKD）..."
+        )
+        data_map = prepare_daily_proxy_data(args.tickers, period=args.period, min_turnover_hkd=args.min_turnover)
+        res_df = simulate_daily_proxy_grid(
+            data_map,
+            param_grid,
+            min_price=args.min_price,
+            max_price=args.max_price,
+            min_turnover_hkd=args.min_turnover,
+        )
+        out_path = os.path.join(OUTPUT_DIR, f"hk_intraday_grid_proxy_{stamp}.csv")
 
     if res_df.empty:
         print("[WARN] 目前參數組合下未產生任何交易訊號。")
@@ -299,7 +423,7 @@ def main():
 
     print("\n================ 港股盤中參數網格回測 Top 10 ================")
     print(res_df.head(10).to_string(index=False))
-    res_df.to_csv(out_path, index=False, encoding="utf-8-sig")
+    write_csv_with_retry(res_df, out_path)
     print(f"\n[OK] 網格結果已儲存至：{out_path}")
 
 
