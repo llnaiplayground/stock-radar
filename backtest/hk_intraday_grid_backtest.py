@@ -211,13 +211,9 @@ def prepare_daily_proxy_data(
             print(f"[ERROR] 處理 {ticker} 時發生例外：{exc}")
 
     print(
-        "
-================ DATA PREP JOB SUMMARY ================"
-        f"
-total: {total} | success: {loaded} | skipped: {skipped} | failed: {failed}"
-        "
-======================================================
-"
+        "\n================ DATA PREP JOB SUMMARY ================"
+        f"\ntotal: {total} | success: {loaded} | skipped: {skipped} | failed: {failed}"
+        "\n======================================================\n"
     )
     return data_map
 
@@ -538,12 +534,10 @@ def main():
         by=["Profit_Factor", "Win_Rate_Pct", "Cum_Portfolio_Ret_Pct"], ascending=False
     ).reset_index(drop=True)
 
-    print("
-================ 港股盤中分級倉位＋60日線網格回測 Top 10 ================")
+    print("\n================ 港股盤中分級倉位＋60日線網格回測 Top 10 ================")
     print(res_df.head(10).to_string(index=False))
     write_csv_with_retry(res_df, out_path)
-    print(f"
-[OK] 網格結果已儲存至：{out_path}")
+    print(f"\n[OK] 網格結果已儲存至：{out_path}")
 
 
 if __name__ == "__main__":
