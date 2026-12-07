@@ -5,6 +5,7 @@ hk_intraday_radar.py - 港股即日異動掃描器 ＋ Gemini 自動偵測可用
 """
 import hashlib
 import os
+import re
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -50,6 +51,8 @@ MAX_RESULTS = 8
 RETRY_COUNT = 3
 RETRY_DELAY_SECONDS = 2
 RATE_LIMIT_SLEEP_SECONDS = 1.5
+
+ALERT_HASH_PATTERN = re.compile(r"^\[LAST_GOLDEN_ALERT_HASH:\s*([0-9a-f]{16})\s*\]$", re.MULTILINE)
 
 
 def fetch_hk_movers() -> tuple[list, int, int]:
@@ -245,42 +248,62 @@ def analyze_with_gemini(candidates: list, now_hk: str) -> str:
     )
 
 
+def _read_persisted_alert_hash() -> str:
+    env_hash = os.environ.get("LAST_GOLDEN_ALERT_HASH", "").strip()
+    if env_hash:
+        return env_hash
+    if not os.path.exists(OUTPUT_TXT_PATH):
+        return ""
+    try:
+        with open(OUTPUT_TXT_PATH, "r", encoding="utf-8") as f:
+            content = f.read()
+        match = ALERT_HASH_PATTERN.search(content)
+        return match.group(1).strip() if match else ""
+    except Exception as e:
+        print(f"[WARN] 讀取既有 {OUTPUT_TXT_PATH} 去重標記失敗：{e}")
+        return ""
+
+
 def _already_sent_in_run(digest_hash: str) -> bool:
-    last_hash = os.environ.get("LAST_GOLDEN_ALERT_HASH", "").strip()
+    last_hash = _read_persisted_alert_hash()
     return bool(last_hash and last_hash == digest_hash)
 
 
 def _record_sent_in_run(digest_hash: str) -> None:
-    os.environ["LAST_GOLDEN_ALERT_HASH"] = digest_hash
+    clean_hash = re.sub(r"[^0-9a-f]", "", digest_hash.lower())[:16]
+    if not clean_hash:
+        return
+    os.environ["LAST_GOLDEN_ALERT_HASH"] = clean_hash
     if GITHUB_ENV_PATH:
         try:
             with open(GITHUB_ENV_PATH, "a", encoding="utf-8") as f:
-                f.write(f"LAST_GOLDEN_ALERT_HASH={digest_hash}\n")
+                f.write(f"LAST_GOLDEN_ALERT_HASH={clean_hash}\n")
         except Exception as e:
             print(f"[WARN] 寫入 GITHUB_ENV 失敗：{e}")
 
 
-def send_telegram_alert_if_golden(ai_summary: str, candidates: list, now_hk: str) -> bool:
-    """若 Gemini 分析結果包含「黃金機會」，透過 Telegram Bot 發送通知"""
+def send_telegram_alert_if_golden(ai_summary: str, candidates: list, now_hk: str) -> tuple[bool, str]:
+    """若 Gemini 分析結果包含「黃金機會」，透過 Telegram Bot 發送通知，並回傳已記錄的 hash"""
+    recorded_hash = _read_persisted_alert_hash()
     if not ai_summary or ai_summary.startswith("【"):
-        return False
+        return False, recorded_hash
 
     if "黃金機會" not in ai_summary:
         print("[INFO] 本次分析未出現「黃金機會」，略過 Telegram 通知。")
-        return False
+        return False, recorded_hash
 
     if not TELEGRAM_ENABLED:
         print("[INFO] TELEGRAM_ENABLED 已停用，略過 Telegram 通知。")
-        return False
+        return False, recorded_hash
 
     digest_hash = hashlib.sha256(ai_summary.encode("utf-8")).hexdigest()[:16]
     if _already_sent_in_run(digest_hash):
-        print("[INFO] 相同「黃金機會」分析內容於本次執行已通知，略過重複發送。")
-        return False
+        print("[INFO] 相同「黃金機會」分析內容於先前或本次執行已通知，略過重複發送。")
+        return False, digest_hash
 
     if not (TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID):
         print("[WARN] 偵測到「黃金機會」，但 Telegram 環境變數尚未設定完整（需 TELEGRAM_BOT_TOKEN、TELEGRAM_CHAT_ID）。")
-        return False
+        return False, recorded_hash
 
     trimmed_summary = ai_summary.strip()
     if len(trimmed_summary) > 3200:
@@ -311,7 +334,7 @@ def send_telegram_alert_if_golden(ai_summary: str, candidates: list, now_hk: str
             if resp.status_code == 200 and resp.json().get("ok"):
                 _record_sent_in_run(digest_hash)
                 print(f"[OK] 已發送 Telegram 黃金機會通知至 chat_id={TELEGRAM_CHAT_ID}")
-                return True
+                return True, digest_hash
             safe_err = resp.text.replace(TELEGRAM_BOT_TOKEN, "***")[:200]
             print(f"[WARN] 第 {attempt} 次發送 Telegram 失敗 (HTTP {resp.status_code})：{safe_err}")
         except Exception as e:
@@ -320,7 +343,7 @@ def send_telegram_alert_if_golden(ai_summary: str, candidates: list, now_hk: str
         if attempt < RETRY_COUNT:
             time.sleep(RETRY_DELAY_SECONDS)
 
-    return False
+    return False, recorded_hash
 
 
 def write_output_safe(lines: list) -> bool:
@@ -349,6 +372,7 @@ def main():
     skipped = 0
     failed = 0
     candidates = []
+    persisted_hash = _read_persisted_alert_hash()
 
     try:
         candidates, total, skipped = fetch_hk_movers()
@@ -360,12 +384,15 @@ def main():
         report_lines = header + ["目前暫無同時符合「高量比 >= 2.5x ＋ 成交 >= 1,500萬 ＋ 企穩 VWAP 之上」的港股異動標的。"]
     else:
         ai_summary = analyze_with_gemini(candidates, now_hk)
-        send_telegram_alert_if_golden(ai_summary, candidates, now_hk)
+        _, persisted_hash = send_telegram_alert_if_golden(ai_summary, candidates, now_hk)
         report_lines = (
             header
             + ["【一、Gemini 精選與買賣點位建議】", ai_summary, "\n" + "-" * 60, "【二、原始異動掃描池】"]
             + candidates
         )
+
+    if persisted_hash:
+        report_lines.append(f"\n[LAST_GOLDEN_ALERT_HASH: {persisted_hash}]")
 
     if write_output_safe(report_lines):
         print(f"[OK] 已更新 {OUTPUT_TXT_PATH}")
