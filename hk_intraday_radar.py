@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-hk_intraday_radar.py - 港股即日異動掃描器 ＋ Gemini 聯網分析版 (安全版)
+hk_intraday_radar.py - 港股即日異動掃描器 ＋ Gemini 3.8 Flash 聯網分析版
 輸出：hk_intraday_ai.txt
 """
 import os
+import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import requests
@@ -15,7 +16,7 @@ PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_TXT_PATH = os.path.join(PROJECT_DIR, "hk_intraday_ai.txt")
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"]  # 依序嘗試穩定版 Flash 模型
+GEMINI_MODELS = ["gemini-3.8-flash"]  # 依 API 提示使用最新穩定版模型
 
 MIN_PRICE = 0.50
 MAX_PRICE = 15.00
@@ -25,8 +26,12 @@ MIN_RVOL = 2.5
 MIN_TURNOVER_HKD = 15_000_000
 MAX_RESULTS = 8
 
+RETRY_COUNT = 3
+RETRY_DELAY_SECONDS = 2
 
-def fetch_hk_movers() -> list:
+
+def fetch_hk_movers() -> tuple[list, int, int]:
+    """從 TradingView 抓取符合條件的港股異動標的"""
     url = "https://scanner.tradingview.com/hongkong/scan"
     payload = {
         "filter": [
@@ -60,27 +65,38 @@ def fetch_hk_movers() -> list:
     resp.raise_for_status()
     rows = resp.json().get("data", [])
 
+    total_detected = len(rows)
+    skipped = 0
     candidates = []
-    for item in rows:
+
+    for idx, item in enumerate(rows, start=1):
         cols = item.get("d", [])
         if len(cols) < 7:
+            skipped += 1
             continue
         code, name, close, chg, rvol, turnover, vwap = cols[:7]
+        ticker_str = f"{str(code).zfill(4)}.HK"
+        print(f"[{idx}/{total_detected}] 檢查 {ticker_str} ({name})...")
+
         if close is None or vwap is None or close < vwap:
+            skipped += 1
             continue
 
-        ticker_str = f"{str(code).zfill(4)}.HK"
+        if len(candidates) >= MAX_RESULTS:
+            skipped += 1
+            continue
+
         turnover_m = round((turnover or 0) / 1_000_000, 1)
         vwap_diff = round((close - vwap) / vwap * 100, 2)
         candidates.append(
             f"{ticker_str} ({name})｜現價: {close} (+{chg:.2f}%)｜量比: {rvol:.2f}x｜成交額: {turnover_m}M HKD｜VWAP: {vwap:.3f} (+{vwap_diff}%)"
         )
-        if len(candidates) >= MAX_RESULTS:
-            break
-    return candidates
+
+    return candidates, total_detected, skipped
 
 
 def analyze_with_gemini(candidates: list, now_hk: str) -> str:
+    """呼叫 Gemini 3.8 Flash 並開啟 Google Search 核查消息與點位"""
     if not GEMINI_API_KEY:
         return "【提示】未設定 GEMINI_API_KEY，僅顯示原始掃描數據。"
 
@@ -92,7 +108,7 @@ def analyze_with_gemini(candidates: list, now_hk: str) -> str:
 {stock_list_text}
 
 請你立即利用 Google Search 核查上述股票今日或昨晚的最新港交所公告與財經新聞，並用繁體中文（香港口語／財經習慣）為我精簡整理，嚴格遵守以下要求：
-1. 先從名單中選出最多 3 隻最值得關注的標的（直接剔除無實質消息支持、純老千炒作、或近期有配股／供股／合股抽水風險的股份）。如果全部都屬高危陷阱，請直接寫「今日無黃金機會，建議空倉觀望」並說明原因。
+1. 先從名單中選出最多 3 隻最值得關注的標的（直接剔除無實質消息支持、純老千炒作、槓桿反向 ETF 產品，或近期有配股／供股／合股抽水風險的股份）。如果全部都屬不適合個股即日投機的標的，請直接寫「今日無黃金機會，建議空倉觀望」並說明原因。
 2. 針對選出的標的，逐一按以下 5 點清晰列出（拒絕長篇大論）：
    - **機會評級與催化劑**：[黃金機會 / 次選觀察] ＋ 一句話講明今日抽升的實質消息（如盈喜、中標、行業政策等）。
    - **風險評估**：[低 / 中 / 高] ＋ 點出最大潛在風險（例如：升幅已大防高開低走、歷史有配股前科、成交集中度高等）。
@@ -104,7 +120,7 @@ def analyze_with_gemini(candidates: list, now_hk: str) -> str:
 
     headers = {
         "Content-Type": "application/json",
-        "x-goog-api-key": GEMINI_API_KEY,  # 改用 Header 傳遞，避免網址洩漏密鑰
+        "x-goog-api-key": GEMINI_API_KEY,
     }
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
@@ -118,7 +134,7 @@ def analyze_with_gemini(candidates: list, now_hk: str) -> str:
         try:
             resp = requests.post(api_url, headers=headers, json=body, timeout=45)
             if resp.status_code != 200:
-                last_error = f"HTTP {resp.status_code} ({model_name}): {resp.text[:200]}"
+                last_error = f"HTTP {resp.status_code} ({model_name}): {resp.text[:250]}"
                 continue
             data = resp.json()
             parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
@@ -132,6 +148,20 @@ def analyze_with_gemini(candidates: list, now_hk: str) -> str:
     return f"【Gemini 分析暫時無法取得】{last_error}"
 
 
+def write_output_safe(lines: list) -> bool:
+    """安全寫入文字檔（附帶重試機制）"""
+    content = "\n".join(lines) + "\n"
+    for attempt in range(1, RETRY_COUNT + 1):
+        try:
+            with open(OUTPUT_TXT_PATH, "w", encoding="utf-8") as f:
+                f.write(content)
+            return True
+        except Exception as e:
+            print(f"[WARN] 第 {attempt} 次寫入失敗 ({e})，{RETRY_DELAY_SECONDS} 秒後重試...")
+            time.sleep(RETRY_DELAY_SECONDS)
+    return False
+
+
 def main():
     now_hk = datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT")
     header = [
@@ -140,10 +170,15 @@ def main():
         "=" * 60,
     ]
 
+    total = 0
+    skipped = 0
+    failed = 0
+    candidates = []
+
     try:
-        candidates = fetch_hk_movers()
+        candidates, total, skipped = fetch_hk_movers()
     except Exception as e:
-        candidates = []
+        failed = 1
         header.append(f"[ERROR] 掃描行情失敗：{e}")
 
     if not candidates:
@@ -156,9 +191,17 @@ def main():
             + candidates
         )
 
-    with open(OUTPUT_TXT_PATH, "w", encoding="utf-8") as f:
-        f.write("\n".join(report_lines) + "\n")
-    print(f"[OK] 已更新 {OUTPUT_TXT_PATH}")
+    if write_output_safe(report_lines):
+        print(f"[OK] 已更新 {OUTPUT_TXT_PATH}")
+    else:
+        failed += 1
+
+    print("\n================ JOB SUMMARY ================")
+    print(f"Total Detected : {total}")
+    print(f"Succeeded      : {len(candidates)}")
+    print(f"Skipped        : {skipped}")
+    print(f"Failed         : {failed}")
+    print("=============================================")
 
 
 if __name__ == "__main__":
