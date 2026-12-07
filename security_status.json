@@ -1,8 +1,8 @@
 {
-  "checked_at": "2026-12-07 10:04 HKT",
-  "overall_status": "PASS",
-  "total_findings": 0,
-  "critical_high_count": 0,
+  "checked_at": "2026-12-07 11:14 HKT",
+  "overall_status": "FAIL",
+  "total_findings": 1,
+  "critical_high_count": 1,
   "checks": [
     {
       "label": "1. 金鑰與憑證洩漏掃描",
@@ -35,5 +35,11 @@
       "detail": "倉庫內無 .env / .key / .db 等敏感檔案"
     }
   ],
-  "findings": []
+  "findings": [
+    {
+      "severity": "HIGH",
+      "file": "hk_intraday_radar.py",
+      "msg": "Python 語法錯誤：invalid syntax (hk_intraday_radar.py, line 369)"
+    }
+  ]
 }
