@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-hk_intraday_radar.py - 港股即日異動掃描器 ＋ Gemini 3.8 Flash 聯網分析版
+hk_intraday_radar.py - 港股即日異動掃描器 ＋ Gemini 自動降級保底分析版
 輸出：hk_intraday_ai.txt
 """
 import os
@@ -16,7 +16,13 @@ PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_TXT_PATH = os.path.join(PROJECT_DIR, "hk_intraday_ai.txt")
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-GEMINI_MODELS = ["gemini-3.8-flash"]  # 依 API 提示使用最新穩定版模型
+
+# 三級嘗試策略：(模型名稱, 是否啟用 Google Search 聯網)
+GEMINI_FALLBACK_CHAIN = [
+    ("gemini-3.8-flash", True),
+    ("gemini-3.8-flash-lite", True),
+    ("gemini-3.8-flash-lite", False),
+]
 
 MIN_PRICE = 0.50
 MAX_PRICE = 15.00
@@ -95,52 +101,68 @@ def fetch_hk_movers() -> tuple[list, int, int]:
     return candidates, total_detected, skipped
 
 
-def analyze_with_gemini(candidates: list, now_hk: str) -> str:
-    """呼叫 Gemini 3.8 Flash 並開啟 Google Search 核查消息與點位"""
-    if not GEMINI_API_KEY:
-        return "【提示】未設定 GEMINI_API_KEY，僅顯示原始掃描數據。"
-
+def build_prompt(candidates: list, now_hk: str, use_search: bool) -> str:
     stock_list_text = "\n".join(candidates)
-    prompt = f"""
+    search_instruction = (
+        "請立即利用 Google Search 核查上述股票今日或昨晚的最新港交所公告與財經新聞，結合量價數據為我精簡整理。"
+        if use_search
+        else "（註：目前為純量價技術分析模式，請根據股份名稱性質、量比、成交額及 VWAP 乖離度為我精簡整理，並提醒我落單前在富途公告欄核實消息。）"
+    )
+
+    return f"""
 你是一位專精香港股市微結構與即日波段（Day Trade）的實戰交易分析師。
 現在是 {now_hk}，以下是我剛從市場掃描出來的「高量比、成交活躍、且企穩日內均價線（VWAP）之上」的港股異動候選名單：
 
 {stock_list_text}
 
-請你立即利用 Google Search 核查上述股票今日或昨晚的最新港交所公告與財經新聞，並用繁體中文（香港口語／財經習慣）為我精簡整理，嚴格遵守以下要求：
-1. 先從名單中選出最多 3 隻最值得關注的標的（直接剔除無實質消息支持、純老千炒作、槓桿反向 ETF 產品，或近期有配股／供股／合股抽水風險的股份）。如果全部都屬不適合個股即日投機的標的，請直接寫「今日無黃金機會，建議空倉觀望」並說明原因。
-2. 針對選出的標的，逐一按以下 5 點清晰列出（拒絕長篇大論）：
-   - **機會評級與催化劑**：[黃金機會 / 次選觀察] ＋ 一句話講明今日抽升的實質消息（如盈喜、中標、行業政策等）。
-   - **風險評估**：[低 / 中 / 高] ＋ 點出最大潛在風險（例如：升幅已大防高開低走、歷史有配股前科、成交集中度高等）。
-   - **建議買入價**：給出具體參考價格區間（原則上貼近 VWAP 或回踩不破日內支持位才吸納，切忌盲目高追）。
+{search_instruction}
+請用繁體中文（香港口語／財經習慣）輸出，嚴格遵守以下要求：
+1. 先從名單中選出最多 3 隻最值得關注的個股（**必須直接剔除所有 ETF、槓桿及反向產品、權證，以及明顯無基本面支持的細價陷阱**）。如果剩餘沒有適合的個股，請直接寫「今日無黃金機會，建議空倉觀望」並說明原因。
+2. 針對選出的個股，逐一按以下 5 點清晰列出（拒絕長篇大論）：
+   - **機會評級與動能解讀**：[黃金機會 / 次選觀察] ＋ 一句話說明抽升催化劑或量價形態優勢。
+   - **風險評估**：[低 / 中 / 高] ＋ 點出最大潛在風險（例如：距 VWAP 乖離過大防回吐、細價股波動劇烈、潛在配股風險等）。
+   - **建議買入價**：給出具體參考價格區間（原則上貼近 VWAP 或回踩不破日內支持位才吸納，切忌高追）。
    - **止蝕價**：給出明確價格（設於 VWAP 下方或買入價減 3% 至 4%，兩者取較緊者）。
    - **止賺價**：給出第一目標價與第二目標價（對應 +4% 至 +8% 短線波段阻力位，並提醒 15:45 前必須平倉不過夜）。
 3. 最後用兩行字總結「被剔除名單的避雷原因」。
 """
 
+
+def analyze_with_gemini(candidates: list, now_hk: str) -> str:
+    """依序嘗試不同模型與聯網設定，確保免費額度下亦能穩定輸出報告"""
+    if not GEMINI_API_KEY:
+        return "【提示】未設定 GEMINI_API_KEY，僅顯示原始掃描數據。"
+
     headers = {
         "Content-Type": "application/json",
         "x-goog-api-key": GEMINI_API_KEY,
     }
-    body = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "tools": [{"google_search": {}}],
-        "generationConfig": {"temperature": 0.2},
-    }
 
     last_error = ""
-    for model_name in GEMINI_MODELS:
+    for model_name, use_search in GEMINI_FALLBACK_CHAIN:
+        mode_label = "聯網新聞+量價分析" if use_search else "純量價技術分析"
+        print(f"[INFO] 嘗試呼叫 {model_name} ({mode_label})...")
+
         api_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+        body = {
+            "contents": [{"parts": [{"text": build_prompt(candidates, now_hk, use_search)}]}],
+            "generationConfig": {"temperature": 0.2},
+        }
+        if use_search:
+            body["tools"] = [{"google_search": {}}]
+
         try:
             resp = requests.post(api_url, headers=headers, json=body, timeout=45)
             if resp.status_code != 200:
-                last_error = f"HTTP {resp.status_code} ({model_name}): {resp.text[:250]}"
+                last_error = f"HTTP {resp.status_code} ({model_name}, search={use_search})"
+                print(f"[WARN] {last_error}，切換下一個備用方案...")
                 continue
+
             data = resp.json()
             parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
             analysis_text = "".join(p.get("text", "") for p in parts).strip()
             if analysis_text:
-                return analysis_text
+                return f"（分析引擎：{model_name}｜模式：{mode_label}）\n\n{analysis_text}"
         except Exception as e:
             safe_msg = str(e).replace(GEMINI_API_KEY, "***")
             last_error = f"{model_name} 連線異常: {safe_msg}"
