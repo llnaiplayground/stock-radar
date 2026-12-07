@@ -21,14 +21,12 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Run HK intraday scanner with Gemini & WhatsApp alert
+      - name: Run HK intraday scanner with Gemini & Telegram alert
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          WHATSAPP_ENABLED: ${{ secrets.WHATSAPP_ENABLED || 'true' }}
-          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
-          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
-          TWILIO_WHATSAPP_FROM: ${{ secrets.TWILIO_WHATSAPP_FROM }}
-          WHATSAPP_TO: ${{ secrets.WHATSAPP_TO }}
+          TELEGRAM_ENABLED: ${{ secrets.TELEGRAM_ENABLED || 'true' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python hk_intraday_radar.py
 
       - name: Commit and push hk_intraday_ai.txt
