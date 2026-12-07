@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 backtest/hk_intraday_grid_backtest.py
-港股盤中異動參數網格回測腳本（支援方向 C：分級投機倉位配置）
+港股盤中異動參數網格回測腳本（支援方向 C：分級投機倉位配置 ＋ 60日線突破／5日量比對比測試）
 紀律：總投機倉上限 10%、跌穿 VWAP 或止蝕位即走、單筆止蝕上限 -8.0%、15:45 HKT 前平倉不過夜。
 """
 import argparse
@@ -37,7 +37,9 @@ TIER_A_ALLOC = 0.10   # RVOL >= 3.0 且 VWAP 乖離 <= 3.5%
 TIER_B_ALLOC = 0.05   # RVOL >= 2.0 且 VWAP 乖離 <= 6.0%
 TIER_C_ALLOC = 0.025  # 其餘符合網格基本條件之訊號
 
+# 擴充低至中價港股池（涵蓋科技、AI、生物醫藥、消費、新能源、有色及活躍二三線中價股，貼合 $0.50–$15.00 掃描區間）
 DEFAULT_HK_UNIVERSE = [
+    # 原有基礎清單
     "0020.HK", "9660.HK", "0003.HK", "0008.HK", "0010.HK", "0017.HK",
     "0025.HK", "0135.HK", "0144.HK", "0151.HK", "0175.HK", "0241.HK",
     "0267.HK", "0268.HK", "0285.HK", "0293.HK", "0300.HK", "0316.HK",
@@ -50,15 +52,50 @@ DEFAULT_HK_UNIVERSE = [
     "3328.HK", "3690.HK", "3888.HK", "3968.HK", "6181.HK", "6618.HK",
     "6690.HK", "6869.HK", "9618.HK", "9626.HK", "9633.HK", "9888.HK",
     "9988.HK", "9999.HK", "0700.HK", "1211.HK", "1810.HK",
+    # 擴充活躍低至中價港股（提升 $0.50-$15.00 區間有效樣本數）
+    "0100.HK", "0189.HK", "0257.HK", "0270.HK", "0288.HK", "0291.HK",
+    "0302.HK", "0322.HK", "0347.HK", "0371.HK", "0384.HK", "0412.HK",
+    "0425.HK", "0460.HK", "0522.HK", "0552.HK", "0604.HK", "0631.HK",
+    "0656.HK", "0696.HK", "0753.HK", "0772.HK", "0780.HK", "0813.HK",
+    "0836.HK", "0853.HK", "0868.HK", "0881.HK", "0909.HK", "0916.HK",
+    "0921.HK", "0956.HK", "0968.HK", "0981.HK", "1055.HK", "1070.HK",
+    "1088.HK", "1113.HK", "1138.HK", "1157.HK", "1193.HK", "1208.HK",
+    "1209.HK", "1238.HK", "1288.HK", "1299.HK", "1308.HK", "1316.HK",
+    "1336.HK", "1357.HK", "1368.HK", "1385.HK", "1415.HK", "1448.HK",
+    "1513.HK", "1530.HK", "1548.HK", "1579.HK", "1610.HK", "1658.HK",
+    "1681.HK", "1766.HK", "1772.HK", "1776.HK", "1787.HK", "1797.HK",
+    "1816.HK", "1818.HK", "1833.HK", "1876.HK", "1896.HK", "1908.HK",
+    "1951.HK", "1958.HK", "1999.HK", "2007.HK", "2013.HK", "2015.HK",
+    "2018.HK", "2096.HK", "2128.HK", "2150.HK", "2158.HK", "2162.HK",
+    "2186.HK", "2196.HK", "2238.HK", "2252.HK", "2269.HK", "2273.HK",
+    "2282.HK", "2333.HK", "2343.HK", "2357.HK", "2359.HK", "2367.HK",
+    "2380.HK", "2386.HK", "2400.HK", "2498.HK", "2518.HK", "2600.HK",
+    "2601.HK", "2618.HK", "2628.HK", "2727.HK", "2800.HK", "2828.HK",
+    "2858.HK", "2877.HK", "2883.HK", "3033.HK", "3311.HK", "3320.HK",
+    "3323.HK", "3333.HK", "3347.HK", "3606.HK", "3613.HK", "3668.HK",
+    "3738.HK", "3759.HK", "3800.HK", "3808.HK", "3898.HK", "3900.HK",
+    "3908.HK", "3933.HK", "3958.HK", "3988.HK", "3993.HK", "3998.HK",
+    "6030.HK", "6049.HK", "6060.HK", "6066.HK", "6078.HK", "6098.HK",
+    "6110.HK", "6160.HK", "6185.HK", "6608.HK", "6655.HK", "6682.HK",
+    "6699.HK", "6808.HK", "6821.HK", "6855.HK", "6862.HK", "6865.HK",
+    "6881.HK", "6886.HK", "6969.HK", "9668.HK", "9696.HK", "9698.HK",
+    "9863.HK", "9866.HK", "9868.HK", "9878.HK", "9896.HK", "9901.HK",
+    "9922.HK", "9923.HK", "9926.HK", "9959.HK", "9961.HK", "9966.HK",
+    "9969.HK", "9979.HK", "9985.HK", "9987.HK", "9992.HK", "9995.HK",
 ]
+
+# 去重並保留順序
+DEFAULT_HK_UNIVERSE = list(dict.fromkeys(DEFAULT_HK_UNIVERSE))
 
 DEFAULT_PARAM_GRID = {
     "min_chg_pct": [2.0, 3.0, 5.0],
     "max_chg_pct": [15.0, 20.0],
     "min_rvol": [1.5, 2.0, 2.5, 3.5],
+    "rvol_window": [5, 10],                # 對比 5 日均量 vs 10 日均量
+    "sma60_filter": ["none", "above", "breakout"],  # none=不限 / above=企穩60日線 / breakout=當日剛突破60日線
     "max_vwap_diff_pct": [3.5, 6.0, 8.0],
     "stop_loss_pct": [3.5, 5.0, 7.0],
-    "take_profit_pct": [5.0, 7.5, 10.0],
+    "take_profit_pct": [5.0, 7.5, 10.35],  # 10.35% 毛利約對應扣費後 ~10% 淨利
 }
 
 
@@ -122,7 +159,8 @@ def prepare_daily_proxy_data(
         try:
             raw = download_ticker_history(ticker, period=period)
             df = normalize_ohlcv(raw)
-            if len(df) < 35:
+            # 需至少 65 根日線以計算前一日 SMA60（avoid lookahead）
+            if len(df) < 65:
                 skipped += 1
                 continue
 
@@ -131,8 +169,19 @@ def prepare_daily_proxy_data(
             df["Turnover_HKD"] = df["Close"] * df["Volume"]
             df["Prev_Turnover_HKD"] = df["Turnover_HKD"].shift(1)
 
+            # 5 日與 10 日前均量（嚴格使用 shift(1) 避免未來函數）
+            vol_5d_prev = df["Volume"].shift(1).rolling(5).mean()
             vol_10d_prev = df["Volume"].shift(1).rolling(10).mean()
-            df["RVOL_Proxy"] = df["Volume"] / vol_10d_prev.replace(0, np.nan)
+            df["RVOL_5d_Proxy"] = df["Volume"] / vol_5d_prev.replace(0, np.nan)
+            df["RVOL_10d_Proxy"] = df["Volume"] / vol_10d_prev.replace(0, np.nan)
+            df["RVOL_Proxy"] = df["RVOL_10d_Proxy"]
+
+            # 60 日均線狀態（以昨日收盤計算之 SMA60 作為當日開盤/盤中參考基準）
+            df["Prev_SMA60"] = df["Close"].shift(1).rolling(60).mean()
+            df["Above_SMA60"] = (df["Open"] > df["Prev_SMA60"]) | (df["Close"] > df["Prev_SMA60"])
+            df["Breakout_SMA60"] = (df["Prev_Close"] <= df["Prev_SMA60"]) & (
+                (df["Open"] > df["Prev_SMA60"]) | (df["Close"] > df["Prev_SMA60"])
+            )
 
             df["Open_Chg_Pct"] = (df["Open"] - df["Prev_Close"]) / df["Prev_Close"].replace(0, np.nan) * 100.0
             df["Day_Chg_Pct"] = (df["Close"] - df["Prev_Close"]) / df["Prev_Close"].replace(0, np.nan) * 100.0
@@ -146,9 +195,9 @@ def prepare_daily_proxy_data(
 
             valid = df.dropna(
                 subset=[
-                    "Prev_Close", "Prev_Turnover_HKD", "RVOL_Proxy",
-                    "Open_Chg_Pct", "VWAP_Diff_Pct", "Next_Open",
-                    "Next_Low", "Next_High", "Next_Close",
+                    "Prev_Close", "Prev_Turnover_HKD", "RVOL_5d_Proxy", "RVOL_10d_Proxy",
+                    "Prev_SMA60", "Open_Chg_Pct", "VWAP_Diff_Pct",
+                    "Next_Open", "Next_Low", "Next_High", "Next_Close",
                 ]
             ).copy()
             valid = valid[valid["Prev_Turnover_HKD"] >= min_turnover_hkd * 0.5]
@@ -162,9 +211,13 @@ def prepare_daily_proxy_data(
             print(f"[ERROR] 處理 {ticker} 時發生例外：{exc}")
 
     print(
-        "\n================ DATA PREP JOB SUMMARY ================"
-        f"\ntotal: {total} | success: {loaded} | skipped: {skipped} | failed: {failed}"
-        "\n======================================================\n"
+        "
+================ DATA PREP JOB SUMMARY ================"
+        f"
+total: {total} | success: {loaded} | skipped: {skipped} | failed: {failed}"
+        "
+======================================================
+"
     )
     return data_map
 
@@ -186,6 +239,9 @@ def simulate_daily_proxy_grid(
         params = dict(zip(keys, values))
         stop_pct = min(float(params["stop_loss_pct"]), MAX_STOP_LOSS_PCT)
         tp_pct = float(params["take_profit_pct"])
+        rvol_win = int(params.get("rvol_window", 10))
+        rvol_col = "RVOL_5d_Proxy" if rvol_win == 5 else "RVOL_10d_Proxy"
+        sma60_mode = str(params.get("sma60_filter", "none"))
 
         trade_rets = []
         tier_counts = {"A": 0, "B": 0, "C": 0, "FLAT": 0}
@@ -197,10 +253,15 @@ def simulate_daily_proxy_grid(
                 & (df["Turnover_HKD"] >= min_turnover_hkd)
                 & (df["Open_Chg_Pct"] >= params["min_chg_pct"])
                 & (df["Open_Chg_Pct"] <= params["max_chg_pct"])
-                & (df["RVOL_Proxy"] >= params["min_rvol"])
+                & (df[rvol_col] >= params["min_rvol"])
                 & (df["Open"] >= df["Typical_Price"])
                 & (df["VWAP_Diff_Pct"] <= params["max_vwap_diff_pct"])
             )
+            if sma60_mode == "above":
+                cond = cond & df["Above_SMA60"]
+            elif sma60_mode == "breakout":
+                cond = cond & df["Breakout_SMA60"]
+
             signals = df[cond]
             for _, row in signals.iterrows():
                 entry_px = float(row["Open"])
@@ -220,8 +281,9 @@ def simulate_daily_proxy_grid(
                 else:
                     exit_px = close_px
 
+                rvol_val = float(row[rvol_col])
                 tier_label, alloc = resolve_position_alloc(
-                    float(row["RVOL_Proxy"]),
+                    rvol_val,
                     float(row["VWAP_Diff_Pct"]),
                     tier_mode=tier_mode,
                 )
@@ -279,6 +341,9 @@ def run_intraday_csv_backtest(
     if not required.issubset(set(df.columns)):
         raise ValueError(f"CSV 缺少必要欄位：{sorted(required - set(df.columns))}")
 
+    has_sma60 = "SMA60" in df.columns
+    has_rvol5 = "RVOL_5d" in df.columns
+
     parsed_dt = pd.to_datetime(df["Datetime"])
     if parsed_dt.dt.tz is None:
         df["dt_hk"] = parsed_dt.dt.tz_localize(HK_TZ, ambiguous="NaT", nonexistent="shift_forward")
@@ -298,6 +363,8 @@ def run_intraday_csv_backtest(
         params = dict(zip(keys, values))
         stop_pct = min(float(params["stop_loss_pct"]), MAX_STOP_LOSS_PCT)
         tp_pct = float(params["take_profit_pct"])
+        rvol_win = int(params.get("rvol_window", 10))
+        sma60_mode = str(params.get("sma60_filter", "none"))
         pnls = []
         tier_counts = {"A": 0, "B": 0, "C": 0, "FLAT": 0}
 
@@ -315,10 +382,19 @@ def run_intraday_csv_backtest(
                 high_px = float(bar["High"])
                 vwap = float(bar["VWAP"])
                 prev_close = float(bar["Prev_Close"])
-                rvol = float(bar["RVOL"])
+                rvol = float(bar["RVOL_5d"]) if (rvol_win == 5 and has_rvol5) else float(bar["RVOL"])
                 turnover = px * float(bar["Volume"])
                 chg_pct = ((px - prev_close) / prev_close * 100.0) if prev_close > 0 else 0.0
                 vwap_diff = ((px - vwap) / vwap * 100.0) if vwap > 0 else 999.0
+
+                sma60_ok = True
+                if has_sma60 and sma60_mode != "none":
+                    sma60_val = float(bar["SMA60"])
+                    if sma60_val > 0:
+                        if sma60_mode == "above":
+                            sma60_ok = px > sma60_val
+                        elif sma60_mode == "breakout":
+                            sma60_ok = (prev_close <= sma60_val) and (px > sma60_val)
 
                 if not in_pos:
                     if bar["bar_time"] >= FORCE_EXIT_TIME:
@@ -331,6 +407,7 @@ def run_intraday_csv_backtest(
                         and vwap > 0
                         and px >= vwap
                         and vwap_diff <= params["max_vwap_diff_pct"]
+                        and sma60_ok
                     ):
                         in_pos = True
                         entry_px = px
@@ -409,7 +486,7 @@ def write_csv_with_retry(df: pd.DataFrame, out_path: str) -> None:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="HK Intraday Radar Parameter Grid Backtest (Tiered Allocation)")
+    parser = argparse.ArgumentParser(description="HK Intraday Radar Parameter Grid Backtest (Tiered Allocation + SMA60)")
     parser.add_argument("--mode", choices=["daily_proxy", "intraday_csv"], default="daily_proxy")
     parser.add_argument("--tier-mode", choices=["tiered", "flat_10pct", "both"], default="both")
     parser.add_argument("--csv", default="", help="分鐘級回測 CSV 路徑（mode=intraday_csv 時使用）")
@@ -461,10 +538,12 @@ def main():
         by=["Profit_Factor", "Win_Rate_Pct", "Cum_Portfolio_Ret_Pct"], ascending=False
     ).reset_index(drop=True)
 
-    print("\n================ 港股盤中分級倉位網格回測 Top 10 ================")
+    print("
+================ 港股盤中分級倉位＋60日線網格回測 Top 10 ================")
     print(res_df.head(10).to_string(index=False))
     write_csv_with_retry(res_df, out_path)
-    print(f"\n[OK] 網格結果已儲存至：{out_path}")
+    print(f"
+[OK] 網格結果已儲存至：{out_path}")
 
 
 if __name__ == "__main__":
