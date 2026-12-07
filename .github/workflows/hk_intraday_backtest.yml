@@ -3,37 +3,105 @@ name: HK Intraday Grid Backtest
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: "Backtest mode: daily_proxy or intraday_csv"
+        required: true
+        default: "daily_proxy"
+        type: choice
+        options:
+          - daily_proxy
+          - intraday_csv
       period:
-        description: "回測期間 (例如 6mo, 1y, 2y)"
+        description: "Daily proxy period (e.g. 6mo, 1y, 2y)"
         required: true
         default: "1y"
+        type: string
+      csv_path:
+        description: "Optional CSV path when mode is intraday_csv"
+        required: false
+        default: ""
+        type: string
+      min_rvol_grid:
+        description: "Comma-separated min_rvol values (e.g. 1.5,2.0,2.5,3.5)"
+        required: false
+        default: "1.5,2.0,2.5,3.5"
+        type: string
 
 permissions:
   contents: write
 
 jobs:
-  run-backtest:
+  run-grid-backtest:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
 
       - name: Install dependencies
-        run: pip install yfinance pandas numpy
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy pandas yfinance
 
-      - name: Run HK intraday parameter grid backtest
-        run: python backtest/hk_intraday_grid_backtest.py --mode daily_proxy --period "${{ github.event.inputs.period }}"
+      - name: Run HK Intraday Grid Backtest
+        env:
+          BACKTEST_MODE: ${{ inputs.mode }}
+          BACKTEST_PERIOD: ${{ inputs.period }}
+          BACKTEST_CSV: ${{ inputs.csv_path }}
+          MIN_RVOL_GRID: ${{ inputs.min_rvol_grid }}
+        run: |
+          python - <<'EOF'
+          import json
+          import os
+          import subprocess
 
-      - name: Commit and push backtest results
+          raw_rvol = [x.strip() for x in os.environ.get("MIN_RVOL_GRID", "1.5,2.0,2.5,3.5").split(",") if x.strip()]
+          rvol_vals = [float(x) for x in raw_rvol] if raw_rvol else [1.5, 2.0, 2.5, 3.5]
+          grid_override = json.dumps({"min_rvol": rvol_vals})
+
+          cmd = [
+              "python", "backtest/hk_intraday_grid_backtest.py",
+              "--mode", os.environ.get("BACKTEST_MODE", "daily_proxy"),
+              "--period", os.environ.get("BACKTEST_PERIOD", "1y"),
+              "--param-grid", grid_override,
+          ]
+          csv_path = os.environ.get("BACKTEST_CSV", "").strip()
+          if csv_path:
+              cmd.extend(["--csv", csv_path])
+
+          subprocess.run(cmd, check=True)
+          EOF
+
+      - name: Commit and push backtest CSV artifacts safely
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add backtest/results/*.csv
-          git commit -m "Update HK intraday grid backtest results" || exit 0
-          git pull --rebase --autostash origin HEAD
-          git push
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add backtest/results/*.csv || true
+          if git diff --staged --quiet; then
+            echo "No new backtest CSV artifacts to commit."
+            exit 0
+          fi
+
+          git commit -m "chore(backtest): expand HK intraday grid universe and parameter sweep"
+
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin HEAD
+            if git push origin HEAD; then
+              echo "Pushed backtest artifacts successfully."
+              exit 0
+            fi
+            echo "Push attempt $i failed, retrying..."
+            sleep 3
+          done
+
+          echo "Failed to push after retries."
+          exit 1
