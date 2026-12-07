@@ -25,18 +25,31 @@ TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 GITHUB_ENV_PATH = os.environ.get("GITHUB_ENV", "").strip()
 
 # 排除不適合純文字分析的專用模型關鍵字
-EXCLUDED_MODEL_KEYWORDS = ("tts", "image", "audio", "embedding", "aqa", "robotics", "computer")
+EXCLUDED_MODEL_KEYWORDS = (
+    "tts",
+    "image",
+    "audio",
+    "embedding",
+    "aqa",
+    "robotics",
+    "computer",
+    "transcribe",
+    "nano-banana",
+)
 
+# 掃描條件參數
 MIN_PRICE = 0.50
 MAX_PRICE = 15.00
 MIN_CHG_PCT = 3.0
 MAX_CHG_PCT = 18.0
 MIN_RVOL = 2.5
 MIN_TURNOVER_HKD = 15_000_000
+MAX_VWAP_DIFF_PCT = 6.0  # 設為 None 可停用現價高於 VWAP 百分比上限
 MAX_RESULTS = 8
 
 RETRY_COUNT = 3
 RETRY_DELAY_SECONDS = 2
+RATE_LIMIT_SLEEP_SECONDS = 1.5
 
 
 def fetch_hk_movers() -> tuple[list, int, int]:
@@ -87,7 +100,13 @@ def fetch_hk_movers() -> tuple[list, int, int]:
         ticker_str = f"{str(code).zfill(4)}.HK"
         print(f"[{idx}/{total_detected}] 檢查 {ticker_str} ({name})...")
 
-        if close is None or vwap is None or close < vwap:
+        if close is None or vwap is None or vwap <= 0 or close < vwap:
+            skipped += 1
+            continue
+
+        vwap_diff = round((close - vwap) / vwap * 100, 2)
+        if MAX_VWAP_DIFF_PCT is not None and vwap_diff > MAX_VWAP_DIFF_PCT:
+            print(f"    -> 跳過 {ticker_str}：VWAP 乖離 +{vwap_diff}% 超過上限 +{MAX_VWAP_DIFF_PCT}%")
             skipped += 1
             continue
 
@@ -96,9 +115,10 @@ def fetch_hk_movers() -> tuple[list, int, int]:
             continue
 
         turnover_m = round((turnover or 0) / 1_000_000, 1)
-        vwap_diff = round((close - vwap) / vwap * 100, 2)
+        chg_val = chg if chg is not None else 0.0
+        chg_str = f"{chg_val:+.2f}%"
         candidates.append(
-            f"{ticker_str} ({name})｜現價: {close} (+{chg:.2f}%)｜量比: {rvol:.2f}x｜成交額: {turnover_m}M HKD｜VWAP: {vwap:.3f} (+{vwap_diff}%)"
+            f"{ticker_str} ({name})｜現價: {close} ({chg_str})｜量比: {rvol:.2f}x｜成交額: {turnover_m}M HKD｜VWAP: {vwap:.3f} (VWAP乖離: {vwap_diff:+.2f}%)"
         )
 
     return candidates, total_detected, skipped
@@ -112,10 +132,11 @@ def discover_available_models() -> list[str]:
         resp = requests.get(url, headers=headers, timeout=15)
         if resp.status_code != 200:
             print(f"[WARN] 無法取得模型清單 (HTTP {resp.status_code})，改用預設清單。")
-            return ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash-lite"]
+            return ["gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash"]
 
         models = resp.json().get("models", [])
-        flash_models = []
+        flash_lite_models = []
+        other_flash_models = []
         other_gemini_models = []
 
         for m in models:
@@ -129,19 +150,22 @@ def discover_available_models() -> list[str]:
             if any(bad in lower_name for bad in EXCLUDED_MODEL_KEYWORDS):
                 continue
 
-            if "flash" in lower_name:
-                flash_models.append(raw_name)
+            if "flash" in lower_name and "lite" in lower_name:
+                flash_lite_models.append(raw_name)
+            elif "flash" in lower_name:
+                other_flash_models.append(raw_name)
             else:
                 other_gemini_models.append(raw_name)
 
-        flash_models.sort(key=lambda x: ("lite" not in x.lower(), x))
-        combined = flash_models + other_gemini_models
+        flash_lite_models.sort(key=lambda x: ("3.1" not in x and "latest" not in x, x))
+        other_flash_models.sort()
+        combined = flash_lite_models + other_flash_models + other_gemini_models
         print(f"[INFO] 偵測到可用模型：{combined}")
-        return combined if combined else ["gemini-3.8-flash"]
+        return combined if combined else ["gemini-3.1-flash-lite"]
     except Exception as e:
         safe_msg = str(e).replace(GEMINI_API_KEY, "***")
         print(f"[WARN] 查詢模型清單異常 ({safe_msg})")
-        return ["gemini-3.8-flash"]
+        return ["gemini-3.1-flash-lite"]
 
 
 def build_prompt(candidates: list, now_hk: str, use_search: bool) -> str:
@@ -161,7 +185,7 @@ def build_prompt(candidates: list, now_hk: str, use_search: bool) -> str:
 請用繁體中文（香港財經習慣）輸出，**嚴禁任何客套開場白或自我介紹**，直接按以下格式輸出：
 1. **先剔除所有 ETF、槓桿反向產品、權證**。若剔除後完全沒有個股，直接寫「今日無合資格個股，建議空倉觀望」並結束。
 2. 針對保留的個股（最多 3 隻），無論評為「黃金機會」或「次選觀察」，**都必須給出具體條件觸發點位**，逐一按以下 5 點列出：
-   - **機會評級與動能解讀**：[黃金機會 / 次選觀察] ＋ 一句話點出量價形態（註：VWAP 乖離 0%~2% 代表剛啟動、未脫離成本區；乖離 > 5% 代表已急升防回吐）。
+   - **機會評級與動能解讀**：[黃金機會 / 次選觀察] ＋ 一句話點出量價形態。評級紀律：僅在成交充足、量比配合、且 VWAP 乖離處於相對健康區間（一般 0%~3.5% 未急升脫離成本區）並具清晰突破／承接結構時才評為「黃金機會」；若當日升幅已大、VWAP 乖離偏高或屬細價高波幅未確認企穩，應評為「次選觀察」防追高回吐。
    - **風險評估**：[低 / 中 / 高] ＋ 點出最大潛在風險（如細價股波動、配股抽水風險或高位回吐）。
    - **條件買入價**：給出具體價格（例如「突破日內高點 $X.XX 且企穩 VWAP 之上才跟進」或「回踩 $X.XX 不破吸納」）。
    - **止蝕價**：明確價格（設於 VWAP 下方或買入價減 3% 至 4%，兩者取較緊者）。
@@ -201,6 +225,8 @@ def analyze_with_gemini(candidates: list, now_hk: str) -> str:
                     err_brief = f"{model_name}(search={use_search}): HTTP {resp.status_code}"
                     print(f"[WARN] {err_brief}")
                     error_logs.append(err_brief)
+                    if resp.status_code == 429:
+                        time.sleep(RATE_LIMIT_SLEEP_SECONDS)
                     continue
 
                 data = resp.json()
