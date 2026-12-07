@@ -61,6 +61,31 @@ RATE_LIMIT_SLEEP_SECONDS = 1.5
 
 ALERT_HASH_PATTERN = re.compile(r"^\[LAST_GOLDEN_ALERT_HASH:\s*([0-9a-f]{16})\s*\]$", re.MULTILINE)
 
+SNAPSHOT_FIELDNAMES = [
+    "Ticker",
+    "Datetime",
+    "Open",
+    "High",
+    "Low",
+    "Close",
+    "Volume",
+    "Prev_Close",
+    "RVOL",
+    "VWAP",
+    "VWAP_Diff_Pct",
+    "Chg_Pct",
+    "Turnover_HKD",
+    "Name",
+    "Stage_Tag",
+]
+
+
+def _estimate_prev_close(close_val: float, chg_pct: float) -> float:
+    denom = 1.0 + (chg_pct / 100.0)
+    if close_val > 0 and abs(denom) > 1e-6:
+        return round(close_val / denom, 4)
+    return round(close_val, 4)
+
 
 def fetch_hk_movers() -> tuple[list, list[dict], int, int]:
     """從 TradingView 抓取符合條件的港股異動標的（回傳文字清單與結構化快照）"""
@@ -83,6 +108,10 @@ def fetch_hk_movers() -> tuple[list, list[dict], int, int]:
             "relative_volume_10d_calc",
             "Value.Traded",
             "VWAP",
+            "open",
+            "high",
+            "low",
+            "volume",
         ],
         "sort": {"sortBy": "relative_volume_10d_calc", "sortOrder": "desc"},
         "range": [0, MAX_RESULTS * 2],
@@ -108,6 +137,11 @@ def fetch_hk_movers() -> tuple[list, list[dict], int, int]:
             skipped += 1
             continue
         code, name, close, chg, rvol, turnover, vwap = cols[:7]
+        open_px = cols[7] if len(cols) > 7 else None
+        high_px = cols[8] if len(cols) > 8 else None
+        low_px = cols[9] if len(cols) > 9 else None
+        vol_val = cols[10] if len(cols) > 10 else None
+
         ticker_str = f"{str(code).zfill(4)}.HK"
         print(f"[{idx}/{total_detected}] 檢查 {ticker_str} ({name})...")
 
@@ -125,11 +159,24 @@ def fetch_hk_movers() -> tuple[list, list[dict], int, int]:
             skipped += 1
             continue
 
-        turnover_m = round((turnover or 0) / 1_000_000, 1)
+        turnover_hkd = float(turnover or 0)
+        turnover_m = round(turnover_hkd / 1_000_000, 1)
         chg_val = float(chg) if chg is not None else 0.0
         rvol_val = float(rvol) if rvol is not None else 0.0
         close_val = float(close)
         vwap_val = float(vwap)
+
+        open_val = float(open_px) if open_px is not None and float(open_px) > 0 else close_val
+        high_val = float(high_px) if high_px is not None and float(high_px) > 0 else max(close_val, open_val)
+        low_val = float(low_px) if low_px is not None and float(low_px) > 0 else min(close_val, open_val)
+        if vol_val is not None and float(vol_val) > 0:
+            volume_val = int(float(vol_val))
+        elif close_val > 0 and turnover_hkd > 0:
+            volume_val = int(turnover_hkd / close_val)
+        else:
+            volume_val = 0
+
+        prev_close_val = _estimate_prev_close(close_val, chg_val)
 
         stage_tag = "初段乖離健康" if vwap_diff <= EARLY_SWEET_SPOT_VWAP_DIFF_PCT else "乖離偏高防追"
         tier_hint = "主攻上限10%潛力" if (rvol_val >= 3.0 and vwap_diff <= EARLY_SWEET_SPOT_VWAP_DIFF_PCT) else "半注5%觀察"
@@ -139,45 +186,51 @@ def fetch_hk_movers() -> tuple[list, list[dict], int, int]:
             f"{ticker_str} ({name})｜現價: {close_val} ({chg_str})｜量比: {rvol_val:.2f}x｜成交額: {turnover_m}M HKD｜VWAP: {vwap_val:.3f} (乖離: {vwap_diff:+.2f}%｜{stage_tag}｜{tier_hint})"
         )
         snapshots.append({
-            "ticker": ticker_str,
-            "name": str(name or ""),
-            "close": close_val,
-            "chg_pct": round(chg_val, 2),
-            "rvol": round(rvol_val, 2),
-            "turnover_hkd": round(float(turnover or 0), 0),
-            "vwap": round(vwap_val, 4),
-            "vwap_diff_pct": vwap_diff,
-            "stage_tag": stage_tag,
+            "Ticker": ticker_str,
+            "Open": round(open_val, 4),
+            "High": round(high_val, 4),
+            "Low": round(low_val, 4),
+            "Close": round(close_val, 4),
+            "Volume": volume_val,
+            "Prev_Close": prev_close_val,
+            "RVOL": round(rvol_val, 2),
+            "VWAP": round(vwap_val, 4),
+            "VWAP_Diff_Pct": vwap_diff,
+            "Chg_Pct": round(chg_val, 2),
+            "Turnover_HKD": round(turnover_hkd, 0),
+            "Name": str(name or ""),
+            "Stage_Tag": stage_tag,
         })
 
     return candidates, snapshots, total_detected, skipped
 
 
-def append_intraday_snapshots(snapshots: list[dict], now_hk: str) -> None:
-    """將盤中候選股快照寫入 CSV，方便日後以真實盤中數據回測"""
+def append_intraday_snapshots(snapshots: list[dict], now_hk_iso: str) -> None:
+    """將盤中候選股快照寫入 CSV，對齊 intraday_csv 回測所需欄位"""
     if not RECORD_SNAPSHOT_CSV or not snapshots:
         return
     try:
         os.makedirs(os.path.dirname(SNAPSHOT_CSV_PATH), exist_ok=True)
         file_exists = os.path.exists(SNAPSHOT_CSV_PATH)
-        fieldnames = [
-            "logged_at_hk",
-            "ticker",
-            "name",
-            "close",
-            "chg_pct",
-            "rvol",
-            "turnover_hkd",
-            "vwap",
-            "vwap_diff_pct",
-            "stage_tag",
-        ]
+        active_fieldnames = list(SNAPSHOT_FIELDNAMES)
+
+        if file_exists:
+            with open(SNAPSHOT_CSV_PATH, "r", encoding="utf-8-sig", newline="") as rf:
+                reader = csv.reader(rf)
+                existing_header = next(reader, None)
+                if existing_header:
+                    active_fieldnames = list(existing_header)
+                    for col in SNAPSHOT_FIELDNAMES:
+                        if col not in active_fieldnames:
+                            active_fieldnames.append(col)
+
         with open(SNAPSHOT_CSV_PATH, "a", newline="", encoding="utf-8-sig") as f:
-            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer = csv.DictWriter(f, fieldnames=active_fieldnames, extrasaction="ignore")
             if not file_exists:
                 writer.writeheader()
             for row in snapshots:
-                writer.writerow({"logged_at_hk": now_hk, **row})
+                record = {"Datetime": now_hk_iso, **row}
+                writer.writerow(record)
         print(f"[OK] 已記錄 {len(snapshots)} 筆盤中快照至 {SNAPSHOT_CSV_PATH}")
     except Exception as e:
         print(f"[WARN] 記錄盤中快照 CSV 失敗：{e}")
@@ -423,7 +476,9 @@ def write_output_safe(lines: list) -> bool:
 
 
 def main():
-    now_hk = datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT")
+    now_dt = datetime.now(ZoneInfo("Asia/Hong_Kong"))
+    now_hk = now_dt.strftime("%Y-%m-%d %H:%M HKT")
+    now_hk_iso = now_dt.strftime("%Y-%m-%d %H:%M:%S")
     header = [
         f"=== 港股即日投機 AI 戰情室 ({now_hk}) ===",
         f"鐵律：只用 10% 投機倉分注｜核對 VWAP 與外盤>內盤｜目標 ~10% 淨利（毛利 ~{TARGET_GROSS_TP_PCT}%）｜15:45 前平倉不過夜",
@@ -440,7 +495,7 @@ def main():
     try:
         candidates, snapshots, total, skipped = fetch_hk_movers()
         if snapshots:
-            append_intraday_snapshots(snapshots, now_hk)
+            append_intraday_snapshots(snapshots, now_hk_iso)
     except Exception as e:
         failed = 1
         header.append(f"[ERROR] 掃描行情失敗：{e}")
