@@ -1,0 +1,39 @@
+name: HK Intraday Grid Backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      period:
+        description: "回測期間 (例如 6mo, 1y, 2y)"
+        required: true
+        default: "1y"
+
+permissions:
+  contents: write
+
+jobs:
+  run-backtest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install yfinance pandas numpy
+
+      - name: Run HK intraday parameter grid backtest
+        run: python backtest/hk_intraday_grid_backtest.py --mode daily_proxy --period "${{ github.event.inputs.period }}"
+
+      - name: Commit and push backtest results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add backtest/results/*.csv
+          git commit -m "Update HK intraday grid backtest results" || exit 0
+          git pull --rebase --autostash origin HEAD
+          git push
