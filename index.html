@@ -141,7 +141,7 @@
             <div>
                 <h1>📊 港美股技術流水線雷達</h1>
                 <div class="subtitle">
-                    順序：<b>1. BOLL 賽道 → 2. MACD 定方向 → 3. KDJ 找低位 → 4. RSI 顧氣力背離</b>｜網頁最後更新：2026-12-07 22:04 HKT｜純睇榜單與書籤免金鑰
+                    順序：<b>1. BOLL 賽道 → 2. MACD 定方向 → 3. KDJ 找低位 → 4. RSI 顧氣力背離</b>｜網頁最後更新：2026-12-07 22:36 HKT｜純睇榜單與書籤免金鑰
                 </div>
             </div>
             <div class="action-group">
@@ -201,7 +201,7 @@
 
         <div id="security-panel" class="info-panel">
             <div style="margin-bottom:6px; color:#f0f6fc;">
-                <b>🛡️ 公開倉庫原始碼自動化安全體檢報告</b>（最後檢查時間：2026-12-07 22:04 HKT）
+                <b>🛡️ 公開倉庫原始碼自動化安全體檢報告</b>（最後檢查時間：2026-12-07 22:36 HKT）
             </div>
             <ul style="margin:4px 0 0 18px; padding:0; color:#c9d1d9;">
                 <li>✅ <b>1. 金鑰與憑證洩漏掃描</b>：未發現硬編碼 GitHub Token 或 API Key</li><li>✅ <b>2. 個人私隱與持倉資料檢查</b>：未發現本機用戶路徑、個人電郵或持倉成本紀錄</li><li>✅ <b>3. GitHub Actions 權限與注入檢查</b>：工作流程採用最小權限設定，無指令注入風險</li><li>✅ <b>4. 前端網頁外部腳本與 XSS 檢查</b>：僅載入受信任 Plotly 官方 CDN，金鑰僅存本機</li><li>✅ <b>5. Python 程式碼高危函數檢查</b>：無 eval / exec / shell=True 等高危執行語法</li><li>✅ <b>6. 敏感設定檔殘留檢查</b>：倉庫內無 .env / .key / .db 等敏感檔案</li>
@@ -3689,6 +3689,39 @@
         <td><a href="#custom-detail-ZS" class="btn-chart">查看詳解</a></td>
     </tr>
     
+    <tr class="stock-row my-custom-item" data-ticker="PINS" data-market="US" data-source="自選查詢" data-card-id="custom-detail-PINS" data-style="觀察名單" data-score="2.5" data-ai-b64="eyJ0aWNrZXIiOiAiUElOUyIsICJuYW1lIjogIlBpbnRlcmVzdCwgSW5jLiIsICJtYXJrZXQiOiAiVVMiLCAic291cmNlIjogIuiHqumBuOafpeipoiIsICJjbG9zZSI6IDIxLjYxLCAiY2hnX3BjdCI6IDMuNjksICJzY29yZSI6IDIuNSwgInByZXZfc2NvcmUiOiA0LjAsICJzdHlsZSI6ICLop4Dlr5/lkI3llq4iLCAicnZvbF9zdGF0dXMiOiAi6YeP5q+UIDAuMDJ4ICjnuK7ph4/lj43lvYgpIiwgInJyX3JhdGlvIjogMC4zMywgImJvbGxfbWlkIjogMTkuMjYsICJib2xsX3VwIjogMjIuMzksICJib2xsX2xvdyI6IDE2LjEyLCAicmVzMSI6ICIyMi4zOSAoQk9MTOS4iui7jCwgKzMuNiUpIiwgInJlczIiOiAiMjMuNiAoKzkuMiUpIiwgInN1cDEiOiAiMTkuMjYgKEJPTEzkuK3ou4wsIC0xMC45JSkiLCAic3VwMiI6ICIxNi4zICgtMjQuNiUpIiwgImdhdGVzIjogIkJPTEwgMi4wLzIo5LyB56mp5Lit6LuM5by35Yui5Y2AKSB8IE1BQ0QgMC4wLzMo56m66aCt5oiW5byx5Yui5pW055CGKSB8IEtESiAwLjAvMyjpq5jkvY3otoXosrfmiJbmrbvlj4kpIHwgUlNJIDAuNS8yKOawo+WKm+WBj+W8seingOWvnykiLCAicnNpMSI6IDcwLjIsICJkaXZlcmdlbmNlIjogIueEoeaYjumhr+iDjOmboiIsICJ0cmVuZF9vayI6IGZhbHNlLCAicnNfdmFsdWUiOiAxMi42OSwgInZjcF90aWdodCI6IGZhbHNlLCAiYmFkZ2VfdGV4dCI6ICIifQ==" style="display:none;">
+        <td class="rank-cell"><strong>自選</strong> <button type="button" class="btn-remove-item" title="從本機查詢紀錄移除" onclick="removeMyCustomTicker('PINS')">✕</button></td>
+        <td class="stock-id-cell">
+            <div class="ticker-line"><button type="button" class="btn-bookmark" data-bm-ticker="PINS" title="加入／移除我的監測清單" onclick="toggleBookmark('PINS')">☆</button><span class="ticker">PINS</span></div>
+            <div class="stock-name">Pinterest, Inc.</div>
+            <span class="session-pill">已收市確認</span>
+        </td>
+        <td>
+            <strong class="price-val">21.61</strong><br>
+            <span class="pos">+3.69%</span>
+        </td>
+        <td>
+            <span class="score-pill">2.5 / 10</span><br>
+            <span class="badge badge-watch">觀察名單</span><br>
+            <span class="diff-down">較上日 -1.5</span>
+        </td>
+        <td>
+            <span class="vol-pill vol-warn" title="警告：股價上升但成交量低於20日平均0.8倍（價升量縮），最易出現假突破／騙線誘多陷阱，慎防高追">量比 0.02x (縮量反彈)</span><br>
+            <small>RSI1: 70.2｜無明顯背離</small>
+        </td>
+        <td class="levels-cell">
+            <div class="lvl-res">▲ 壓力: <b>22.39</b> <small>(BOLL上軌 +3.6%)</small> / 前頂 <b>23.6</b> <small>(+9.2%)</small></div>
+            <div class="lvl-sup">▼ 防守: <b>19.26</b> <small>(BOLL中軌 -10.9%)</small> / 心理底 <b>16.3</b> <small>(-24.6%)</small></div>
+        </td>
+        <td class="gates-cell">
+            <small>1.BOLL(2.0/2): 企穩中軌強勢區</small><br>
+            <small>2.MACD(0.0/3): 空頭或弱勢整理</small><br>
+            <small>3.KDJ(0.0/3): 高位超買或死叉</small><br>
+            <small>4.RSI(0.5/2): 氣力偏弱觀察</small>
+        </td>
+        <td><a href="#custom-detail-PINS" class="btn-chart">查看詳解</a></td>
+    </tr>
+    
                     <tr id="my-custom-empty-row">
                         <td colspan="8" style="text-align:center; color:#8b949e; padding:22px;">
                             尚未有查詢紀錄。請在上方輸入港股或美股代號（例如：<b>3988</b>、<b>5</b>、<b>NVDA</b>），按「🚀 立即計算四關評分」即可獲得評分與點評詳解。
@@ -3879,6 +3912,50 @@
                 <span>MACD: DIF <b>2.355</b> / DEA <b>-2.087</b></span>
                 <span>KDJ: K <b>72.1</b> / D <b>58.2</b> / J <b>99.9</b></span>
                 <span>RSI1: <b>76.5</b> (無明顯背離)</span>
+            </div>
+        </div>
+        
+        <div class="stock-card my-custom-item" id="custom-detail-PINS" data-orig-id="custom-detail-PINS" data-ticker="PINS" data-market="US" data-source="自選查詢" data-style="觀察名單" data-score="2.5" style="display:none;">
+            <div class="card-header">
+                <div>
+                    <h3><button type="button" class="btn-bookmark" data-bm-ticker="PINS" title="加入／移除我的監測清單" onclick="toggleBookmark('PINS')">☆</button> 自選 PINS · Pinterest, Inc.</h3>
+                    <span class="badge badge-watch">觀察名單｜總分 2.5/10</span>
+                    <span class="session-pill">自選查詢 · 已收市確認</span>
+                    <span class="vol-pill vol-warn" title="警告：股價上升但成交量低於20日平均0.8倍（價升量縮），最易出現假突破／騙線誘多陷阱，慎防高追">量比 0.02x (縮量反彈)</span>
+                </div>
+                <div class="price-box">
+                    <span class="big-price">21.61</span>
+                    <span class="pos">+3.69%</span>
+                </div>
+            </div>
+            <div class="levels-banner">
+                <div class="lvl-box res-box">
+                    <span>📈 持倉上行壓力位</span>
+                    <b>第一關 22.39</b> (BOLL上軌, +3.6%) ｜ <b>前頂心理位 23.6</b> (+9.2%)
+                </div>
+                <div class="lvl-box sup-box">
+                    <span>🛡️ 持倉下行心理防守位</span>
+                    <b>強弱分界 19.26</b> (BOLL中軌, -10.9%) ｜ <b>近期心理底 16.3</b> (-24.6%)
+                </div>
+            </div>
+            <div class="rr-calc-box" data-def-entry="21.61" data-def-stop="19.26" data-def-target="22.39">
+                <div class="rr-calc-head">
+                    <span>⚖️ 入市價／止損價賺蝕比 (R:R) 互動試算器 <small style="color:#8b949e; font-weight:400;">（可自由修改計劃入市價與止損價）</small></span>
+                    <button type="button" class="btn-rr-reset" onclick="resetCardRrCalc(this)">↺ 重設為現價與參考位</button>
+                </div>
+                <div class="rr-calc-grid">
+                    <label class="rr-field"><span>入市價</span><input type="number" step="any" class="rr-in-entry" value="21.61" oninput="updateCardRrCalc(this.closest('.rr-calc-box'))"></label>
+                    <label class="rr-field"><span>止損價</span><input type="number" step="any" class="rr-in-stop" value="19.26" oninput="updateCardRrCalc(this.closest('.rr-calc-box'))"></label>
+                    <label class="rr-field"><span>目標價</span><input type="number" step="any" class="rr-in-target" value="22.39" oninput="updateCardRrCalc(this.closest('.rr-calc-box'))"></label>
+                    <span class="rr-result-pill rr-warn">🔴 賺蝕比 1 : 0.3（潛在 +3.6% / 風險 -10.9%｜空間偏窄，慎防撞頂）</span>
+                </div>
+            </div>
+            <div class="comment-box">【觀察名單｜總分 2.5/10（較上日 4.0/10）】【🇺🇸 美股波段觀察】目前未完全符合中長線領頭羊條件（近 3 個月跑贏標普 +12.7%），主要按四關短線指標評估；現價已升離 20 日平均線（19.26）較遠，切忌盲目高追，宜等股價回落靠近 20 日線企穩先考慮。【⚠️ 賺蝕空間提醒】現價貼近第一阻力 22.39，潛在賺蝕比僅 1 : 0.3，宜等回落靠近 20 日線或放量突破後再部署。 【量價提醒】上日雖收升但量比僅 0.02x，後續需補量先能延續升勢。 1. BOLL：現價 21.61 企穩喺布林中軌 (19.26) 之上，處於強勢賽道，上方阻力留意上軌 22.39。 2. MACD：DIF (0.36) 低於 DEA (-0.08) 且動能未轉強，大方向仍需時間修復。 3. KDJ：K (82.2) / J (92.3) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 70.2，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 22.39（BOLL上軌，+3.6%）及前頂 23.60（+9.2%）；下行心理防守位留意 19.26（BOLL中軌，-10.9%）及近期低位 16.30（-24.6%）（⚠️ 潛在賺蝕比約 1 : 0.3，距離上方阻力較近，慎防高追撞頂）。</div>
+            <div class="metrics-bar">
+                <span>BOLL中軌: <b>19.26</b> (上 22.39 / 下 16.12)</span>
+                <span>MACD: DIF <b>0.355</b> / DEA <b>-0.077</b></span>
+                <span>KDJ: K <b>82.2</b> / D <b>77.2</b> / J <b>92.3</b></span>
+                <span>RSI1: <b>70.2</b> (無明顯背離)</span>
             </div>
         </div>
         
@@ -10988,8 +11065,8 @@ const VIEW_PREF_KEY = "stock_radar_view_v2";
 const MKT_SCOPE_KEY = "stock_radar_mkt_scope_v2";
 const HK_INTRADAY_AI_PATH = "hk_intraday_ai.txt";
 const HK_INTRADAY_REFRESH_MS = 60000;
-const ENCRYPTED_FRIEND_STATS = {};
-const ENCRYPTED_ADMIN_HOLDINGS = {"v": 1, "alg": "AES-256-GCM-PBKDF2", "iter": 100000, "salt": "gPKsOj4zF5hEDWr3wBiafQ==", "iv": "H6sRJ8HbHLCYDY3/", "ct": "X8Ugo2vJLrqme01pZx4yCyoFIwgxgTlKBEJeM3UUtYxtXn3MdETl4DibDzUBsyuppeTdg5lLIMMQi3GsG2uZVKnZ4G0jZSC6JhoGmmgXo372TT6J1C+cAJEG/bxBldBB7T841tqo3QZAuJzKbuuB6sMEdwJn4fH4UNaSFR9X7/GksdrtvjynAWAjDXTPF2m4xX5yez99zTQCn6VAAm5DdB8z02HqZDQw/KzLYQ=="};
+const ENCRYPTED_FRIEND_STATS = {"v": 1, "alg": "AES-256-GCM-PBKDF2", "iter": 100000, "salt": "W2bD0b71R7t7IHRyyU+4yQ==", "iv": "j531CKnWt0qh3CG8", "ct": "lGgzsevZSfdlQQ0JReJl8KSD/ud6mcQEX2UgxEc5K//gCq+90DYql4Q8wozp9GEZ8VSY7ZDsmyzGdSUREYcyGcG4O3fN4twdXzGaeZ+zY71cASha1ByZBUx00w0yxq/9eRxp7tdTZItVIzCgVMPlHXiaPBN5DcDM1ZI95uRBG7c7rB+39dWIDN6xq+1HObLKfQjT420WaxXDhOGwL0r1U0Lol0e1suO9jE3P+iP5jwfSjFpAgdgtjOEHYzH6YmrpIOt63CQenKB+vyYNLifB/swWGZRHjJ0/vB4x/9gDlh3lmUDNswCvHOT+BRhvMehP0eDSXxYKE/RDQGE45EGCchQvxREP/Vy8AjahEb/Ud0JBrhapRoj1O8GePPQPPC66LwQyj07KUhhiV9SwBq7uKEW8rgC/"};
+const ENCRYPTED_ADMIN_HOLDINGS = {"v": 1, "alg": "AES-256-GCM-PBKDF2", "iter": 100000, "salt": "yN65Q0juR5NUpm6SMtzgUw==", "iv": "szsbn3ald8NaZuMi", "ct": "SOj5WzyPUwZV0rQklViXc9gZgAArqLAsUd5RPgs9uobZPfImUUXArkRPhg66ZGUVPWcRI4rQbfOXsnvU6n2AT9HQ0/QsTAJYY4p+YZF+uPqU4O+VcVQux2Zncpooa9KjTVFm18nj9R4gMlIYCrbiuZFEnmyHpJv2qQSR7Lfe/WXDo/8lclOIjtV4pPQkaMPjMECyyLcF2K4TC5OGS5EVgW2RtWwWVKzxnlvyUA=="};
 
 const VALID_PRIMARY_VIEWS = ["DAILY", "WEEKLY", "WATCHLIST", "CUSTOM"];
 const VALID_MARKET_SCOPES = ["ALL", "HK", "US"];
