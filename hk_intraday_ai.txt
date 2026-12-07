@@ -1,0 +1,13 @@
+=== 港股即日投機 AI 戰情室 (2026-12-07 08:30 HKT) ===
+鐵律：只用 10% 投機倉分注操作｜跌穿 VWAP 或止蝕位即走｜15:45 前全數平倉不過夜
+============================================================
+【一、Gemini 精選與買賣點位建議】
+【Gemini 分析暫時無法取得】HTTP 404 (gemini-2.0-flash): {
+  "error": {
+    "code": 404,
+    "message": "This model models/gemini-2.0-flash is no longer available. Please update your code to use models/gemini-3.8-flash for the latest features and improvemen
+
+------------------------------------------------------------
+【二、原始異動掃描池】
+7347.HK (CSOP Samsung Electronics Daily Max (-2x) Inverse Product ETF)｜現價: 4.752 (+10.82%)｜量比: 2.62x｜成交額: 115.3M HKD｜VWAP: 4.481 (+6.06%)
+1057.HK (Zhejiang Shibao Co. Ltd. Class H)｜現價: 3.405 (+3.65%)｜量比: 2.57x｜成交額: 77.8M HKD｜VWAP: 3.403 (+0.05%)
