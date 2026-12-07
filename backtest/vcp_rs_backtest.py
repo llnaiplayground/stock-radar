@@ -1,216 +1,307 @@
+# -*- coding: utf-8 -*-
+"""
+backtest/hk_intraday_grid_backtest.py
+港股盤中異動參數網格回測腳本（對齊 hk_intraday_radar.py 與 vcp_rs_backtest.py 風格）
+紀律：最多 10% 投機倉、跌穿 VWAP 或止蝕位即走、15:45 HKT 前平倉不過夜。
+"""
+import argparse
+import itertools
 import os
-import yfinance as yf
-import pandas as pd
+from datetime import datetime, time as dt_time
+from zoneinfo import ZoneInfo
+
 import numpy as np
-from datetime import datetime
+import pandas as pd
+import yfinance as yf
 
-# ================= 1. 測試股票池 =================
-US_UNIVERSE = [
-    "NVDA", "AVGO", "MSFT", "AAPL", "GOOGL", "META", "AMZN", "TSLA",
-    "PANW", "CRWD", "ZS", "FTNT", "NET", "OKTA", "IBM", "PWR", "TMDX"
-]
-HK_UNIVERSE = [
+HK_TZ = ZoneInfo("Asia/Hong_Kong")
+FORCE_EXIT_TIME = dt_time(15, 45)
+
+DEFAULT_HK_UNIVERSE = [
     "0700.HK", "9988.HK", "3690.HK", "1211.HK", "0992.HK", "0763.HK",
-    "6869.HK", "0268.HK", "3888.HK", "0941.HK", "1810.HK", "2382.HK"
+    "6869.HK", "0268.HK", "3888.HK", "0941.HK", "1810.HK", "2382.HK",
+    "0300.HK", "0293.HK", "6181.HK", "01888.HK",
 ]
 
-MARKET_CONFIG = {
-    "US": {
-        "benchmark": "SPY",
-        "min_price": 20.0,
-        "min_dollar_vol": 40_000_000,
-        "fee_rate": 0.001,
-    },
-    "HK": {
-        "benchmark": "2800.HK",
-        "min_price": 5.0,
-        "min_dollar_vol": 30_000_000,
-        "fee_rate": 0.0035,
-    }
+DEFAULT_PARAM_GRID = {
+    "min_chg_pct": [3.0, 5.0],
+    "max_chg_pct": [15.0, 18.0],
+    "min_rvol": [2.5, 3.5],
+    "max_vwap_diff_pct": [3.5, 6.0],
+    "stop_loss_pct": [3.5, 5.0],  # 嚴格受制於港股單筆止蝕上限 -8.0%
+    "take_profit_pct": [5.0, 7.5],
 }
 
-def calc_indicators(df: pd.DataFrame, bench_close: pd.Series) -> pd.DataFrame:
-    df = df.copy()
-    # 均線
-    df["SMA20"] = df["Close"].rolling(20).mean()
-    df["SMA50"] = df["Close"].rolling(50).mean()
-    df["SMA200"] = df["Close"].rolling(200).mean()
-    df["SMA200_20d_ago"] = df["SMA200"].shift(20)
 
-    # ATR 收縮
-    high_low = df["High"] - df["Low"]
-    high_close = (df["High"] - df["Close"].shift(1)).abs()
-    low_close = (df["Low"] - df["Close"].shift(1)).abs()
-    tr = pd.concat([high_low, high_close, low_close], axis=1).max(axis=1)
-    df["ATR10"] = tr.rolling(10).mean()
-    df["ATR50"] = tr.rolling(50).mean()
-    df["ATR_Ratio"] = df["ATR10"] / df["ATR50"]
+def normalize_ohlcv(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        return df
+    out = df.copy()
+    if isinstance(out.columns, pd.MultiIndex):
+        out.columns = out.columns.get_level_values(0)
+    out = out.rename(columns={c: str(c).title() for c in out.columns})
+    for col in ["Open", "High", "Low", "Close", "Volume"]:
+        out[col] = pd.to_numeric(out[col], errors="coerce")
+    out = out.dropna(subset=["Open", "High", "Low", "Close", "Volume"])
+    return out
 
-    # 近20日波幅
-    high_20 = df["High"].rolling(20).max()
-    low_20 = df["Low"].rolling(20).min()
-    df["Range20d"] = (high_20 - low_20) / low_20
 
-    # 成交量與成交額
-    df["DollarVol30"] = (df["Close"] * df["Volume"]).rolling(30).mean()
-    df["Vol5"] = df["Volume"].rolling(5).mean()
-    df["Vol50"] = df["Volume"].rolling(50).mean()
-    df["Vol_Ratio"] = df["Vol5"] / df["Vol50"]
-
-    # 相對強度 (20日與63日)
-    bench_aligned = bench_close.reindex(df.index).ffill()
-    df["RS_20d"] = df["Close"].pct_change(20) - bench_aligned.pct_change(20)
-    df["RS_63d"] = df["Close"].pct_change(63) - bench_aligned.pct_change(63)
-
-    # 樞紐突破點 (前一日的10日高點)
-    df["Pivot10"] = df["High"].rolling(10).max().shift(1)
-
-    # 未來報酬與最大回撤
-    for horizon in [5, 10, 20]:
-        df[f"FwdRet_{horizon}d"] = df["Close"].shift(-horizon) / df["Close"] - 1
-        future_low = df["Low"].iloc[::-1].rolling(horizon).min().iloc[::-1].shift(-1)
-        df[f"FwdMAE_{horizon}d"] = future_low / df["Close"] - 1
-
-    return df
-
-def evaluate_market(market: str, tickers: list, period: str = "2y"):
-    cfg = MARKET_CONFIG[market]
-    print(f"\n[{market}] 下載基準 {cfg['benchmark']} 與 {len(tickers)} 檔標的...")
-    bench_df = yf.download(cfg["benchmark"], period=period, progress=False, auto_adjust=True)
-    if isinstance(bench_df.columns, pd.MultiIndex):
-        bench_df.columns = bench_df.columns.get_level_values(0)
-    bench_close = bench_df["Close"]
-
-    records = []
-    funnel_stats = []
-
+def prepare_daily_proxy_data(tickers: list[str], period: str = "1y", min_turnover_hkd: float = 15_000_000.0) -> dict[str, pd.DataFrame]:
+    """用日線建立盤中代理特徵（僅作初步參數網格探索，非精準分鐘回測）"""
+    data_map: dict[str, pd.DataFrame] = {}
     for ticker in tickers:
-        df = yf.download(ticker, period=period, progress=False, auto_adjust=True)
-        if df.empty or len(df) < 230:
+        raw = yf.download(ticker, period=period, progress=False, auto_adjust=True)
+        df = normalize_ohlcv(raw)
+        if len(df) < 35:
             continue
-        if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(0)
 
-        df = calc_indicators(df, bench_close)
-        valid = df.iloc[220:].copy()
+        df["Prev_Close"] = df["Close"].shift(1)
+        df["Prev_High"] = df["High"].shift(1)
+        df["Turnover_HKD"] = df["Close"] * df["Volume"]
+        df["Prev_Turnover_HKD"] = df["Turnover_HKD"].shift(1)
 
-        # 基礎條件 (用前一日狀態判斷，避免未來函數)
-        liq = (df["Close"].shift(1) >= cfg["min_price"]) & (df["DollarVol30"].shift(1) >= cfg["min_dollar_vol"])
-        stage2_full = (
-            (df["Close"].shift(1) > df["SMA50"].shift(1)) &
-            (df["SMA50"].shift(1) > df["SMA200"].shift(1)) &
-            (df["SMA200"].shift(1) > df["SMA200_20d_ago"].shift(1))
-        )
-        stage2_mid = df["Close"].shift(1) > df["SMA50"].shift(1)
-        rs63_pos = df["RS_63d"].shift(1) > 0
-        rs20_pos = df["RS_20d"].shift(1) > 0
+        # 用前 10 日均量作為 RVOL 代理（避免未來函數）
+        vol_10d_prev = df["Volume"].shift(1).rolling(10).mean()
+        df["RVOL_Proxy"] = df["Volume"] / vol_10d_prev.replace(0, np.nan)
 
-        breakout_10d = (df["Close"] > df["Pivot10"]) & (df["Volume"] > df["Vol50"])
-        pullback_sma20 = (
-            (df["Close"] >= df["SMA20"] * 0.98) &
-            (df["Close"] <= df["SMA20"] * 1.02) &
-            (df["Close"] > df["Open"])  # 當日收陽線確認支撐
-        )
+        # 盤中開盤相對昨日收市升幅與 VWAP 代理（典型價 Typical Price）
+        df["Open_Chg_Pct"] = (df["Open"] - df["Prev_Close"]) / df["Prev_Close"].replace(0, np.nan) * 100.0
+        df["Day_Chg_Pct"] = (df["Close"] - df["Prev_Close"]) / df["Prev_Close"].replace(0, np.nan) * 100.0
+        df["Typical_Price"] = (df["High"] + df["Low"] + df["Close"]) / 3.0
+        df["VWAP_Diff_Pct"] = (df["Open"] - df["Typical_Price"]) / df["Typical_Price"].replace(0, np.nan) * 100.0
 
-        # 記錄條件通過天數（漏斗診斷）
-        funnel_stats.append({
-            "Market": market,
-            "Total_Days": len(valid),
-            "Liq_Pass": int(liq.loc[valid.index].sum()),
-            "Stage2_Full": int((liq & stage2_full).loc[valid.index].sum()),
-            "RS63_Pass": int((liq & rs63_pos).loc[valid.index].sum()),
-            "ATR_Tight_0.80": int((liq & (df["ATR_Ratio"].shift(1) <= 0.80)).loc[valid.index].sum()),
-            "Vol_Dry_0.90": int((liq & (df["Vol_Ratio"].shift(1) <= 0.90)).loc[valid.index].sum()),
+        # 下一日表現作簡化平倉代理（實盤需以 15:45 HKT 前分鐘 bar 準確計算）
+        df["Next_Open"] = df["Open"].shift(-1)
+        df["Next_High"] = df["High"].shift(-1)
+        df["Next_Low"] = df["Low"].shift(-1)
+        df["Next_Close"] = df["Close"].shift(-1)
+
+        valid = df.dropna(
+            subset=["Prev_Close", "Prev_Turnover_HKD", "RVOL_Proxy", "Open_Chg_Pct", "VWAP_Diff_Pct", "Next_Open", "Next_Low", "Next_High", "Next_Close"]
+        ).copy()
+        valid = valid[valid["Prev_Turnover_HKD"] >= min_turnover_hkd * 0.5]
+        if not valid.empty:
+            data_map[ticker] = valid
+    return data_map
+
+
+def simulate_daily_proxy_grid(
+    data_map: dict[str, pd.DataFrame],
+    param_grid: dict[str, list],
+    min_price: float = 0.50,
+    max_price: float = 15.00,
+    min_turnover_hkd: float = 15_000_000.0,
+    spec_alloc_cap: float = 0.10,
+    fee_rate: float = 0.0035,
+) -> pd.DataFrame:
+    keys = list(param_grid.keys())
+    combos = list(itertools.product(*(param_grid[k] for k in keys)))
+    summary_rows = []
+
+    for idx, values in enumerate(combos, start=1):
+        params = dict(zip(keys, values))
+        stop_pct = min(float(params["stop_loss_pct"]), 8.0)  # 港股單筆止蝕上限 -8%
+        tp_pct = float(params["take_profit_pct"])
+
+        trade_rets = []
+        for ticker, df in data_map.items():
+            cond = (
+                (df["Open"] >= min_price)
+                & (df["Open"] <= max_price)
+                & (df["Turnover_HKD"] >= min_turnover_hkd)
+                & (df["Open_Chg_Pct"] >= params["min_chg_pct"])
+                & (df["Open_Chg_Pct"] <= params["max_chg_pct"])
+                & (df["RVOL_Proxy"] >= params["min_rvol"])
+                & (df["Open"] >= df["Typical_Price"])
+                & (df["VWAP_Diff_Pct"] <= params["max_vwap_diff_pct"])
+            )
+            signals = df[cond]
+            for _, row in signals.iterrows():
+                entry_px = float(row["Open"])
+                if entry_px <= 0:
+                    continue
+                stop_px = entry_px * (1.0 - stop_pct / 100.0)
+                tp_px = entry_px * (1.0 + tp_pct / 100.0)
+
+                low_px = float(row["Next_Low"])
+                high_px = float(row["Next_High"])
+                close_px = float(row["Next_Close"])
+
+                # 保守假設：同一日同時觸及止蝕與止賺時先計止蝕
+                if low_px <= stop_px:
+                    exit_px = stop_px
+                elif high_px >= tp_px:
+                    exit_px = tp_px
+                else:
+                    exit_px = close_px
+
+                gross_ret = (exit_px - entry_px) / entry_px
+                net_ret = gross_ret - fee_rate
+                trade_rets.append(net_ret * spec_alloc_cap)
+
+        if not trade_rets:
+            continue
+
+        arr = np.array(trade_rets, dtype=float)
+        wins = arr[arr > 0]
+        losses = np.abs(arr[arr < 0])
+        win_rate = float((arr > 0).mean() * 100.0)
+        avg_ret_pct = float(arr.mean() * 100.0)
+        cum_ret_pct = float(arr.sum() * 100.0)
+        pf = float(wins.sum() / losses.sum()) if losses.sum() > 0 else (round(float(wins.sum()), 2) if wins.sum() > 0 else 0.0)
+
+        equity_curve = np.cumsum(arr)
+        running_peak = np.maximum.accumulate(equity_curve)
+        max_dd_pct = float((equity_curve - running_peak).min() * 100.0)
+
+        summary_rows.append({
+            "Grid_ID": idx,
+            **params,
+            "Effective_Stop_Pct": stop_pct,
+            "Trades": len(arr),
+            "Win_Rate_Pct": round(win_rate, 1),
+            "Profit_Factor": round(pf, 2),
+            "Avg_Portfolio_Ret_Pct": round(avg_ret_pct, 4),
+            "Cum_Portfolio_Ret_Pct": round(cum_ret_pct, 2),
+            "Max_Portfolio_DD_Pct": round(max_dd_pct, 2),
         })
 
-        if market == "US":
-            vcp_relaxed = (
-                (df["ATR_Ratio"].shift(1) <= 0.80) &
-                (df["Range20d"].shift(1) <= 0.22) &
-                (df["Vol_Ratio"].shift(1) <= 0.90)
-            )
-            strategies = {
-                "A_Baseline_Breakout": liq & breakout_10d,
-                "B_Stage2_RS63_Breakout": liq & stage2_full & rs63_pos & breakout_10d,
-                "C_Stage2_RS63_VCP_Breakout": liq & stage2_full & rs63_pos & vcp_relaxed & breakout_10d,
-                "D_Stage2_RS63_SMA20_Pullback": liq & stage2_full & rs63_pos & pullback_sma20,
-            }
-        else:
-            vcp_hk = (
-                (df["ATR_Ratio"].shift(1) <= 0.85) &
-                (df["Range20d"].shift(1) <= 0.25) &
-                (df["Vol_Ratio"].shift(1) <= 0.95)
-            )
-            strategies = {
-                "A_Baseline_Breakout": liq & breakout_10d,
-                "B_MidTrend_RS20_Breakout": liq & stage2_mid & rs20_pos & breakout_10d,
-                "C_MidTrend_RS20_VCP_Breakout": liq & stage2_mid & rs20_pos & vcp_hk & breakout_10d,
-                "D_Stage2_RS63_SMA20_Pullback": liq & stage2_full & rs63_pos & pullback_sma20,
-            }
+    if not summary_rows:
+        return pd.DataFrame()
+    res_df = pd.DataFrame(summary_rows)
+    return res_df.sort_values(by=["Profit_Factor", "Win_Rate_Pct", "Cum_Portfolio_Ret_Pct"], ascending=False).reset_index(drop=True)
 
-        for strat_name, cond in strategies.items():
-            sub = df[cond].dropna(subset=["FwdRet_20d"]).copy()
-            if sub.empty:
-                continue
-            # 過濾連續 5 日重複訊號
-            sub = sub[sub.index.to_series().diff().dt.days.fillna(99) > 5]
-            for dt, row in sub.iterrows():
-                records.append({
-                    "Market": market,
-                    "Ticker": ticker,
-                    "Date": dt.strftime("%Y-%m-%d"),
-                    "Strategy": strat_name,
-                    "Close": round(row["Close"], 2),
-                    "RS_63d": round(row["RS_63d"] * 100, 1) if pd.notna(row["RS_63d"]) else np.nan,
-                    "NetRet_5d": round((row["FwdRet_5d"] - cfg["fee_rate"]) * 100, 2),
-                    "NetRet_10d": round((row["FwdRet_10d"] - cfg["fee_rate"]) * 100, 2),
-                    "NetRet_20d": round((row["FwdRet_20d"] - cfg["fee_rate"]) * 100, 2),
-                    "MaxDD_20d": round(row["FwdMAE_20d"] * 100, 2),
-                })
 
-    return pd.DataFrame(records), pd.DataFrame(funnel_stats)
+def run_intraday_csv_backtest(csv_path: str, param_grid: dict[str, list], spec_alloc_cap: float = 0.10, fee_rate: float = 0.0035) -> pd.DataFrame:
+    """
+    若提供港股分鐘級 CSV（需含 Ticker, Datetime, Open, High, Low, Close, Volume, Prev_Close, RVOL, VWAP），
+    嚴格執行跌穿 VWAP 或止蝕位即走，並於 15:45 HKT 前最後一根 bar 平倉不過夜。
+    """
+    df = pd.read_csv(csv_path)
+    required = {"Ticker", "Datetime", "Open", "High", "Low", "Close", "Volume", "Prev_Close", "RVOL", "VWAP"}
+    if not required.issubset(set(df.columns)):
+        raise ValueError(f"CSV 缺少必要欄位：{sorted(required - set(df.columns))}")
 
-def profit_factor(series: pd.Series) -> float:
-    gains = series[series > 0].sum()
-    losses = abs(series[series < 0].sum())
-    if losses == 0:
-        return round(gains, 2) if gains > 0 else 0.0
-    return round(gains / losses, 2)
+    df["dt_hk"] = pd.to_datetime(df["Datetime"]).dt.tz_localize(HK_TZ, ambiguous="NaT", nonexistent="shift_forward") if pd.to_datetime(df["Datetime"]).dt.tz is None else pd.to_datetime(df["Datetime"]).dt.tz_convert(HK_TZ)
+    df = df.dropna(subset=["dt_hk"]).sort_values(["Ticker", "dt_hk"])
+    df["trade_date"] = df["dt_hk"].dt.date
+    df["bar_time"] = df["dt_hk"].dt.time
+    df = df[df["bar_time"] <= FORCE_EXIT_TIME].copy()
 
-def summarize(df: pd.DataFrame, funnel_df: pd.DataFrame):
-    print("\n================ 1. 條件漏斗通過率（診斷邊一關最嚴） ================")
-    f_sum = funnel_df.groupby("Market").sum()
-    for col in ["Liq_Pass", "Stage2_Full", "RS63_Pass", "ATR_Tight_0.80", "Vol_Dry_0.90"]:
-        f_sum[col] = (f_sum[col] / f_sum["Total_Days"] * 100).round(1).astype(str) + "%"
-    print(f_sum[["Total_Days", "Liq_Pass", "Stage2_Full", "RS63_Pass", "ATR_Tight_0.80", "Vol_Dry_0.90"]].to_string())
+    keys = list(param_grid.keys())
+    combos = list(itertools.product(*(param_grid[k] for k in keys)))
+    rows = []
 
-    if df.empty:
-        print("\n沒有產生任何策略訊號。")
+    for idx, values in enumerate(combos, start=1):
+        params = dict(zip(keys, values))
+        stop_pct = min(float(params["stop_loss_pct"]), 8.0)
+        tp_pct = float(params["take_profit_pct"])
+        pnls = []
+
+        for (_, _), g in df.groupby(["Ticker", "trade_date"], sort=False):
+            g = g.reset_index(drop=True)
+            in_pos = False
+            entry_px = 0.0
+            stop_px = 0.0
+            tp_px = 0.0
+
+            for i, bar in g.iterrows():
+                px = float(bar["Close"])
+                low_px = float(bar["Low"])
+                high_px = float(bar["High"])
+                vwap = float(bar["VWAP"])
+                prev_close = float(bar["Prev_Close"])
+                rvol = float(bar["RVOL"])
+                turnover = px * float(bar["Volume"])
+                chg_pct = ((px - prev_close) / prev_close * 100.0) if prev_close > 0 else 0.0
+                vwap_diff = ((px - vwap) / vwap * 100.0) if vwap > 0 else 999.0
+
+                if not in_pos:
+                    if bar["bar_time"] >= FORCE_EXIT_TIME:
+                        continue
+                    if (
+                        0.50 <= px <= 15.00
+                        and turnover >= 15_000_000
+                        and params["min_chg_pct"] <= chg_pct <= params["max_chg_pct"]
+                        and rvol >= params["min_rvol"]
+                        and vwap > 0
+                        and px >= vwap
+                        and vwap_diff <= params["max_vwap_diff_pct"]
+                    ):
+                        in_pos = True
+                        entry_px = px
+                        stop_px = entry_px * (1.0 - stop_pct / 100.0)
+                        tp_px = entry_px * (1.0 + tp_pct / 100.0)
+                else:
+                    exit_px = None
+                    if bar["bar_time"] >= FORCE_EXIT_TIME or i == len(g) - 1:
+                        exit_px = px
+                    elif low_px <= stop_px or (vwap > 0 and px < vwap):
+                        exit_px = min(px, vwap) if (vwap > 0 and low_px <= stop_px) else (stop_px if low_px <= stop_px else px)
+                    elif high_px >= tp_px:
+                        exit_px = tp_px
+
+                    if exit_px is not None:
+                        net_ret = (exit_px - entry_px) / entry_px - fee_rate
+                        pnls.append(net_ret * spec_alloc_cap)
+                        break  # 每日同一標的最多做一輪，避免過度交易
+
+        if not pnls:
+            continue
+        arr = np.array(pnls, dtype=float)
+        wins = arr[arr > 0]
+        losses = np.abs(arr[arr < 0])
+        pf = float(wins.sum() / losses.sum()) if losses.sum() > 0 else (round(float(wins.sum()), 2) if wins.sum() > 0 else 0.0)
+        eq = np.cumsum(arr)
+        dd = float((eq - np.maximum.accumulate(eq)).min() * 100.0)
+        rows.append({
+            "Grid_ID": idx,
+            **params,
+            "Effective_Stop_Pct": stop_pct,
+            "Trades": len(arr),
+            "Win_Rate_Pct": round(float((arr > 0).mean() * 100.0), 1),
+            "Profit_Factor": round(pf, 2),
+            "Avg_Portfolio_Ret_Pct": round(float(arr.mean() * 100.0), 4),
+            "Cum_Portfolio_Ret_Pct": round(float(arr.sum() * 100.0), 2),
+            "Max_Portfolio_DD_Pct": round(dd, 2),
+        })
+
+    if not rows:
+        return pd.DataFrame()
+    return pd.DataFrame(rows).sort_values(by=["Profit_Factor", "Win_Rate_Pct", "Cum_Portfolio_Ret_Pct"], ascending=False).reset_index(drop=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="HK Intraday Radar Parameter Grid Backtest")
+    parser.add_argument("--mode", choices=["daily_proxy", "intraday_csv"], default="daily_proxy")
+    parser.add_argument("--csv", default="", help="分鐘級回測 CSV 路徑（mode=intraday_csv 時使用）")
+    parser.add_argument("--period", default="1y", help="日線代理回測期間，例如 6mo, 1y, 2y")
+    parser.add_argument("--tickers", nargs="*", default=DEFAULT_HK_UNIVERSE)
+    args = parser.parse_args()
+
+    os.makedirs("backtest/results", exist_ok=True)
+    stamp = datetime.now(HK_TZ).strftime("%Y%m%d_%H%M")
+
+    if args.mode == "intraday_csv":
+        if not args.csv:
+            raise ValueError("使用 --mode intraday_csv 時必須提供 --csv 路徑。")
+        res_df = run_intraday_csv_backtest(args.csv, DEFAULT_PARAM_GRID)
+        out_path = f"backtest/results/hk_intraday_grid_csv_{stamp}.csv"
+    else:
+        print(f"[INFO] 啟動港股盤中參數網格回測（日線代理模式，period={args.period}，標的數={len(args.tickers)}）...")
+        data_map = prepare_daily_proxy_data(args.tickers, period=args.period)
+        res_df = simulate_daily_proxy_grid(data_map, DEFAULT_PARAM_GRID)
+        out_path = f"backtest/results/hk_intraday_grid_proxy_{stamp}.csv"
+
+    if res_df.empty:
+        print("[WARN] 目前參數組合下未產生任何交易訊號。")
         return
 
-    print("\n================ 2. 港美股候選 Formula 回測表現對比 ================")
-    grouped = df.groupby(["Market", "Strategy"]).agg(
-        訊號次數=("Ticker", "count"),
-        涵蓋股數=("Ticker", "nunique"),
-        _10日勝率=("NetRet_10d", lambda x: f"{(x > 0).mean()*100:.1f}%"),
-        _10日均報酬=("NetRet_10d", lambda x: f"{x.mean():.2f}%"),
-        _20日勝率=("NetRet_20d", lambda x: f"{(x > 0).mean()*100:.1f}%"),
-        _20日均報酬=("NetRet_20d", lambda x: f"{x.mean():.2f}%"),
-        _20日中位數=("NetRet_20d", lambda x: f"{x.median():.2f}%"),
-        _20日賺蝕比=("NetRet_20d", profit_factor),
-        平均20日最大回撤=("MaxDD_20d", lambda x: f"{x.mean():.2f}%"),
-    )
-    print(grouped.to_string())
+    print("\n================ 港股盤中參數網格回測 Top 10 ================")
+    print(res_df.head(10).to_string(index=False))
+    res_df.to_csv(out_path, index=False, encoding="utf-8-sig")
+    print(f"\n[OK] 網格結果已儲存至：{out_path}")
+
 
 if __name__ == "__main__":
-    os.makedirs("backtest/results", exist_ok=True)
-    us_res, us_fun = evaluate_market("US", US_UNIVERSE, period="2y")
-    hk_res, hk_fun = evaluate_market("HK", HK_UNIVERSE, period="2y")
-
-    all_res = pd.concat([us_res, hk_res], ignore_index=True)
-    all_fun = pd.concat([us_fun, hk_fun], ignore_index=True)
-
-    summarize(all_res, all_fun)
-    out_path = f"backtest/results/vcp_rs_grid_{datetime.now().strftime('%Y%m%d')}.csv"
-    all_res.to_csv(out_path, index=False, encoding="utf-8-sig")
-    print(f"\n完整明細已儲存至: {out_path}")
+    main()
