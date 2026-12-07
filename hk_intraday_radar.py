@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-hk_intraday_radar.py - 港股即日異動掃描器 ＋ Gemini 自動降級保底分析版
+hk_intraday_radar.py - 港股即日異動掃描器 ＋ Gemini 自動偵測可用模型分析版
 輸出：hk_intraday_ai.txt
 """
 import os
@@ -17,12 +17,8 @@ OUTPUT_TXT_PATH = os.path.join(PROJECT_DIR, "hk_intraday_ai.txt")
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 
-# 三級嘗試策略：(模型名稱, 是否啟用 Google Search 聯網)
-GEMINI_FALLBACK_CHAIN = [
-    ("gemini-3.8-flash", True),
-    ("gemini-3.8-flash-lite", True),
-    ("gemini-3.8-flash-lite", False),
-]
+# 排除不適合純文字分析的專用模型關鍵字
+EXCLUDED_MODEL_KEYWORDS = ("tts", "image", "audio", "embedding", "aqa", "robotics", "computer")
 
 MIN_PRICE = 0.50
 MAX_PRICE = 15.00
@@ -101,6 +97,47 @@ def fetch_hk_movers() -> tuple[list, int, int]:
     return candidates, total_detected, skipped
 
 
+def discover_available_models() -> list[str]:
+    """自動向 Google API 查詢目前 Key 可用的文字生成模型清單"""
+    url = "https://generativelanguage.googleapis.com/v1beta/models"
+    headers = {"x-goog-api-key": GEMINI_API_KEY}
+    try:
+        resp = requests.get(url, headers=headers, timeout=15)
+        if resp.status_code != 200:
+            print(f"[WARN] 無法取得模型清單 (HTTP {resp.status_code})，改用預設清單。")
+            return ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash-lite"]
+
+        models = resp.json().get("models", [])
+        flash_models = []
+        other_gemini_models = []
+
+        for m in models:
+            methods = m.get("supportedGenerationMethods", [])
+            if "generateContent" not in methods:
+                continue
+            raw_name = m.get("name", "").replace("models/", "")
+            lower_name = raw_name.lower()
+            if "gemini" not in lower_name:
+                continue
+            if any(bad in lower_name for bad in EXCLUDED_MODEL_KEYWORDS):
+                continue
+
+            if "flash" in lower_name:
+                flash_models.append(raw_name)
+            else:
+                other_gemini_models.append(raw_name)
+
+        # 優先排列 Flash 系列（Lite 版免費額度通常最寬鬆），其次其他 Gemini 模型
+        flash_models.sort(key=lambda x: ("lite" not in x.lower(), x))
+        combined = flash_models + other_gemini_models
+        print(f"[INFO] 偵測到可用模型：{combined}")
+        return combined if combined else ["gemini-3.8-flash"]
+    except Exception as e:
+        safe_msg = str(e).replace(GEMINI_API_KEY, "***")
+        print(f"[WARN] 查詢模型清單異常 ({safe_msg})")
+        return ["gemini-3.8-flash"]
+
+
 def build_prompt(candidates: list, now_hk: str, use_search: bool) -> str:
     stock_list_text = "\n".join(candidates)
     search_instruction = (
@@ -129,7 +166,7 @@ def build_prompt(candidates: list, now_hk: str, use_search: bool) -> str:
 
 
 def analyze_with_gemini(candidates: list, now_hk: str) -> str:
-    """依序嘗試不同模型與聯網設定，確保免費額度下亦能穩定輸出報告"""
+    """自動遍歷帳號可用模型，確保成功產出分析報告"""
     if not GEMINI_API_KEY:
         return "【提示】未設定 GEMINI_API_KEY，僅顯示原始掃描數據。"
 
@@ -138,36 +175,44 @@ def analyze_with_gemini(candidates: list, now_hk: str) -> str:
         "x-goog-api-key": GEMINI_API_KEY,
     }
 
-    last_error = ""
-    for model_name, use_search in GEMINI_FALLBACK_CHAIN:
+    available_models = discover_available_models()
+    error_logs = []
+
+    # 先嘗試帶聯網搜尋，若全部遇配額限制，再自動改用純量價分析模式
+    for use_search in (True, False):
         mode_label = "聯網新聞+量價分析" if use_search else "純量價技術分析"
-        print(f"[INFO] 嘗試呼叫 {model_name} ({mode_label})...")
+        for model_name in available_models:
+            print(f"[INFO] 嘗試呼叫 {model_name} ({mode_label})...")
+            api_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+            body = {
+                "contents": [{"parts": [{"text": build_prompt(candidates, now_hk, use_search)}]}],
+                "generationConfig": {"temperature": 0.2},
+            }
+            if use_search:
+                body["tools"] = [{"google_search": {}}]
 
-        api_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-        body = {
-            "contents": [{"parts": [{"text": build_prompt(candidates, now_hk, use_search)}]}],
-            "generationConfig": {"temperature": 0.2},
-        }
-        if use_search:
-            body["tools"] = [{"google_search": {}}]
+            try:
+                resp = requests.post(api_url, headers=headers, json=body, timeout=45)
+                if resp.status_code != 200:
+                    err_brief = f"{model_name}(search={use_search}): HTTP {resp.status_code}"
+                    print(f"[WARN] {err_brief}")
+                    error_logs.append(err_brief)
+                    continue
 
-        try:
-            resp = requests.post(api_url, headers=headers, json=body, timeout=45)
-            if resp.status_code != 200:
-                last_error = f"HTTP {resp.status_code} ({model_name}, search={use_search})"
-                print(f"[WARN] {last_error}，切換下一個備用方案...")
-                continue
+                data = resp.json()
+                parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                analysis_text = "".join(p.get("text", "") for p in parts).strip()
+                if analysis_text:
+                    return f"（分析引擎：{model_name}｜模式：{mode_label}）\n\n{analysis_text}"
+            except Exception as e:
+                safe_msg = str(e).replace(GEMINI_API_KEY, "***")
+                error_logs.append(f"{model_name}: {safe_msg}")
 
-            data = resp.json()
-            parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-            analysis_text = "".join(p.get("text", "") for p in parts).strip()
-            if analysis_text:
-                return f"（分析引擎：{model_name}｜模式：{mode_label}）\n\n{analysis_text}"
-        except Exception as e:
-            safe_msg = str(e).replace(GEMINI_API_KEY, "***")
-            last_error = f"{model_name} 連線異常: {safe_msg}"
-
-    return f"【Gemini 分析暫時無法取得】{last_error}"
+    summary_errors = " ; ".join(error_logs[:5])
+    return (
+        f"【Gemini API 免費額度受限】所有可用模型均返回配額不足（{summary_errors}）。\n"
+        f"建議：前往 https://aistudio.google.com/ 檢查 API Key 專案狀態，或直接將下方【二、原始異動掃描池】貼給 AI 解讀。"
+    )
 
 
 def write_output_safe(lines: list) -> bool:
