@@ -1,17 +1,21 @@
 # Stock-Radar 專案最新狀態 (PROJECT_STATE)
 
 - **GitHub Repo**: `llnaiplayground/stock-radar`
-- **最後更新**: 2026-12-06 (`daily_scanner.py v5.5.0`)
+- **最後更新**: 2026-12-07 (`daily_scanner.py v5.5.0` ＋ 港股盤中異動雷達 & Telegram 通知)
 - **核心設計原則**:
   - **前後端分層**: 網頁前端保持無術語白話（僅顯示總分、策略分類、`🏆 跑贏大市` 中文徽章、量比懸停防騙線提示及「情況 A / B / C」倉位分配指南，方便無投資經驗朋友使用）；完整 `Trend / RS / VCP` 標籤寫入 `ai_digest.txt` 與「📋 複製今日 AI 分析數據」按鈕供 Grok Bot 深度分析。
   - **港股日線評分尺 (`HK_MidTrend_RS20`)**: 保留四關（BOLL/MACD/KDJ/RSI）基礎分；若 `Close <= SMA50` 或 `RS_20d <= 0`（跑輸 `2800.HK`），總分上限封頂 `6.5` 分；點評自動標註 `-8%` 硬止損參考價（`close * 0.92`）。
   - **美股日線評分尺 (`US_Trend_RS_VCP`)**: 四關基礎分為主；若符合 `Stage 2 + RS_63d > 0`（跑贏 `SPY`）加 `+0.5` 分，若同時出現 `VCP 波動收縮` 再加 `+0.5` 分（滿分 `10.0` 分封頂）；點評提示靠近 20 日線低吸或放量突破跟進。
+  - **港股盤中異動紀律 (`hk_intraday_radar.py`)**: 僅用最多 `10%` 投機倉分注操作，跌穿 VWAP 或止蝕位即走，**15:45 HKT 前全數平倉不過夜**；參數調整以歷史回測驗證勝率與盈虧比為先。
 
 ## 檔案職責地圖
 1. `daily_scanner.py` (`v5.5.0`): 主掃描流程、基準指數抓取（`SPY` 251 根 + `02800.HK` 多重後備）、美股 `1y` 日線補抓（滿足 `min_bars = 225`）、`index.html` 生成（含 `🏆 跑贏大市` 徽章、量比防騙線提示與「情況 A/B/C」指南）、`ai_digest.txt` 輸出、AES-256-GCM 加密持倉同步。
 2. `analyzer.py`: 四關 10 分制引擎、`evaluate_stock`（回傳完整 `df`）、`apply_market_dual_track_scoring`（港美股各自計分尺與白話點評）。
 3. `radar_signals/trend_rs_vcp.py`: 獨立計算 `trend_ok`、`rs_value`、`vcp_tight`、`near_sma20` 與 `badge_text`。
-4. `security_audit.py` & `.github/workflows/update_radar.yml`: 倉庫安全檢查與 GitHub Actions 自動化排程。
+4. `hk_intraday_radar.py` & `.github/workflows/hk_intraday.yml`: 港股盤中異動掃描器（TradingView Scanner 篩選價格 `$0.50–$15.00`、升幅 `+3%` 至 `+18%`、量比 `>= 2.5x`、成交額 `>= 1,500萬 HKD`、現價 `>= VWAP` 及 VWAP 乖離上限），自動偵測 Gemini 可用模型並具備聯網搜尋轉純量價分析 fallback，輸出 `hk_intraday_ai.txt`；僅在出現「黃金機會」時透過 Telegram Bot（`TELEGRAM_BOT_TOKEN`、`TELEGRAM_CHAT_ID`）發送防重複通知。
+5. `radar_template.html`: 生成 `index.html` 的前端模板，內建「港股盤中 AI 雷達」區塊（讀取 `hk_intraday_ai.txt?t=...` 防快取、高亮「黃金機會」、支援手動及每 60 秒自動刷新）。所有前端 UI 修改必須改 `radar_template.html`，避免直接修改會被 workflow 覆蓋的 `index.html`。
+6. `security_audit.py` & `.github/workflows/update_radar.yml`: 倉庫安全檢查與主線日／週線 GitHub Actions 自動化排程。
+7. `backtest/`: 策略回測腳本目錄（如 `vcp_rs_backtest.py` 及待建的港股盤中參數回測）。
 
 ## Grok Bot 交易執行顧問對齊規則
 - **數據源**: 唯讀富途 OpenD API + `ai_digest.txt` Raw URL（嚴禁讀取 `index.html`）。
