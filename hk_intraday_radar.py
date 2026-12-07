@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
 """
 hk_intraday_radar.py - 港股即日異動掃描器 ＋ Gemini 自動偵測可用模型分析版
-輸出：hk_intraday_ai.txt ＋ 符合「黃金機會」時發送 Telegram 通知
+輸出：hk_intraday_ai.txt ＋ 符合「黃金機會」時發送 Telegram 通知 ＋ 盤中候選快照紀錄 CSV
+目標對齊：盤中升勢初段捕捉爆升股、爭取扣費後約 10% 淨利（毛利約 10.35%）、
+最多 10% 投機倉分注、跌穿 VWAP 或止蝕即走、15:45 HKT 前平倉不過夜。
 """
+import csv
 import hashlib
 import os
 import re
@@ -16,6 +19,8 @@ import requests
 # ==========================================
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_TXT_PATH = os.path.join(PROJECT_DIR, "hk_intraday_ai.txt")
+SNAPSHOT_CSV_PATH = os.path.join(PROJECT_DIR, "backtest", "results", "hk_intraday_snapshots.csv")
+RECORD_SNAPSHOT_CSV = os.environ.get("RECORD_SNAPSHOT_CSV", "true").strip().lower() in ("1", "true", "yes", "on")
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 
@@ -38,14 +43,16 @@ EXCLUDED_MODEL_KEYWORDS = (
     "nano-banana",
 )
 
-# 掃描條件參數
+# 掃描條件參數（對齊盤中升勢初段、量能與 VWAP 乖離控制）
 MIN_PRICE = 0.50
 MAX_PRICE = 15.00
 MIN_CHG_PCT = 3.0
 MAX_CHG_PCT = 18.0
 MIN_RVOL = 2.5
 MIN_TURNOVER_HKD = 15_000_000
+EARLY_SWEET_SPOT_VWAP_DIFF_PCT = 3.5  # 升勢初段乖離甜區上限（0% ~ 3.5%）
 MAX_VWAP_DIFF_PCT = 6.0  # 設為 None 可停用現價高於 VWAP 百分比上限
+TARGET_GROSS_TP_PCT = 10.35  # 扣費後約 10% 淨利之參考毛利目標
 MAX_RESULTS = 8
 
 RETRY_COUNT = 3
@@ -55,8 +62,8 @@ RATE_LIMIT_SLEEP_SECONDS = 1.5
 ALERT_HASH_PATTERN = re.compile(r"^\[LAST_GOLDEN_ALERT_HASH:\s*([0-9a-f]{16})\s*\]$", re.MULTILINE)
 
 
-def fetch_hk_movers() -> tuple[list, int, int]:
-    """從 TradingView 抓取符合條件的港股異動標的"""
+def fetch_hk_movers() -> tuple[list, list[dict], int, int]:
+    """從 TradingView 抓取符合條件的港股異動標的（回傳文字清單與結構化快照）"""
     url = "https://scanner.tradingview.com/hongkong/scan"
     payload = {
         "filter": [
@@ -93,6 +100,7 @@ def fetch_hk_movers() -> tuple[list, int, int]:
     total_detected = len(rows)
     skipped = 0
     candidates = []
+    snapshots = []
 
     for idx, item in enumerate(rows, start=1):
         cols = item.get("d", [])
@@ -118,13 +126,61 @@ def fetch_hk_movers() -> tuple[list, int, int]:
             continue
 
         turnover_m = round((turnover or 0) / 1_000_000, 1)
-        chg_val = chg if chg is not None else 0.0
-        chg_str = f"{chg_val:+.2f}%"
-        candidates.append(
-            f"{ticker_str} ({name})｜現價: {close} ({chg_str})｜量比: {rvol:.2f}x｜成交額: {turnover_m}M HKD｜VWAP: {vwap:.3f} (VWAP乖離: {vwap_diff:+.2f}%)"
-        )
+        chg_val = float(chg) if chg is not None else 0.0
+        rvol_val = float(rvol) if rvol is not None else 0.0
+        close_val = float(close)
+        vwap_val = float(vwap)
 
-    return candidates, total_detected, skipped
+        stage_tag = "初段乖離健康" if vwap_diff <= EARLY_SWEET_SPOT_VWAP_DIFF_PCT else "乖離偏高防追"
+        tier_hint = "主攻上限10%潛力" if (rvol_val >= 3.0 and vwap_diff <= EARLY_SWEET_SPOT_VWAP_DIFF_PCT) else "半注5%觀察"
+        chg_str = f"{chg_val:+.2f}%"
+
+        candidates.append(
+            f"{ticker_str} ({name})｜現價: {close_val} ({chg_str})｜量比: {rvol_val:.2f}x｜成交額: {turnover_m}M HKD｜VWAP: {vwap_val:.3f} (乖離: {vwap_diff:+.2f}%｜{stage_tag}｜{tier_hint})"
+        )
+        snapshots.append({
+            "ticker": ticker_str,
+            "name": str(name or ""),
+            "close": close_val,
+            "chg_pct": round(chg_val, 2),
+            "rvol": round(rvol_val, 2),
+            "turnover_hkd": round(float(turnover or 0), 0),
+            "vwap": round(vwap_val, 4),
+            "vwap_diff_pct": vwap_diff,
+            "stage_tag": stage_tag,
+        })
+
+    return candidates, snapshots, total_detected, skipped
+
+
+def append_intraday_snapshots(snapshots: list[dict], now_hk: str) -> None:
+    """將盤中候選股快照寫入 CSV，方便日後以真實盤中數據回測"""
+    if not RECORD_SNAPSHOT_CSV or not snapshots:
+        return
+    try:
+        os.makedirs(os.path.dirname(SNAPSHOT_CSV_PATH), exist_ok=True)
+        file_exists = os.path.exists(SNAPSHOT_CSV_PATH)
+        fieldnames = [
+            "logged_at_hk",
+            "ticker",
+            "name",
+            "close",
+            "chg_pct",
+            "rvol",
+            "turnover_hkd",
+            "vwap",
+            "vwap_diff_pct",
+            "stage_tag",
+        ]
+        with open(SNAPSHOT_CSV_PATH, "a", newline="", encoding="utf-8-sig") as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            if not file_exists:
+                writer.writeheader()
+            for row in snapshots:
+                writer.writerow({"logged_at_hk": now_hk, **row})
+        print(f"[OK] 已記錄 {len(snapshots)} 筆盤中快照至 {SNAPSHOT_CSV_PATH}")
+    except Exception as e:
+        print(f"[WARN] 記錄盤中快照 CSV 失敗：{e}")
 
 
 def discover_available_models() -> list[str]:
@@ -174,9 +230,9 @@ def discover_available_models() -> list[str]:
 def build_prompt(candidates: list, now_hk: str, use_search: bool) -> str:
     stock_list_text = "\n".join(candidates)
     search_instruction = (
-        "請利用 Google Search 核查上述股票今日或昨晚的最新港交所公告與財經新聞，結合量價數據分析。"
+        "請利用 Google Search 核查上述股票今日或昨晚的最新港交所公告與財經新聞，並檢視 60 日均線位置及量價形態。"
         if use_search
-        else "（目前為純量價技術分析模式，請根據股份性質、量比、成交額及 VWAP 乖離度分析，並提醒在富途公告欄核實消息。）"
+        else "（目前為純量價技術分析模式，請根據股份性質、量比、成交額及 VWAP 乖離度分析，並提醒在富途公告欄及盤口核實消息與 60 日線位置。）"
     )
 
     return f"""
@@ -185,14 +241,20 @@ def build_prompt(candidates: list, now_hk: str, use_search: bool) -> str:
 {stock_list_text}
 
 {search_instruction}
+交易目標與紀律對齊：
+- 目標：在升勢初段捕捉具潛力股，評估是否具備爭取約 10% 淨利（毛利約 {TARGET_GROSS_TP_PCT}%）的向上空間，同時控制回吐風險。
+- 定位提醒：突破 60 日線、量比配合、以及「外盤 > 內盤」屬確認／過濾項，非單一進場訊號；若已急升脫離成本區（VWAP 乖離 > {EARLY_SWEET_SPOT_VWAP_DIFF_PCT}%），切忌盲目追高。
+- 倉位與風控：總投機倉上限 10%（量比 >= 3.0 且 VWAP 乖離 <= {EARLY_SWEET_SPOT_VWAP_DIFF_PCT}% 方可考慮較高分注，其餘以半注或輕倉為主），跌穿 VWAP 或止蝕位即走，15:45 HKT 前全數平倉不過夜。
+
 請用繁體中文（香港財經習慣）輸出，**嚴禁任何客套開場白或自我介紹**，直接按以下格式輸出：
 1. **先剔除所有 ETF、槓桿反向產品、權證**。若剔除後完全沒有個股，直接寫「今日無合資格個股，建議空倉觀望」並結束。
-2. 針對保留的個股（最多 3 隻），無論評為「黃金機會」或「次選觀察」，**都必須給出具體條件觸發點位**，逐一按以下 5 點列出：
-   - **機會評級與動能解讀**：[黃金機會 / 次選觀察] ＋ 一句話點出量價形態。評級紀律：僅在成交充足、量比配合、且 VWAP 乖離處於相對健康區間（一般 0%~3.5% 未急升脫離成本區）並具清晰突破／承接結構時才評為「黃金機會」；若當日升幅已大、VWAP 乖離偏高或屬細價高波幅未確認企穩，應評為「次選觀察」防追高回吐。
-   - **風險評估**：[低 / 中 / 高] ＋ 點出最大潛在風險（如細價股波動、配股抽水風險或高位回吐）。
-   - **條件買入價**：給出具體價格（例如「突破日內高點 $X.XX 且企穩 VWAP 之上才跟進」或「回踩 $X.XX 不破吸納」）。
-   - **止蝕價**：明確價格（設於 VWAP 下方或買入價減 3% 至 4%，兩者取較緊者）。
-   - **止賺價**：第一目標價（+4%~5%）與第二目標價（+7%~8%），並提醒 15:45 前平倉不過夜。
+2. 針對保留的個股（最多 3 隻），無論評為「黃金機會」或「次選觀察」，**都必須給出具體條件觸發點位**，逐一按以下 6 點列出：
+   - **機會評級與初段動能**：[黃金機會 / 次選觀察] ＋ 一句話點出量價形態、是否處於升勢初段（VWAP 乖離 {EARLY_SWEET_SPOT_VWAP_DIFF_PCT}% 以內較佳）及 60 日線／阻力位置。
+   - **盤中買氣與核對清單**：標註建議分注比例（如 10% 投機倉內之分注建議），並明確列出買入前必核對 3 項：(1) 企穩 VWAP 之上、(2) 量能延續性、(3) 富途盤口「外盤 > 內盤」主動買盤佔優。
+   - **風險評估**：[低 / 中 / 高] ＋ 點出最大潛在風險（如細價股波動、配股抽水、60 日線／前高阻力回吐或乖離過大反轉）。
+   - **條件買入價**：給出具體價格（例如「突破日內高點 $X.XX 且企穩 VWAP 之上、外盤 > 內盤才跟進」或「回踩 $X.XX 不破吸納」）。
+   - **止蝕價**：明確價格（設於 VWAP 下方或買入價減 3% 至 5%，兩者取較緊者，嚴守單筆上限 -8.0%）。
+   - **止賺價**：第一目標價（+4%~5% 考慮減半鎖利）與進階目標價（+{TARGET_GROSS_TP_PCT}% 毛利，扣費後約 10% 淨利參考），並提醒 15:45 HKT 前平倉不過夜。
 3. 最後用一行字列出「已剔除產品及原因」。
 """
 
@@ -316,7 +378,7 @@ def send_telegram_alert_if_golden(ai_summary: str, candidates: list, now_hk: str
         f"────────────────────\n"
         f"{trimmed_summary}\n"
         f"────────────────────\n"
-        f"鐵律：10% 投機倉分注｜跌穿 VWAP/止蝕即走｜15:45 前平倉"
+        f"鐵律：10% 投機倉分注｜核對外盤>內盤及VWAP｜跌穿止蝕即走｜15:45 前平倉"
     )
 
     api_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
@@ -364,7 +426,7 @@ def main():
     now_hk = datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT")
     header = [
         f"=== 港股即日投機 AI 戰情室 ({now_hk}) ===",
-        "鐵律：只用 10% 投機倉分注操作｜跌穿 VWAP 或止蝕位即走｜15:45 前全數平倉不過夜",
+        f"鐵律：只用 10% 投機倉分注｜核對 VWAP 與外盤>內盤｜目標 ~10% 淨利（毛利 ~{TARGET_GROSS_TP_PCT}%）｜15:45 前平倉不過夜",
         "=" * 60,
     ]
 
@@ -372,10 +434,13 @@ def main():
     skipped = 0
     failed = 0
     candidates = []
+    snapshots = []
     persisted_hash = _read_persisted_alert_hash()
 
     try:
-        candidates, total, skipped = fetch_hk_movers()
+        candidates, snapshots, total, skipped = fetch_hk_movers()
+        if snapshots:
+            append_intraday_snapshots(snapshots, now_hk)
     except Exception as e:
         failed = 1
         header.append(f"[ERROR] 掃描行情失敗：{e}")
