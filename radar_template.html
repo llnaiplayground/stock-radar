@@ -56,12 +56,20 @@
         .filter-btn.btn-top9.active { background: #9e6a03; color: #fff; border-color: #e3b341; }
         .strategy-banner { margin-top: 12px; padding: 12px 15px; border-radius: 8px; background: rgba(88,166,255,0.08); border: 1px solid rgba(88,166,255,0.35); font-size: 0.84rem; line-height: 1.6; color: #c9d1d9; }
         .strategy-banner.banner-gold { background: rgba(210,153,34,0.1); border-color: rgba(227,179,65,0.5); }
-        .strategy-banner.banner-green { background: rgba(63,185,80,0.09); border-color: rgba(63,185,80,0.4); }
+        .strategy-banner.banner-green { background: rgba(63,185,80,0.09); border: 1px solid rgba(63,185,80,0.4); }
         .strategy-banner-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
         .strategy-banner-title { font-weight: 700; font-size: 0.9rem; color: #f0f6fc; }
         .strategy-pill { font-size: 0.74rem; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #21262d; color: #79c0ff; border: 1px solid #30363d; }
         .strategy-banner ul { margin: 4px 0 0 18px; padding: 0; }
         .strategy-banner li { margin-bottom: 3px; }
+        /* 港股盤中 AI 報告區塊 */
+        .intraday-ai-section { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 16px; margin-bottom: 24px; }
+        .intraday-ai-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+        .intraday-ai-title { font-size: 1rem; font-weight: 700; color: #f0f6fc; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .intraday-ai-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; }
+        .intraday-auto-label { display: inline-flex; align-items: center; gap: 5px; background: #0d1117; border: 1px solid #30363d; padding: 5px 10px; border-radius: 6px; cursor: pointer; color: #c9d1d9; }
+        .intraday-ai-box { background: #0d1117; border: 1px solid #21262d; border-radius: 8px; padding: 12px 14px; font-size: 0.84rem; line-height: 1.6; color: #c9d1d9; white-space: pre-wrap; word-break: break-word; max-height: 360px; overflow-y: auto; margin: 0; }
+        .golden-hit { display: inline-block; background: rgba(227,179,65,0.2); color: #f2cc60; border: 1px solid rgba(227,179,65,0.6); border-radius: 4px; padding: 0 5px; font-weight: 700; }
         .watchlist-admin-bar { margin-bottom: 10px; padding: 9px 14px; border-radius: 8px; background: rgba(63,185,80,0.1); border: 1px solid rgba(63,185,80,0.4); color: #3fb950; font-size: 0.83rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
         .watchlist-hint-bar { margin-bottom: 12px; padding: 10px 14px; border-radius: 8px; background: rgba(210,153,34,0.12); border: 1px solid rgba(210,153,34,0.45); color: #e3b341; font-size: 0.84rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
         .source-tag-pill { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 0.71rem; background: rgba(88,166,255,0.14); color: #79c0ff; border: 1px solid rgba(88,166,255,0.35); margin-top: 3px; }
@@ -232,6 +240,24 @@
         <div id="dynamic-strategy-banner" class="strategy-banner"></div>
     </header>
 
+    <!-- 港股盤中 AI 雷達區塊 -->
+    <section id="section-HK-INTRADAY-AI" class="intraday-ai-section">
+        <div class="intraday-ai-head">
+            <div class="intraday-ai-title">
+                <span>⚡ 港股盤中 AI 雷達</span>
+                <span id="hk-intraday-status" class="update-tag">準備讀取 hk_intraday_ai.txt...</span>
+            </div>
+            <div class="intraday-ai-controls">
+                <label class="intraday-auto-label">
+                    <input type="checkbox" id="hk-intraday-auto-chk" checked onchange="toggleIntradayAutoRefresh()">
+                    <span>自動刷新 (60s)</span>
+                </label>
+                <button type="button" class="btn-token" style="padding:5px 11px;" onclick="loadHkIntradayAi(true)">🔄 立即刷新</button>
+            </div>
+        </div>
+        <pre id="hk-intraday-ai-content" class="intraday-ai-box">正在載入最新港股盤中 AI 分析...</pre>
+    </section>
+
     __HK_SECTION__
     __US_SECTION__
     __WK_HK_SECTION__
@@ -250,6 +276,8 @@ const MY_TICKERS_STORAGE = "stock_radar_my_tickers_v1";
 const WATCHLIST_STORAGE = "radar_watchlist_v1";
 const VIEW_PREF_KEY = "stock_radar_view_v2";
 const MKT_SCOPE_KEY = "stock_radar_mkt_scope_v2";
+const HK_INTRADAY_AI_PATH = "hk_intraday_ai.txt";
+const HK_INTRADAY_REFRESH_MS = 60000;
 const ENCRYPTED_FRIEND_STATS = __ENCRYPTED_STATS_JSON__;
 const ENCRYPTED_ADMIN_HOLDINGS = __ENCRYPTED_HOLDINGS_JSON__;
 
@@ -261,10 +289,87 @@ let currentMarketScope = "ALL";
 let currentStyleFilter = "ALL";
 let autoAppliedTop9ForUsWeekly = false;
 let activePollTimer = null;
+let hkIntradayTimer = null;
+let hkIntradayBusy = false;
 let unlockedAdminHoldings = [];
 
 const DAILY_COUNTS = { HK: __HK_COUNT__, US: __US_COUNT__ };
 const WEEKLY_COUNTS = { HK: __WK_HK_COUNT__, US: __WK_US_COUNT__ };
+
+function formatShortTimeHkt(d) {
+    return d.toLocaleTimeString("zh-HK", {
+        timeZone: "Asia/Hong_Kong",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+    });
+}
+
+function renderIntradayAiHtml(rawText) {
+    const escaped = escapeHtml(rawText);
+    return escaped.replace(/黃金機會/g, '<span class="golden-hit">👑 黃金機會</span>');
+}
+
+async function loadHkIntradayAi(isManual) {
+    if (hkIntradayBusy) return;
+    const statusEl = document.getElementById("hk-intraday-status");
+    const boxEl = document.getElementById("hk-intraday-ai-content");
+    if (!statusEl || !boxEl) return;
+
+    hkIntradayBusy = true;
+    statusEl.textContent = isManual ? "手動更新中..." : "同步中...";
+
+    try {
+        const cacheBustUrl = `${HK_INTRADAY_AI_PATH}?t=${Date.now()}`;
+        const resp = await fetch(cacheBustUrl, { cache: "no-store" });
+        if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status}`);
+        }
+        const text = await resp.text();
+        const trimmed = text.trim();
+        if (!trimmed) {
+            boxEl.innerHTML = `<span style="color:#8b949e;">（目前 hk_intraday_ai.txt 內容為空，等待下一次盤中掃描更新）</span>`;
+            statusEl.textContent = `最後檢查：${formatShortTimeHkt(new Date())} HKT（空檔）`;
+        } else {
+            boxEl.innerHTML = renderIntradayAiHtml(trimmed);
+            statusEl.textContent = `最後更新：${formatShortTimeHkt(new Date())} HKT`;
+        }
+    } catch (err) {
+        boxEl.innerHTML = `<span style="color:#8b949e;">暫未能讀取 hk_intraday_ai.txt（${escapeHtml(err.message)}）——如尚未產生盤中報告或仍在部署中，將於定時刷新時再試。</span>`;
+        statusEl.textContent = `讀取失敗 (${formatShortTimeHkt(new Date())} HKT)`;
+    } finally {
+        hkIntradayBusy = false;
+    }
+}
+
+function startIntradayAutoRefresh() {
+    stopIntradayAutoRefresh();
+    const chk = document.getElementById("hk-intraday-auto-chk");
+    if (!chk || !chk.checked) return;
+    hkIntradayTimer = setInterval(() => {
+        if (!document.hidden) {
+            loadHkIntradayAi(false);
+        }
+    }, HK_INTRADAY_REFRESH_MS);
+}
+
+function stopIntradayAutoRefresh() {
+    if (hkIntradayTimer !== null) {
+        clearInterval(hkIntradayTimer);
+        hkIntradayTimer = null;
+    }
+}
+
+function toggleIntradayAutoRefresh() {
+    const chk = document.getElementById("hk-intraday-auto-chk");
+    if (chk && chk.checked) {
+        startIntradayAutoRefresh();
+        loadHkIntradayAi(false);
+    } else {
+        stopIntradayAutoRefresh();
+    }
+}
 
 function normalizeTickerStandard(raw) {
     const s = String(raw || "").trim().toUpperCase();
@@ -1560,6 +1665,16 @@ window.addEventListener("DOMContentLoaded", async () => {
     } else {
         switchPrimaryView("DAILY");
     }
+
+    // 載入並啟動港股盤中 AI 報告定時刷新
+    loadHkIntradayAi(false);
+    startIntradayAutoRefresh();
+    document.addEventListener("visibilitychange", () => {
+        const chk = document.getElementById("hk-intraday-auto-chk");
+        if (!document.hidden && chk && chk.checked) {
+            loadHkIntradayAi(false);
+        }
+    });
 
     const missingOnLoad = getMyTickers().filter(tk => !getRenderedCustomTickersSet().has(tk));
     if (missingOnLoad.length > 0) {
