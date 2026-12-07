@@ -2,6 +2,13 @@ name: HK Intraday AI Radar
 
 on:
   workflow_dispatch:
+  schedule:
+    # 早市黃金窗口：09:40 - 11:10 HKT (01:40 - 03:10 UTC)
+    - cron: "40,55 1 * * 1-5"
+    - cron: "10,25,40,55 2 * * 1-5"
+    - cron: "10 3 * * 1-5"
+    # 午市黃金窗口：13:10 - 13:40 HKT (05:10 - 05:40 UTC)
+    - cron: "10,25,40 5 * * 1-5"
 
 permissions:
   contents: write
