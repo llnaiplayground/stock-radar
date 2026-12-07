@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-hk_intraday_radar.py - 港股即日異動掃描器 ＋ Gemini 聯網分析版
+hk_intraday_radar.py - 港股即日異動掃描器 ＋ Gemini 聯網分析版 (安全版)
 輸出：hk_intraday_ai.txt
 """
 import os
@@ -8,10 +8,14 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 import requests
 
+# ==========================================
+# 頂部設定常數 (User Configurable Constants)
+# ==========================================
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_TXT_PATH = os.path.join(PROJECT_DIR, "hk_intraday_ai.txt")
+
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = "gemini-3.8-flash"
+GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"]  # 依序嘗試穩定版 Flash 模型
 
 MIN_PRICE = 0.50
 MAX_PRICE = 15.00
@@ -98,22 +102,34 @@ def analyze_with_gemini(candidates: list, now_hk: str) -> str:
 3. 最後用兩行字總結「被剔除名單的避雷原因」。
 """
 
-    api_url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+    headers = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": GEMINI_API_KEY,  # 改用 Header 傳遞，避免網址洩漏密鑰
+    }
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
         "tools": [{"google_search": {}}],
         "generationConfig": {"temperature": 0.2},
     }
 
-    try:
-        resp = requests.post(api_url, json=body, timeout=45)
-        resp.raise_for_status()
-        data = resp.json()
-        parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-        analysis_text = "".join(p.get("text", "") for p in parts).strip()
-        return analysis_text if analysis_text else "Gemini 未返回分析內容。"
-    except Exception as e:
-        return f"【Gemini 分析連線異常】{e}"
+    last_error = ""
+    for model_name in GEMINI_MODELS:
+        api_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+        try:
+            resp = requests.post(api_url, headers=headers, json=body, timeout=45)
+            if resp.status_code != 200:
+                last_error = f"HTTP {resp.status_code} ({model_name}): {resp.text[:200]}"
+                continue
+            data = resp.json()
+            parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+            analysis_text = "".join(p.get("text", "") for p in parts).strip()
+            if analysis_text:
+                return analysis_text
+        except Exception as e:
+            safe_msg = str(e).replace(GEMINI_API_KEY, "***")
+            last_error = f"{model_name} 連線異常: {safe_msg}"
+
+    return f"【Gemini 分析暫時無法取得】{last_error}"
 
 
 def main():
