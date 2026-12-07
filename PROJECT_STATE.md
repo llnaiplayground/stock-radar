@@ -1,12 +1,13 @@
-Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 20261207 1435
+Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 20261207 1456
 - GitHub Repo: llnaiplayground/stock-radar
-- 最後更新: 2026-12-07 (新增港股盤中參數網格回測 hk_intraday_grid_backtest.py 與 GitHub Actions workflow)
+- 最後更新: 2026-12-07 (新增港股盤中參數網格回測與第一輪日線代理測試紀錄)
 - 執行環境習慣: 全部腳本與回測均透過 GitHub Actions（workflow_dispatch 或 cron 排程）執行並自動寫回 repo，不使用本機 terminal 執行。
 - 核心設計原則:
   - 前後端分層: 網頁前端保持無術語白話（僅顯示總分、策略分類、🏆 跑贏大市 中文徽章、量比懸停防騙線提示及「情況 A / B / C」倉位分配指南，方便無投資經驗朋友使用）；完整 Trend / RS / VCP 標籤寫入 ai_digest.txt 與「📋 複製今日 AI 分析數據」按鈕供 Grok Bot 深度分析。
   - 港股日線評分尺 (HK_MidTrend_RS20): 保留四關（BOLL/MACD/KDJ/RSI）基礎分；若 Close <= SMA50 或 RS_20d <= 0（跑輸 2800.HK），總分上限封頂 6.5 分；點評自動標註 -8% 硬止損參考價（close * 0.92）。
   - 美股日線評分尺 (US_Trend_RS_VCP): 四關基礎分為主；若符合 Stage 2 + RS_63d > 0（跑贏 SPY）加 +0.5 分，若同時出現 VCP 波動收縮 再加 +0.5 分（滿分 10.0 分封頂）；點評提示靠近 20 日線低吸或放量突破跟進。
   - 港股盤中異動紀律 (hk_intraday_radar.py): 僅用最多 10% 投機倉分注操作，跌穿 VWAP 或止蝕位即走，15:45 HKT 前全數平倉不過夜；參數調整以歷史回測驗證勝率與盈虧比為先。
+  - 第一輪港股盤中網格回測 (hk_intraday_grid_proxy_20261207_1434.csv): 共 32 組組合但每組僅 1 筆交易（主因測試股池偏大型／高價股，受制於 $0.50–$15.00 與代理條件），尚未足以定案；下一步將擴充低至中價港股名單及放寬網格維度重跑。
 檔案職責地圖
 1. daily_scanner.py (v5.5.0): 主掃描流程、基準指數抓取（SPY 251 根 + 02800.HK 多重後備）、美股 1y 日線補抓（滿足 min_bars = 225）、index.html 生成（含 🏆 跑贏大市 徽章、量比防騙線提示與「情況 A/B/C」指南）、ai_digest.txt 輸出、AES-256-GCM 加密持倉同步。
 2. analyzer.py: 四關 10 分制引擎、evaluate_stock（回傳完整 df）、apply_market_dual_track_scoring（港美股各自計分尺與白話點評）。
