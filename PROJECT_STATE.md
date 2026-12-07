@@ -1,6 +1,7 @@
-Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 20261207 1425
+Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 20261207 1435
 - GitHub Repo: llnaiplayground/stock-radar
-- 最後更新: 2026-12-07 (daily_scanner.py v5.5.0 ＋ 港股盤中異動雷達跨班次去重與排程防撞加固)
+- 最後更新: 2026-12-07 (新增港股盤中參數網格回測 hk_intraday_grid_backtest.py 與 GitHub Actions workflow)
+- 執行環境習慣: 全部腳本與回測均透過 GitHub Actions（workflow_dispatch 或 cron 排程）執行並自動寫回 repo，不使用本機 terminal 執行。
 - 核心設計原則:
   - 前後端分層: 網頁前端保持無術語白話（僅顯示總分、策略分類、🏆 跑贏大市 中文徽章、量比懸停防騙線提示及「情況 A / B / C」倉位分配指南，方便無投資經驗朋友使用）；完整 Trend / RS / VCP 標籤寫入 ai_digest.txt 與「📋 複製今日 AI 分析數據」按鈕供 Grok Bot 深度分析。
   - 港股日線評分尺 (HK_MidTrend_RS20): 保留四關（BOLL/MACD/KDJ/RSI）基礎分；若 Close <= SMA50 或 RS_20d <= 0（跑輸 2800.HK），總分上限封頂 6.5 分；點評自動標註 -8% 硬止損參考價（close * 0.92）。
@@ -10,10 +11,10 @@ Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 20261207 1425
 1. daily_scanner.py (v5.5.0): 主掃描流程、基準指數抓取（SPY 251 根 + 02800.HK 多重後備）、美股 1y 日線補抓（滿足 min_bars = 225）、index.html 生成（含 🏆 跑贏大市 徽章、量比防騙線提示與「情況 A/B/C」指南）、ai_digest.txt 輸出、AES-256-GCM 加密持倉同步。
 2. analyzer.py: 四關 10 分制引擎、evaluate_stock（回傳完整 df）、apply_market_dual_track_scoring（港美股各自計分尺與白話點評）。
 3. radar_signals/trend_rs_vcp.py: 獨立計算 trend_ok、rs_value、vcp_tight、near_sma20 與 badge_text。
-4. hk_intraday_radar.py & .github/workflows/hk_intraday.yml: 港股盤中異動掃描器（TradingView Scanner 篩選價格 $0.50–$15.00、升幅 +3% 至 +18%、量比 >= 2.5x、成交額 >= 1,500萬 HKD、現價 >= VWAP 及 VWAP 乖離上限），自動偵測 Gemini 可用模型並具備聯網搜尋轉純量價分析 fallback，輸出 hk_intraday_ai.txt；GitHub Actions 排程集中於早市 09:40–11:10 HKT 及午市 13:10–13:40 HKT 每 15 分鐘執行（取代全日平均掃描，預留充足窗口於 15:45 HKT 前平倉），僅在出現「黃金機會」時透過 Telegram Bot（TELEGRAM_BOT_TOKEN、TELEGRAM_CHAT_ID）發送通知，並將 `[LAST_GOLDEN_ALERT_HASH: ...]` 持久化寫入 hk_intraday_ai.txt 實現跨班次去重，同時 workflow 具備 `git pull --rebase --autostash` 與 3 次 push 重試防撞機制。
+4. hk_intraday_radar.py & .github/workflows/hk_intraday.yml: 港股盤中異動掃描器（TradingView Scanner 篩選價格 $0.50–$15.00、升幅 +3% 至 +18%、量比 >= 2.5x、成交額 >= 1,500萬 HKD、現價 >= VWAP 及 VWAP 乖離上限），自動偵測 Gemini 可用模型並具備聯網搜尋轉純量價分析 fallback，輸出 hk_intraday_ai.txt；GitHub Actions 排程集中於早市 09:40–11:10 HKT 及午市 13:10–13:40 HKT 每 15 分鐘執行，僅在出現「黃金機會」時透過 Telegram Bot 發送通知，並將 `[LAST_GOLDEN_ALERT_HASH: ...]` 持久化寫入 hk_intraday_ai.txt 實現跨班次去重，同時 workflow 具備 `git pull --rebase --autostash` 與 3 次 push 重試防撞機制。
 5. radar_template.html: 生成 index.html 的前端模板，內建「港股盤中 AI 雷達」區塊（讀取 hk_intraday_ai.txt?t=... 防快取、高亮「黃金機會」、支援手動及每 60 秒自動刷新）。所有前端 UI 修改必須改 radar_template.html，避免直接修改會被 workflow 覆蓋的 index.html。
 6. security_audit.py & .github/workflows/update_radar.yml: 倉庫安全檢查與主線日／週線 GitHub Actions 自動化排程。
-7. backtest/: 策略回測腳本目錄（如 vcp_rs_backtest.py 及待建的港股盤中參數回測）。
+7. backtest/ & .github/workflows/hk_intraday_backtest.yml: 策略回測腳本目錄，包含 `backtest/vcp_rs_backtest.py` 及 `backtest/hk_intraday_grid_backtest.py`（港股盤中參數網格回測，支援 `daily_proxy` 與 `intraday_csv` 模式），透過 `.github/workflows/hk_intraday_backtest.yml` 手動觸發執行並輸出 CSV 至 `backtest/results/`。
 Grok Bot 交易執行顧問對齊規則
 - 數據源: 唯讀富途 OpenD API + ai_digest.txt Raw URL（嚴禁讀取 index.html）。
 - 選股過濾: 從 ai_digest.txt 達標名單中，先排除「已持有倉位（除非符合浮盈加碼條件）」及「傳統高息／內銀／公用股」，再強制選出最優 1–2 隻（全數不符則明確輸出今日無新增開倉標的）。
