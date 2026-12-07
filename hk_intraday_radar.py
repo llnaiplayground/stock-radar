@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """
 hk_intraday_radar.py - 港股即日異動掃描器 ＋ Gemini 自動偵測可用模型分析版
-輸出：hk_intraday_ai.txt
+輸出：hk_intraday_ai.txt ＋ 符合「黃金機會」時發送 WhatsApp 通知
 """
+import hashlib
 import os
 import time
 from datetime import datetime
@@ -16,6 +17,14 @@ PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_TXT_PATH = os.path.join(PROJECT_DIR, "hk_intraday_ai.txt")
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+
+# WhatsApp 通知設定（Twilio WhatsApp API）
+WHATSAPP_ENABLED = os.environ.get("WHATSAPP_ENABLED", "true").strip().lower() in ("1", "true", "yes", "on")
+TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
+TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
+TWILIO_WHATSAPP_FROM = os.environ.get("TWILIO_WHATSAPP_FROM", "").strip()  # 例如: whatsapp:+14155238886
+WHATSAPP_TO = os.environ.get("WHATSAPP_TO", "").strip()                    # 例如: whatsapp:+85291234567
+GITHUB_ENV_PATH = os.environ.get("GITHUB_ENV", "").strip()
 
 # 排除不適合純文字分析的專用模型關鍵字
 EXCLUDED_MODEL_KEYWORDS = ("tts", "image", "audio", "embedding", "aqa", "robotics", "computer")
@@ -127,7 +136,6 @@ def discover_available_models() -> list[str]:
             else:
                 other_gemini_models.append(raw_name)
 
-        # 優先排列 Flash 系列（Lite 版免費額度通常最寬鬆），其次其他 Gemini 模型
         flash_models.sort(key=lambda x: ("lite" not in x.lower(), x))
         combined = flash_models + other_gemini_models
         print(f"[INFO] 偵測到可用模型：{combined}")
@@ -177,7 +185,6 @@ def analyze_with_gemini(candidates: list, now_hk: str) -> str:
     available_models = discover_available_models()
     error_logs = []
 
-    # 先嘗試帶聯網搜尋，若全部遇配額限制，再自動改用純量價分析模式
     for use_search in (True, False):
         mode_label = "聯網新聞+量價分析" if use_search else "純量價技術分析"
         for model_name in available_models:
@@ -212,6 +219,91 @@ def analyze_with_gemini(candidates: list, now_hk: str) -> str:
         f"【Gemini API 免費額度受限】所有可用模型均返回配額不足（{summary_errors}）。\n"
         f"建議：前往 https://aistudio.google.com/ 檢查 API Key 專案狀態，或直接將下方【二、原始異動掃描池】貼給 AI 解讀。"
     )
+
+
+def _normalize_whatsapp_addr(addr: str) -> str:
+    s = (addr or "").strip()
+    if not s:
+        return ""
+    return s if s.startswith("whatsapp:") else f"whatsapp:{s}"
+
+
+def _already_sent_in_run(digest_hash: str) -> bool:
+    last_hash = os.environ.get("LAST_GOLDEN_ALERT_HASH", "").strip()
+    return bool(last_hash and last_hash == digest_hash)
+
+
+def _record_sent_in_run(digest_hash: str) -> None:
+    os.environ["LAST_GOLDEN_ALERT_HASH"] = digest_hash
+    if GITHUB_ENV_PATH:
+        try:
+            with open(GITHUB_ENV_PATH, "a", encoding="utf-8") as f:
+                f.write(f"LAST_GOLDEN_ALERT_HASH={digest_hash}\n")
+        except Exception as e:
+            print(f"[WARN] 寫入 GITHUB_ENV 失敗：{e}")
+
+
+def send_whatsapp_alert_if_golden(ai_summary: str, candidates: list, now_hk: str) -> bool:
+    """若 Gemini 分析結果包含「黃金機會」，發送 WhatsApp 通知"""
+    if not ai_summary or ai_summary.startswith("【"):
+        return False
+
+    if "黃金機會" not in ai_summary:
+        print("[INFO] 本次分析未出現「黃金機會」，略過 WhatsApp 通知。")
+        return False
+
+    if not WHATSAPP_ENABLED:
+        print("[INFO] WHATSAPP_ENABLED 已停用，略過 WhatsApp 通知。")
+        return False
+
+    digest_hash = hashlib.sha256(ai_summary.encode("utf-8")).hexdigest()[:16]
+    if _already_sent_in_run(digest_hash):
+        print("[INFO] 相同「黃金機會」分析內容於本次執行已通知，略過重複發送。")
+        return False
+
+    from_addr = _normalize_whatsapp_addr(TWILIO_WHATSAPP_FROM)
+    to_addr = _normalize_whatsapp_addr(WHATSAPP_TO)
+
+    if not (TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN and from_addr and to_addr):
+        print("[WARN] 偵測到「黃金機會」，但 WhatsApp 環境變數尚未設定完整（需 TWILIO_ACCOUNT_SID、TWILIO_AUTH_TOKEN、TWILIO_WHATSAPP_FROM、WHATSAPP_TO）。")
+        return False
+
+    trimmed_summary = ai_summary.strip()
+    if len(trimmed_summary) > 1250:
+        trimmed_summary = trimmed_summary[:1250].rstrip() + "\n...（詳見 hk_intraday_ai.txt）"
+
+    msg_body = (
+        f"👑 【港股盤中黃金機會警示】\n"
+        f"時間：{now_hk}\n"
+        f"候選數：{len(candidates)} 隻\n"
+        f"────────────────────\n"
+        f"{trimmed_summary}\n"
+        f"────────────────────\n"
+        f"鐵律：10% 投機倉分注｜跌穿 VWAP/止蝕即走｜15:45 前平倉"
+    )
+
+    api_url = f"https://api.twilio.com/2010-04-01/Accounts/{TWILIO_ACCOUNT_SID}/Messages.json"
+    for attempt in range(1, RETRY_COUNT + 1):
+        try:
+            resp = requests.post(
+                api_url,
+                data={"From": from_addr, "To": to_addr, "Body": msg_body},
+                auth=(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN),
+                timeout=20,
+            )
+            if 200 <= resp.status_code < 300:
+                _record_sent_in_run(digest_hash)
+                print(f"[OK] 已發送 WhatsApp 黃金機會通知至 {to_addr}")
+                return True
+            safe_err = resp.text.replace(TWILIO_AUTH_TOKEN, "***")[:200]
+            print(f"[WARN] 第 {attempt} 次發送 WhatsApp 失敗 (HTTP {resp.status_code})：{safe_err}")
+        except Exception as e:
+            safe_msg = str(e).replace(TWILIO_AUTH_TOKEN, "***")
+            print(f"[WARN] 第 {attempt} 次發送 WhatsApp 異常：{safe_msg}")
+        if attempt < RETRY_COUNT:
+            time.sleep(RETRY_DELAY_SECONDS)
+
+    return False
 
 
 def write_output_safe(lines: list) -> bool:
@@ -251,6 +343,8 @@ def main():
         report_lines = header + ["目前暫無同時符合「高量比 >= 2.5x ＋ 成交 >= 1,500萬 ＋ 企穩 VWAP 之上」的港股異動標的。"]
     else:
         ai_summary = analyze_with_gemini(candidates, now_hk)
+        if not send_whatsapp_alert_if_golden(ai_summary, candidates, now_hk):
+            pass
         report_lines = (
             header
             + ["【一、Gemini 精選與買賣點位建議】", ai_summary, "\n" + "-" * 60, "【二、原始異動掃描池】"]
@@ -272,3 +366,46 @@ def main():
 
 if __name__ == "__main__":
     main()
+2. 更新版 .github/workflows/hk_intraday.yml
+YAML
+
+name: HK Intraday AI Radar
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scan-and-analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run HK intraday scanner with Gemini & WhatsApp alert
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          WHATSAPP_ENABLED: ${{ secrets.WHATSAPP_ENABLED || 'true' }}
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_WHATSAPP_FROM: ${{ secrets.TWILIO_WHATSAPP_FROM }}
+          WHATSAPP_TO: ${{ secrets.WHATSAPP_TO }}
+        run: python hk_intraday_radar.py
+
+      - name: Commit and push hk_intraday_ai.txt
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add hk_intraday_ai.txt
+          git commit -m "Update HK intraday AI analysis" || exit 0
+          git push
