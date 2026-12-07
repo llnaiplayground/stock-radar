@@ -1,11 +1,8 @@
-=== 港股即日投機 AI 戰情室 (2026-12-07 08:38 HKT) ===
+=== 港股即日投機 AI 戰情室 (2026-12-07 08:41 HKT) ===
 鐵律：只用 10% 投機倉分注操作｜跌穿 VWAP 或止蝕位即走｜15:45 前全數平倉不過夜
 ============================================================
 【一、Gemini 精選與買賣點位建議】
-【Gemini 分析暫時無法取得】HTTP 429 (gemini-3.8-flash): {
-  "error": {
-    "code": 429,
-    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, hea
+【Gemini 分析暫時無法取得】HTTP 404 (gemini-3.8-flash-lite, search=False)
 
 ------------------------------------------------------------
 【二、原始異動掃描池】
