@@ -11,10 +11,19 @@ on:
         options:
           - daily_proxy
           - intraday_csv
+      tier_mode:
+        description: "Position sizing mode: both, tiered, or flat_10pct"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - tiered
+          - flat_10pct
       period:
         description: "Daily proxy period (e.g. 6mo, 1y, 2y)"
         required: true
-        default: "1y"
+        default: "2y"
         type: string
       csv_path:
         description: "Optional CSV path when mode is intraday_csv"
@@ -54,6 +63,7 @@ jobs:
       - name: Run HK Intraday Grid Backtest
         env:
           BACKTEST_MODE: ${{ inputs.mode }}
+          TIER_MODE: ${{ inputs.tier_mode }}
           BACKTEST_PERIOD: ${{ inputs.period }}
           BACKTEST_CSV: ${{ inputs.csv_path }}
           MIN_RVOL_GRID: ${{ inputs.min_rvol_grid }}
@@ -70,7 +80,8 @@ jobs:
           cmd = [
               "python", "backtest/hk_intraday_grid_backtest.py",
               "--mode", os.environ.get("BACKTEST_MODE", "daily_proxy"),
-              "--period", os.environ.get("BACKTEST_PERIOD", "1y"),
+              "--tier-mode", os.environ.get("TIER_MODE", "both"),
+              "--period", os.environ.get("BACKTEST_PERIOD", "2y"),
               "--param-grid", grid_override,
           ]
           csv_path = os.environ.get("BACKTEST_CSV", "").strip()
@@ -91,7 +102,7 @@ jobs:
             exit 0
           fi
 
-          git commit -m "chore(backtest): expand HK intraday grid universe and parameter sweep"
+          git commit -m "chore(backtest): add tiered position sizing (Option C) comparison"
 
           for i in 1 2 3; do
             git pull --rebase --autostash origin HEAD
