@@ -38,11 +38,14 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python hk_intraday_radar.py
 
-      - name: Commit and push hk_intraday_ai.txt
+      - name: Commit and push hk_intraday_ai.txt and snapshots
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add hk_intraday_ai.txt
+          if [ -f "backtest/results/hk_intraday_snapshots.csv" ]; then
+            git add backtest/results/hk_intraday_snapshots.csv
+          fi
           if git diff --cached --quiet; then
             echo "No changes to commit."
             exit 0
