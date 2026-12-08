@@ -1,3 +1,5 @@
 ﻿Ticker,Datetime,Open,High,Low,Close,Volume,Prev_Close,RVOL,VWAP,Name,Chg_Pct,Turnover_HKD,VWAP_Diff_Pct,Signal_Tier
 6078.HK,2026-12-08 10:42,10.6,10.67,10.15,10.42,2436200.0,9.865,2.88,10.4133,"Hygeia Healthcare Holdings Co., Ltd.",5.63,25385204.0,0.06,Tier B
 6078.HK,2026-12-08 12:10,10.6,10.67,10.15,10.5,3072400.0,9.865,3.63,10.44,"Hygeia Healthcare Holdings Co., Ltd.",6.44,32260200.0,0.57,Tier A
+6078.HK,2026-12-08 14:08,10.6,10.67,10.15,10.48,3274800.0,9.865,3.87,10.4333,"Hygeia Healthcare Holdings Co., Ltd.",6.23,34319904.0,0.45,Tier A
+0336.HK,2026-12-08 14:08,3.175,3.31,2.985,3.295,26090000.0,3.115,2.93,3.1967,Huabao International Holdings Limited,5.78,85966550.0,3.08,Tier B
