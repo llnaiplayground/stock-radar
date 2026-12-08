@@ -7,13 +7,14 @@ hk_intraday_radar.py - 港股即日異動掃描器 ＋ Gemini 自動偵測可用
 - 嚴守 VWAP 乖離上限 3.5%（升勢初段健康區）
 - 止蝕放寬至 6.5%~7.0% 防盤中洗盤（嚴守單筆硬上限 -8.0%），主止賺目標 +10.35% 毛利（扣費約 10% 淨利）
 - 跌穿 VWAP 結構或止蝕即走、15:45 HKT 前全數平倉不過夜
+- 交易時段門禁：09:30-15:15 HKT（剔除 12:00-13:00 午休）為盤中模式；其餘時段自動切換為「次日觀察」模式
 """
 import csv
 import hashlib
 import os
 import re
 import time
-from datetime import datetime
+from datetime import datetime, time as dt_time
 from zoneinfo import ZoneInfo
 import requests
 
@@ -67,6 +68,16 @@ RETRY_DELAY_SECONDS = 2
 RATE_LIMIT_SLEEP_SECONDS = 1.5
 
 ALERT_HASH_PATTERN = re.compile(r"^\[LAST_GOLDEN_ALERT_HASH:\s*([0-9a-f]{16})\s*\]$", re.MULTILINE)
+
+
+def is_intraday_market_session(now_dt: datetime) -> bool:
+    """判斷是否處於港股有效盤中交易窗口（09:30-15:15 HKT，排除 12:00-13:00 午休與週末）"""
+    if now_dt.weekday() >= 5:
+        return False
+    t = now_dt.time()
+    morning_session = dt_time(9, 30) <= t < dt_time(12, 0)
+    afternoon_session = dt_time(13, 0) <= t <= dt_time(15, 15)
+    return morning_session or afternoon_session
 
 
 def classify_signal_tier(rvol_val: float, vwap_diff: float) -> tuple[str, str]:
@@ -279,12 +290,25 @@ def discover_available_models() -> list[str]:
         return ["gemini-3.1-flash-lite"]
 
 
-def build_prompt(candidates: list, now_hk: str, use_search: bool) -> str:
+def build_prompt(candidates: list, now_hk: str, use_search: bool, is_intraday: bool) -> str:
     stock_list_text = "\n".join(candidates)
     search_instruction = (
-        "請利用 Google Search 核查上述股票今日或昨晚的最新港交所公告與財經新聞，並檢視 60 日均線位置（剛突破 60 日線或企穩 60 日線之上為佳）及量價形態。"
+        "請利用 Google Search 核查上述股票最新港交所公告與財經新聞，並檢視 60 日均線位置（剛突破 60 日線或企穩 60 日線之上為佳）及量價形態。"
         if use_search
         else "（目前為純量價技術分析模式，請根據股份性質、量比、成交額及 VWAP 乖離度分析，並提醒在富途公告欄及盤口核實消息與 60 日線位置。）"
+    )
+    session_rule = (
+        "- 目前處於港股盤中有效交易時段：可評估即時條件觸發點位，並嚴格執行 **15:45 HKT 前全數平倉不過夜**。"
+        if is_intraday
+        else (
+            "- **目前非港股盤中交易時段（已收市／午休／非交易日）**：此名單為盤面快照或收市後異動總結，**禁止發出當日 15:45 平倉指令**，"
+            "請將結論定位為「次一交易日觀察名單」，並在點位說明中明確提醒**切勿直接以今日快照價市價追入**，須待下一個交易日開盤重算 VWAP 並核對「外盤 > 內盤」後再行評估。"
+        )
+    )
+    exit_line = (
+        "並提醒 15:45 HKT 前平倉不過夜。"
+        if is_intraday
+        else "並提醒僅作次一交易日觀察參考，切勿直接以今日快照價市價追入，待次日開盤重算 VWAP 確認。"
     )
 
     return f"""
@@ -294,26 +318,27 @@ def build_prompt(candidates: list, now_hk: str, use_search: bool) -> str:
 
 {search_instruction}
 交易目標與回測驗證紀律對齊：
+{session_rule}
 - 目標：在升勢初段捕捉具潛力股，評估是否具備爭取約 10% 淨利（毛利約 {TARGET_GROSS_TP_PCT}%）的向上空間，同時控制回吐風險。
-- 定位提醒：突破或企穩 60 日線、量比配合、以及「外盤 > 內盤」屬確認／過濾項，非單一進場訊號；若盤中即時乖離已拉闊超過 {EARLY_SWEET_SPOT_VWAP_DIFF_PCT}%，切忌盲目追高。
+- 定位提醒：突破或企穩 60 日線、量比配合、以及「外盤 > 內盤」屬確認／過濾項，非單一進場訊號；若即時乖離已拉闊超過 {EARLY_SWEET_SPOT_VWAP_DIFF_PCT}%，切忌盲目追高。
 - 分級倉位與止蝕紀律：
   * 總投機倉上限 10%：僅 **Tier A（量比 >= {TIER_A_MIN_RVOL}x 且 VWAP 乖離 <= {EARLY_SWEET_SPOT_VWAP_DIFF_PCT}%）** 可配滿 10% 分注；**Tier B（量比 {TIER_B_MIN_RVOL}x ~ 2.99x 且 VWAP 乖離 <= {MAX_VWAP_DIFF_PCT}%）** 限半注（5%）介入。
-  * 防洗盤止蝕基準：港股動量股日內波幅大，過窄止蝕（3%–5%）極易被正常震盪洗出，止蝕位應設於 **買入價減 6.5% 至 {DEFAULT_STOP_LOSS_PCT:.1f}%**（並嚴守單筆硬上限 -{HARD_MAX_STOP_LOSS_PCT:.1f}%），或收市／關鍵時段跌穿 VWAP 結構即走；15:45 HKT 前全數平倉不過夜。
+  * 防洗盤止蝕基準：港股動量股日內波幅大，過窄止蝕（3%–5%）極易被正常震盪洗出，止蝕位應設於 **買入價減 6.5% 至 {DEFAULT_STOP_LOSS_PCT:.1f}%**（並嚴守單筆硬上限 -{HARD_MAX_STOP_LOSS_PCT:.1f}%），或關鍵時段跌穿 VWAP 結構即走。
 
 請用繁體中文（香港財經習慣）輸出，**嚴禁任何客套開場白或自我介紹**，直接按以下格式輸出：
-1. **先剔除所有 ETF、槓桿反向產品、權證**。若剔除後完全沒有個股，直接寫「今日無合資格個股，建議空倉觀望」並結束。
+1. **先剔除所有 ETF、槓桿反向產品、權證**。若剔除後完全沒有個股，直接寫「目前無合資格個股，建議觀望」並結束。
 2. 針對保留的個股（最多 3 隻），無論評為「黃金機會」或「次選觀察」，**都必須給出具體條件觸發點位**，逐一按以下 6 點列出：
    - **機會評級與初段動能**：[黃金機會 / 次選觀察] ＋ 一句話點出量價形態、VWAP 乖離（須在 {MAX_VWAP_DIFF_PCT}% 以內）及 60 日線位置（剛突破 60 日線或企穩 60 日線之上為加分項）。
    - **分級倉位與盤口核對清單**：標註所屬級別（Tier A 主攻上限 10% 倉 / Tier B 半注 5% 倉），並明確列出買入前必核對 3 項：(1) 企穩 VWAP 之上、(2) 量能延續性、(3) 富途盤口「外盤 > 內盤」主動買盤佔優。
    - **風險評估**：[低 / 中 / 高] ＋ 點出最大潛在風險（如細價股波動、配股抽水、60 日線／前高阻力回吐或乖離擴大反轉）。
    - **條件買入價**：給出具體價格（例如「突破日內高點 $X.XX 且企穩 VWAP 之上、乖離不超 {MAX_VWAP_DIFF_PCT}%、外盤 > 內盤才跟進」或「回踩 VWAP 附近 $X.XX 不破吸納」）。
    - **止蝕價**：明確價格（設於買入價減 6.5% 至 {DEFAULT_STOP_LOSS_PCT:.1f}% 區間以防正常洗盤，嚴守單筆上限 -{HARD_MAX_STOP_LOSS_PCT:.1f}%；若有效跌穿 VWAP 結構亦須果斷離場）。
-   - **止賺價**：第一目標價（+5.0% 可考慮減半鎖利）與主目標價（+{TARGET_GROSS_TP_PCT}% 毛利，扣費後約 10% 淨利參考），並提醒 15:45 HKT 前平倉不過夜。
+   - **止賺價**：第一目標價（+5.0% 可考慮減半鎖利）與主目標價（+{TARGET_GROSS_TP_PCT}% 毛利，扣費後約 10% 淨利參考），{exit_line}
 3. 最後用一行字列出「已剔除產品及原因」。
 """
 
 
-def analyze_with_gemini(candidates: list, now_hk: str) -> str:
+def analyze_with_gemini(candidates: list, now_hk: str, is_intraday: bool) -> str:
     """自動遍歷帳號可用模型，確保成功產出分析報告"""
     if not GEMINI_API_KEY:
         return "【提示】未設定 GEMINI_API_KEY，僅顯示原始掃描數據。"
@@ -332,7 +357,7 @@ def analyze_with_gemini(candidates: list, now_hk: str) -> str:
             print(f"[INFO] 嘗試呼叫 {model_name} ({mode_label})...")
             api_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
             body = {
-                "contents": [{"parts": [{"text": build_prompt(candidates, now_hk, use_search)}]}],
+                "contents": [{"parts": [{"text": build_prompt(candidates, now_hk, use_search, is_intraday)}]}],
                 "generationConfig": {"temperature": 0.2},
             }
             if use_search:
@@ -398,9 +423,18 @@ def _record_sent_in_run(digest_hash: str) -> None:
             print(f"[WARN] 寫入 GITHUB_ENV 失敗：{e}")
 
 
-def send_telegram_alert_if_golden(ai_summary: str, candidates: list, now_hk: str) -> tuple[bool, str]:
-    """若 Gemini 分析結果包含「黃金機會」，透過 Telegram Bot 發送通知，並回傳已記錄的 hash"""
+def send_telegram_alert_if_golden(
+    ai_summary: str,
+    candidates: list,
+    now_hk: str,
+    is_intraday: bool,
+) -> tuple[bool, str]:
+    """僅於有效盤中時段且 Gemini 分析包含「黃金機會」時發送 Telegram 通知，並回傳已記錄的 hash"""
     recorded_hash = _read_persisted_alert_hash()
+    if not is_intraday:
+        print("[INFO] 目前非港股有效盤中時段（09:30-15:15 HKT，非午休），略過盤中「黃金機會」Telegram 推播。")
+        return False, recorded_hash
+
     if not ai_summary or ai_summary.startswith("【"):
         return False, recorded_hash
 
@@ -477,10 +511,24 @@ def write_output_safe(lines: list) -> bool:
 
 
 def main():
-    now_hk = datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT")
+    now_dt = datetime.now(ZoneInfo("Asia/Hong_Kong"))
+    now_hk = now_dt.strftime("%Y-%m-%d %H:%M HKT")
+    is_intraday = is_intraday_market_session(now_dt)
+
+    mode_banner = (
+        "=== 港股即日投機 AI 戰情室（盤中模式） ==="
+        if is_intraday
+        else "=== 港股量價異動觀察清單（非盤中／次日觀察模式，切勿直接市價追入） ==="
+    )
+    discipline_line = (
+        f"鐵律：僅做 Tier A(10%) / Tier B(5%)｜VWAP 乖離 <= {MAX_VWAP_DIFF_PCT}%｜止蝕 6.5%~{DEFAULT_STOP_LOSS_PCT:.1f}%（上限 -{HARD_MAX_STOP_LOSS_PCT:.1f}%）｜目標 +{TARGET_GROSS_TP_PCT}% 毛利（~10% 淨利）｜15:45 前平倉不過夜"
+        if is_intraday
+        else f"觀察紀律：僅作次日觀察｜切勿以今日快照價市價追入，次日開盤重算 VWAP 及核對外盤>內盤｜僅做 Tier A(10%) / Tier B(5%)｜止蝕 6.5%~{DEFAULT_STOP_LOSS_PCT:.1f}%（上限 -{HARD_MAX_STOP_LOSS_PCT:.1f}%）｜目標 +{TARGET_GROSS_TP_PCT}% 毛利"
+    )
+
     header = [
-        f"=== 港股即日投機 AI 戰情室 ({now_hk}) ===",
-        f"鐵律：僅做 Tier A(10%) / Tier B(5%)｜VWAP 乖離 <= {MAX_VWAP_DIFF_PCT}%｜止蝕 6.5%~{DEFAULT_STOP_LOSS_PCT:.1f}%（上限 -{HARD_MAX_STOP_LOSS_PCT:.1f}%）｜目標 +{TARGET_GROSS_TP_PCT}% 毛利（~10% 淨利）｜15:45 前平倉不過夜",
+        f"{mode_banner} ({now_hk})",
+        discipline_line,
         "=" * 60,
     ]
 
@@ -504,8 +552,8 @@ def main():
             f"目前暫無同時符合「量比 >= {MIN_RVOL}x ＋ 成交 >= 1,500萬 ＋ 企穩 VWAP 且乖離 <= {MAX_VWAP_DIFF_PCT}%（Tier A/B）」的港股異動標的。"
         ]
     else:
-        ai_summary = analyze_with_gemini(candidates, now_hk)
-        _, persisted_hash = send_telegram_alert_if_golden(ai_summary, candidates, now_hk)
+        ai_summary = analyze_with_gemini(candidates, now_hk, is_intraday)
+        _, persisted_hash = send_telegram_alert_if_golden(ai_summary, candidates, now_hk, is_intraday)
         report_lines = (
             header
             + ["【一、Gemini 精選與買賣點位建議】", ai_summary, "\n" + "-" * 60, "【二、原始異動掃描池（僅 Tier A / Tier B）】"]
@@ -521,6 +569,7 @@ def main():
         failed += 1
 
     print("\n================ JOB SUMMARY ================")
+    print(f"Session Mode   : {'INTRADAY' if is_intraday else 'NEXT_DAY_WATCH'}")
     print(f"Total Detected : {total}")
     print(f"Succeeded      : {len(candidates)}")
     print(f"Skipped        : {skipped}")
