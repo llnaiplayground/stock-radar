@@ -158,7 +158,7 @@
             <div>
                 <h1>📊 港美股雙軌技術雷達（分軌教學與研究平台）</h1>
                 <div class="subtitle">
-                    港股看 <b>四關轉勢 (BOLL→MACD→KDJ→RSI)</b>｜美股看 <b>Stage 2 趨勢＋RS63 領頭羊＋VCP</b>｜更新：2026-12-09 21:20 HKT
+                    港股看 <b>四關轉勢 (BOLL→MACD→KDJ→RSI)</b>｜美股看 <b>Stage 2 趨勢＋RS63 領頭羊＋VCP</b>｜更新：2026-12-09 22:32 HKT
                 </div>
             </div>
             <div class="action-group">
@@ -240,7 +240,7 @@
 
         <div id="security-panel" class="info-panel">
             <div style="margin-bottom:6px; color:#f0f6fc;">
-                <b>🛡️ 公開倉庫原始碼自動化安全體檢報告</b>（最後檢查時間：2026-12-09 21:20 HKT）
+                <b>🛡️ 公開倉庫原始碼自動化安全體檢報告</b>（最後檢查時間：2026-12-09 22:32 HKT）
             </div>
             <ul style="margin:4px 0 0 18px; padding:0; color:#c9d1d9;">
                 <li>✅ <b>1. 金鑰與憑證洩漏掃描</b>：未發現硬編碼 GitHub Token 或 API Key</li><li>✅ <b>2. 個人私隱與持倉資料檢查</b>：未發現本機用戶路徑、個人電郵或持倉成本紀錄</li><li>✅ <b>3. GitHub Actions 權限與注入檢查</b>：工作流程採用最小權限設定，無指令注入風險</li><li>✅ <b>4. 前端網頁外部腳本與 XSS 檢查</b>：僅載入受信任 Plotly 官方 CDN，金鑰僅存本機</li><li>✅ <b>5. Python 程式碼高危函數檢查</b>：無 eval / exec / shell=True 等高危執行語法</li><li>✅ <b>6. 敏感設定檔殘留檢查</b>：倉庫內無 .env / .key / .db 等敏感檔案</li>
@@ -292,7 +292,7 @@
     <section class="overview-grid">
         <div class="overview-card">
             <div class="ov-label">🌐 大市強弱溫度計 (20日線基準)</div>
-            <div class="ov-val">美股：SPY 724.36 [偏弱(跌穿20日線) -1.0%]<br>港股：02800.HK 22.64 [偏弱(跌穿20日線) -1.2%]</div>
+            <div class="ov-val">美股：SPY 723.65 [偏弱(跌穿20日線) -1.0%]<br>港股：02800.HK 22.64 [偏弱(跌穿20日線) -1.2%]</div>
         </div>
         <div class="overview-card">
             <div class="ov-label">🇺🇸 美股 RS63+VCP 焦點（點「只看美股」專區）</div>
@@ -332,7 +332,7 @@
         <div class="intraday-ai-head">
             <div class="intraday-ai-title">
                 <span>📊 實戰跟單成績展示 (公開透明紀錄)</span>
-                <span class="update-tag">更新：2026-12-09 21:20 HKT｜僅展示倉位%與盈虧%</span>
+                <span class="update-tag">更新：2026-12-09 22:32 HKT｜僅展示倉位%與盈虧%</span>
             </div>
             <span class="update-tag">純策略實證紀錄，非投資建議</span>
         </div>
@@ -8740,7 +8740,7 @@ const MKT_SCOPE_KEY = "stock_radar_mkt_scope_v2";
 const HK_INTRADAY_AI_PATH = "hk_intraday_ai.txt";
 const HK_INTRADAY_REFRESH_MS = 60000;
 const ENCRYPTED_FRIEND_STATS = {"v": 1, "alg": "AES-256-GCM-PBKDF2", "iter": 100000, "salt": "W2bD0b71R7t7IHRyyU+4yQ==", "iv": "j531CKnWt0qh3CG8", "ct": "lGgzsevZSfdlQQ0JReJl8KSD/ud6mcQEX2UgxEc5K//gCq+90DYql4Q8wozp9GEZ8VSY7ZDsmyzGdSUREYcyGcG4O3fN4twdXzGaeZ+zY71cASha1ByZBUx00w0yxq/9eRxp7tdTZItVIzCgVMPlHXiaPBN5DcDM1ZI95uRBG7c7rB+39dWIDN6xq+1HObLKfQjT420WaxXDhOGwL0r1U0Lol0e1suO9jE3P+iP5jwfSjFpAgdgtjOEHYzH6YmrpIOt63CQenKB+vyYNLifB/swWGZRHjJ0/vB4x/9gDlh3lmUDNswCvHOT+BRhvMehP0eDSXxYKE/RDQGE45EGCchQvxREP/Vy8AjahEb/Ud0JBrhapRoj1O8GePPQPPC66LwQyj07KUhhiV9SwBq7uKEW8rgC/"};
-const ENCRYPTED_ADMIN_HOLDINGS = {"v": 1, "alg": "AES-256-GCM-PBKDF2", "iter": 100000, "salt": "qirQGbCEjAzlzmnuhvbU7Q==", "iv": "aVdMvQ7UAdpIXriV", "ct": "9xPm9NakUmVmU2TwJETPde/zca2+x4Xg4yGmUkPQRE0YOuxNZzE1iUN3K/0lZctzZhwRhz13mv4Q3hhoF5rrczZ1cwgviTZfgdVTliQo"};
+const ENCRYPTED_ADMIN_HOLDINGS = {"v": 1, "alg": "AES-256-GCM-PBKDF2", "iter": 100000, "salt": "uw6ZtwFjb7lm8hsubHV8XA==", "iv": "SwAs1j+9sJEMjuyT", "ct": "SKQYxTgK6rMGGrGU7qJlSj6Ago3G9Qa6OL3EkFMRb8iayK4USIP9u/khXomt/7JkhNZLbVn2nSn76BrWhvgkPMDQzz6vlcZ9CXQ4xstC"};
 
 const VALID_PRIMARY_VIEWS = ["DAILY", "WEEKLY", "WATCHLIST", "CUSTOM"];
 const VALID_MARKET_SCOPES = ["ALL", "HK", "US"];
