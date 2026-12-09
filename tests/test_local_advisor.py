@@ -1,0 +1,319 @@
+import os
+import tempfile
+import unittest
+from datetime import datetime
+from unittest.mock import MagicMock, mock_open, patch
+from zoneinfo import ZoneInfo
+
+import local_advisor as la
+
+
+class TestLocalAdvisor(unittest.TestCase):
+    def test_compute_position_plan_hk_lot_rounding_and_8pct_cap(self):
+        item = {
+            "ticker": "0300.HK",
+            "name": "美的集團",
+            "close": 100.0,
+            "boll_mid": 98.0,
+            "sup1_price": 90.0,
+            "res1_price": 116.0,
+            "trend_ok": True,
+        }
+        plan = la.compute_position_plan(item, market="HK", equity_hkd=400_000.0, cash_hkd=220_000.0)
+        self.assertTrue(plan["ok"])
+        self.assertEqual(plan["stop_trigger_px"], 92.0)
+        self.assertIn("買入 5 手，共 500 股", plan["qty_label"])
+
+    def test_compute_position_plan_us_pullback_entry_and_tight_vcp_tp(self):
+        item = {
+            "ticker": "NVDA",
+            "name": "NVIDIA",
+            "close": 110.0,
+            "boll_mid": 100.0,
+            "sup1_price": 100.0,
+            "res1_price": 125.0,
+            "trend_ok": True,
+        }
+        plan = la.compute_position_plan(item, market="US", equity_hkd=400_000.0, cash_hkd=220_000.0)
+        self.assertTrue(plan["ok"])
+        self.assertEqual(plan["entry_px"], 101.0)
+        self.assertIn("預埋低吸", plan["entry_mode"])
+
+        tight_vcp = {
+            "ticker": "BRZE",
+            "name": "Braze",
+            "close": 46.64,
+            "boll_mid": 46.5,
+            "sup1_price": 46.5,
+            "res1_price": 46.76,
+            "res2_price": 46.81,
+            "trend_ok": True,
+        }
+        vcp_plan = la.compute_position_plan(tight_vcp, market="US", equity_hkd=400_000.0, cash_hkd=220_000.0)
+        self.assertTrue(vcp_plan["ok"])
+        self.assertGreaterEqual(vcp_plan["tp_px"], round(46.64 * 1.10, 2))
+
+    def test_build_local_brief_skips_near_earnings_and_uses_plain_labels(self):
+        cache_data = {
+            "market_regime": {"US": "SPY 724 [偏弱]", "HK": "02800.HK 22.56 [偏弱]"},
+            "US": {
+                "all_items": [
+                    {
+                        "ticker": "NTSK",
+                        "name": "Netskope",
+                        "close": 37.21,
+                        "boll_mid": 26.99,
+                        "sup1_price": 26.99,
+                        "res1_price": 37.67,
+                        "total_score": 5.5,
+                        "trend_ok": True,
+                        "rs_value": 162.3,
+                        "vcp_tight": False,
+                        "rsi1": 78.8,
+                        "badge_text": "US趨勢+RS63 · RS +162.3%",
+                    },
+                    {
+                        "ticker": "BRZE",
+                        "name": "Braze",
+                        "close": 46.64,
+                        "boll_mid": 46.50,
+                        "sup1_price": 46.50,
+                        "res1_price": 46.76,
+                        "res2_price": 46.81,
+                        "total_score": 5.0,
+                        "trend_ok": True,
+                        "rs_value": 101.6,
+                        "vcp_tight": True,
+                        "rsi1": 74.6,
+                        "badge_text": "US趨勢+RS63 | VCP波動收縮 · RS +101.6%",
+                    },
+                    {
+                        "ticker": "GMAB",
+                        "name": "Genmab",
+                        "close": 56.67,
+                        "boll_mid": 54.78,
+                        "sup1_price": 54.78,
+                        "res1_price": 60.64,
+                        "res2_price": 61.13,
+                        "total_score": 5.0,
+                        "trend_ok": True,
+                        "rs_value": 76.5,
+                        "vcp_tight": True,
+                        "rsi1": 51.3,
+                        "badge_text": "US趨勢+RS63 | VCP波動收縮 · RS +76.5%",
+                    },
+                    {
+                        "ticker": "COST",
+                        "name": "Costco",
+                        "close": 1085.86,
+                        "boll_mid": 1093.64,
+                        "sup1_price": 1071.38,
+                        "res1_price": 1093.64,
+                        "total_score": 1.5,
+                        "trend_ok": True,
+                        "rsi1": 44.3,
+                        "rvol": 0.63,
+                    },
+                ]
+            },
+            "HK": {
+                "all_items": [
+                    {
+                        "ticker": "2800.HK",
+                        "name": "盈富基金",
+                        "close": 22.56,
+                        "boll_mid": 22.99,
+                        "sup1_price": 21.73,
+                        "res1_price": 22.99,
+                        "total_score": 2.5,
+                        "trend_ok": False,
+                        "rsi1": 40.3,
+                        "rvol": 1.01,
+                    },
+                ]
+            },
+            "WEEKLY_US": {"all_items": []},
+            "WEEKLY_HK": {"all_items": []},
+        }
+
+        def fake_earnings(sym, _now):
+            return {"BRZE": 0, "GMAB": 60, "NTSK": 92}.get(sym)
+
+        with patch.object(la, "fetch_upcoming_earnings_days", side_effect=fake_earnings):
+            brief = la.build_local_brief(cache_data, equity_hkd=400_000.0, cash_hkd=220_000.0, check_earnings=True)
+
+        self.assertIn("[已自動避險跳過] BRZE(Braze)：距財報僅 0 日", brief)
+        self.assertIn("[可部署限價買入] 波段 GMAB(Genmab)", brief)
+        self.assertIn("[預埋低吸掛單｜勿現價追入] 波段 NTSK(Netskope)", brief)
+        self.assertIn("[觀察防守｜暫唔使郁] 波段 COST(Costco)", brief)
+        self.assertIn("[核心ETF不推止賺]", brief)
+
+    def test_main_refresh_passes_argv_to_daily_scanner(self):
+        with patch.object(la.ds, "main") as mock_ds_main, patch.object(
+            la.ds, "load_cache", return_value={"US": {}, "HK": {}, "WEEKLY_US": {}, "WEEKLY_HK": {}}
+        ), patch("builtins.open", mock_open()):
+            rc = la.main(["--refresh", "--no-earnings", "--equity", "400000", "--cash", "220000"])
+        self.assertEqual(rc, 0)
+        mock_ds_main.assert_called_once_with(["--force", "--market", "ALL", "--timeframe", "1d"])
+
+    def test_traffic_light_classification_and_telegram_dedup(self):
+        cache_data = {
+            "market_regime": {"US": "SPY 700 [偏強]", "HK": "02800.HK 22.8 [偏強]"},
+            "US": {
+                "all_items": [
+                    {
+                        "ticker": "COST",
+                        "name": "Costco",
+                        "close": 1000.0,
+                        "chg_pct": -1.5,
+                        "boll_mid": 1050.0,
+                        "sup1_price": 1010.0,
+                        "res1_price": 1050.0,
+                        "total_score": 3.0,
+                        "trend_ok": False,
+                        "rsi1": 38.0,
+                        "rvol": 1.1,
+                    },
+                    {
+                        "ticker": "LLY",
+                        "name": "Eli Lilly",
+                        "close": 890.0,
+                        "chg_pct": 1.8,
+                        "boll_mid": 850.0,
+                        "sup1_price": 850.0,
+                        "res1_price": 900.0,
+                        "total_score": 8.0,
+                        "trend_ok": True,
+                        "rsi1": 68.0,
+                        "rvol": 1.3,
+                    },
+                ]
+            },
+            "HK": {
+                "all_items": [
+                    {
+                        "ticker": "0300.HK",
+                        "name": "美的集團",
+                        "close": 72.0,
+                        "chg_pct": 0.5,
+                        "boll_mid": 70.0,
+                        "sup1_price": 66.0,
+                        "res1_price": 78.0,
+                        "total_score": 8.0,
+                        "trend_ok": True,
+                        "rsi1": 55.0,
+                        "rvol": 1.0,
+                    },
+                    {
+                        "ticker": "6078.HK",
+                        "name": "海吉亞醫療",
+                        "close": 10.4,
+                        "chg_pct": 2.0,
+                        "boll_mid": 9.8,
+                        "sup1_price": 9.6,
+                        "res1_price": 11.5,
+                        "total_score": 7.5,
+                        "trend_ok": True,
+                        "rsi1": 58.0,
+                        "rvol": 1.2,
+                    },
+                    {
+                        "ticker": "2800.HK",
+                        "name": "盈富基金",
+                        "close": 22.8,
+                        "chg_pct": 0.3,
+                        "boll_mid": 22.5,
+                        "sup1_price": 22.0,
+                        "res1_price": 23.8,
+                        "total_score": 7.5,
+                        "trend_ok": False,
+                        "rsi1": 52.0,
+                        "rvol": 1.0,
+                    },
+                ]
+            },
+        }
+        rows = {r["ticker"]: r for r in la.evaluate_holdings_traffic_light(cache_data)}
+        self.assertEqual(rows["COST"]["light"], "RED")
+        self.assertEqual(rows["LLY"]["light"], "YELLOW")
+        self.assertEqual(rows["0300.HK"]["light"], "GREEN")
+        self.assertEqual(rows["2800.HK"]["light"], "GREEN")
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            st_file = os.path.join(tmpdir, "state.json")
+            dt_now = datetime(2026, 12, 9, 15, 0, tzinfo=ZoneInfo("Asia/Hong_Kong"))
+            with patch.object(la, "_post_telegram_message", return_value=True) as mock_tg:
+                sent1 = la.send_holdings_traffic_light_telegram(cache_data, state_path=st_file, now_dt=dt_now)
+                sent2 = la.send_holdings_traffic_light_telegram(cache_data, state_path=st_file, now_dt=dt_now)
+
+            self.assertTrue(sent1)
+            self.assertFalse(sent2)
+            self.assertEqual(mock_tg.call_count, 1)
+            msg_sent = mock_tg.call_args[0][0]
+            self.assertIn("🔴 紅燈警戒 COST", msg_sent)
+            self.assertIn("🟡 黃燈止賺/上移 LLY", msg_sent)
+            self.assertIn("🟢 綠燈續抱 6078.HK(海吉亞醫療) 現:10.40 (+2.00%) 分:7.5/10", msg_sent)
+            self.assertIn("\n\n", msg_sent)
+
+    def test_daily_picks_telegram_picks_up_to_2_and_deduplicates(self):
+        cache_data = {
+            "market_regime": {"US": "SPY 724 [偏弱]", "HK": "02800.HK 22.6 [偏弱]"},
+            "US": {
+                "all_items": [
+                    {
+                        "ticker": "GMAB",
+                        "name": "Genmab",
+                        "close": 56.67,
+                        "boll_mid": 54.78,
+                        "sup1_price": 54.78,
+                        "res1_price": 60.64,
+                        "res2_price": 61.13,
+                        "total_score": 5.0,
+                        "trend_ok": True,
+                        "rs_value": 76.5,
+                        "vcp_tight": True,
+                        "rsi1": 51.3,
+                        "badge_text": "US趨勢+RS63 | VCP波動收縮 · RS +76.5%",
+                    },
+                ]
+            },
+            "HK": {
+                "all_items": [
+                    {
+                        "ticker": "0700.HK",
+                        "name": "騰訊控股",
+                        "close": 410.0,
+                        "boll_mid": 402.0,
+                        "sup1_price": 395.0,
+                        "res1_price": 450.0,
+                        "res2_price": 460.0,
+                        "total_score": 8.5,
+                        "trend_ok": True,
+                        "rs_value": 12.0,
+                        "rsi1": 62.0,
+                        "badge_text": "HK中趨勢+RS20 · RS +12.0%",
+                    },
+                ]
+            },
+            "WEEKLY_HK": {"all_items": []},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            st_file = os.path.join(tmpdir, "state.json")
+            dt_now = datetime(2026, 12, 9, 21, 10, tzinfo=ZoneInfo("Asia/Hong_Kong"))
+            with patch.object(la, "fetch_upcoming_earnings_days", return_value=45), patch.object(
+                la, "_post_telegram_message", return_value=True
+            ) as mock_tg:
+                sent1 = la.send_daily_picks_telegram(cache_data, 400_000.0, 220_000.0, state_path=st_file, now_dt=dt_now)
+                sent2 = la.send_daily_picks_telegram(cache_data, 400_000.0, 220_000.0, state_path=st_file, now_dt=dt_now)
+
+        self.assertTrue(sent1)
+        self.assertFalse(sent2)
+        self.assertEqual(mock_tg.call_count, 1)
+        msg = mock_tg.call_args[0][0]
+        self.assertIn("🎯 【每日雙引擎新波段精選】", msg)
+        self.assertIn("GMAB(Genmab)", msg)
+        self.assertIn("0700.HK(騰訊控股)", msg)
+
+
+if __name__ == "__main__":
+    unittest.main()

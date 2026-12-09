@@ -1,0 +1,195 @@
+import os
+import tempfile
+import unittest
+from unittest.mock import MagicMock, patch
+
+import daily_scanner as ds
+
+
+def _make_item(
+    ticker: str,
+    name: str,
+    close: float,
+    score: float,
+    res1: float,
+    sup1: float,
+    boll_mid: float,
+    rr_ratio: float | None = None,
+    rsi1: float = 55.0,
+    rvol: float = 1.2,
+    divergence: str = "無明顯背離",
+    trend_ok: bool = True,
+    rs_value: float = 15.0,
+    vcp_tight: bool = False,
+) -> dict:
+    return {
+        "ticker": ticker,
+        "name": name,
+        "close": close,
+        "chg_pct": 1.2,
+        "total_score": score,
+        "prev_score": score,
+        "fakeout_status": "量能常態",
+        "boll_mid": boll_mid,
+        "boll_low": round(boll_mid * 0.9, 2),
+        "boll_up": round(boll_mid * 1.1, 2),
+        "res1_price": res1,
+        "res2_price": round(res1 * 1.05, 2),
+        "sup1_price": sup1,
+        "sup2_price": round(sup1 * 0.95, 2),
+        "boll_tag": "穩企中軌",
+        "macd_tag": "零軸上多頭",
+        "kdj_tag": "金叉",
+        "rsi1": rsi1,
+        "rvol": rvol,
+        "divergence": divergence,
+        "trend_ok": trend_ok,
+        "rs_value": rs_value,
+        "vcp_tight": vcp_tight,
+        "badge_text": "US趨勢+RS63 · RS +15.0%" if not ticker.endswith(".HK") else "HK中趨勢+RS20 · RS +10.0%",
+        "rr_ratio": rr_ratio,
+    }
+
+
+class TestDailyScannerDigest(unittest.TestCase):
+    def test_holdings_synced_to_latest_portfolio(self):
+        self.assertEqual(ds.MY_HOLDINGS_US, ["COST", "LLY"])
+        self.assertEqual(ds.MY_HOLDINGS_HK, ["06078.HK", "02800.HK", "00300.HK"])
+
+    def test_screen_candidates_tv_fetches_us_momentum_leaders_for_1d(self):
+        mcap_resp = MagicMock()
+        mcap_resp.json.return_value = {"data": [{"s": "NASDAQ:AAPL", "d": ["AAPL", "Apple Inc."]}]}
+        rs_resp = MagicMock()
+        rs_resp.json.return_value = {"data": [{"s": "NASDAQ:APP", "d": ["APP", "AppLovin"]}]}
+
+        with patch.object(ds.requests, "post", side_effect=[mcap_resp, rs_resp]) as mock_post, patch.object(
+            ds, "resolve_stock_name", side_effect=lambda sym, **kw: kw.get("raw_name") or sym
+        ):
+            out = ds.screen_candidates_tv("US", name_cache={}, timeframe="1d")
+
+        self.assertEqual(mock_post.call_count, 2)
+        tickers = [t for t, _ in out]
+        self.assertIn("AAPL", tickers)
+        self.assertIn("APP", tickers)
+
+    def test_generate_ai_digest_filters_and_ranks_us_momentum_leaders(self):
+        cache_data = {
+            "market_regime": {
+                "US": "SPY 720.00 [偏強(企穩20日線) +1.2%]",
+                "HK": "02800.HK 22.80 [偏弱(跌穿20日線) -1.0%]",
+            },
+            "WEEKLY_US": {"updated_at": "2026-12-09 09:00 HKT", "all_items": []},
+            "WEEKLY_HK": {
+                "updated_at": "2026-12-09 09:00 HKT",
+                "all_items": [
+                    _make_item("0939.HK", "建設銀行", 10.0, 9.0, 11.0, 9.5, 9.6, rr_ratio=2.0),
+                    _make_item("0300.HK", "美的集團", 100.0, 9.5, 115.0, 94.0, 97.0, rr_ratio=2.5),
+                    _make_item("0700.HK", "騰訊控股", 400.0, 9.0, 460.0, 380.0, 395.0, rr_ratio=3.0),
+                    _make_item("9988.HK", "阿里巴巴-W", 100.0, 8.5, 102.0, 92.0, 96.0, rr_ratio=0.3),
+                ],
+            },
+            "US": {
+                "updated_at": "2026-12-09 09:00 HKT",
+                "all_items": [
+                    # 非Trend股就算四關9.0亦不應排在動能領頭羊前面
+                    _make_item("IBM", "IBM", 200.0, 9.0, 220.0, 190.0, 195.0, trend_ok=False, rs_value=-3.0),
+                    # RS=35 無VCP (rank=35)
+                    _make_item("NVDA", "NVIDIA", 110.0, 7.5, 125.0, 104.0, 100.0, trend_ok=True, rs_value=35.0, vcp_tight=False),
+                    # RS=32 + VCP (+5 => rank=37) 應排第1
+                    _make_item("APP", "AppLovin", 120.0, 7.0, 135.0, 112.0, 118.0, trend_ok=True, rs_value=32.0, vcp_tight=True),
+                    # 現有持倉不應出現在新開倉候選
+                    _make_item("COST", "Costco", 105.0, 8.5, 120.0, 98.0, 100.0, trend_ok=True, rs_value=40.0, vcp_tight=True),
+                ],
+            },
+            "HK": {
+                "updated_at": "2026-12-09 09:00 HKT",
+                "all_items": [
+                    _make_item("6078.HK", "海吉亞醫療", 20.0, 6.0, 23.0, 18.5, 21.0, rr_ratio=2.0),
+                ],
+            },
+        }
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_path = os.path.join(tmpdir, "ai_digest.txt")
+            with patch.object(ds, "AI_DIGEST_PATH", out_path):
+                ds.generate_ai_digest(cache_data)
+            with open(out_path, "r", encoding="utf-8") as f:
+                text = f.read()
+
+        # 第2區：排除傳統內銀股及已持有股，保留低 R:R 強勢突破股
+        sec2 = text.split("[2. 港股週線長線強勢精選", 1)[1].split("[3. 美股日線動能領頭羊精選", 1)[0]
+        self.assertNotIn("0939.HK", sec2)
+        self.assertNotIn("0300.HK", sec2)
+        self.assertIn("0700.HK", sec2)
+        self.assertIn("9988.HK(阿里巴巴-W)", sec2)
+
+        # 第3區：按 RS63+VCP 排序 (APP 在 NVDA 前)，含預埋低吸價且排除 COST 與非Trend IBM
+        sec3 = text.split("[3. 美股日線動能領頭羊精選", 1)[1].split("[4. 港股日線順勢精選", 1)[0]
+        self.assertIn("1. APP(AppLovin)", sec3)
+        self.assertIn("2. NVDA(NVIDIA)", sec3)
+        self.assertIn("預埋低吸:101.0", sec3)
+        self.assertNotIn("COST(Costco)", sec3)
+        self.assertNotIn("IBM(IBM)", sec3)
+
+        # 第5區持倉：健康股壓縮為1行、異常股展開並附觸發原因
+        sec5 = text.split("[5. 我的現有持倉技術防守位", 1)[1]
+        self.assertIn("COST(Costco)", sec5)
+        self.assertIn("[✅趨勢正常]", sec5)
+        self.assertIn("6078.HK(海吉亞醫療)", sec5)
+        self.assertIn("⚠️需巡檢:", sec5)
+        self.assertIn("跌穿中軌", sec5)
+
+    def test_generate_html_report_splits_us_rs_and_hk_four_gates(self):
+        cache_data = {
+            "market_regime": {"US": "SPY 724 [偏弱]", "HK": "02800.HK 22.56 [偏弱]"},
+            "US": {
+                "updated_at": "2026-12-09 12:00 HKT",
+                "all_items": [
+                    {
+                        **_make_item("BRZE", "Braze", 46.64, 5.0, 46.76, 46.50, 46.50, trend_ok=True, rs_value=101.6, vcp_tight=True),
+                        "boll_score": 1.0, "macd_score": 1.5, "kdj_score": 1.5, "rsi_score": 1.0, "rsi_tag": "偏強",
+                        "dif": 0.5, "dea": 0.4, "k": 60, "d": 55, "j": 70,
+                        "boll_up": 46.76, "boll_low": 46.24,
+                        "style_label": "觀察名單", "style_badge": "badge-watch",
+                        "summary_comment": "測試評語", "res1_label": "上軌", "sup1_label": "中軌",
+                        "res1_pct": 0.3, "res2_pct": 0.4, "sup1_pct": -0.3, "sup2_pct": -2.2,
+                    }
+                ],
+            },
+            "HK": {
+                "updated_at": "2026-12-09 12:00 HKT",
+                "all_items": [
+                    {
+                        **_make_item("0700.HK", "騰訊控股", 400.0, 8.5, 440.0, 390.0, 390.0, trend_ok=True, rs_value=12.0),
+                        "boll_score": 2.0, "macd_score": 2.5, "kdj_score": 2.5, "rsi_score": 1.5, "rsi_tag": "偏強",
+                        "dif": 2.0, "dea": 1.5, "k": 55, "d": 50, "j": 65,
+                        "boll_up": 440.0, "boll_low": 370.0,
+                        "style_label": "嚴格順勢精選", "style_badge": "badge-strict",
+                        "summary_comment": "港股評語", "res1_label": "上軌", "sup1_label": "中軌",
+                        "res1_pct": 10.0, "res2_pct": 15.0, "sup1_pct": -2.5, "sup2_pct": -5.0,
+                    }
+                ],
+            },
+            "WEEKLY_HK": {"all_items": []},
+            "WEEKLY_US": {"all_items": []},
+            "CUSTOM": {},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_html = os.path.join(tmpdir, "index.html")
+            with patch.object(ds, "OUTPUT_HTML_PATH", out_html), patch.object(
+                ds, "load_trades", return_value=[]
+            ):
+                ds.generate_html_report(cache_data, {"overall_status": "PASS", "total_findings": 0, "checks": []})
+            with open(out_html, "r", encoding="utf-8") as f:
+                html_text = f.read()
+
+        # BRZE 即使只有 5.0 分亦應出現在公開美股區，並使用美股趨勢引擎明細而非 KDJ 明細
+        self.assertIn("BRZE", html_text)
+        self.assertIn("🇺🇸 美股趨勢引擎｜RS +101.6%", html_text)
+        self.assertIn("guide.html", html_text)
+        self.assertIn("overview-grid", html_text)
+        self.assertNotIn("慎防撞頂", html_text)
+
+
+if __name__ == "__main__":
+    unittest.main()

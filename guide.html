@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>指標教學與系統優化學習日誌｜港美股技術雷達</title>
+    <style>
+        html { scroll-behavior: smooth; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; background: #0d1117; color: #c9d1d9; margin: 0; padding: 16px; line-height: 1.65; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 16px 20px; margin-bottom: 14px; }
+        .top-bar h1 { margin: 0; font-size: 1.35rem; color: #58a6ff; }
+        .btn-back { display: inline-block; background: #21262d; color: #f0f6fc; border: 1px solid #30363d; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-size: 0.86rem; font-weight: 600; }
+        .btn-back:hover { border-color: #58a6ff; color: #58a6ff; }
+        .nav-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .nav-pill { display: inline-block; padding: 6px 12px; border-radius: 999px; background: #161b22; border: 1px solid #30363d; color: #c9d1d9; font-size: 0.82rem; font-weight: 600; text-decoration: none; }
+        .nav-pill:hover { border-color: #58a6ff; color: #58a6ff; }
+        .card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; }
+        .card h2 { margin: 0 0 12px 0; font-size: 1.12rem; color: #f0f6fc; border-bottom: 1px solid #21262d; padding-bottom: 8px; }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+        .ind-box { background: #0d1117; border: 1px solid #21262d; border-radius: 8px; padding: 14px; }
+        .ind-title { font-weight: 700; font-size: 0.96rem; color: #79c0ff; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .pill { font-size: 0.72rem; padding: 2px 7px; border-radius: 999px; border: 1px solid #30363d; background: #161b22; color: #8b949e; }
+        .pill-hk { color: #3fb950; border-color: rgba(63,185,80,0.45); background: rgba(63,185,80,0.1); }
+        .pill-us { color: #ffa657; border-color: rgba(255,166,87,0.45); background: rgba(255,166,87,0.1); }
+        .pill-warn { color: #f85149; border-color: rgba(248,81,73,0.45); background: rgba(248,81,73,0.1); }
+        .warn-note { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: rgba(210,153,34,0.1); border-left: 3px solid #d29922; font-size: 0.83rem; color: #e3b341; }
+        .tip-note { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: rgba(63,185,80,0.08); border-left: 3px solid #3fb950; font-size: 0.83rem; color: #9be9a8; }
+        .log-item { border-left: 3px solid #58a6ff; padding-left: 14px; margin-bottom: 16px; }
+        .log-date { font-size: 0.8rem; color: #8b949e; font-weight: 600; }
+        .log-title { font-size: 0.98rem; font-weight: 700; color: #f0f6fc; margin: 2px 0 4px; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 8px; }
+        th, td { border: 1px solid #30363d; padding: 8px 10px; text-align: left; }
+        th { background: #1c2128; color: #8b949e; }
+        .pos { color: #3fb950; font-weight: 600; }
+        .neg { color: #f85149; font-weight: 600; }
+        .step-list { margin: 8px 0 0 18px; padding: 0; font-size: 0.88rem; }
+        .step-list li { margin-bottom: 6px; }
+        footer { text-align: center; color: #8b949e; font-size: 0.8rem; margin: 26px 0 12px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="top-bar">
+        <div>
+            <h1>📘 技術指標教學與系統優化學習日誌</h1>
+            <div style="font-size:0.84rem; color:#8b949e; margin-top:4px;">
+                記錄點解「揀股唔係跟大圍」、港美股為何必須用兩套不同公式，以及每個指標的正確用法與誤區
+            </div>
+        </div>
+        <a href="index.html" class="btn-back">← 返回雷達主頁</a>
+    </div>
+
+    <div class="nav-pills">
+        <a href="#diff" class="nav-pill">1. 港美股雙軌差異</a>
+        <a href="#intraday-study" class="nav-pill">2. 盤中 vs 波段實證</a>
+        <a href="#changelog" class="nav-pill">3. 重要優化與學習日誌</a>
+        <a href="#indicators" class="nav-pill">4. 九大技術指標詳解</a>
+        <a href="#playbook" class="nav-pill">5. 實戰讀盤四步＋防誤讀須知</a>
+    </div>
+
+    <div class="card" id="diff">
+        <h2>一、核心理念：點解港股同美股唔可以共用同一套 Formula？</h2>
+        <p style="margin-top:0; font-size:0.9rem;">
+            最初設計系統時，我們亦試過用同一套「10 分制技術指標」去掃描港股與美股。但透過 <b>2 年歷史成分股無前瞻回測</b>（已扣除交易費用）後發現，兩地市場資金結構與性格完全相反：
+        </p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>市場</th><th>實戰性格</th><th>舊版統一公式結果</th><th>針對性優化後實證</th><th>網頁現時採用主軸</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><b>🇭🇰 港股</b></td>
+                        <td>輪動快、反轉彈性大；單邊長牛較少，高印花稅不利純即日鮮</td>
+                        <td>日線四關 >= 8.0 表現理想 (+90.7% 1M)，但若加 SMA50 強制封頂會跌成 <span class="neg">-3.29%</span></td>
+                        <td class="pos">四關基礎分 ＋ 取消 6.5 封頂（達標加 +0.5）：1M +85.48%（超額 2800.HK +61.55%）/ 3M +64.52%</td>
+                        <td><b>四關短線轉勢 (BOLL/MACD/KDJ/RSI)</b> ＋ 嚴守 -8% 止蝕</td>
+                    </tr>
+                    <tr>
+                        <td><b>🇺🇸 美股</b></td>
+                        <td>強者恆強、趨勢領頭羊持續性極強；KDJ/RSI 容易高檔鈍化</td>
+                        <td>日線四關 >= 8.0 反而錄得 <span class="neg">-13.38%</span>（短線超買規則太早走或買入見頂回調）</td>
+                        <td class="pos">純 Trend + RS63 + VCP（Top 10 / Top 15）：1M +93.99%~+105.05% / 3M +98.83%~+115.64%（勝率 71.4%）</td>
+                        <td><b>Stage 2 趨勢 ＋ RS63 動能排名 ＋ VCP 收縮（四關僅作低吸參考）</b></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="warn-note">
+            <b>透明度提醒：</b>以上 2 年日線回測使用固定成分股名單作相對策略驗證（存在倖存者偏差），目的係比較哪套公式較有效，<b>不構成未來回報保證</b>。
+        </div>
+    </div>
+
+    <div class="card" id="intraday-study">
+        <h2>二、盤中實證對比：為何港股停做純即日追漲，美股卻適合「開市首2H切入轉波段」？</h2>
+        <p style="margin-top:0; font-size:0.9rem;">
+            除日線／週線外，我們亦用真實 <b>近 60 日（55 個交易日）15 分鐘盤中 K 線</b>分別驗證過港股（240 隻）與美股（502 隻）盤中放量突破（<code>VWAP 乖離 0%–3.5%</code>）的表現，結果揭露<b>交易成本與市場接力</b>的巨大差距：
+        </p>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>測試市場與規則</th><th>雙邊費率假設</th><th>純即日收市平倉</th><th>容許持有 1–5 日波段</th><th>系統最終決策</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><b>🇭🇰 港股 15m</b><br>（$0.50–$15 異動股，144 組測試）</td>
+                        <td><code>0.35%</code><br>（含雙邊 0.2% 印花稅）</td>
+                        <td class="neg">0 組正回報<br>（勝率 ~34% / PF 0.64 / 每筆 -0.40%）</td>
+                        <td class="neg">留過夜更差（1–5日每筆 -0.90% ~ -1.59%，PF 0.41–0.51）</td>
+                        <td><b>停用港股盤中追漲實盤買入</b>，港股專注日線四關轉勢</td>
+                    </tr>
+                    <tr>
+                        <td><b>🇺🇸 美股 15m</b><br>（502 隻大中盤，同期 SPY 跌 -6.34%）</td>
+                        <td><code>0.05%</code><br>（無印花稅）</td>
+                        <td class="neg">0/72 組正回報<br>（PF 0.88 / 每筆 -0.10%）</td>
+                        <td class="pos">開市首2H切入＋5日波段：PF 1.20–1.33 / 勝率 55%–56.6%（每筆 +0.46% ~ +0.81%）</td>
+                        <td><b>保留美股開市首2H（22:30–00:30 HKT）5日波段獵手</b>，避開 7 日內財報</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="tip-note">
+            <b>給學習者的重要一課：</b>很多時候同一套「放量突破 VWAP」技術圖表在港美股看起來一模一樣，但港股 `0.35%` 雙邊成本加上中細價股一日遊特性會令策略負期望；<b>真正能長期贏錢的策略，必須連交易成本與當地市場接力生態一併回測。</b>
+        </div>
+    </div>
+
+    <div class="card" id="changelog">
+        <h2>三、重要系統更新與學習歷程（Changelog）</h2>
+        <div class="log-item">
+            <div class="log-date">2026-12-09｜盤中 15 分鐘實證分水嶺 ＋ 美股首2H 5日波段獵手上線</div>
+            <div class="log-title">以實測數據淘汰「港股純即日追高」，獨立開發美股開市首兩小時波段掃描</div>
+            <div style="font-size:0.87rem;">
+                針對港股盤中跑出 144 組參數優化後確認「無論減低止盈或轉過夜 1–5 日均全數負期望」；反之在美股 502 隻標的上，即使大市同期跌 -6.34%，開市首兩小時（<code>09:30–11:30 ET</code>）切入並持有 5 日波段（<code>SL -7% / TP +10%~+15%</code>）錄得 PF 1.33 與 56.5% 勝率，遂新增 <code>us_open_hunter.py</code> 並自動跳過未來 7 日有財報股與 OTC 股。
+            </div>
+        </div>
+        <div class="log-item">
+            <div class="log-date">2026-12-09｜重大架構升級（P1.5 – P1.7）</div>
+            <div class="log-title">港美股徹底分家：美股轉向「RS63 + VCP 領頭羊」、港股取消 6.5 分硬封頂</div>
+            <div style="font-size:0.87rem;">
+                回測證明在美股要求「BOLL/MACD/KDJ/RSI 高分」反而會篩走剛啟動的大牛股；同時港股若硬性要求股價先企穩 50 日線先放行，會錯過大部分早期轉勢利潤。因此主頁現已分開兩個專屬介面，各自只顯示該市場真正有效的指標。
+            </div>
+        </div>
+        <div class="log-item">
+            <div class="log-date">2026-12-09｜版面與風險防誤導優化</div>
+            <div class="log-title">修正「🔴 賺蝕比偏窄」自動紅字警告 ＋ 清楚區分「現價可考慮」vs「預埋低吸價」</div>
+            <div style="font-size:0.87rem;">
+                之前若股價放量突破貼近布林上軌，系統會自動計算到上軌距離並顯示紅色低賺蝕比警告，令人誤以為不能買（回測證實硬篩 R:R &gt;= 1.5 會令美股 1M 跌至 -32.6%）。現已改為客觀展示「距離 20 日線位階」與「止蝕成本」，並把偏離均線較遠的強勢股標註為「偏離較遠，宜等回調低吸」，避免訪客見到字眼就盲目追高。
+            </div>
+        </div>
+        <div class="log-item" style="margin-bottom:0;">
+            <div class="log-date">2026-12-07｜實戰透明度建立</div>
+            <div class="log-title">加入「📊 實戰跟單成績展示」帳本與自動化安全體檢</div>
+            <div style="font-size:0.87rem;">
+                主頁新增公開實戰交易紀錄帳本（從新開倉起實時記錄勝率、盈虧與平均 R:R），配合 6 大安全掃描徽章，確保所有策略更新都可以事後追蹤驗證。
+            </div>
+        </div>
+    </div>
+
+    <div class="card" id="indicators">
+        <h2>四、九大技術指標逐個拆解：作用、讀法與常見誤區</h2>
+        <div class="grid-2">
+            <div class="ind-box">
+                <div class="ind-title"><span>1. BOLL 布林線 (20, 2)</span><span class="pill pill-hk">港股四關 · 位階尺</span></div>
+                <div><b>作用：</b>中軌（20日線）代表短期強弱分水嶺；上軌及下軌反映近 20 日正常波動區間。</div>
+                <div class="warn-note"><b>誤讀陷阱：</b>貼近上軌唔等於一定要沽，強勢股可以「沿上軌行」；但當股價偏離中軌太遠（如 &gt; +8%~+10%），直接追買的止蝕距離會拉闊，等回踩中軌風險通常低得多。</div>
+            </div>
+            <div class="ind-box">
+                <div class="ind-title"><span>2. MACD (12, 26, 9)</span><span class="pill pill-hk">港股四關核心</span></div>
+                <div><b>作用：</b>追蹤中期動能轉換。DIF 上穿 DEA 且逐步站上零軸，代表買方中期動能接管趨勢。</div>
+                <div class="warn-note"><b>誤讀陷阱：</b>MACD 屬滯後指標，零軸深水區金叉往往只係超跌反彈，未代表已轉入穩定上升浪。</div>
+            </div>
+            <div class="ind-box">
+                <div class="ind-title"><span>3. KDJ (9, 3, 3) &amp; RSI (6, 12, 24)</span><span class="pill pill-hk">港股轉折訊號</span></div>
+                <div><b>作用：</b>量度短線擺動節奏與頂底背離，幫港股捕捉低位起步或短線過熱獲利區。</div>
+                <div class="warn-note"><b>誤讀陷阱：</b>喺<b>美股單邊強趨勢</b>中，KDJ 與 RSI 可維持高檔鈍化幾個星期，用佢哋喺美股找賣點或做選股門檻極易太早下車。</div>
+            </div>
+            <div class="ind-box">
+                <div class="ind-title"><span>4. Stage 2 趨勢 (SMA50 &gt; SMA200)</span><span class="pill pill-us">美股核心濾網</span></div>
+                <div><b>作用：</b>確認股價高於 50 日線、50 日線高於 200 日線，且 200 日線斜率向上，過濾長期跌浪股。</div>
+                <div class="warn-note"><b>誤讀陷阱：</b>Stage 2 唔會幫你撈最低位「V 反底」，佢嘅目的係等機構趨勢成型先順勢上車。</div>
+            </div>
+            <div class="ind-box">
+                <div class="ind-title"><span>5. RS63 相對強弱 (vs SPY)</span><span class="pill pill-us">美股領頭羊排序</span></div>
+                <div><b>作用：</b>計出過去約 3 個月（63 交易日）個股跑贏大市幾多 %。美股最強動能回報集中喺 RS 前列領頭羊。</div>
+                <div class="warn-note"><b>誤讀陷阱：</b>高 RS 股波動（Beta）通常較大，跌市時回吐亦快，必須配合「貼近 20 日線位階」與止蝕單，切忌高位無止蝕死守。</div>
+            </div>
+            <div class="ind-box">
+                <div class="ind-title"><span>6. VCP 波動收縮型態</span><span class="pill pill-us">低風險買點加分</span></div>
+                <div><b>作用：</b>當 ATR10/ATR50 &lt;= 0.85 或近 20 日波幅收窄至 22% 內，代表高位整固期間沽壓逐漸枯竭，止蝕空間可以設得較窄。</div>
+                <div class="warn-note"><b>誤讀陷阱：</b>VCP 只係「蓄勢」，未突破或跌穿整理區間下緣時仍須果斷離場，不可幻想一定向上爆。</div>
+            </div>
+            <div class="ind-box">
+                <div class="ind-title"><span>7. 量比 (RVOL)</span><span class="pill">真突破 vs 假升</span></div>
+                <div><b>作用：</b>對比今日成交與過去均值。<b>🟢 綠色 (&gt;= 1.25x)</b> 確認突破日真有資金入場；<b>🔴 紅色 (&lt; 0.80x 且急升)</b> 提示無量虛升風險。</div>
+                <div class="warn-note"><b>最常見誤讀：</b>以為「量比唔係綠色就唔買得」！其實強勢股<b>回調貼近 20 日線低吸時，縮量（常態/中性）先代表無恐慌拋售</b>，唔需要等暴漲放量先買。</div>
+            </div>
+            <div class="ind-box">
+                <div class="ind-title"><span>8. 止蝕距離與賺蝕比 (R:R)</span><span class="pill">風險預算工具</span></div>
+                <div><b>作用：</b>先計好睇錯最多蝕幾多（港股硬上限 -8%，美股依 20 日線／前低設定），再用「目標價計算機」衡量值唔值搏。</div>
+                <div class="warn-note"><b>最常見誤讀：</b>唔好只用「去到布林上軌得 1:1」就一刀否決突破股！突破股上方目標要靠財報前景、行業催化劑及較大週期前頂去評估。</div>
+            </div>
+            <div class="ind-box">
+                <div class="ind-title"><span>9. 盤中 VWAP 與乖離率</span><span class="pill pill-warn">盤中防追高紅線</span></div>
+                <div><b>作用：</b>VWAP 係當日所有買賣成交量加權均價（即大資金平均成本線）。股價企穩 VWAP 上方且乖離控制在 <b>0%–3.5%</b>，表示剛脫離成本區、未過度透支。</div>
+                <div class="warn-note"><b>誤讀陷阱：</b>超過 +3.5% 以上再去高追極易食正即市回吐；另外喺港股就算乖離健康，亦要留意雙邊印花稅會大幅拖低純即日短炒期望值。</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" id="playbook">
+        <h2>五、實戰讀盤四步＋給來訪朋友的防誤讀須知</h2>
+        <ol class="step-list">
+            <li><b>第一步（先分市場睇榜單）：</b>睇美股去「🇺🇸 美股」分頁，重點睇 <b>Stage 2 + RS63 + VCP</b> 及貼近 20 日線位階；睇港股去「🇭🇰 港股」分頁，睇 <b>四關分數（BOLL→MACD→KDJ→RSI）＋ RS20</b>（避開傳統高息公用股）。</li>
+            <li><b>第二步（睇位階唔好盲追高）：</b>無論分數幾高，先睇「現價距 20 日線 %」——貼近（&lt;= 3%–5%）風險較細；若已大幅偏離（&gt; 5%–10%），系統標註的「低吸預埋參考位」往往比現價硬追更安全。</li>
+            <li><b>第三步（排雷與定止蝕）：</b>買美股前先確認未來 7–14 日無財報公布；落單同時必須設定好 <code>Stop-Limit</code> 止蝕位（港股單筆硬上限 <code>-8%</code>，美股嚴禁於止蝕單勾選夜盤防插針）。</li>
+            <li><b>第四步（先輸得起，先諗賺幾多）：</b>網頁上所有高分或標籤只代表「技術形態篩選結果」，<b>並唔係「即時市價買入指令」</b>。每個人本金、可承受回撤及對板塊基本面認識都唔同，落盤前應配合新聞、業績與自身倉位上限獨立判斷。</li>
+        </ol>
+    </div>
+
+    <footer>免責聲明：本頁面為個人技術分析研究、歷史回測與系統開發學習筆記，所有指標數據與案例僅供教育及交流參考，不構成任何投資買賣建議。</footer>
+</div>
+</body>
+</html>

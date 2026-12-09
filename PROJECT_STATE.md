@@ -1,21 +1,22 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-08 09:01 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-09 15:08 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-08 09:01 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-09 15:08 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
-  - 為 `hk_intraday_radar.py` 加入交易時段門禁（`is_intraday_market_session`：`09:30–15:15 HKT` 剔除 `12:00–13:00` 午休為盤中模式，其餘時段自動切換為「次日觀察模式」並阻擋非盤中誤導性 Telegram 推播）。
-  - 更新 `.github/workflows/hk_intraday.yml`，在自動 commit 步驟一併納入 `backtest/results/hk_intraday_snapshots.csv`。
-  - 依 2026-12-07 21:41 HKT 盤前成交與風控快照同步最新持倉名單（`TSLA`、`SNDK` 已清倉；新開倉 `BRK.B`；`00300.HK`、`02800.HK` 止蝕單已補回）。
-- **執行環境習慣:** 全部腳本與回測均透過 GitHub Actions（`workflow_dispatch` 或 `cron` 排程）執行並自動寫回 repo，不使用本機 terminal 執行。
+  - 優化 `hk_intraday_radar.py` Telegram 即時突破快訊（對齊實盤反饋）：
+    - 訊息**第一行頂部**強制標明「`【⚠️ 即日短炒｜必須今日 15:45 HKT 前平倉不過夜】`」並實時倒數距離 15:45 剩餘分鐘數（`<= 90 分鐘` 自動加尾市警示）。
+    - 新增依 `--equity`（預設 HK$400,000）與 Tier A (`10%`)/Tier B (`5%`) 自動計算建議注碼金額與參考股數（已知手數直出整手，未知者提示按整手湊近且單筆宜 `>= HK$15,000` 免蝕手續費）。
+    - 補齊 `tests/test_hk_intraday_radar.py` 測試。
+- **執行環境習慣（方案 B 混合架構，2026-12-09 確認）:** 本機 Antigravity＋Python 負責「快速開發、離線單元測試、互動回測視覺化與策略調參」；GitHub Actions（`workflow_dispatch` 或 `cron` 排程）負責「24/7 自動盤前／盤中掃描、生成 `ai_digest.txt` / `index.html` 供手機與 Grok 存取、Telegram 推播及版本備份」。
+- **協作決策準則:** 每次提出策略、濾網、評分尺或流程改動建議時，必須同時列出「好處（對勝率、風控、回撤或 Token 節省的幫助）」與「壞處／代價（例如可能漏掉部分潛力股、減少交易樣本或額外限制）」，由用戶權衡取捨後才執行。
 
 ## 核心設計原則
 - **前後端分層:**
   - 網頁前端保持無術語白話，僅顯示總分、策略分類、`🏆 跑贏大市` 中文徽章、量比懸停防騙線提示及「情況 A / B / C」倉位分配指南，方便無投資經驗朋友使用。
   - 完整 Trend / RS / VCP 標籤寫入 `ai_digest.txt` 與「📋 複製今日 AI 分析數據」按鈕供 Grok Bot 深度分析。
 - **港股日線評分尺 (`HK_MidTrend_RS20`):**
-  - 保留四關（BOLL／MACD／KDJ／RSI）基礎分。
-  - 若 `Close <= SMA50` 或 `RS_20d <= 0`（跑輸 `2800.HK`），總分上限封頂 `6.5` 分。
+  - 保留四關（BOLL／MACD／KDJ／RSI）基礎分；不因未達中期趨勢而封頂 `6.5` 分（保留反彈控制注碼提醒），若符合 `Close > SMA50` + `RS_20d > 0` 則加 `+0.5` 分（滿分 `10.0` 分封頂）。
   - 點評自動標註 `-8%` 硬止損參考價（`close * 0.92`）。
 - **美股日線評分尺 (`US_Trend_RS_VCP`):**
   - 四關基礎分為主；若符合 Stage 2 + `RS_63d > 0`（跑贏 `SPY`）加 `+0.5` 分，若同時出現 VCP 波動收縮再加 `+0.5` 分（滿分 `10.0` 分封頂）。
@@ -41,6 +42,17 @@
   - `Grid_ID 198`（`min_chg=2.0%`, `min_rvol=2.0x`, `rvol_window=5`, `sma60=above`, `vwap<=3.5%`, `SL=7.0%`, `TP=10.35%`）：10 筆交易（3A / 7B / 0C），勝率 `30.0%`，PF `1.04`，累積報酬 `+0.06%`，最大回撤 `-0.76%`。
   - `Grid_ID 1467 / 1548`（`min_chg=3.0%`, `min_rvol=2.0x`, `rvol_window=5/10`, `sma60=none`, `vwap<=3.5%`, `SL=7.0%`, `TP=10.35%`）：11 筆交易（2A / 9B / 0C），勝率 `36.4%`，PF `1.03`，累積報酬 `+0.05%`，最大回撤 `-0.60%`。
   - `Grid_ID 1332`（`min_chg=3.0%`, `min_rvol=1.5x`, `rvol_window=5`, `sma60=above`, `vwap<=3.5%`, `SL=7.0%`, `TP=10.35%`）：8 筆交易（2A / 5B / 1C），勝率 `37.5%`，PF `1.21`，累積報酬 `+0.23%`，最大回撤 `-0.60%`。
+- **近 60 日真實 15 分鐘盤中 K 線驗證（2026-12-09 `hk_intraday_yf_15m_20261209_1526.csv`，240 / 245 隻港股，已計 0.35% 雙邊費用，`SL=-7% / TP=+10.35%`）：**
+  - **窗口對比（Tier A+B `RVOL>=2.5, VWAP<=3.5%`, `SL/TP/15:45`）：** 方案 A（僅早市 `09:30–11:30`）`115` 筆、勝率 `33.9%`、每筆平均 `-0.44%`、組合 `-3.61%`；方案 B（早市＋`13:00–13:45`）`126` 筆、勝率 `34.1%`、每筆平均 `-0.41%`、組合 `-3.75%`；方案 C（至 `15:15`）`144` 筆、勝率 `34.0%`、每筆平均 `-0.37%`、組合 `-3.87%`。
+  - **純 Tier A 與破 VWAP 測試：** 方案 B 下純 Tier A（`89` 筆）勝率 `34.8%`、每筆平均 `-0.44%`、組合 `-3.96%`（僅 `2` 筆觸及 `+10.35%`、`1` 筆止蝕、`86` 筆於 `15:45` 平倉）；若加上「破 VWAP 即走」，勝率降至 `25.4%`–`25.8%`，組合虧損擴大至 `-3.86%`–`-3.90%`。
+  - **選項 2 參數微調與轉波段過夜全面驗證（`hk_intraday_yf_tune_15m_20261209_1725.csv`，2026-09-22 至 2026-12-09 共 55 個交易日、144 組測試）：**
+    - **0 / 144 組錄得正回報（最高 Profit Factor 僅 `0.66`）**。
+    - 下調即日止盈至 `+3%`–`+4%`（`SL 5%–7%`）僅把單筆平均虧損由 `-0.41%` 微幅縮至 **`-0.38%` 至 `-0.40%`**（PF `0.63–0.64`，組合 `-3.42%` 至 `-3.54%`），即未計 `0.35%` 雙邊成本前亦僅接近打和。
+    - **強勢轉波段過夜表現更差：** 企穩 VWAP 過夜 1 日平均每筆 `-0.90%`（組合 `-6.07%`）、3 日 `-1.26%`（`-8.18%`）、5 日 `-1.31%`（`-8.48%`）；加上 `SMA60_Only` 或 `green_vwap_overnight` 仍無一組正數，反映港股中低價股（`$0.50–$15`）盤中急漲 `+3%–18%` 後追高普遍存在沖高回吐效應。
+    - **定案建議：** 港股盤中追漲雷達不適合作為實盤買入系統，建議精力與資金集中回日線／週線雙引擎主軸（美股 `RS63+VCP`、港股不封頂四關轉勢）。
+- **美股近 60 日真實 15 分鐘盤中 vs 波段驗證（2026-12-09 `backtest/us_intraday_backtest.py` -> `us_intraday_yf_15m_20261209_1744.csv`，`502 / 504` 隻美股、`2026-09-22` 至 `2026-12-08` 共 55 交易日，同期 `SPY` 下跌 `-6.34%`，雙邊費率 `0.05%`）：**
+  - **純即日收市平倉 (`daytrade_close`)：** `0 / 72` 組錄得正回報（最佳 PF `0.88`，勝率 `49.8%–50.6%`，每筆平均 `-0.09%` 至 `-0.13%`），優於港股（因無印花稅），但仍未具正期望值。
+  - **美股開市首兩小時切入（`First2H`: `09:30–11:30 ET` / 冬令 `22:30–00:30 HKT`）＋ 5 日波段持有（`always_swing`, `Trend_RS63=False`, `VWAP<=3.5%`, `Chg>=2%`）：** 共 `27 / 216` 組錄得 `PF >= 1.0`；其中 `RVOL>=2.0, SL -7%, TP +15%` 達 **`639` 筆、勝率 `56.5%`、PF `1.33`、單筆平均淨賺 `+0.81%`、累積 `+28.99%`（回撤 `-5.70%`）**；`RVOL>=2.5`（`414` 筆）亦達 PF `1.17–1.20`、單筆 `+0.46%`。與港股「留過夜越蝕越多」截然相反（惟開市首兩小時訊號每日平均約 5–11 隻，實盤需控制並發持倉數上限及過濾財報日）。
 - **後續驗證待辦:** 待 `backtest/results/hk_intraday_snapshots.csv` 累積足夠真實盤中快照後，以 `--mode intraday_csv` 覆核上述候選參數在真實盤中成交價下的表現。
 
 ## 檔案職責地圖
@@ -53,14 +65,17 @@
    - 獨立計算 `trend_ok`、`rs_value`、`vcp_tight`、`near_sma20` 與 `badge_text`。
 4. **`hk_intraday_radar.py` & `.github/workflows/hk_intraday.yml`:**
    - 港股盤中異動掃描器（TradingView Scanner 篩選價格 `$0.50–$15.00`、升幅 `+3%` 至 `+18%`、量比 `>= 2.5x`、成交額 `>= 1,500萬` HKD、現價 `>= VWAP` 及乖離上限 **`3.5%`**，內建 `classify_signal_tier` 僅保留 **Tier A** `10%` 投機倉上限與 **Tier B** `5%` 半注，直接排除 Tier C 追高訊號）。
-   - 內建交易時段門禁 `is_intraday_market_session`（`09:30–12:00` 與 `13:00–15:15 HKT` 為盤中模式；其餘時段自動切換為「次日觀察模式」並阻擋盤中 Telegram 推播）。
+   - 內建交易時段門禁 `is_intraday_market_session`（預設方案 B：`09:30–11:30` 及 `13:00–13:45 HKT`，支援 `--window A/B/C` 切換；其餘時段自動切換為「次日觀察模式」並阻擋盤中 Telegram 推播）。
    - 自動偵測 Gemini 可用模型並具備聯網搜尋轉純量價分析 fallback，內建 60 日線（突破或企穩）／VWAP／「外盤 > 內盤」核對清單、**`6.5%–7.0%` 防洗盤止蝕基準**（單筆上限 `-8.0%`）及 **`+10.35%` 毛利止賺參考**。
    - 輸出 `hk_intraday_ai.txt` 並自動 append 盤中快照至 `backtest/results/hk_intraday_snapshots.csv`，由 workflow 一併 commit 回倉庫。
    - GitHub Actions 排程集中於早市 `09:40–11:10` HKT 及午市 `13:10–13:40` HKT 每 15 分鐘執行，僅在盤中時段出現「黃金機會」時透過 Telegram Bot 發送通知，並將 `[LAST_GOLDEN_ALERT_HASH: ...]` 持久化寫入 `hk_intraday_ai.txt` 實現跨班次去重。
 5. **`radar_template.html`:**
    - 生成 `index.html` 的前端模板，內建「港股盤中 AI 雷達」區塊（讀取 `hk_intraday_ai.txt?t=...` 防快取、高亮「黃金機會」、支援手動及每 60 秒自動刷新）。
    - 所有前端 UI 修改必須改 `radar_template.html`，避免直接修改會被 workflow 覆蓋的 `index.html`。
-6. **`security_audit.py` & `.github/workflows/update_radar.yml`:**
+6. **`us_open_hunter.py`:**
+   - 美股開市首兩小時（`09:30–11:30 ET`，冬令 `22:30–00:30 HKT`／夏令 `21:30–23:30 HKT`）5 日波段本機 Telegram 獵手。
+   - 僅掃描 NYSE/NASDAQ（`$10+`、市值 `$20億+`、升幅 `+2%–+15%`、`RVOL >= 2.5x`、`VWAP` 乖離 `0%–3.5%`），自動剔除已持有股、核心 ETF 與未來 7 日內有財報之標的，每日限推播最強前 2 隻（附 `Limit GTC`、`Stop-Limit -7%`【嚴禁夜盤】與 `Limit +10%/+15%`【必選盤前盤後+夜盤】參數）。
+7. **`security_audit.py` & `.github/workflows/update_radar.yml`:**
    - 倉庫安全檢查與主線日／週線 GitHub Actions 自動化排程。
 7. **`backtest/` & `.github/workflows/hk_intraday_backtest.yml`:**
    - 策略回測腳本目錄，包含 `backtest/vcp_rs_backtest.py` 及 `backtest/hk_intraday_grid_backtest.py`（港股盤中參數網格回測，支援 `daily_proxy` 與 `intraday_csv` 模式，預設讀取 `backtest/results/hk_intraday_snapshots.csv` 並具備欄位標準化與單日單點快照結算處理）。
@@ -78,10 +93,30 @@
   - 美股止蝕嚴禁勾選夜盤，美股止賺必須勾選盤前盤後 + 夜盤。
   - 常規輸出限 550 字以內。
 
-## 目前持倉清單（Synced at 2026-12-07 21:41 HKT）
-- **美股 (`MY_HOLDINGS_US`):** `["BRK.B", "DUOL", "LLY", "NTSK", "TEM", "ZS"]`
-- **港股 (`MY_HOLDINGS_HK`):** `["00300.HK", "02800.HK"]`
-- **風控與掛單備註:**
-  - 總資產 `393,828.85 HKD`，現金 `223,249.58 HKD`（`56.69%`），高於 `20%` 地板；`TSLA`、`SNDK` 已於 2026-12-07 盤前清倉。
-  - `BRK.B`（7 股＠584.81）：已掛觸價限價止蝕 `579.33 / 579.33`（含延長時段）及止賺 `593.72`（GTC）。
-  - `00300.HK`（300 股，止蝕 `96.80`）與 `02800.HK`（1,500 股，止蝕 `21.60`）止蝕單已補回。
+## 目前持倉清單（Synced at 2026-12-09 09:48 HKT）
+- **美股 (`MY_HOLDINGS_US`):** `["COST", "LLY"]`
+- **港股 (`MY_HOLDINGS_HK`):** `["06078.HK", "02800.HK", "00300.HK"]`
+- **風控與同步備註:**
+  - `daily_scanner.py` 已與上述持倉同步；`index.html` 與 `ai_digest.txt` 將於下次 GitHub Actions 掃描後刷新為最新名單。
+
+## 後續優先開發路線圖（P0 → P3，依「搵到合適投資機會＋降低 Grok Token 消耗」排序）
+
+### P0：即時止血（同步持倉 ＋ 壓縮 Grok Token 消耗）— 已依 P1.5 修正完成（待本機覆測及上傳 GitHub）
+1. **同步 `daily_scanner.py` 持倉名單：** 已更新 `MY_HOLDINGS_US` / `MY_HOLDINGS_HK`。
+2. **Python 預先過濾與瘦身 `ai_digest.txt`：** 已於 `daily_scanner.py` 加入持倉及港股傳統高息銀行/公用股排除、按總分保留前 4 隻並附低吸價預計算（已移除會錯殺強勢突破股的 `R:R >= 1.5` 硬過濾），以及第 5 區持倉異常展開／正常壓縮。
+
+### P1：驗證計分系統有效性（Effectiveness）— 已完成 P1.6 驗證並鎖定兩地雙引擎方向
+1. **P1.6 核心實證結論（`backtest/results/dual_track_summary.md`）：**
+   - **港股最佳主軸：** 「四關基礎分 ＋ 取消 `6.5` 封頂（達 `HK_MidTrend_RS20` 加 `+0.5`）」——1M `+85.48%`（超額 `+61.55%`）、3M `+64.52%`（勝率 `55.00%`）。
+   - **美股最佳主軸：** 「純 `US_Trend_RS63` 按 `RS63`（＋ `VCP`）排名取龍頭 Top 10–15」——1M `+93.99% ~ +105.05%`（勝率 `65.22%`）、3M `+98.83% ~ +115.64%`（Top 15 + VCP 勝率達 `71.43%`）；四關指標在美股應降級為「持倉防守／回調低吸時機參考」，不再作為美股選股主要排序門檻。
+   - **P1.7 已完成程式修改（待本機測試）：** 已於 `daily_scanner.py` 接入美股 `Perf.3M` 初篩及第 3 區 `Trend+RS63+VCP` 龍頭榜，與港股四關榜並行。
+2. **盤中實盤快照回測：** 待 `backtest/results/hk_intraday_snapshots.csv` 累積足夠盤中實盤樣本後，執行 `backtest/hk_intraday_grid_backtest.py --mode intraday_csv` 覆核 `Grid_ID 198 / 1467 / 1332` 參數。
+
+### P2：指標整合決策卡 ＋ 現有持倉主動監察（減少人手問 Bot）
+1. **持倉紅黃綠燈主動預警（已完成落地）：** 已於 `local_advisor.py` 實作 `evaluate_holdings_traffic_light`、`refresh_holdings_only_cache`（3–5 秒極速更新現倉與大市）、`--telegram`（狀態變化去重推播至 Telegram）及 `--watch` 背景巡檢模式。
+2. **多指標整合與財報雷區過濾：** 已於 `local_advisor.py` 及 `us_open_hunter.py` 接入 `yfinance` 財報排雷並優化 `radar_template.html` / `guide.html`。
+3. **補齊測試保護網：** 持續擴充 `tests/` 離線單元測試（涵蓋 `daily_scanner`、`backtest`、`local_advisor`、`hk_intraday_radar`、`us_open_hunter`、`trade_ledger`、`security_audit`）。
+
+### P3：外部工具分工定位（TradingView / Grok Bot / 本機開發）
+1. **TradingView：** 現時 Python 已直連 TradingView Scanner API 做初篩；不建議為自動篩股額外付費接駁，建議僅把 TradingView 用作「下單前人眼睇圖確認 VCP 形態」及「關鍵價位即時 Price Alert 推播 Telegram」，補足 GitHub Actions 15 分鐘輪詢空檔。
+2. **Grok Bot（極簡化定位）：** 僅保留作「讀取富途 OpenD 實盤現金/持倉/掛單與核對每手股數（Lot Size）」的最後執行關卡，所有技術分析與候選初篩一律交由 Python（GitHub Actions）＋ 本機 Antigravity 處理。

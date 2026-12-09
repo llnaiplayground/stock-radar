@@ -857,16 +857,15 @@ def apply_market_dual_track_scoring(res: dict, sig: dict) -> None:
             f"跑輸盈富 {rs_val:+.1f}%" if rs_val is not None else "大市強弱數據不足"
         )
         if trend_ok:
+            final_score = min(10.0, round(raw_score + 0.5, 1))
             market_rule_note = (
-                f"【🇭🇰 港股中期趨勢確認】股價穩企 50 日中期線上方且近 20 日{rs_desc}，符合港股順勢標準；"
+                f"【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日{rs_desc}，符合港股順勢標準；"
                 f"若進場，建議嚴格以買入價 -8%（現價參考約 {stop_8pct:.2f}）作為硬止損底線。{rr_warn}"
             )
         else:
-            if final_score > 6.5:
-                final_score = 6.5
             market_rule_note = (
-                f"【🇭🇰 港股趨勢未達標（分數上限 6.5 分）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日{rs_desc}），"
-                f"只宜作反彈觀察，切忌重倉；如短線參與必須嚴守 -8%（約 {stop_8pct:.2f}）止損。{rr_warn}"
+                f"【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日{rs_desc}），"
+                f"可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 {stop_8pct:.2f}）止損。{rr_warn}"
             )
     else:
         rr_ratio = compute_reward_risk_ratio(close, res1_price, sup1_price)

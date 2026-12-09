@@ -31,8 +31,17 @@
         .btn-remove-item:hover { border-color: #f85149; color: #f85149; }
         .ticker-line { display: flex; align-items: center; flex-wrap: wrap; }
         .btn-admin { background: linear-gradient(135deg, #9e6a03, #d29922); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 0.83rem; display: none; }
-        .btn-token { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; }
+        .btn-token { background: #21262d; color: #c9d1d9; border: 1px solid #30363d; padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; text-decoration: none; }
         .btn-token:hover { border-color: #8b949e; }
+        .btn-guide { background: rgba(88,166,255,0.12); color: #79c0ff; border: 1px solid rgba(88,166,255,0.45); padding: 8px 11px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600; text-decoration: none; }
+        .btn-guide:hover { background: rgba(88,166,255,0.22); }
+        .overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 10px; }
+        .overview-card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 13px 15px; }
+        .ov-label { font-size: 0.8rem; color: #8b949e; font-weight: 600; margin-bottom: 5px; }
+        .ov-val { font-size: 0.88rem; color: #f0f6fc; line-height: 1.5; }
+        .ov-disclaimer { background: rgba(210,153,34,0.08); border: 1px solid rgba(210,153,34,0.35); border-radius: 8px; padding: 9px 13px; margin-bottom: 16px; font-size: 0.82rem; color: #c9d1d9; }
+        .quick-search-input { padding: 6px 10px; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: #f0f6fc; font-size: 0.82rem; width: 175px; }
+        .quick-search-input:focus { outline: none; border-color: #58a6ff; }
         .btn-sec-pass { background: rgba(63,185,80,0.14); color: #3fb950; border: 1px solid rgba(63,185,80,0.45); padding: 8px 11px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }
         .btn-sec-warn { background: rgba(210,153,34,0.16); color: #d29922; border: 1px solid rgba(210,153,34,0.5); padding: 8px 11px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }
         .btn-sec-fail { background: rgba(248,81,73,0.18); color: #ff7b72; border: 1px solid rgba(248,81,73,0.55); padding: 8px 11px; border-radius: 6px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }
@@ -64,6 +73,14 @@
         .strategy-banner li { margin-bottom: 3px; }
         /* 港股盤中 AI 報告區塊 */
         .intraday-ai-section { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 16px; margin-bottom: 24px; }
+        /* 實戰跟單成績展示區 */
+        .showcase-section { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 16px; margin-bottom: 24px; }
+        .showcase-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 10px 0 12px; }
+        .showcase-kpi { background: #0d1117; border: 1px solid #21262d; border-radius: 8px; padding: 10px 12px; }
+        .showcase-kpi-label { font-size: 0.77rem; color: #8b949e; margin-bottom: 4px; }
+        .showcase-kpi-val { font-size: 1.08rem; font-weight: 700; color: #f0f6fc; }
+        .showcase-strat-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .showcase-strat-pill { font-size: 0.78rem; padding: 4px 10px; border-radius: 999px; background: #0d1117; border: 1px solid #30363d; color: #c9d1d9; }
         .intraday-ai-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
         .intraday-ai-title { font-size: 1rem; font-weight: 700; color: #f0f6fc; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .intraday-ai-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; }
@@ -139,12 +156,14 @@
     <header>
         <div class="top-row">
             <div>
-                <h1>📊 港美股技術流水線雷達</h1>
+                <h1>📊 港美股雙軌技術雷達（分軌教學與研究平台）</h1>
                 <div class="subtitle">
-                    順序：<b>1. BOLL 賽道 → 2. MACD 定方向 → 3. KDJ 找低位 → 4. RSI 顧氣力背離</b>｜網頁最後更新：__NOW_STR__｜純睇榜單與書籤免金鑰
+                    港股看 <b>四關轉勢 (BOLL→MACD→KDJ→RSI)</b>｜美股看 <b>Stage 2 趨勢＋RS63 領頭羊＋VCP</b>｜更新：__NOW_STR__
                 </div>
             </div>
             <div class="action-group">
+                <a href="guide.html" class="btn-guide">📘 指標教學與改版日誌</a>
+                <button type="button" class="btn-token" onclick="togglePanel('backtest-panel')">📊 回測實證參考</button>
                 <button type="button" class="btn-copy-ai" onclick="copyAiAnalysisPrompt()">📋 複製今日 AI 分析數據</button>
                 <button type="button" class="btn-admin" id="btn-admin-panel" onclick="togglePanel('admin-panel')">👑 查詢統計後台</button>
                 <button type="button" class="btn-trigger" onclick="triggerCloudScan('full')">⚡ 更新日線榜單</button>
@@ -199,6 +218,26 @@
             <button type="button" class="btn-token" style="padding:6px 10px;" onclick="clearTokens()">清除本機金鑰</button>
         </div>
 
+        <div id="backtest-panel" class="info-panel" style="border-color:#58a6ff;">
+            <div style="font-size:0.94rem; font-weight:700; color:#79c0ff; margin-bottom:8px;">
+                📊 2 年歷史回測實證參考（為何港股與美股要用不同指標？）
+            </div>
+            <div style="overflow-x:auto;">
+                <table style="font-size:0.8rem; margin-bottom:8px;">
+                    <thead><tr><th>市場</th><th>策略公式</th><th>實證結果</th><th>同期基準</th><th>勝率</th><th>最大回撤</th><th>實務啟示</th></tr></thead>
+                    <tbody>
+                        <tr><td>🇭🇰 港股日線</td><td>更新版四關不封頂(+0.5)</td><td class="pos">1M +85.5% / 3M +64.5%</td><td>2800.HK +23.9%</td><td>45%–55%</td><td>-16.9% ~ -23.5%</td><td>港股靠四關捉轉勢，不宜用 SMA50 硬封頂</td></tr>
+                        <tr><td>🇺🇸 美股日線</td><td>舊版純四關 &gt;= 8.0</td><td class="neg">1M -13.4%</td><td>SPY +23.9%</td><td>47.8%</td><td>-25.4%</td><td>短線 KDJ/RSI 在美股易追到見頂回調</td></tr>
+                        <tr><td>🇺🇸 美股日線</td><td>純趨勢 + RS63 + VCP (Top 10 / Top 15)</td><td class="pos">1M +94%–+105% / 3M +99%–+116%</td><td>SPY +23.9%</td><td>65.2%–71.4%</td><td>-26.2% ~ -30.8%</td><td>美股應看 Trend + RS63 + VCP，配合 20 日線低吸</td></tr>
+                        <tr><td>⚡ 15m 盤中比較</td><td>港股即日 vs 美股首2H轉5日波段 (60d)</td><td>HK <span class="neg">PF 0.64</span> vs US <span class="pos">PF 1.33 (+29.0%)</span></td><td>SPY -6.34%</td><td>HK 34% / US 56.5%</td><td>-4.8% / -5.7%</td><td>港股受印花稅拖累停做純即日；美股首2H切入轉5日波段佔優</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div style="font-size:0.79rem; color:#8b949e;">
+                注：回測使用凍結成分股快照作相對比較，非投資保證。更多指標拆解請看 <a href="guide.html" style="color:#58a6ff;">📘 指標教學與改版日誌</a>。
+            </div>
+        </div>
+
         <div id="security-panel" class="info-panel">
             <div style="margin-bottom:6px; color:#f0f6fc;">
                 <b>🛡️ 公開倉庫原始碼自動化安全體檢報告</b>（最後檢查時間：__SEC_CHECKED_AT__）
@@ -228,17 +267,28 @@
             </div>
 
             <div class="layer-row">
-                <span class="layer-badge">第 3 層｜策略</span>
-                <button type="button" class="filter-btn active" id="btn-filter-ALL" onclick="filterRows('ALL', this)">全部評分</button>
-                <button type="button" class="filter-btn btn-top9" id="btn-filter-TOP9" onclick="filterRows('TOP9', this)">👑 頂級精選 (≥9分)</button>
-                <button type="button" class="filter-btn" id="btn-filter-STRICT" onclick="filterRows('嚴格順勢精選', this)">嚴格順勢 (≥8分)</button>
-                <button type="button" class="filter-btn" id="btn-filter-OPP" onclick="filterRows('寬鬆機會波段', this)">機會波段 (5.5至7.5分)</button>
-                <button type="button" class="filter-btn" id="btn-filter-WATCH" onclick="filterRows('觀察名單', this)">觀察轉弱 (&lt;5.5分)</button>
+                <span class="layer-badge">第 3 層｜策略與搜尋</span>
+                <span id="hk-filter-group" style="display:inline-flex; flex-wrap:wrap; gap:6px;">
+                    <button type="button" class="filter-btn active" id="btn-filter-ALL" onclick="filterRows('ALL', this)">全部評分</button>
+                    <button type="button" class="filter-btn btn-top9" id="btn-filter-TOP9" onclick="filterRows('TOP9', this)">👑 頂級精選 (≥9分)</button>
+                    <button type="button" class="filter-btn" id="btn-filter-STRICT" onclick="filterRows('嚴格順勢精選', this)">技術偏強 (≥8分)</button>
+                    <button type="button" class="filter-btn" id="btn-filter-OPP" onclick="filterRows('寬鬆機會波段', this)">機會波段 (5.5至7.5分)</button>
+                    <button type="button" class="filter-btn" id="btn-filter-WATCH" onclick="filterRows('觀察名單', this)">觀察轉弱 (&lt;5.5分)</button>
+                </span>
+                <span id="us-filter-group" style="display:none; flex-wrap:wrap; gap:6px;">
+                    <button type="button" class="filter-btn active" id="btn-filter-US_ALL" onclick="filterRows('ALL', this)">全部領頭羊</button>
+                    <button type="button" class="filter-btn btn-top9" id="btn-filter-US_VCP" onclick="filterRows('US_VCP', this)">🔥 VCP 波動收縮</button>
+                    <button type="button" class="filter-btn" id="btn-filter-US_NEAR" onclick="filterRows('US_NEAR_MID', this)">🟢 貼近20日線 (≤5%)</button>
+                    <button type="button" class="filter-btn" id="btn-filter-US_EXT" onclick="filterRows('US_EXTENDED', this)">🟡 已延伸待回調 (&gt;5%)</button>
+                </span>
+                <input type="text" id="quick-search-input" class="quick-search-input" placeholder="🔍 搜尋代號或名稱..." oninput="applyViewAndFilter()">
             </div>
         </div>
 
         <div id="dynamic-strategy-banner" class="strategy-banner"></div>
     </header>
+
+    __QUICK_OVERVIEW_HTML__
 
     <!-- 港股盤中 AI 雷達區塊 -->
     <section id="section-HK-INTRADAY-AI" class="intraday-ai-section">
@@ -253,10 +303,13 @@
                     <span>自動刷新 (60s)</span>
                 </label>
                 <button type="button" class="btn-token" style="padding:5px 11px;" onclick="loadHkIntradayAi(true)">🔄 立即刷新</button>
+                <button type="button" class="btn-token" id="btn-toggle-intraday-box" style="padding:5px 11px;" onclick="toggleIntradayBox()">▾ 收合 / 展開</button>
             </div>
         </div>
         <pre id="hk-intraday-ai-content" class="intraday-ai-box">正在載入最新港股盤中 AI 分析...</pre>
     </section>
+
+    __SHOWCASE_SECTION__
 
     __HK_SECTION__
     __US_SECTION__
@@ -1138,30 +1191,35 @@ function updateDynamicStrategyBanner() {
             ];
         }
     } else if (currentPrimaryView === "DAILY") {
-        const volAndRrRule = "<b>量比與賺蝕比把關：</b>🟢 <b>綠色量比（≥ 1.25x）</b>代表真實資金放量配合；🔴 <b>紅色量比（升幅 &gt; 1% 但量比 &lt; 0.80x）</b>代表「價升量縮」假突破陷阱。另外，點開任何股票嘅「查看詳解」或「🔎 查詢其他股票」，都可以用內置<b>⚖️ 賺蝕比試算器</b>輸入自己嘅預期入市價同止損價，確保潛在回報至少達止損空間嘅 <b>1.5 倍以上</b>先出手。";
+        const volAndPosRule = "<b>量比與位階判讀：</b>🟢 <b>綠色量比（≥ 1.25x）</b>適合確認突破日資金配合；⚪ <b>常態／縮量</b>若配合貼近 20 日線回踩（如 VCP 收縮）反而是賣壓枯竭的好現象；🔴 <b>縮量急升（&lt; 0.80x 且升 &gt; 1%）</b>先屬於假突破警號。詳細原理請看 <a href='guide.html' style='color:#58a6ff;'>📘 指標教學頁</a>。";
         const sizingRules = [
-            "<b>情況 A｜≥ 9.0 分 ＋ 🏆 跑贏大市（優先重拳部署）：</b>中長線大方向跑贏大市（資金站喺你嗰邊），同時短線四關指標發出最佳買入時機，屬真正頂級精選，可用足標準倉位（嚴守單筆 1% 最大止損風險）。",
-            "<b>情況 B｜只有 ≥ 9.0 分、無 🏆 跑贏大市（短線反彈波段）：</b>短線買盤動能極強，但過去 3 個月大趨勢仍跑輸大市，屬「跌深反彈」或「剛起步轉勢」；可參與但注碼減半，到阻力位宜分批鎖定利潤。",
-            "<b>情況 C｜只有 🏆 跑贏大市、分數 &lt; 8.0 分（等買點，唔好急）：</b>底子強但短線可能升過龍超買，今日並非理想買入價；先放入觀察名單，等股價回落靠近 20 日線冷卻、分數重上 8.0 分先出手。",
-            volAndRrRule
+            "<b>港美股雙軌分工（非買入指令，供分開研究）：</b>🇭🇰 <b>港股</b>用四關短線轉勢 (BOLL/MACD/KDJ/RSI，不封頂＋達標加0.5)＋嚴守 -8% 止蝕；🇺🇸 <b>美股</b>已改用 Stage 2 趨勢＋RS63 領頭羊＋VCP 排序，唔再展示會誤導美股的 KDJ/RSI 評分。",
+            "<b>美股睇位階（勿高追）：</b>即使 RS63 極高，偏離 20 日線太遠時短期回調風險較大；優先留意 🟢 <b>貼近 20 日線 (≤5%)</b> 或 <b>VCP 收縮</b> 標的，並配合財報日與板塊新聞評估。",
+            "<b>港股睇四關（分批反彈／順勢）：</b>四關 ≥ 8.0 分代表短線動能轉強；若未帶「🏆 跑贏大市」標籤屬反彈波段，注碼減半並守 -8% 止蝕。",
+            volAndPosRule
         ];
 
         if (currentMarketScope === "US") {
-            title = "🇺🇸 美股日線雷達 (1D) 選股與注碼指南";
-            pill = "美股尺 · 四關動能 + 領頭羊加分";
-            bullets = sizingRules;
-        } else if (currentMarketScope === "HK") {
-            title = "🇭🇰 港股日線雷達 (1D) 選股與止損指南";
-            pill = "港股尺 · 企穩 50 日線 + 嚴守 -8% 止損";
+            cls += " banner-gold";
+            title = "🇺🇸 美股專區：Stage 2 趨勢 ＋ RS63 動能領頭羊 ＋ VCP（已隱藏 KDJ/RSI 四關雜訊）";
+            pill = "美股專用公式 · 強者恆強趨勢市";
             bullets = [
-                "<b>港股計分尺把關：</b>必須同時「企穩 50 日中期線」及「近 20 日跑贏盈富基金 (2800.HK)」先有機會達 8.0 分以上；未達標者最高封頂 6.5 分，自動過濾下跌通道弱勢股。",
-                "<b>情況 A（≥ 9.0 分 ＋ 🏆 跑贏大市）：</b>中期趨勢與短線買點共振，可用標準倉位順勢跟進，但進場後必須嚴格執行 <b>-8% 硬止損</b>。",
-                "<b>情況 C（只有 🏆 跑贏大市、分數 &lt; 8.0 分）：</b>大勢跑贏盈富但短線未到最佳買點，先放入監測清單，等回落靠近 20 日線企穩、分數重上 8.0 分先出手。",
-                volAndRrRule
+                "<b>點解唔顯示四關總分？</b>2 年回測顯示美股用 KDJ/RSI 四關排序 1M 跑輸大市 (-13.4%)，改用純 Trend + RS63 + VCP Top 15 勝率可達 71.4%。因此本區直接按 RS63+VCP 排序，且不受 5.5 分門檻隱藏。",
+                "<b>點搵安全買入位？</b>用上方「🟢 貼近20日線 (≤5%)」或「🔥 VCP 波動收縮」濾鏡搵低風險位；高於 20 日線太多的龍頭宜等回踩或結合新聞／財報確認真突破先跟進。",
+                volAndPosRule
+            ];
+        } else if (currentMarketScope === "HK") {
+            cls += " banner-green";
+            title = "🇭🇰 港股專區：四關轉勢引擎 (BOLL → MACD → KDJ → RSI) ＋ -8% 硬止蝕";
+            pill = "港股專用公式 · 轉勢與波段";
+            bullets = [
+                "<b>港股計分尺（更新版）：</b>以四關技術分為主，取消舊版「未企穩 50 日線就封頂 6.5」限制（回測證實不封頂 1M +85.5%）；若同時企穩 50 日線且近 20 日跑贏盈富 (2800.HK) 則額外加 +0.5 分並獲「🏆 跑贏大市」徽章。",
+                "<b>風控底線：</b>未有「🏆 跑贏大市」的高分股屬反彈波段，建議控制注碼並嚴格設定買入價 <b>-8% 硬止損</b>，切勿因見到高分就滿倉追入。",
+                volAndPosRule
             ];
         } else {
-            title = "📊 日線市場雷達 (1D) 分數與「🏆 跑贏大市」注碼分配指南";
-            pill = "港美股各自計分尺 · 看懂落幾大注";
+            title = "📊 港美股雙軌雷達總覽（建議點上方「只看港股」或「只看美股」切換專用指標）";
+            pill = "港股睇四關 · 美股睇 RS63+VCP";
             bullets = sizingRules;
         }
     } else if (currentPrimaryView === "WATCHLIST") {
@@ -1244,8 +1302,9 @@ function copyAiAnalysisPrompt() {
 `請以專業技術分析交易顧問身份，根據以下「港美股技術流水線雷達」最新掃描數據（當前視圖：${viewLabelMap[currentPrimaryView] || currentPrimaryView}｜範圍：${mktLabelMap[currentMarketScope] || currentMarketScope}），為我評估以下標的並制定具體交易計劃：
 
 【核心交易紀律】
-- 港股優先篩選具備「HK中趨勢+RS20」跑贏大市動能之標的，並嚴格執行 -8% 止損紀律；美股以「US趨勢+RS63 / VCP波動收縮」作優先級加分，真正落單時機必須通過 BOLL → MACD → KDJ → RSI 四關高分確認。
-- 美股週線長線嚴選 ≥ 9.0 分標的；港股週線聚焦 ≥ 8.0 分標的；日線波段需嚴防縮量（量比 < 0.80x）假突破，且潛在賺蝕比（R:R）低於 1 : 1.5 不宜高追。
+- 港股採用「四關短線轉勢 (BOLL/MACD/KDJ/RSI，取消 6.5 封頂) + HK中趨勢+RS20 (+0.5)」，嚴格執行 -8% 硬止損紀律並排除傳統高息公用股。
+- 美股採用「Stage 2 + RS63 動能排名 + VCP 波動收縮」作主力篩選（四關指標僅供回調低吸時機參考），優先考慮貼近 20 日線標的並嚴控 7 日內財報跳空風險；突破股不因布林上軌空間窄而直接否決，請結合新聞、業績與前頂空間評估賺蝕比。
+- 兩地日線／週線均嚴防縮量假突破（量比 < 0.80x 且急升），惟貼近 20 日線低吸時縮量屬於正常賣壓枯竭現象。
 
 【今日篩選標的數據】
 ${stocksLines.join("\n\n")}
@@ -1287,14 +1346,35 @@ function setActiveStyleFilterUI(styleVal) {
     currentStyleFilter = styleVal || "ALL";
     document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
     const idMap = {
-        "ALL": "btn-filter-ALL",
-        "TOP9": "btn-filter-TOP9",
-        "嚴格順勢精選": "btn-filter-STRICT",
-        "寬鬆機會波段": "btn-filter-OPP",
-        "觀察名單": "btn-filter-WATCH"
+        "ALL": ["btn-filter-ALL", "btn-filter-US_ALL"],
+        "TOP9": ["btn-filter-TOP9"],
+        "嚴格順勢精選": ["btn-filter-STRICT"],
+        "寬鬆機會波段": ["btn-filter-OPP"],
+        "觀察名單": ["btn-filter-WATCH"],
+        "US_VCP": ["btn-filter-US_VCP"],
+        "US_NEAR_MID": ["btn-filter-US_NEAR"],
+        "US_EXTENDED": ["btn-filter-US_EXT"]
     };
-    const targetBtn = document.getElementById(idMap[currentStyleFilter] || "btn-filter-ALL");
-    if (targetBtn) targetBtn.classList.add("active");
+    const targets = idMap[currentStyleFilter] || ["btn-filter-ALL", "btn-filter-US_ALL"];
+    targets.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("active");
+    });
+}
+
+function updateFilterBarByMarket() {
+    const hkGrp = document.getElementById("hk-filter-group");
+    const usGrp = document.getElementById("us-filter-group");
+    const useUsMode = (currentPrimaryView === "DAILY" && currentMarketScope === "US");
+    if (hkGrp) hkGrp.style.display = useUsMode ? "none" : "inline-flex";
+    if (usGrp) usGrp.style.display = useUsMode ? "inline-flex" : "none";
+
+    const isUsFilter = currentStyleFilter.startsWith("US_");
+    if (useUsMode && !isUsFilter && currentStyleFilter !== "ALL") {
+        setActiveStyleFilterUI("ALL");
+    } else if (!useUsMode && isUsFilter) {
+        setActiveStyleFilterUI("ALL");
+    }
 }
 
 function maybeAutoSelectUsWeeklyFilter() {
@@ -1361,7 +1441,16 @@ function updateSubMarketCounts() {
 }
 
 function matchesStyleAndScore(el, style) {
+    const qInput = document.getElementById("quick-search-input");
+    const query = qInput ? qInput.value.trim().toLowerCase() : "";
+    if (query) {
+        const hay = (el.getAttribute("data-search") || el.getAttribute("data-ticker") || "").toLowerCase();
+        if (!hay.includes(query)) return false;
+    }
     if (style === "ALL") return true;
+    if (style === "US_VCP") return el.getAttribute("data-vcp") === "1";
+    if (style === "US_NEAR_MID") return el.getAttribute("data-near-mid") === "1";
+    if (style === "US_EXTENDED") return el.getAttribute("data-near-mid") === "0";
     const itemStyle = el.getAttribute("data-style") || "";
     const itemScore = parseFloat(el.getAttribute("data-score") || "0");
     if (style === "TOP9") {
@@ -1379,8 +1468,18 @@ function matchesStyleAndScore(el, style) {
     return itemStyle === style;
 }
 
+function toggleIntradayBox(forceState) {
+    const box = document.getElementById("hk-intraday-ai-content");
+    const btn = document.getElementById("btn-toggle-intraday-box");
+    if (!box) return;
+    const shouldShow = (typeof forceState === "boolean") ? forceState : (box.style.display === "none");
+    box.style.display = shouldShow ? "" : "none";
+    if (btn) btn.textContent = shouldShow ? "▾ 收合" : "▸ 展開盤中雷達";
+}
+
 function applyViewAndFilter() {
     restoreTeleportedWatchlistCards();
+    updateFilterBarByMarket();
     updateSubMarketCounts();
     updateDynamicStrategyBanner();
 
@@ -1594,12 +1693,12 @@ function evaluateRrText(entry, stop, target) {
     } else if (ratio >= 1.5) {
         return {
             cls: "rr-mid",
-            text: `🟡 賺蝕比 1 : ${ratio.toFixed(1)}（潛在 +${rewardPct.toFixed(1)}% / 風險 -${riskPct.toFixed(1)}%｜空間尚可，宜分注）`
+            text: `🟡 距目標空間 1 : ${ratio.toFixed(1)}（潛在 +${rewardPct.toFixed(1)}% / 防守 -${riskPct.toFixed(1)}%｜空間尚可）`
         };
     } else {
         return {
-            cls: "rr-warn",
-            text: `🔴 賺蝕比 1 : ${ratio.toFixed(1)}（潛在 +${rewardPct.toFixed(1)}% / 風險 -${riskPct.toFixed(1)}%｜空間偏窄，慎防撞頂）`
+            cls: "rr-mid",
+            text: `🟡 距上軌空間 1 : ${ratio.toFixed(1)}（潛在 +${rewardPct.toFixed(1)}% / 防守 -${riskPct.toFixed(1)}%｜貼近阻力，突破須配合新聞及板塊，或等回調中軌）`
         };
     }
 }
@@ -1665,6 +1764,15 @@ window.addEventListener("DOMContentLoaded", async () => {
     } else {
         switchPrimaryView("DAILY");
     }
+
+    // 非港股盤中時段自動收合盤中文字框，讓頁面先呈現今日速覽與主榜單
+    try {
+        const hkNow = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Hong_Kong" }));
+        const day = hkNow.getDay();
+        const mins = hkNow.getHours() * 60 + hkNow.getMinutes();
+        const isHkIntraday = (day >= 1 && day <= 5) && ((mins >= 570 && mins < 720) || (mins >= 780 && mins <= 915));
+        toggleIntradayBox(isHkIntraday);
+    } catch (e) {}
 
     // 載入並啟動港股盤中 AI 報告定時刷新
     loadHkIntradayAi(false);

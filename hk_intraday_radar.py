@@ -9,8 +9,10 @@ hk_intraday_radar.py - 港股即日異動掃描器 ＋ Gemini 自動偵測可用
 - 跌穿 VWAP 結構或止蝕即走、15:45 HKT 前全數平倉不過夜
 - 交易時段門禁：09:30-15:15 HKT（剔除 12:00-13:00 午休）為盤中模式；其餘時段自動切換為「次日觀察」模式
 """
+import argparse
 import csv
 import hashlib
+import json
 import os
 import re
 import time
@@ -26,12 +28,32 @@ OUTPUT_TXT_PATH = os.path.join(PROJECT_DIR, "hk_intraday_ai.txt")
 SNAPSHOT_CSV_PATH = os.path.join(PROJECT_DIR, "backtest", "results", "hk_intraday_snapshots.csv")
 RECORD_SNAPSHOT_CSV = os.environ.get("RECORD_SNAPSHOT_CSV", "true").strip().lower() in ("1", "true", "yes", "on")
 
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+
+def _load_local_secret(key: str) -> str:
+    """優先讀取環境變數，否則嘗試讀取本機倉庫外之 %LOCALAPPDATA%/stock-radar/secrets.json"""
+    val = os.environ.get(key, "").strip()
+    if val:
+        return val
+    local_app = os.environ.get("LOCALAPPDATA", "").strip()
+    if not local_app:
+        return ""
+    secret_path = os.path.join(local_app, "stock-radar", "secrets.json")
+    if not os.path.exists(secret_path):
+        return ""
+    try:
+        with open(secret_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return str(data.get(key, "")).strip()
+    except Exception:
+        return ""
+
+
+GEMINI_API_KEY = _load_local_secret("GEMINI_API_KEY")
 
 # Telegram 通知設定
 TELEGRAM_ENABLED = os.environ.get("TELEGRAM_ENABLED", "true").strip().lower() in ("1", "true", "yes", "on")
-TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+TELEGRAM_BOT_TOKEN = _load_local_secret("TELEGRAM_BOT_TOKEN")
+TELEGRAM_CHAT_ID = _load_local_secret("TELEGRAM_CHAT_ID")
 GITHUB_ENV_PATH = os.environ.get("GITHUB_ENV", "").strip()
 
 # 排除不適合純文字分析的專用模型關鍵字
@@ -70,14 +92,36 @@ RATE_LIMIT_SLEEP_SECONDS = 1.5
 ALERT_HASH_PATTERN = re.compile(r"^\[LAST_GOLDEN_ALERT_HASH:\s*([0-9a-f]{16})\s*\]$", re.MULTILINE)
 
 
-def is_intraday_market_session(now_dt: datetime) -> bool:
-    """判斷是否處於港股有效盤中交易窗口（09:30-15:15 HKT，排除 12:00-13:00 午休與週末）"""
+WINDOW_MODE_LABELS = {
+    "A": "僅早市（09:30-11:30 HKT）",
+    "B": "早市＋午市頭段（09:30-11:30 / 13:00-13:45 HKT）",
+    "C": "全日盤中（09:30-12:00 / 13:00-15:15 HKT）",
+}
+DEFAULT_INTRADAY_WINDOW_MODE = "B"
+
+
+def normalize_window_mode(window_mode: str = DEFAULT_INTRADAY_WINDOW_MODE) -> str:
+    mode = str(window_mode or DEFAULT_INTRADAY_WINDOW_MODE).strip().upper()
+    if mode in ("A", "MORNING", "11:30"):
+        return "A"
+    if mode in ("B", "13:45", "EARLY_AFTERNOON"):
+        return "B"
+    if mode in ("C", "15:15", "FULL"):
+        return "C"
+    return DEFAULT_INTRADAY_WINDOW_MODE
+
+
+def is_intraday_market_session(now_dt: datetime, window_mode: str = DEFAULT_INTRADAY_WINDOW_MODE) -> bool:
+    """判斷是否處於港股有效盤中推播窗口（預設方案 B：09:30-11:30 及 13:00-13:45 HKT）"""
     if now_dt.weekday() >= 5:
         return False
+    mode = normalize_window_mode(window_mode)
     t = now_dt.time()
-    morning_session = dt_time(9, 30) <= t < dt_time(12, 0)
-    afternoon_session = dt_time(13, 0) <= t <= dt_time(15, 15)
-    return morning_session or afternoon_session
+    if mode == "A":
+        return dt_time(9, 30) <= t <= dt_time(11, 30)
+    if mode == "B":
+        return (dt_time(9, 30) <= t <= dt_time(11, 30)) or (dt_time(13, 0) <= t <= dt_time(13, 45))
+    return (dt_time(9, 30) <= t < dt_time(12, 0)) or (dt_time(13, 0) <= t <= dt_time(15, 15))
 
 
 def classify_signal_tier(rvol_val: float, vwap_diff: float) -> tuple[str, str]:
@@ -423,6 +467,120 @@ def _record_sent_in_run(digest_hash: str) -> None:
             print(f"[WARN] 寫入 GITHUB_ENV 失敗：{e}")
 
 
+def _post_telegram_message(msg_text: str) -> bool:
+    """共用 Telegram 發送 helper（含重試與 Token 遮罩）"""
+    if not TELEGRAM_ENABLED:
+        print("[INFO] TELEGRAM_ENABLED 已停用，略過 Telegram 通知。")
+        return False
+    if not (TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID):
+        print("[WARN] Telegram 環境變數尚未設定完整（需 TELEGRAM_BOT_TOKEN、TELEGRAM_CHAT_ID）。")
+        return False
+
+    api_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+    for attempt in range(1, RETRY_COUNT + 1):
+        try:
+            resp = requests.post(
+                api_url,
+                json={
+                    "chat_id": TELEGRAM_CHAT_ID,
+                    "text": msg_text,
+                    "disable_web_page_preview": True,
+                },
+                timeout=20,
+            )
+            if resp.status_code == 200 and resp.json().get("ok"):
+                print(f"[OK] 已發送 Telegram 通知至 chat_id={TELEGRAM_CHAT_ID}")
+                return True
+            safe_err = resp.text.replace(TELEGRAM_BOT_TOKEN, "***")[:200]
+            print(f"[WARN] 第 {attempt} 次發送 Telegram 失敗 (HTTP {resp.status_code})：{safe_err}")
+        except Exception as e:
+            safe_msg = str(e).replace(TELEGRAM_BOT_TOKEN, "***")
+            print(f"[WARN] 第 {attempt} 次發送 Telegram 異常：{safe_msg}")
+        if attempt < RETRY_COUNT:
+            time.sleep(RETRY_DELAY_SECONDS)
+    return False
+
+
+DEFAULT_EQUITY_HKD = float(os.environ.get("EQUITY_HKD", "400000") or 400000)
+MIN_FEE_EFFICIENT_HKD = 15_000.0
+KNOWN_HK_LOT_SIZES: dict[str, int] = {
+    "0005.HK": 400, "0011.HK": 100, "0027.HK": 1000, "0175.HK": 1000,
+    "0241.HK": 2000, "0268.HK": 1000, "0285.HK": 500, "0300.HK": 100,
+    "0388.HK": 100, "0669.HK": 500, "0700.HK": 100, "0968.HK": 2000,
+    "0981.HK": 500, "0992.HK": 2000, "1024.HK": 100, "1211.HK": 500,
+    "1810.HK": 200, "2015.HK": 100, "2269.HK": 500, "2382.HK": 100,
+    "2800.HK": 500, "3690.HK": 100, "3888.HK": 1000, "6078.HK": 200,
+    "6181.HK": 100, "6869.HK": 500, "9618.HK": 50, "9660.HK": 600,
+    "9868.HK": 100, "9888.HK": 50, "9988.HK": 100, "9999.HK": 100,
+}
+
+
+def _build_intraday_sizing_hint(ticker: str, price: float, tier_code: str, equity_hkd: float) -> str:
+    """依總資產與 Tier A(10%)/Tier B(5%) 計算建議注碼與參考股數，避免買太少股蝕手續費"""
+    if price <= 0 or equity_hkd <= 0:
+        return "建議注碼：請按整手湊近 HK$20,000（免蝕手續費）"
+    alloc = 0.10 if tier_code == "Tier A" else 0.05
+    target_hkd = equity_hkd * alloc
+    lot = KNOWN_HK_LOT_SIZES.get(ticker)
+    if lot:
+        lots = max(1, int(target_hkd // (price * lot)))
+        shares = lots * lot
+        actual_hkd = shares * price
+        fee_warn = " ⚠️金額偏細易蝕手續費" if actual_hkd < MIN_FEE_EFFICIENT_HKD else ""
+        return f"建議買入：{lots} 手（共 {shares:,} 股，約 HK${actual_hkd:,.0f}）{fee_warn}"
+    approx_shares = int(target_hkd // price)
+    return (
+        f"建議注碼：約 HK${target_hkd:,.0f}（約 {approx_shares:,} 股，於富途按整手湊近；"
+        f"單筆宜 ≥ HK${MIN_FEE_EFFICIENT_HKD:,.0f} 免蝕手續費）"
+    )
+
+
+def _minutes_to_force_exit(now_dt: datetime | None = None) -> int:
+    ref = now_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))
+    cutoff = ref.replace(hour=15, minute=45, second=0, microsecond=0)
+    return int((cutoff - ref).total_seconds() // 60)
+
+
+def send_fast_breakout_telegram_alert(
+    new_snapshots: list[dict],
+    now_hk: str,
+    equity_hkd: float = DEFAULT_EQUITY_HKD,
+    now_dt: datetime | None = None,
+) -> bool:
+    """本機快速輪詢專用：頂部標明即日 15:45 平倉要求，並計算建議注碼／股數避免蝕手續費"""
+    if not new_snapshots:
+        return False
+    mins_left = _minutes_to_force_exit(now_dt)
+    time_banner = f"⏰ 距 15:45 平倉僅餘 {mins_left} 分鐘" if mins_left > 0 else "⏰ 已臨近或超過 15:45 平倉時間"
+    late_warn = "\n⚠️ 尾市餘時不足90分鐘，注意未必夠行+10.35%，切忌勉強追入！" if 0 < mins_left <= 90 else ""
+
+    lines = [
+        "【⚠️ 即日短炒｜必須今日 15:45 HKT 前平倉不過夜】",
+        f"⚡ 港股盤中即時突破快訊｜{now_hk}",
+        f"{time_banner}{late_warn}",
+        "────────────────────",
+    ]
+    for row in new_snapshots[:5]:
+        px = float(row.get("Close") or 0.0)
+        sl_px = round(px * (1.0 - DEFAULT_STOP_LOSS_PCT / 100.0), 3)
+        tp_px = round(px * (1.0 + TARGET_GROSS_TP_PCT / 100.0), 3)
+        sizing_line = _build_intraday_sizing_hint(
+            str(row.get("Ticker") or ""),
+            px,
+            str(row.get("Signal_Tier") or "Tier B"),
+            equity_hkd,
+        )
+        lines.append(
+            f"• {row.get('Ticker')} ({row.get('Name')}) | 現價:{px} ({row.get('Chg_Pct'):+.2f}%) | "
+            f"{row.get('Signal_Tier')} | RVOL:{row.get('RVOL')}x | VWAP乖離:{row.get('VWAP_Diff_Pct'):+.2f}%\n"
+            f"  {sizing_line}\n"
+            f"  止蝕-{DEFAULT_STOP_LOSS_PCT:.1f}%({sl_px}) / 目標+{TARGET_GROSS_TP_PCT:.2f}%({tp_px})"
+        )
+    lines.append("────────────────────")
+    lines.append("下單前核對：限價單｜外盤>內盤｜企穩VWAP｜15:45前必須平倉")
+    return _post_telegram_message("\n".join(lines))
+
+
 def send_telegram_alert_if_golden(
     ai_summary: str,
     candidates: list,
@@ -432,7 +590,7 @@ def send_telegram_alert_if_golden(
     """僅於有效盤中時段且 Gemini 分析包含「黃金機會」時發送 Telegram 通知，並回傳已記錄的 hash"""
     recorded_hash = _read_persisted_alert_hash()
     if not is_intraday:
-        print("[INFO] 目前非港股有效盤中時段（09:30-15:15 HKT，非午休），略過盤中「黃金機會」Telegram 推播。")
+        print("[INFO] 目前非港股有效盤中推播窗口（方案 B：09:30-11:30 / 13:00-13:45 HKT），略過盤中「黃金機會」Telegram 推播。")
         return False, recorded_hash
 
     if not ai_summary or ai_summary.startswith("【"):
@@ -460,6 +618,7 @@ def send_telegram_alert_if_golden(
         trimmed_summary = trimmed_summary[:3200].rstrip() + "\n...（詳見 hk_intraday_ai.txt）"
 
     msg_text = (
+        f"【⚠️ 即日短炒｜必須今日 15:45 HKT 前平倉不過夜】\n"
         f"👑 【港股盤中黃金機會警示】\n"
         f"時間：{now_hk}\n"
         f"候選數：{len(candidates)} 隻（已過濾 Tier C，VWAP乖離<={MAX_VWAP_DIFF_PCT}%）\n"
@@ -469,29 +628,9 @@ def send_telegram_alert_if_golden(
         f"鐵律：Tier A 10%/Tier B 5%｜核對外盤>內盤｜止蝕6.5%~7%（上限-8%）｜止賺+10.35%｜15:45 前平倉"
     )
 
-    api_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-    for attempt in range(1, RETRY_COUNT + 1):
-        try:
-            resp = requests.post(
-                api_url,
-                json={
-                    "chat_id": TELEGRAM_CHAT_ID,
-                    "text": msg_text,
-                    "disable_web_page_preview": True,
-                },
-                timeout=20,
-            )
-            if resp.status_code == 200 and resp.json().get("ok"):
-                _record_sent_in_run(digest_hash)
-                print(f"[OK] 已發送 Telegram 黃金機會通知至 chat_id={TELEGRAM_CHAT_ID}")
-                return True, digest_hash
-            safe_err = resp.text.replace(TELEGRAM_BOT_TOKEN, "***")[:200]
-            print(f"[WARN] 第 {attempt} 次發送 Telegram 失敗 (HTTP {resp.status_code})：{safe_err}")
-        except Exception as e:
-            safe_msg = str(e).replace(TELEGRAM_BOT_TOKEN, "***")
-            print(f"[WARN] 第 {attempt} 次發送 Telegram 異常：{safe_msg}")
-        if attempt < RETRY_COUNT:
-            time.sleep(RETRY_DELAY_SECONDS)
+    if _post_telegram_message(msg_text):
+        _record_sent_in_run(digest_hash)
+        return True, digest_hash
 
     return False, recorded_hash
 
@@ -510,10 +649,16 @@ def write_output_safe(lines: list) -> bool:
     return False
 
 
-def main():
+def run_once(
+    use_gemini: bool = True,
+    equity_hkd: float = DEFAULT_EQUITY_HKD,
+    window_mode: str = DEFAULT_INTRADAY_WINDOW_MODE,
+) -> dict:
+    """執行單次港股盤中掃描"""
     now_dt = datetime.now(ZoneInfo("Asia/Hong_Kong"))
     now_hk = now_dt.strftime("%Y-%m-%d %H:%M HKT")
-    is_intraday = is_intraday_market_session(now_dt)
+    mode = normalize_window_mode(window_mode)
+    is_intraday = is_intraday_market_session(now_dt, window_mode=mode)
 
     mode_banner = (
         "=== 港股即日投機 AI 戰情室（盤中模式） ==="
@@ -552,13 +697,18 @@ def main():
             f"目前暫無同時符合「量比 >= {MIN_RVOL}x ＋ 成交 >= 1,500萬 ＋ 企穩 VWAP 且乖離 <= {MAX_VWAP_DIFF_PCT}%（Tier A/B）」的港股異動標的。"
         ]
     else:
-        ai_summary = analyze_with_gemini(candidates, now_hk, is_intraday)
-        _, persisted_hash = send_telegram_alert_if_golden(ai_summary, candidates, now_hk, is_intraday)
-        report_lines = (
-            header
-            + ["【一、Gemini 精選與買賣點位建議】", ai_summary, "\n" + "-" * 60, "【二、原始異動掃描池（僅 Tier A / Tier B）】"]
-            + candidates
-        )
+        if use_gemini and GEMINI_API_KEY:
+            ai_summary = analyze_with_gemini(candidates, now_hk, is_intraday)
+            _, persisted_hash = send_telegram_alert_if_golden(ai_summary, candidates, now_hk, is_intraday)
+            report_lines = (
+                header
+                + ["【一、Gemini 精選與買賣點位建議】", ai_summary, "\n" + "-" * 60, "【二、原始異動掃描池（僅 Tier A / Tier B）】"]
+                + candidates
+            )
+        else:
+            if is_intraday:
+                send_fast_breakout_telegram_alert(snapshots, now_hk, equity_hkd=equity_hkd, now_dt=now_dt)
+            report_lines = header + ["【原始異動掃描池（僅 Tier A / Tier B）】"] + candidates
 
     if persisted_hash:
         report_lines.append(f"\n[LAST_GOLDEN_ALERT_HASH: {persisted_hash}]")
@@ -575,6 +725,72 @@ def main():
     print(f"Skipped        : {skipped}")
     print(f"Failed         : {failed}")
     print("=============================================")
+    return {"is_intraday": is_intraday, "snapshots": snapshots, "candidates": candidates, "now_hk": now_hk}
+
+
+def run_local_loop(
+    interval_seconds: int = 120,
+    use_gemini: bool = False,
+    max_cycles: int = 0,
+    equity_hkd: float = DEFAULT_EQUITY_HKD,
+    window_mode: str = DEFAULT_INTRADAY_WINDOW_MODE,
+) -> None:
+    """本機盤中極速輪詢（Windows 鎖屏時維持運作，僅在有效推播窗口內於新 Tier A/B 標的出現時通知 Telegram）"""
+    mode = normalize_window_mode(window_mode)
+    window_desc = WINDOW_MODE_LABELS[mode]
+    alerted_today: set[tuple[str, str]] = set()
+    cycle = 0
+    print(f"[LOOP] 啟動港股盤中本機輪詢（每 {interval_seconds} 秒檢查一次｜窗口方案 {mode}：{window_desc}｜總資產 HK${equity_hkd:,.0f}；Ctrl+C 停止）")
+    while max_cycles <= 0 or cycle < max_cycles:
+        cycle += 1
+        now_dt = datetime.now(ZoneInfo("Asia/Hong_Kong"))
+        now_hk = now_dt.strftime("%Y-%m-%d %H:%M HKT")
+        trade_day = now_dt.strftime("%Y-%m-%d")
+
+        if not is_intraday_market_session(now_dt, window_mode=mode):
+            print(f"[{now_hk}] 非有效推播窗口（方案 {mode}：{window_desc}），待命休眠 {interval_seconds}s...")
+        else:
+            try:
+                candidates, snapshots, _, _ = fetch_hk_movers()
+                new_snaps = [s for s in snapshots if (trade_day, s["Ticker"]) not in alerted_today]
+                if new_snaps:
+                    print(f"[{now_hk}] 發現 {len(new_snaps)} 隻新 Tier A/B 突破股：{[s['Ticker'] for s in new_snaps]}")
+                    append_intraday_snapshots(new_snaps, now_hk)
+                    if use_gemini and GEMINI_API_KEY:
+                        ai_summary = analyze_with_gemini(candidates, now_hk, True)
+                        send_telegram_alert_if_golden(ai_summary, candidates, now_hk, True)
+                    else:
+                        send_fast_breakout_telegram_alert(new_snaps, now_hk, equity_hkd=equity_hkd, now_dt=now_dt)
+                    for s in new_snaps:
+                        alerted_today.add((trade_day, s["Ticker"]))
+                else:
+                    print(f"[{now_hk}] 盤中掃描完成：無新增 Tier A/B 突破（累計今日已提示 {len([k for k in alerted_today if k[0] == trade_day])} 隻）")
+            except Exception as e:
+                print(f"[{now_hk}] [WARN] 輪詢掃描異常：{e}")
+
+        if max_cycles > 0 and cycle >= max_cycles:
+            break
+        time.sleep(max(15, interval_seconds))
+
+
+def main(argv: list[str] | None = None):
+    parser = argparse.ArgumentParser(description="港股盤中異動掃描器")
+    parser.add_argument("--loop", action="store_true", help="啟動本機盤中持續輪詢模式（預設僅跑一次）")
+    parser.add_argument("--interval", type=int, default=120, help="輪詢間隔秒數（預設 120 秒）")
+    parser.add_argument("--equity", type=float, default=DEFAULT_EQUITY_HKD, help="總資產 HKD，用於估算 Tier A/B 注碼與股數")
+    parser.add_argument("--window", default=DEFAULT_INTRADAY_WINDOW_MODE, help="盤中推播窗口：A(僅早市09:30-11:30) / B(早市+13:00-13:45，預設) / C(至15:15)")
+    parser.add_argument("--with-gemini", action="store_true", help="輪詢模式亦呼叫 Gemini 分析（預設純極速 Telegram 快訊）")
+    args = parser.parse_args(argv)
+
+    if args.loop:
+        run_local_loop(
+            interval_seconds=args.interval,
+            use_gemini=args.with_gemini,
+            equity_hkd=args.equity,
+            window_mode=args.window,
+        )
+    else:
+        run_once(use_gemini=True, equity_hkd=args.equity, window_mode=args.window)
 
 
 if __name__ == "__main__":
