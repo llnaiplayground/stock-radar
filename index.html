@@ -141,7 +141,7 @@
             <div>
                 <h1>📊 港美股技術流水線雷達</h1>
                 <div class="subtitle">
-                    順序：<b>1. BOLL 賽道 → 2. MACD 定方向 → 3. KDJ 找低位 → 4. RSI 顧氣力背離</b>｜網頁最後更新：2026-12-09 16:03 HKT｜純睇榜單與書籤免金鑰
+                    順序：<b>1. BOLL 賽道 → 2. MACD 定方向 → 3. KDJ 找低位 → 4. RSI 顧氣力背離</b>｜網頁最後更新：2026-12-09 18:06 HKT｜純睇榜單與書籤免金鑰
                 </div>
             </div>
             <div class="action-group">
@@ -201,7 +201,7 @@
 
         <div id="security-panel" class="info-panel">
             <div style="margin-bottom:6px; color:#f0f6fc;">
-                <b>🛡️ 公開倉庫原始碼自動化安全體檢報告</b>（最後檢查時間：2026-12-09 16:03 HKT）
+                <b>🛡️ 公開倉庫原始碼自動化安全體檢報告</b>（最後檢查時間：2026-12-09 18:06 HKT）
             </div>
             <ul style="margin:4px 0 0 18px; padding:0; color:#c9d1d9;">
                 <li>✅ <b>1. 金鑰與憑證洩漏掃描</b>：未發現硬編碼 GitHub Token 或 API Key</li><li>✅ <b>2. 個人私隱與持倉資料檢查</b>：未發現本機用戶路徑、個人電郵或持倉成本紀錄</li><li>✅ <b>3. GitHub Actions 權限與注入檢查</b>：工作流程採用最小權限設定，無指令注入風險</li><li>✅ <b>4. 前端網頁外部腳本與 XSS 檢查</b>：僅載入受信任 Plotly 官方 CDN，金鑰僅存本機</li><li>✅ <b>5. Python 程式碼高危函數檢查</b>：無 eval / exec / shell=True 等高危執行語法</li><li>✅ <b>6. 敏感設定檔殘留檢查</b>：倉庫內無 .env / .key / .db 等敏感檔案</li>
@@ -10912,7 +10912,7 @@ const MKT_SCOPE_KEY = "stock_radar_mkt_scope_v2";
 const HK_INTRADAY_AI_PATH = "hk_intraday_ai.txt";
 const HK_INTRADAY_REFRESH_MS = 60000;
 const ENCRYPTED_FRIEND_STATS = {"v": 1, "alg": "AES-256-GCM-PBKDF2", "iter": 100000, "salt": "W2bD0b71R7t7IHRyyU+4yQ==", "iv": "j531CKnWt0qh3CG8", "ct": "lGgzsevZSfdlQQ0JReJl8KSD/ud6mcQEX2UgxEc5K//gCq+90DYql4Q8wozp9GEZ8VSY7ZDsmyzGdSUREYcyGcG4O3fN4twdXzGaeZ+zY71cASha1ByZBUx00w0yxq/9eRxp7tdTZItVIzCgVMPlHXiaPBN5DcDM1ZI95uRBG7c7rB+39dWIDN6xq+1HObLKfQjT420WaxXDhOGwL0r1U0Lol0e1suO9jE3P+iP5jwfSjFpAgdgtjOEHYzH6YmrpIOt63CQenKB+vyYNLifB/swWGZRHjJ0/vB4x/9gDlh3lmUDNswCvHOT+BRhvMehP0eDSXxYKE/RDQGE45EGCchQvxREP/Vy8AjahEb/Ud0JBrhapRoj1O8GePPQPPC66LwQyj07KUhhiV9SwBq7uKEW8rgC/"};
-const ENCRYPTED_ADMIN_HOLDINGS = {"v": 1, "alg": "AES-256-GCM-PBKDF2", "iter": 100000, "salt": "D8Vi63YPPEBgcHSZxyeC7g==", "iv": "2FqQTiHRnQEM1VFp", "ct": "wWizMuyfxNGrKNwTtDYQCqlf8Kw2C0k2R5h1g4fT0oF1lcfyIOya0s9/MAuOGvX4MZ/3DM1HlCQJ8ApP25Mh997cyFRCcd+eRglymov5UO219yxb7WyyoOD7geqTEYFr/4wd6lkUoAvuXCKGnEbJZXn/HJ5RkDjNbkmeg+M1b3aI0bRLOrScpKCks/ukcTpBVnD0VWMNoLZetTkik+L2lDvnE8YMp1PCMkT0pw=="};
+const ENCRYPTED_ADMIN_HOLDINGS = {"v": 1, "alg": "AES-256-GCM-PBKDF2", "iter": 100000, "salt": "n0pkLwgJNb0zOY7FeNyNbQ==", "iv": "oJUN0Q5X1GDBRFpY", "ct": "tPSsq9fM+yP4Em8X9HzNrZLXwDdznRcUTWgVCw9c9MOJRtz8Ikek/+lP5cGUvyO/Oy6O8Ot7jbo4V02jZ4nq0W8Mm4hxbXEZj4wVs4Iwn/c3tv/yFnzuck2tRn5uFpjZO93qEuPMNVYLXJLtIYY7ulBMxb/kfVlOGzHHl4tlXCislA5QERYviTmTiCAtFoUBB+TGO9xbbp8y8+zhzLz+B49VfLfmt7C7YFRAkA=="};
 
 const VALID_PRIMARY_VIEWS = ["DAILY", "WEEKLY", "WATCHLIST", "CUSTOM"];
 const VALID_MARKET_SCOPES = ["ALL", "HK", "US"];
