@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-10 22:53 HKT",
+  "checked_at": "2026-12-10 23:04 HKT",
   "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -30,9 +30,9 @@
     },
     {
       "id": "local_bridge_sched",
-      "label": "本機 5 大橋樑金鑰與 Windows 背景排程",
+      "label": "本機橋樑與排程環境檢查",
       "status": "PASS",
-      "detail": "5 項金鑰與 5 項排程全綠燈（富途最後同步：2026-12-10）"
+      "detail": "雲端／非 Windows 執行環境（由 GitHub Secrets 託管）"
     },
     {
       "id": "ledger_health",
@@ -41,14 +41,7 @@
       "detail": "帳本結構正常（記錄在案：持倉中 1 筆｜已結算 1 筆）"
     }
   ],
-  "hygiene_checks": [
-    {
-      "id": "token_hygiene",
-      "label": "GitHub Token 有效性與輪換衛生",
-      "status": "PASS",
-      "detail": "Token 有效（已啟用 0 日，下次建議輪換：60 日後）"
-    }
-  ],
+  "hygiene_checks": [],
   "discoveries": [
     {
       "theme_id": "insider_smart_money",
