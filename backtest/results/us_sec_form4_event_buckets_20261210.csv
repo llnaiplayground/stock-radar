@@ -1,0 +1,5 @@
+﻿Bucket,Events_21d,WinRate_21d_Pct,PF_21d,AvgRet_21d_Pct,Events_63d,WinRate_63d_Pct,PF_63d,AvgRet_63d_Pct
+"1_OpenMarket_Insider_Buy (>= $25k, 60d)",15,60.0,3.4,4.86,15,66.67,4.96,13.48
+2_Neutral_No_OpenMarket_Tx,194,52.06,1.23,0.89,193,45.6,1.35,2.04
+"3_Routine_Small_Insider_Sell (< $10M, 45d)",229,55.46,1.72,2.63,223,56.95,3.01,10.14
+"4_Heavy_Insider_Net_Sell (>= $10M, 45d)",137,53.28,1.53,2.55,131,51.91,2.4,9.54

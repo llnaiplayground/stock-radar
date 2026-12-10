@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-10 14:36 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-10 15:09 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-10 14:36 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-10 15:09 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成 2 年零未來函數美國 SEC EDGAR Form 4 內部高層買賣 × 美股 `Stage 2 + RS63 + VCP` 實證回測（`backtest/sec_form4_insider_backtest.py` -> `backtest/results/us_sec_form4_vcp_20261210.csv`）**：
+    - 解析 `502` 隻美股 × `23` 個訊號日共 **`2,488` 份官方 SEC Form 4 XML**（嚴格以公開申報日 `filingDate <= 訊號日` 計，僅統計主動公開市場買入 `Code P` 與賣出 `Code S`）：
+    - **核心發現 1（高層真金增持 `Code P >= $25k` 屬極強正面共振，惟樣本稀少佔 `2.6%`）**：1M 勝率 **`60.00%`**、**PF `3.40`**、單筆平均 **`+4.86%`**；3M 勝率 **`66.67%`**、**PF `4.96`**、單筆平均 **`+13.48%`**（遠超無交易中性組的 1M PF `1.23` / `+0.89%` 及 3M PF `1.35` / `+2.04%`），適合作為候選股正面加分徽章（而不宜將低 RS 股越級排過 Top 1–3 超級動能王）。
+    - **核心發現 2（顛覆直覺避坑：美股強勢股切勿因高層例行 Form 4 賣股 `Code S` 而一票否決）**：一刀切剔除高層賣股會錯殺 10b5-1 常規賣股的美股大牛股，令 `Top 5` 1M 累積回報由基準 **`+307.91%`（PF `2.92`）** 暴跌至 **`+54.58%`（PF `1.57`）**，3M 更由 **`+202.03%`** 變為倒蝕 **`-9.24%`**；即使僅剔除 `>= $10M` 大額淨拋售亦令 `Top 5` 1M 回報降至 `+137.14%`（僅在分散 `Top 15` 組合將 1M 最大回撤由 `-20.14%` 收窄至 `-15.61%`）。故美股排雷應嚴格區分「公司增發抽水（Secondary Offering）」與「高層個人例行 Form 4 減持」。
   - **新增 `radar_excellence.py`「精益求精：AI 跨工具協調 QA ＋ 動態保安衛生 ＋ GitHub 開源投資新角度獵手」並整合入網頁右上角 `⚙️ 更多`（方案 2）**：
     - **支柱一（AI 協調 QA）**：自動核對本機 `daily_scanner.py`、`ai_digest.txt`、雲端 GitHub Raw、本機 `portfolio_state.json` 及 `trades_ledger.csv` 持倉與時效一致性；自動驗證 `GROK_SYSTEM_PROMPT.md` 與 Python 輸出標籤（`🎯即食優先`、`一票否決`、`最低回報`、`FUTU_SYNC`、停用港股短炒 TG）契約對齊；並檢查雲端 GitHub Actions 最新執行結果與本機 5 項排程／憑證健康度。
     - **支柱二（動態保安衛生）**：結合 `security_audit.py --strict` 零容忍靜態掃描、雲端公開 Raw 私隱抽檢、以及 `GITHUB_PAT` API 剩餘額度與 60 日輪換提醒（僅存 SHA-256 指紋，絕不存明文）。
