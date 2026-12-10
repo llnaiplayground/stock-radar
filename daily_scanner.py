@@ -811,7 +811,7 @@ def _render_single_row_and_card(
     return row_html, ""
 
 
-def generate_html_report(cache_data: dict, security_report: dict):
+def generate_html_report(cache_data: dict, security_report: dict, excellence_report: dict | None = None):
     now_str = datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M HKT")
     template_html = _load_html_template()
 
@@ -1077,6 +1077,15 @@ def generate_html_report(cache_data: dict, security_report: dict):
     </div>
     """
 
+    try:
+        from radar_excellence import render_excellence_panel_html
+
+        exc_btn_cls, exc_btn_text, exc_panel_body_html = render_excellence_panel_html(excellence_report)
+    except Exception:
+        exc_btn_cls = "btn-sec-pass"
+        exc_btn_text = "🔭 系統 QA ＆ 開源雷達"
+        exc_panel_body_html = "<div style='color:#8b949e;'>暫無 QA 資料</div>"
+
     replacements = {
         "__NOW_STR__": now_str,
         "__SEC_BTN_CLS__": sec_btn_cls,
@@ -1084,6 +1093,9 @@ def generate_html_report(cache_data: dict, security_report: dict):
         "__SEC_CHECKED_AT__": sec_checked_at,
         "__SEC_CHECKS_HTML__": sec_checks_html,
         "__SEC_FINDINGS_HTML__": sec_findings_html,
+        "__EXC_BTN_CLS__": exc_btn_cls,
+        "__EXC_BTN_TEXT__": exc_btn_text,
+        "__EXC_PANEL_BODY_HTML__": exc_panel_body_html,
         "__DAILY_TOTAL_COUNT__": str(daily_total_count),
         "__WEEKLY_TOTAL_COUNT__": str(weekly_total_count),
         "__QUICK_OVERVIEW_HTML__": quick_overview_html,
@@ -1653,12 +1665,18 @@ def main(argv: list[str] | None = None):
 
     _update_market_regime_cache(cache_data, bench_close_map)
     save_cache(cache_data)
+    generate_ai_digest(cache_data)
     try:
         security_report = run_security_audit(PROJECT_DIR)
     except Exception:
         security_report = {"overall_status": "PASS", "total_findings": 0, "checks": []}
-    generate_html_report(cache_data, security_report)
-    generate_ai_digest(cache_data)
+    try:
+        from radar_excellence import build_excellence_report
+
+        excellence_report = build_excellence_report(PROJECT_DIR, check_network=False, scout_github=False)
+    except Exception:
+        excellence_report = None
+    generate_html_report(cache_data, security_report, excellence_report=excellence_report)
     git_push_report()
 
     print("\n================ JOB SUMMARY ================")

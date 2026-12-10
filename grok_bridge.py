@@ -605,6 +605,14 @@ def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
             force_send=False,
             now_dt=ref_dt,
         )
+        # 平日順帶靜默執行一次快速離線 QA 與保安體檢（無事靜音，僅 FAIL 嚴重斷鏈時去重告警）
+        try:
+            from radar_excellence import build_excellence_report, maybe_send_excellence_telegram
+
+            qa_rep = build_excellence_report(PROJECT_DIR, check_network=False, scout_github=False, now_dt=ref_dt)
+            maybe_send_excellence_telegram(qa_rep, is_weekly_digest=False, force_send=False, now_dt=ref_dt)
+        except Exception:
+            pass
     return {
         "ok": True,
         "mode": "active",
@@ -620,6 +628,7 @@ SCHEDULE_TASK_SPECS = (
     ("StockRadar_Premarket_2200", ["WEEKLY", "/D", "MON,TUE,WED,THU,FRI", "/ST", "22:00"], "us_open_hunter.py --premarket"),
     ("StockRadar_USOpen_2245", ["WEEKLY", "/D", "MON,TUE,WED,THU,FRI", "/ST", "22:45"], "us_open_hunter.py --loop --interval 120 --until-cutoff"),
     ("StockRadar_Watch_30m", ["MINUTE", "/MO", "30"], "grok_bridge.py --scheduled-tick"),
+    ("StockRadar_Excellence_Sat0905", ["WEEKLY", "/D", "SAT", "/ST", "09:05"], "radar_excellence.py --weekly"),
 )
 
 

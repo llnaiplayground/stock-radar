@@ -1,0 +1,39 @@
+# 🛡️ Stock-Radar 系統 QA 協調・保安衛生 ＆ 開源投資新角度報告
+- **檢查時間：** `2026-12-10 14:46 HKT`
+- **整體健康度：** `✅ PASS`（公開倉庫靜態私隱審查：`PASS` / `0` Findings）
+
+## 一、AI 工具跨系統溝通與協調 QA
+- ✅ **三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)**：全數 7 隻港美持倉於本機與雲端完全對齊
+- ✅ **行情快取與 AI 摘要時效性**：港美日線快取處於有效期內（門檻 <= 32h）
+- ✅ **Python ⇄ Grok 決策契約與策略紀律對齊**：即食位標籤、新聞一票否決、最低回報換馬、FUTU_SYNC 及停用港股短炒 TG 全數對齊
+- ✅ **雲端 GitHub Actions 自動掃描健康度**：最近一次 Update Stock Radar 狀態正常 (success)
+- ✅ **本機 5 大橋樑金鑰與 Windows 背景排程**：5 項金鑰與 5 項排程全綠燈（富途最後同步：2026-12-10）
+- ✅ **實戰帳本與策略表現追蹤**：帳本結構正常（記錄在案：持倉中 1 筆｜已結算 1 筆）
+
+## 二、動態保安與憑證衛生巡檢
+- ✅ **靜態 6 大安全維度掃描 (`security_audit.py`)**：0 項風險
+- ✅ **雲端公開 Raw 檔案私隱零洩漏覆核**：線上 ai_digest.txt 與 live_signals.txt 均無金鑰、路徑或成本外洩
+- ✅ **GitHub Token 有效性與輪換衛生**：Token 有效（已啟用 0 日，下次建議輪換：60 日後，API 剩餘額度 4996/5000）
+
+## 三、🔭 GitHub 開源投資新角度精選（互補現有量價盲點）
+> **精益求精原則**：以下開源專案僅作「新因子／新風控假設來源」，切勿未經回測直接套用實盤；睇中任何一項可交由 Antigravity 於本地 `backtest/` 做零未來函數實證。
+
+### 1. 🕵️ 內部人與機構聰明錢：[`dgunning/edgartools`](https://github.com/dgunning/edgartools)（⭐ 2,940｜最近更新 `2026-12-10`）
+- **專案簡介**：Read and analyze SEC EDGAR filings in Python. 10-K, 8-K, XBRL financials, Form 3/4/5, 13F, ADV — clean API, well-typed, MIT-licensed.
+- **互補現有盲點**：於美股 VCP 突破前疊加 SEC Form 4 管理層真金白銀增持、13F 機構建倉或 8-K 公告訊號，過濾純技術假突破。
+- **本機回測驗證方案**：可利用免 Key 官方 SEC EDGAR Form 4 內部人淨買入日期，疊加於 backtest/ 美股 RS63+VCP 訊號對比勝率與 PF 提升幅度。
+
+### 2. ⚡ 期權異動與隱含波動率催化：[`raeidsaqur/fast-vollib`](https://github.com/raeidsaqur/fast-vollib)（⭐ 38｜最近更新 `2026-12-08`）
+- **專案簡介**：Fast-Vollib: Super Fast Kernel-Fused and Optimised Black-Scholes Implied Volatility Calculator for Options. Demo: https://people.maths.ox.ac.uk/saqur/research/fast-vollib-demo
+- **互補現有盲點**：提取美股期權鏈隱含波動率偏度（IV Skew）與異常成交，輔助 22:45 開市首 2H 波段選股與財報前避險。
+- **本機回測驗證方案**：可結合期權 Put/Call IV 偏度或成交量比，於本地 501 隻美股快取回測 5 日短波段期望值。
+
+### 3. 🧭 大市波動率濾網與板塊輪動：[`ricequant/rqalpha`](https://github.com/ricequant/rqalpha)（⭐ 6,923｜最近更新 `2026-12-10`）
+- **專案簡介**：A extendable, replaceable Python algorithmic backtest && trading framework supporting multiple securities
+- **互補現有盲點**：細化 SPY / 02800.HK 偏弱時的防守開關（如 VIX 波動率計算器或行業領先輪動），減少震盪市無謂止蝕。
+- **本機回測驗證方案**：可直接在 857 日跨市場回測框架加入 VIX 波動率政權濾網（Regime Filter），檢驗最大回撤能否進一步收窄。
+
+### 4. 🛡️ 多因子驗證與動態倉位風控：[`r2m-ai/trading-bot`](https://github.com/r2m-ai/trading-bot)（⭐ 98｜最近更新 `2026-11-20`）
+- **專案簡介**：Multi-agent macro trading bot: multi-factor stock scoring, momentum portfolio construction, backtesting vs SPY/Nasdaq, and live Alpaca execution.
+- **互補現有盲點**：引入因子有效性（IC / IR）衰減檢驗與組合風險配置，持續監察現有 RS63 / 四關因子有否退化並優化移動止賺。
+- **本機回測驗證方案**：可於 dual_track_backtest.py 加入滾動因子 IC 檢驗與 ATR 動態移動止賺對比實證。

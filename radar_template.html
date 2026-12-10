@@ -845,6 +845,7 @@
                     <button type="button" class="more-item" onclick="togglePanel('token-panel'); closeMoreMenu();">🔑 金鑰與持倉同步設定</button>
                     <button type="button" class="more-item" id="btn-admin-panel" style="display:none; color:#e3b341;" onclick="togglePanel('admin-panel'); closeMoreMenu();">👑 查詢統計與分享後台</button>
                     <button type="button" class="more-item __SEC_BTN_CLS__" onclick="togglePanel('security-panel'); closeMoreMenu();">__SEC_BTN_TEXT__</button>
+                    <button type="button" class="more-item __EXC_BTN_CLS__" onclick="togglePanel('excellence-panel'); closeMoreMenu();">__EXC_BTN_TEXT__</button>
                 </div>
             </div>
         </div>
@@ -938,6 +939,14 @@
                 __SEC_CHECKS_HTML__
             </ul>
             __SEC_FINDINGS_HTML__
+        </div>
+
+        <div id="excellence-panel" class="info-panel" style="border-color:#a371f7;">
+            <div class="info-panel-head">
+                <b style="color:#f0f6fc;">🔭 精益求精：AI 跨工具協調 QA ＆ 開源投資新角度雷達</b>
+                <button type="button" class="btn-close-panel" onclick="togglePanel('excellence-panel')">✕ 關閉</button>
+            </div>
+            __EXC_PANEL_BODY_HTML__
         </div>
     </header>
 

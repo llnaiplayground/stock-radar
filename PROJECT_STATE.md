@@ -1,9 +1,14 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-10 11:53 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-10 14:36 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-10 12:01 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-10 14:36 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **新增 `radar_excellence.py`「精益求精：AI 跨工具協調 QA ＋ 動態保安衛生 ＋ GitHub 開源投資新角度獵手」並整合入網頁右上角 `⚙️ 更多`（方案 2）**：
+    - **支柱一（AI 協調 QA）**：自動核對本機 `daily_scanner.py`、`ai_digest.txt`、雲端 GitHub Raw、本機 `portfolio_state.json` 及 `trades_ledger.csv` 持倉與時效一致性；自動驗證 `GROK_SYSTEM_PROMPT.md` 與 Python 輸出標籤（`🎯即食優先`、`一票否決`、`最低回報`、`FUTU_SYNC`、停用港股短炒 TG）契約對齊；並檢查雲端 GitHub Actions 最新執行結果與本機 5 項排程／憑證健康度。
+    - **支柱二（動態保安衛生）**：結合 `security_audit.py --strict` 零容忍靜態掃描、雲端公開 Raw 私隱抽檢、以及 `GITHUB_PAT` API 剩餘額度與 60 日輪換提醒（僅存 SHA-256 指紋，絕不存明文）。
+    - **支柱三（開源投資新角度獵手，0 AI Token）**：經 GitHub Search REST API 自動挖掘「① 內部人與機構聰明錢（SEC Form 4 / 13F）、② 期權異動與財報催化（Options Flow / PEAD）、③ 大市波動率政權濾網與板塊輪動、④ 動態移動止賺與無未來函數回測」4 大互補維度高質專案（自動過濾幣圈賭博 Bot／死庫／電郵路徑），生成 `excellence_report.md`、`excellence_status.json` 及網頁 `🔭 系統 QA ＆ 開源雷達` 面板。
+    - **自動化紀律**：平日「無事靜音、僅 FAIL 嚴重斷鏈時報警」；每週六 `09:05 HKT`（`StockRadar_Excellence_Sat0905` 及雲端 `update_radar.yml` 週六班次）自動刷新開源雷達並推送精簡 Telegram 週報。
   - **建立 `GROK_SYSTEM_PROMPT.md`（v2.0）權威指令檔並寫入 `GEMINI.md` 永久連動提醒規則**：將 Grok Bot 完整新版 System Prompt 納入版本追蹤，規定日後凡調整選股邏輯、摘要格式或風控換馬規則，Antigravity 必須同步更新 `GROK_SYSTEM_PROMPT.md` 並主動提醒用戶貼回 Grok。
   - **關閉雲端港股盤中短炒 Telegram 推播（`.github/workflows/hk_intraday.yml`）並升級 Grok 4 步決策與換馬指令（`grok_bridge.py`）**：
     - 雲端 `hk_intraday.yml` 硬設 `TELEGRAM_ENABLED: "false"`，徹底停止推送已證實負期望值之港股盤中即日短炒訊號（僅保留靜默收集快照 CSV）。

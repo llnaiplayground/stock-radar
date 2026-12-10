@@ -79,6 +79,7 @@ jobs:
               python daily_scanner.py --custom-tickers "$CUSTOM_TICKERS" --friend-name "${FRIEND_NAME:-自用}"
             elif [ "$MODE" = "weekly" ]; then
               python daily_scanner.py --timeframe 1wk --force
+              python radar_excellence.py --rebuild-html || true
             else
               python daily_scanner.py --timeframe 1d --force
             fi
@@ -86,6 +87,7 @@ jobs:
             DAY_OF_WEEK=$(TZ='Asia/Hong_Kong' date +%u)
             if [ "$DAY_OF_WEEK" -eq 6 ]; then
               python daily_scanner.py --timeframe 1wk
+              python radar_excellence.py --rebuild-html || true
             else
               python daily_scanner.py --timeframe 1d
             fi
@@ -97,6 +99,12 @@ jobs:
           git add index.html scan_cache.json ai_digest.txt
           if [ -f security_status.json ]; then
             git add security_status.json
+          fi
+          if [ -f excellence_status.json ]; then
+            git add excellence_status.json
+          fi
+          if [ -f excellence_report.md ]; then
+            git add excellence_report.md
           fi
 
           if git diff --cached --quiet; then

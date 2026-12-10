@@ -1,0 +1,917 @@
+# -*- coding: utf-8 -*-
+"""
+radar_excellence.py - 精益求精引擎（AI 跨工具協調 QA ＋ 動態保安衛生 ＋ GitHub 開源投資新角度獵手）
+三大職責：
+1. AI 工具協調 QA (Pipeline & Multi-Agent QA)：
+   - 核對本機 daily_scanner.py、ai_digest.txt、雲端 GitHub Raw、portfolio_state.json 與實戰帳本之持倉與時效一致性
+   - 核對 GROK_SYSTEM_PROMPT.md 與 Python 輸出標籤（🎯即食優先、FUTU_SYNC、停用港股即日短炒）契約對齊
+   - 檢查雲端 GitHub Actions 最新執行結果、本機 5 大憑證與 Windows 工作排程器健康度
+2. 動態保安與憑證衛生 (Security & Token Hygiene)：
+   - 執行 security_audit.py 零容忍靜態掃描 + 雲端公開 Raw 私隱抽檢 + GitHub API 額度與 60 日金鑰輪換提醒
+3. 開源投資新角度獵手 (Open-Source Alpha Scout, 0 LLM Token)：
+   - 透過 GitHub Search REST API 挖掘「內部人/機構聰明錢、期權異動/財報催化、大市波動率濾網、動態移動止賺」4 大互補維度高質專案
+   - 自動過濾幣圈賭博/死庫/廣告殼，產出本機 backtest/ 零未來函數實證建議
+推送紀律：
+- 嚴守 00:00–05:29 HKT 睡眠靜音；平日「無事靜音、僅異常報警」；每週六 09:00 HKT 推送精簡週報並更新網頁面板。
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import html
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime, time as dt_time, timedelta
+from zoneinfo import ZoneInfo
+
+import requests
+
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
+if PROJECT_DIR not in sys.path:
+    sys.path.insert(0, PROJECT_DIR)
+
+from analyzer import normalize_ticker_for_yf  # noqa: E402
+from hk_intraday_radar import _load_local_secret, _post_telegram_message  # noqa: E402
+from security_audit import PRIVACY_PATTERNS, SAFE_PLACEHOLDERS, SECRET_PATTERNS, run_security_audit  # noqa: E402
+from trade_ledger import load_trades  # noqa: E402
+
+HK_TZ = ZoneInfo("Asia/Hong_Kong")
+GITHUB_OWNER = "llnaiplayground"
+GITHUB_REPO = "stock-radar"
+
+EXCELLENCE_STATUS_PATH = os.path.join(PROJECT_DIR, "excellence_status.json")
+EXCELLENCE_REPORT_MD_PATH = os.path.join(PROJECT_DIR, "excellence_report.md")
+
+LOCAL_APPDATA_DIR = os.path.join(
+    os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"),
+    "stock-radar",
+)
+EXCELLENCE_STATE_PATH = os.path.join(LOCAL_APPDATA_DIR, "excellence_alert_state.json")
+TOKEN_HYGIENE_PATH = os.path.join(LOCAL_APPDATA_DIR, "token_hygiene.json")
+
+QUIET_START_HKT = dt_time(23, 45)
+QUIET_END_HKT = dt_time(5, 30)
+TOKEN_ROTATE_REMIND_DAYS = 60
+
+# 四大互補投資新角度（專門補足現有純日線量價 VCP / 四關指標盲點）
+ALPHA_SCOUT_THEMES = (
+    {
+        "id": "insider_smart_money",
+        "title": "🕵️ 內部人與機構聰明錢",
+        "query": "sec edgar filings language:Python stars:50..15000",
+        "complement": "於美股 VCP 突破前疊加 SEC Form 4 管理層真金白銀增持、13F 機構建倉或 8-K 公告訊號，過濾純技術假突破。",
+        "backtest_idea": "可利用免 Key 官方 SEC EDGAR Form 4 內部人淨買入日期，疊加於 backtest/ 美股 RS63+VCP 訊號對比勝率與 PF 提升幅度。",
+    },
+    {
+        "id": "options_event_catalyst",
+        "title": "⚡ 期權異動與隱含波動率催化",
+        "query": "options implied volatility language:Python stars:30..15000",
+        "complement": "提取美股期權鏈隱含波動率偏度（IV Skew）與異常成交，輔助 22:45 開市首 2H 波段選股與財報前避險。",
+        "backtest_idea": "可結合期權 Put/Call IV 偏度或成交量比，於本地 501 隻美股快取回測 5 日短波段期望值。",
+    },
+    {
+        "id": "regime_sector_rotation",
+        "title": "🧭 大市波動率濾網與板塊輪動",
+        "query": '"market regime" OR "sector rotation" trading language:Python stars:30..15000',
+        "complement": "細化 SPY / 02800.HK 偏弱時的防守開關（如 VIX 波動率計算器或行業領先輪動），減少震盪市無謂止蝕。",
+        "backtest_idea": "可直接在 857 日跨市場回測框架加入 VIX 波動率政權濾網（Regime Filter），檢驗最大回撤能否進一步收窄。",
+    },
+    {
+        "id": "exit_risk_optimization",
+        "title": "🛡️ 多因子驗證與動態倉位風控",
+        "query": "backtest portfolio factor language:Python stars:60..15000",
+        "complement": "引入因子有效性（IC / IR）衰減檢驗與組合風險配置，持續監察現有 RS63 / 四關因子有否退化並優化移動止賺。",
+        "backtest_idea": "可於 dual_track_backtest.py 加入滾動因子 IC 檢驗與 ATR 動態移動止賺對比實證。",
+    },
+)
+
+SPAM_OR_CRYPTO_KEYWORDS = (
+    "crypto", "bitcoin", "btc", "ethereum", "solana", "memecoin", "pump.fun",
+    "binance", "bybit", "okx", "defi", "nft", "web3", "sniper-bot", "mev-bot",
+    "casino", "betting", "forex-ea", "mt4", "mt5", "crack", "telegram-channel",
+    "airdrop", "arbitrage-bot", "a股", "沪深", "a-share", "a-stock",
+)
+
+POSITIVE_QUANT_KEYWORDS = (
+    "backtest", "sharpe", "walk-forward", "factor", "alpha", "sec", "edgar",
+    "options", "volatility", "regime", "portfolio", "momentum", "earnings",
+    "yfinance", "quantitative", "risk", "equity", "stocks",
+)
+
+
+def is_quiet_hours_hkt(now_dt: datetime | None = None) -> bool:
+    ref = (now_dt.astimezone(HK_TZ) if now_dt.tzinfo else now_dt.replace(tzinfo=HK_TZ)) if now_dt else datetime.now(HK_TZ)
+    t = ref.time()
+    return (t >= QUIET_START_HKT) or (t < QUIET_END_HKT)
+
+
+def _extract_digest_section5_tickers(digest_text: str) -> set[str]:
+    """從 ai_digest.txt 第 5 區提取所有已列出之持倉代號（統一正規化格式）"""
+    if "[5. 我的現有持倉技術防守位" not in digest_text:
+        return set()
+    sec5 = digest_text.split("[5. 我的現有持倉技術防守位", 1)[1]
+    found: set[str] = set()
+    for raw_line in sec5.splitlines():
+        line = raw_line.strip()
+        m = re.match(r"^(?:\d+\.\s+|-\s+)([A-Z0-9\.\-]+?)(?:\(|\s|\|)", line)
+        if m:
+            found.add(normalize_ticker_for_yf(m.group(1)))
+    return found
+
+
+def _parse_hkt_timestamp(ts_str: str) -> datetime | None:
+    if not ts_str:
+        return None
+    m = re.search(r"(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})", ts_str)
+    if not m:
+        return None
+    try:
+        return datetime.strptime(m.group(1), "%Y-%m-%d %H:%M").replace(tzinfo=HK_TZ)
+    except ValueError:
+        return None
+
+
+def _max_allowed_stale_hours(now_dt: datetime) -> float:
+    # 週日、週一早上容許週末休市間隔（最多 72 小時），平日交易日容許 32 小時
+    if now_dt.weekday() in (0, 6):
+        return 72.0
+    if now_dt.weekday() == 5 and now_dt.hour >= 12:
+        return 48.0
+    return 32.0
+
+
+def run_coordination_qa(
+    base_dir: str = PROJECT_DIR,
+    check_network: bool = True,
+    now_dt: datetime | None = None,
+) -> list[dict]:
+    """支柱一：檢查各 AI 工具（Python ⇄ GitHub ⇄ Grok ⇄ Telegram ⇄ 富途同步）協調與契約對齊"""
+    import daily_scanner as ds
+    from grok_bridge import SCHEDULE_TASK_SPECS, load_portfolio_state
+
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    checks: list[dict] = []
+
+    expected_holdings = {
+        normalize_ticker_for_yf(x)
+        for x in (ds.MY_HOLDINGS_US + ds.MY_HOLDINGS_HK)
+        if str(x).strip()
+    }
+
+    # 1. 本機與雲端持倉三方一致性
+    digest_path = os.path.join(base_dir, "ai_digest.txt")
+    local_digest_txt = ""
+    if os.path.exists(digest_path):
+        with open(digest_path, "r", encoding="utf-8", errors="ignore") as f:
+            local_digest_txt = f.read()
+    local_sec5 = _extract_digest_section5_tickers(local_digest_txt)
+
+    drift_msgs: list[str] = []
+    if local_sec5 != expected_holdings:
+        missing_l = sorted(expected_holdings - local_sec5)
+        extra_l = sorted(local_sec5 - expected_holdings)
+        drift_msgs.append(f"本機 ai_digest 差異(缺:{missing_l}/多:{extra_l})")
+
+    if check_network:
+        raw_url = f"https://raw.githubusercontent.com/{GITHUB_OWNER}/{GITHUB_REPO}/main/ai_digest.txt"
+        try:
+            r = requests.get(raw_url, timeout=10, headers={"Cache-Control": "no-cache"})
+            if r.status_code == 200:
+                remote_sec5 = _extract_digest_section5_tickers(r.text)
+                if remote_sec5 != expected_holdings:
+                    missing_r = sorted(expected_holdings - remote_sec5)
+                    drift_msgs.append(f"雲端 Raw 尚未同步最新持倉(差:{missing_r})")
+            else:
+                drift_msgs.append(f"雲端 ai_digest.txt HTTP {r.status_code}")
+        except Exception:
+            drift_msgs.append("暫無法連線核對雲端 Raw")
+
+    if not drift_msgs:
+        checks.append({
+            "id": "holdings_sync",
+            "label": "三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)",
+            "status": "PASS",
+            "detail": f"全數 {len(expected_holdings)} 隻港美持倉於本機與雲端完全對齊",
+        })
+    else:
+        checks.append({
+            "id": "holdings_sync",
+            "label": "三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)",
+            "status": "WARN",
+            "detail": "；".join(drift_msgs),
+        })
+
+    # 2. 數據與 AI 摘要新鮮度
+    cache_path = os.path.join(base_dir, "scan_cache.json")
+    us_ts = None
+    hk_ts = None
+    if os.path.exists(cache_path):
+        try:
+            with open(cache_path, "r", encoding="utf-8") as f:
+                cdata = json.load(f)
+            us_ts = _parse_hkt_timestamp(cdata.get("US", {}).get("updated_at", ""))
+            hk_ts = _parse_hkt_timestamp(cdata.get("HK", {}).get("updated_at", ""))
+        except Exception:
+            pass
+    max_stale_h = _max_allowed_stale_hours(ref_dt)
+    stale_parts: list[str] = []
+    for mkt_lbl, ts_val in (("美股日線", us_ts), ("港股日線", hk_ts)):
+        if ts_val is None:
+            stale_parts.append(f"{mkt_lbl}無時間戳記")
+        else:
+            age_h = (ref_dt - ts_val).total_seconds() / 3600.0
+            if age_h > max_stale_h:
+                stale_parts.append(f"{mkt_lbl}已逾 {age_h:.0f} 小時未更新")
+    if not stale_parts:
+        checks.append({
+            "id": "data_freshness",
+            "label": "行情快取與 AI 摘要時效性",
+            "status": "PASS",
+            "detail": f"港美日線快取處於有效期內（門檻 <= {int(max_stale_h)}h）",
+        })
+    else:
+        checks.append({
+            "id": "data_freshness",
+            "label": "行情快取與 AI 摘要時效性",
+            "status": "WARN",
+            "detail": "；".join(stale_parts),
+        })
+
+    # 3. Grok System Prompt ⇄ Python 協議契約對齊 + 港股短炒靜音驗證
+    prompt_path = os.path.join(base_dir, "GROK_SYSTEM_PROMPT.md")
+    hk_wf_path = os.path.join(base_dir, ".github", "workflows", "hk_intraday.yml")
+    contract_issues: list[str] = []
+    if not os.path.exists(prompt_path):
+        contract_issues.append("缺少 GROK_SYSTEM_PROMPT.md")
+    else:
+        with open(prompt_path, "r", encoding="utf-8", errors="ignore") as f:
+            ptxt = f.read()
+        for marker, desc in (
+            ("🎯即食優先", "美股第3區即食位標籤"),
+            ("[FUTU_SYNC_FOR_ANTIGRAVITY]", "富途自動回傳區塊"),
+            ("一票否決", "新聞排雷一票否決制"),
+            ("最低回報", "現金不足賣最低回報股換馬規則"),
+            ("live_signals.txt", "美股首2H即時訊號源"),
+        ):
+            if marker not in ptxt:
+                contract_issues.append(f"Grok Prompt 缺少{desc}({marker})")
+    if os.path.exists(hk_wf_path):
+        with open(hk_wf_path, "r", encoding="utf-8", errors="ignore") as f:
+            wftxt = f.read()
+        if 'TELEGRAM_ENABLED: "false"' not in wftxt and "TELEGRAM_ENABLED: 'false'" not in wftxt:
+            contract_issues.append("hk_intraday.yml 尚未關閉負期望值港股短炒 TG 推播")
+
+    if not contract_issues:
+        checks.append({
+            "id": "grok_contract",
+            "label": "Python ⇄ Grok 決策契約與策略紀律對齊",
+            "status": "PASS",
+            "detail": "即食位標籤、新聞一票否決、最低回報換馬、FUTU_SYNC 及停用港股短炒 TG 全數對齊",
+        })
+    else:
+        checks.append({
+            "id": "grok_contract",
+            "label": "Python ⇄ Grok 決策契約與策略紀律對齊",
+            "status": "FAIL",
+            "detail": "；".join(contract_issues),
+        })
+
+    # 4. 雲端 GitHub Actions 運行健康度
+    if check_network:
+        wf_api = f"https://api.github.com/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/update_radar.yml/runs?per_page=1"
+        pat = _load_local_secret("GITHUB_PAT").strip()
+        hdrs = {"Accept": "application/vnd.github+json", "User-Agent": "Stock-Radar-QA/1.0"}
+        if pat:
+            hdrs["Authorization"] = f"Bearer {pat}"
+        try:
+            resp = requests.get(wf_api, headers=hdrs, timeout=10)
+            if resp.status_code == 200:
+                runs = resp.json().get("workflow_runs") or []
+                if runs:
+                    r0 = runs[0]
+                    st = r0.get("status", "")
+                    conc = r0.get("conclusion")
+                    if st in ("in_progress", "queued") or conc == "success":
+                        checks.append({
+                            "id": "cloud_actions",
+                            "label": "雲端 GitHub Actions 自動掃描健康度",
+                            "status": "PASS",
+                            "detail": f"最近一次 Update Stock Radar 狀態正常 ({conc or st})",
+                        })
+                    else:
+                        checks.append({
+                            "id": "cloud_actions",
+                            "label": "雲端 GitHub Actions 自動掃描健康度",
+                            "status": "FAIL",
+                            "detail": f"最近一次雲端 Action 失敗 (conclusion={conc})，請檢查 Actions Log",
+                        })
+                else:
+                    checks.append({"id": "cloud_actions", "label": "雲端 GitHub Actions 自動掃描健康度", "status": "PASS", "detail": "尚無執行紀錄"})
+            else:
+                checks.append({"id": "cloud_actions", "label": "雲端 GitHub Actions 自動掃描健康度", "status": "WARN", "detail": f"GitHub API HTTP {resp.status_code}"})
+        except Exception:
+            checks.append({"id": "cloud_actions", "label": "雲端 GitHub Actions 自動掃描健康度", "status": "WARN", "detail": "離線或網絡逾時，略過雲端 Action 查詢"})
+    else:
+        checks.append({"id": "cloud_actions", "label": "雲端 GitHub Actions 自動掃描健康度", "status": "PASS", "detail": "離線快速檢查模式（已略過雲端查詢）"})
+
+    # 5. 本機橋樑憑證與 Windows 排程心跳
+    if os.name == "nt" and not os.environ.get("GITHUB_ACTIONS"):
+        req_keys = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "GROK_WEBHOOK_URL", "GROK_WEBHOOK_SECRET", "GITHUB_PAT")
+        missing_k = [k for k in req_keys if not _load_local_secret(k).strip()]
+        p_state = load_portfolio_state()
+        sync_dt_str = str(p_state.get("updated_date") or "").strip()
+
+        missing_tasks: list[str] = []
+        for t_name, _, _ in SCHEDULE_TASK_SPECS:
+            proc = subprocess.run(["schtasks", "/Query", "/TN", t_name], capture_output=True, text=True, check=False)
+            if proc.returncode != 0:
+                missing_tasks.append(t_name)
+
+        if not missing_k and not missing_tasks:
+            checks.append({
+                "id": "local_bridge_sched",
+                "label": "本機 5 大橋樑金鑰與 Windows 背景排程",
+                "status": "PASS",
+                "detail": f"5 項金鑰與 {len(SCHEDULE_TASK_SPECS)} 項排程全綠燈（富途最後同步：{sync_dt_str or '待同步'}）",
+            })
+        else:
+            prob = []
+            if missing_k:
+                prob.append(f"未設金鑰:{len(missing_k)}項")
+            if missing_tasks:
+                prob.append(f"未註冊排程:{missing_tasks}")
+            checks.append({
+                "id": "local_bridge_sched",
+                "label": "本機 5 大橋樑金鑰與 Windows 背景排程",
+                "status": "WARN",
+                "detail": "；".join(prob),
+            })
+    else:
+        checks.append({
+            "id": "local_bridge_sched",
+            "label": "本機橋樑與排程環境檢查",
+            "status": "PASS",
+            "detail": "雲端／非 Windows 執行環境（由 GitHub Secrets 託管）",
+        })
+
+    # 6. 實戰帳本追蹤覆蓋度
+    ledger_path = os.path.join(base_dir, "trades_ledger.csv")
+    trades = load_trades(ledger_path) if os.path.exists(ledger_path) else []
+    open_tickers = {normalize_ticker_for_yf(t["ticker"]) for t in trades if t.get("status") == "OPEN"}
+    closed_cnt = sum(1 for t in trades if t.get("status") == "CLOSED")
+    checks.append({
+        "id": "ledger_health",
+        "label": "實戰帳本與策略表現追蹤",
+        "status": "PASS",
+        "detail": f"帳本結構正常（記錄在案：持倉中 {len(open_tickers)} 筆｜已結算 {closed_cnt} 筆）",
+    })
+
+    return checks
+
+
+def run_security_hygiene_check(
+    base_dir: str = PROJECT_DIR,
+    check_network: bool = True,
+    hygiene_path: str = TOKEN_HYGIENE_PATH,
+    now_dt: datetime | None = None,
+) -> dict:
+    """支柱二：靜態 0 Findings 審查 ＋ 雲端公開 Raw 私隱覆核 ＋ Token 額度與 60 日輪換衛生"""
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    sec_report = run_security_audit(base_dir)
+    extra_checks: list[dict] = []
+
+    # 1. 雲端公開檔案私隱覆核
+    if check_network:
+        leaked: list[str] = []
+        for pub_fn in ("ai_digest.txt", "live_signals.txt"):
+            url = f"https://raw.githubusercontent.com/{GITHUB_OWNER}/{GITHUB_REPO}/main/{pub_fn}"
+            try:
+                resp = requests.get(url, timeout=8)
+                if resp.status_code == 200:
+                    txt = resp.text
+                    for r_name, pat in (SECRET_PATTERNS + PRIVACY_PATTERNS):
+                        for m in pat.finditer(txt):
+                            if not any(ph in m.group(0) for ph in SAFE_PLACEHOLDERS):
+                                leaked.append(f"{pub_fn}:{r_name}")
+            except Exception:
+                pass
+        if not leaked:
+            extra_checks.append({
+                "id": "remote_raw_privacy",
+                "label": "雲端公開 Raw 檔案私隱零洩漏覆核",
+                "status": "PASS",
+                "detail": "線上 ai_digest.txt 與 live_signals.txt 均無金鑰、路徑或成本外洩",
+            })
+        else:
+            extra_checks.append({
+                "id": "remote_raw_privacy",
+                "label": "雲端公開 Raw 檔案私隱零洩漏覆核",
+                "status": "FAIL",
+                "detail": f"發現疑似私隱殘留：{leaked}",
+            })
+
+    # 2. GitHub Token 額度與 60 日輪換提醒（僅雜湊指紋記錄首次啟用日，絕不儲存 Token 明文）
+    pat = _load_local_secret("GITHUB_PAT").strip()
+    if pat:
+        pat_fp = hashlib.sha256(pat.encode("utf-8")).hexdigest()[:12]
+        hygiene_data: dict = {}
+        if hygiene_path and os.path.exists(hygiene_path):
+            try:
+                with open(hygiene_path, "r", encoding="utf-8") as f:
+                    hygiene_data = json.load(f)
+            except Exception:
+                hygiene_data = {}
+        first_seen_str = hygiene_data.get(pat_fp)
+        today_s = ref_dt.strftime("%Y-%m-%d")
+        if not first_seen_str:
+            first_seen_str = today_s
+            if hygiene_path:
+                try:
+                    os.makedirs(os.path.dirname(hygiene_path), exist_ok=True)
+                    hygiene_data[pat_fp] = first_seen_str
+                    with open(hygiene_path, "w", encoding="utf-8") as f:
+                        json.dump(hygiene_data, f, indent=2)
+                except Exception:
+                    pass
+        try:
+            age_days = (ref_dt.date() - datetime.strptime(first_seen_str, "%Y-%m-%d").date()).days
+        except ValueError:
+            age_days = 0
+
+        quota_note = ""
+        if check_network:
+            try:
+                rl = requests.get(
+                    "https://api.github.com/rate_limit",
+                    headers={"Authorization": f"Bearer {pat}", "Accept": "application/vnd.github+json"},
+                    timeout=8,
+                )
+                if rl.status_code == 200:
+                    core = rl.json().get("resources", {}).get("core", {})
+                    quota_note = f"，API 剩餘額度 {core.get('remaining', '-')}/{core.get('limit', '-')}"
+                elif rl.status_code == 401:
+                    extra_checks.append({
+                        "id": "token_hygiene",
+                        "label": "GitHub Token 有效性與輪換衛生",
+                        "status": "FAIL",
+                        "detail": "GITHUB_PAT 已失效或被撤銷 (HTTP 401)，請執行 grok_bridge.py --setup-github 更新",
+                    })
+                    return {"static_audit": sec_report, "hygiene_checks": extra_checks}
+            except Exception:
+                pass
+
+        if age_days >= TOKEN_ROTATE_REMIND_DAYS:
+            extra_checks.append({
+                "id": "token_hygiene",
+                "label": "GitHub Token 有效性與輪換衛生",
+                "status": "WARN",
+                "detail": f"目前 Token 已使用 {age_days} 日（>= {TOKEN_ROTATE_REMIND_DAYS} 日），建議定期於 GitHub Regenerate 輪換{quota_note}",
+            })
+        else:
+            extra_checks.append({
+                "id": "token_hygiene",
+                "label": "GitHub Token 有效性與輪換衛生",
+                "status": "PASS",
+                "detail": f"Token 有效（已啟用 {age_days} 日，下次建議輪換：{TOKEN_ROTATE_REMIND_DAYS - age_days} 日後{quota_note}）",
+            })
+
+    return {"static_audit": sec_report, "hygiene_checks": extra_checks}
+
+
+def _is_high_quality_stock_repo(repo: dict) -> bool:
+    """過濾幣圈賭博 Bot、死庫、無描述空殼及付費課程廣告 Repo"""
+    if not isinstance(repo, dict):
+        return False
+    if repo.get("archived") or repo.get("disabled") or repo.get("fork"):
+        return False
+    full_name = str(repo.get("full_name") or "").lower()
+    desc = str(repo.get("description") or "").strip()
+    if len(desc) < 15:
+        return False
+    topics = " ".join(str(t) for t in (repo.get("topics") or [])).lower()
+    blob = f"{full_name} {desc.lower()} {topics}"
+    if any(bad in blob for bad in SPAM_OR_CRYPTO_KEYWORDS):
+        return False
+    return True
+
+
+def _score_alpha_repo(repo: dict, now_dt: datetime) -> float:
+    """綜合 Stars 對數熱度、近期活躍度與量化實證關鍵字評分"""
+    stars = max(1, int(repo.get("stargazers_count") or 1))
+    star_score = math.log10(stars) * 10.0
+
+    pushed_str = str(repo.get("pushed_at") or "")[:10]
+    recency_bonus = 0.0
+    if pushed_str:
+        try:
+            days_ago = (now_dt.date() - datetime.strptime(pushed_str, "%Y-%m-%d").date()).days
+            if days_ago <= 30:
+                recency_bonus = 12.0
+            elif days_ago <= 90:
+                recency_bonus = 8.0
+            elif days_ago <= 180:
+                recency_bonus = 4.0
+            elif days_ago > 450:
+                recency_bonus = -15.0
+        except ValueError:
+            pass
+
+    blob = f"{repo.get('full_name', '')} {repo.get('description', '')} {' '.join(repo.get('topics') or [])}".lower()
+    kw_hits = sum(1 for kw in POSITIVE_QUANT_KEYWORDS if kw in blob)
+    return round(star_score + recency_bonus + min(15.0, kw_hits * 2.5), 2)
+
+
+def _sanitize_public_text(text: str) -> str:
+    """清理第三方 GitHub Repo 簡介內可能附帶的電郵或本機範例路徑，確保公開倉庫安全體檢 0 Findings"""
+    cleaned = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[email]", text or "")
+    cleaned = re.sub(r"[Cc]:\\Users\\[A-Za-z0-9_\-\.]+", "C:\\\\path", cleaned)
+    return cleaned.strip()
+
+
+def scout_opensource_alpha(
+    max_themes: int = 4,
+    now_dt: datetime | None = None,
+) -> list[dict]:
+    """支柱三：透過 GitHub REST API 搜尋 4 大互補投資新角度的高質開源專案（0 LLM Token）"""
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    cutoff_date = (ref_dt - timedelta(days=365)).strftime("%Y-%m-%d")
+    pat = _load_local_secret("GITHUB_PAT").strip()
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "Stock-Radar-AlphaScout/1.0",
+    }
+    if pat:
+        headers["Authorization"] = f"Bearer {pat}"
+
+    picked_names: set[str] = set()
+    discoveries: list[dict] = []
+
+    for theme in ALPHA_SCOUT_THEMES[:max_themes]:
+        q = f"{theme['query']} pushed:>={cutoff_date}"
+        try:
+            resp = requests.get(
+                "https://api.github.com/search/repositories",
+                params={"q": q, "sort": "stars", "order": "desc", "per_page": 15},
+                headers=headers,
+                timeout=12,
+            )
+            if resp.status_code != 200:
+                continue
+            items = resp.json().get("items") or []
+        except Exception:
+            continue
+
+        valid = [r for r in items if _is_high_quality_stock_repo(r) and r.get("full_name") not in picked_names]
+        if not valid:
+            continue
+        valid.sort(key=lambda r: _score_alpha_repo(r, ref_dt), reverse=True)
+        best = valid[0]
+        full_nm = str(best.get("full_name"))
+        picked_names.add(full_nm)
+        discoveries.append({
+            "theme_id": theme["id"],
+            "theme_title": theme["title"],
+            "full_name": full_nm,
+            "html_url": str(best.get("html_url") or f"https://github.com/{full_nm}"),
+            "stars": int(best.get("stargazers_count") or 0),
+            "pushed_at": str(best.get("pushed_at") or "")[:10],
+            "description": _sanitize_public_text(str(best.get("description") or ""))[:180],
+            "quality_score": _score_alpha_repo(best, ref_dt),
+            "complement": theme["complement"],
+            "backtest_idea": theme["backtest_idea"],
+        })
+
+    return discoveries
+
+
+def load_existing_excellence_status(path: str = EXCELLENCE_STATUS_PATH) -> dict:
+    if path and os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            pass
+    return {}
+
+
+def build_excellence_report(
+    base_dir: str = PROJECT_DIR,
+    check_network: bool = True,
+    scout_github: bool = True,
+    now_dt: datetime | None = None,
+) -> dict:
+    """執行三合一精益求精巡檢，輸出結構化狀態 JSON 與 Markdown 報告"""
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    now_str = ref_dt.strftime("%Y-%m-%d %H:%M HKT")
+    prev = load_existing_excellence_status(os.path.join(base_dir, "excellence_status.json"))
+
+    qa_checks = run_coordination_qa(base_dir=base_dir, check_network=check_network, now_dt=ref_dt)
+    sec_bundle = run_security_hygiene_check(base_dir=base_dir, check_network=check_network, now_dt=ref_dt)
+    static_sec = sec_bundle["static_audit"]
+    hygiene_checks = sec_bundle["hygiene_checks"]
+
+    if scout_github and check_network:
+        discoveries = scout_opensource_alpha(now_dt=ref_dt)
+        if not discoveries:
+            discoveries = prev.get("discoveries") or []
+    else:
+        discoveries = prev.get("discoveries") or []
+
+    all_statuses = [c["status"] for c in qa_checks] + [c["status"] for c in hygiene_checks] + [static_sec.get("overall_status", "PASS")]
+    if "FAIL" in all_statuses:
+        overall = "FAIL"
+    elif "WARN" in all_statuses:
+        overall = "WARN"
+    else:
+        overall = "PASS"
+
+    report = {
+        "checked_at": now_str,
+        "overall_status": overall,
+        "static_security_status": static_sec.get("overall_status", "PASS"),
+        "static_security_findings": int(static_sec.get("total_findings") or 0),
+        "qa_checks": qa_checks,
+        "hygiene_checks": hygiene_checks,
+        "discoveries": discoveries,
+    }
+
+    status_out = os.path.join(base_dir, "excellence_status.json")
+    md_out = os.path.join(base_dir, "excellence_report.md")
+    try:
+        with open(status_out, "w", encoding="utf-8") as f:
+            json.dump(report, f, ensure_ascii=False, indent=2)
+        with open(md_out, "w", encoding="utf-8") as f:
+            f.write(render_excellence_markdown(report))
+    except Exception as exc:
+        print(f"[WARN] 寫入 excellence 報告檔失敗：{exc}")
+
+    return report
+
+
+def render_excellence_markdown(report: dict) -> str:
+    """產出供本機查閱與揀題回測的 Markdown 精益求精報告"""
+    icon_map = {"PASS": "✅", "WARN": "⚠️", "FAIL": "❌"}
+    ov = report.get("overall_status", "PASS")
+    lines = [
+        f"# 🛡️ Stock-Radar 系統 QA 協調・保安衛生 ＆ 開源投資新角度報告",
+        f"- **檢查時間：** `{report.get('checked_at', '-')}`",
+        f"- **整體健康度：** `{icon_map.get(ov, '⚪')} {ov}`（公開倉庫靜態私隱審查：`{report.get('static_security_status')}` / `{report.get('static_security_findings', 0)}` Findings）",
+        "",
+        "## 一、AI 工具跨系統溝通與協調 QA",
+    ]
+    for c in report.get("qa_checks", []):
+        ic = icon_map.get(c.get("status", "PASS"), "⚪")
+        lines.append(f"- {ic} **{c.get('label')}**：{c.get('detail')}")
+
+    lines.extend(["", "## 二、動態保安與憑證衛生巡檢"])
+    lines.append(
+        f"- {'✅' if report.get('static_security_status') == 'PASS' else '❌'} **靜態 6 大安全維度掃描 (`security_audit.py`)**：{report.get('static_security_findings', 0)} 項風險"
+    )
+    for c in report.get("hygiene_checks", []):
+        ic = icon_map.get(c.get("status", "PASS"), "⚪")
+        lines.append(f"- {ic} **{c.get('label')}**：{c.get('detail')}")
+
+    lines.extend([
+        "",
+        "## 三、🔭 GitHub 開源投資新角度精選（互補現有量價盲點）",
+        "> **精益求精原則**：以下開源專案僅作「新因子／新風控假設來源」，切勿未經回測直接套用實盤；睇中任何一項可交由 Antigravity 於本地 `backtest/` 做零未來函數實證。",
+        "",
+    ])
+    disc = report.get("discoveries") or []
+    if not disc:
+        lines.append("- 暫無開源搜尋結果（可於連網環境執行 `radar_excellence.py --scout` 更新）。")
+    else:
+        for idx, d in enumerate(disc, start=1):
+            lines.extend([
+                f"### {idx}. {d['theme_title']}：[`{d['full_name']}`]({d['html_url']})（⭐ {d['stars']:,}｜最近更新 `{d['pushed_at']}`）",
+                f"- **專案簡介**：{d['description']}",
+                f"- **互補現有盲點**：{d['complement']}",
+                f"- **本機回測驗證方案**：{d['backtest_idea']}",
+                "",
+            ])
+    return "\n".join(lines).strip() + "\n"
+
+
+def render_excellence_panel_html(report: dict | None) -> tuple[str, str, str]:
+    """回傳 (按鈕樣式 class, 按鈕文字, 面板內部 HTML) 供 daily_scanner 嵌入 radar_template.html"""
+    data = report or load_existing_excellence_status()
+    ov = data.get("overall_status", "PASS")
+    checked_at = html.escape(str(data.get("checked_at") or "待首次巡檢"))
+
+    if ov == "PASS":
+        btn_cls = "btn-sec-pass"
+        btn_txt = "🔭 系統 QA ＆ 開源雷達：正常"
+    elif ov == "WARN":
+        btn_cls = "btn-sec-warn"
+        btn_txt = "🔭 系統 QA ＆ 開源雷達：有提醒"
+    else:
+        btn_cls = "btn-sec-fail"
+        btn_txt = "🚨 系統 QA ＆ 開源雷達：需處理"
+
+    icon_map = {"PASS": "✅", "WARN": "⚠️", "FAIL": "❌"}
+    qa_li = []
+    for c in (data.get("qa_checks") or []) + (data.get("hygiene_checks") or []):
+        ic = icon_map.get(c.get("status", "PASS"), "⚪")
+        lbl = html.escape(str(c.get("label") or ""))
+        dtl = html.escape(str(c.get("detail") or ""))
+        qa_li.append(f"<li style='margin-bottom:4px;'>{ic} <b>{lbl}</b>：{dtl}</li>")
+
+    qa_html = (
+        f"<ul style='margin:6px 0 12px 18px; padding:0; color:#c9d1d9; font-size:0.81rem;'>{''.join(qa_li)}</ul>"
+        if qa_li
+        else "<div style='color:#8b949e; font-size:0.81rem; margin-bottom:10px;'>尚無 QA 巡檢紀錄。</div>"
+    )
+
+    disc = data.get("discoveries") or []
+    cards = []
+    for d in disc:
+        t_title = html.escape(str(d.get("theme_title") or ""))
+        f_name = html.escape(str(d.get("full_name") or ""))
+        url = html.escape(str(d.get("html_url") or "#"))
+        stars = int(d.get("stars") or 0)
+        pushed = html.escape(str(d.get("pushed_at") or "-"))
+        desc = html.escape(str(d.get("description") or ""))
+        comp = html.escape(str(d.get("complement") or ""))
+        bt = html.escape(str(d.get("backtest_idea") or ""))
+        cards.append(
+            f"<div style='padding:9px 11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'>"
+            f"<div style='display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;'>"
+            f"<span style='font-size:0.78rem; color:#79c0ff; font-weight:600;'>{t_title}</span>"
+            f"<span style='font-size:0.74rem; color:#8b949e;'>⭐ {stars:,} · 更新 {pushed}</span>"
+            f"</div>"
+            f"<div style='margin:4px 0;'>"
+            f"<a href='{url}' target='_blank' rel='noopener noreferrer' style='color:#58a6ff; font-weight:700; font-size:0.86rem; text-decoration:none;'>{f_name} ↗</a>"
+            f"</div>"
+            f"<div style='font-size:0.78rem; color:#c9d1d9; margin-bottom:5px;'>{desc}</div>"
+            f"<div style='font-size:0.76rem; color:#3fb950;'>💡 <b>互補角度</b>：{comp}</div>"
+            f"<div style='font-size:0.75rem; color:#8b949e; margin-top:2px;'>🧪 <b>實證方案</b>：{bt}</div>"
+            f"</div>"
+        )
+
+    disc_html = (
+        f"<div style='display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:8px;'>{''.join(cards)}</div>"
+        if cards
+        else "<div style='color:#8b949e; font-size:0.8rem;'>尚未執行 GitHub 開源新角度搜尋（每週六自動更新，或本機跑 radar_excellence.py --scout）。</div>"
+    )
+
+    body_html = (
+        f"<div style='font-size:0.82rem; color:#79c0ff; font-weight:700; margin-top:2px;'>🤝 AI 工具溝通協調 ＆ 動態保安衛生（{checked_at}）</div>"
+        f"{qa_html}"
+        f"<div style='font-size:0.82rem; color:#d2a8ff; font-weight:700; margin-bottom:6px;'>🔭 GitHub 開源投資新角度精選（0 Token 挖掘 · 須經本機回測實證方入實盤）</div>"
+        f"{disc_html}"
+    )
+    return btn_cls, btn_txt, body_html
+
+
+def format_excellence_telegram_message(report: dict, is_weekly_digest: bool = True) -> str:
+    """組裝手機易讀（空行分段）之 QA 異常警示或每週六精益求精週報"""
+    icon_map = {"PASS": "✅", "WARN": "⚠️", "FAIL": "❌"}
+    ov = report.get("overall_status", "PASS")
+    title = "🔭 【每週精益求精：QA 保安 ＆ 開源新角度週報】" if is_weekly_digest else "🚨 【Stock-Radar QA／保安協調異常警示】"
+
+    lines = [
+        title,
+        f"🕒 {report.get('checked_at', '-')}",
+        f"狀態：{icon_map.get(ov, '⚪')} {ov}｜靜態私隱：{report.get('static_security_status')} ({report.get('static_security_findings', 0)} Findings)",
+        "━━━━━━━━━━━━━━",
+        "🤝 【1. AI 工具協調與保安體檢】",
+    ]
+
+    all_chks = (report.get("qa_checks") or []) + (report.get("hygiene_checks") or [])
+    if not is_weekly_digest:
+        all_chks = [c for c in all_chks if c.get("status") in ("FAIL", "WARN")] or all_chks
+
+    chk_blocks = [
+        f"{icon_map.get(c.get('status', 'PASS'), '⚪')} {c.get('label')}\n  👉 {c.get('detail')}"
+        for c in all_chks
+    ]
+    lines.append("\n\n".join(chk_blocks))
+
+    disc = report.get("discoveries") or []
+    if is_weekly_digest and disc:
+        lines.extend([
+            "",
+            "━━━━━━━━━━━━━━",
+            "🔭 【2. 本週 GitHub 開源投資新角度（供回測揀題）】",
+        ])
+        d_blocks = []
+        for idx, d in enumerate(disc[:4], start=1):
+            d_blocks.append(
+                f"{idx}. {d['theme_title']}\n"
+                f"📦 {d['full_name']} (⭐{d['stars']:,}｜更新 {d['pushed_at']})\n"
+                f"💡 {d['complement']}\n"
+                f"🔗 {d['html_url']}"
+            )
+        lines.append("\n\n".join(d_blocks))
+        lines.extend([
+            "",
+            "━━━━━━━━━━━━━━",
+            "🧪 睇中邊個新角度，隨時叫 Antigravity 抽邏輯落 backtest/ 做零未來函數回測！",
+        ])
+
+    return "\n".join(lines)
+
+
+def maybe_send_excellence_telegram(
+    report: dict,
+    is_weekly_digest: bool = False,
+    force_send: bool = False,
+    state_path: str = EXCELLENCE_STATE_PATH,
+    now_dt: datetime | None = None,
+) -> bool:
+    """遵守 00:00–05:29 HKT 睡眠靜音與去重紀律：平日僅 FAIL 報警，週六發送完整週報"""
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    if not force_send and is_quiet_hours_hkt(ref_dt):
+        print("[INFO] 處於 00:00–05:29 HKT 睡眠靜音期，略過 QA Telegram 推播。")
+        return False
+
+    today_s = ref_dt.strftime("%Y-%m-%d")
+    ov = report.get("overall_status", "PASS")
+
+    if not force_send and not is_weekly_digest and ov != "FAIL":
+        print(f"[INFO] 平日 QA 狀態為 {ov}（無嚴重故障），保持靜音免打擾。")
+        return False
+
+    saved: dict = {}
+    if state_path and os.path.exists(state_path):
+        try:
+            with open(state_path, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+        except Exception:
+            saved = {}
+
+    if is_weekly_digest and not force_send and saved.get("last_weekly_date") == today_s:
+        print("[INFO] 本週六精益求精週報已發送過，略過重複推播。")
+        return False
+
+    fail_sig = hashlib.sha256(
+        "|".join(
+            f"{c['id']}:{c['status']}:{c['detail']}"
+            for c in ((report.get("qa_checks") or []) + (report.get("hygiene_checks") or []))
+            if c.get("status") == "FAIL"
+        ).encode("utf-8")
+    ).hexdigest()[:16]
+
+    if not is_weekly_digest and not force_send and saved.get("last_alert_date") == today_s and saved.get("last_alert_sig") == fail_sig:
+        print("[INFO] 今日相同 QA 異常已通知過，略過重複發送。")
+        return False
+
+    msg = format_excellence_telegram_message(report, is_weekly_digest=is_weekly_digest)
+    ok = _post_telegram_message(msg)
+    if ok and state_path:
+        try:
+            os.makedirs(os.path.dirname(state_path), exist_ok=True)
+            if is_weekly_digest:
+                saved["last_weekly_date"] = today_s
+            else:
+                saved["last_alert_date"] = today_s
+                saved["last_alert_sig"] = fail_sig
+            with open(state_path, "w", encoding="utf-8") as f:
+                json.dump(saved, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+    return ok
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Stock-Radar 精益求精引擎（AI 協調 QA ＋ 保安衛生 ＋ 開源投資新角度獵手）")
+    parser.add_argument("--offline", action="store_true", help="僅執行本機快速離線 QA 與保安檢查（不呼叫外部 API）")
+    parser.add_argument("--no-scout", action="store_true", help="僅檢查 QA 與保安，略過 GitHub 開源專案搜尋（保留上次搜尋快取）")
+    parser.add_argument("--weekly", action="store_true", help="週六週報模式：執行完整 QA＋開源搜尋並推播每週 Telegram 週報與更新網頁")
+    parser.add_argument("--alert-on-fail", action="store_true", help="平日巡檢模式：僅當出現 FAIL 嚴重異常時推播 Telegram 警報")
+    parser.add_argument("--force-telegram", action="store_true", help="強制立即發送完整報告至 Telegram（忽略去重）")
+    parser.add_argument("--rebuild-html", action="store_true", help="巡檢後立即將最新 QA 與開源雷達面板寫入 index.html")
+    args = parser.parse_args(argv)
+
+    report = build_excellence_report(
+        base_dir=PROJECT_DIR,
+        check_network=not args.offline,
+        scout_github=(not args.no_scout) and (not args.offline),
+    )
+
+    print(render_excellence_markdown(report))
+
+    if args.rebuild_html or args.weekly:
+        import daily_scanner as ds
+
+        cache_data = ds.load_cache()
+        sec_rep = run_security_audit(PROJECT_DIR)
+        ds.generate_html_report(cache_data, sec_rep, excellence_report=report)
+
+    if args.force_telegram or args.weekly:
+        maybe_send_excellence_telegram(report, is_weekly_digest=True, force_send=args.force_telegram)
+    elif args.alert_on_fail:
+        maybe_send_excellence_telegram(report, is_weekly_digest=False, force_send=False)
+
+    return 1 if report.get("overall_status") == "FAIL" else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

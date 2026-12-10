@@ -126,8 +126,8 @@ Trades_Today:
         with patch.object(gb.subprocess, "run", return_value=fake_proc) as mock_run:
             sched_res = gb.install_windows_schedules(python_exe="python.exe")
         self.assertTrue(sched_res["ok"])
-        self.assertEqual(len(sched_res["installed"]), 4)
-        self.assertEqual(mock_run.call_count, 4)
+        self.assertEqual(len(sched_res["installed"]), 5)
+        self.assertEqual(mock_run.call_count, 5)
 
     def test_dispatch_if_changed_only_triggers_when_files_changed(self):
         with patch.object(gb, "sync_repo_to_github_api", return_value={"ok": True, "changed_count": 0}), patch.object(
