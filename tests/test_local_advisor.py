@@ -9,6 +9,14 @@ import local_advisor as la
 
 
 class TestLocalAdvisor(unittest.TestCase):
+    def setUp(self):
+        self._p_us = patch.object(la.ds, "MY_HOLDINGS_US", ["COST", "LLY"])
+        self._p_hk = patch.object(la.ds, "MY_HOLDINGS_HK", ["06078.HK", "02800.HK", "00300.HK"])
+        self._p_us.start()
+        self._p_hk.start()
+        self.addCleanup(self._p_us.stop)
+        self.addCleanup(self._p_hk.stop)
+
     def test_compute_position_plan_hk_lot_rounding_and_8pct_cap(self):
         item = {
             "ticker": "0300.HK",
@@ -313,6 +321,77 @@ class TestLocalAdvisor(unittest.TestCase):
         self.assertIn("🎯 【每日雙引擎新波段精選】", msg)
         self.assertIn("GMAB(Genmab)", msg)
         self.assertIn("0700.HK(騰訊控股)", msg)
+
+    def test_buyout_flatline_detector_deprioritizes_pinned_stocks(self):
+        brze_pinned = {
+            "ticker": "BRZE",
+            "name": "Braze",
+            "close": 46.64,
+            "boll_mid": 46.50,
+            "boll_up": 46.76,
+            "boll_low": 46.24,
+            "sup1_price": 46.50,
+            "res1_price": 46.76,
+            "trend_ok": True,
+            "rs_value": 101.6,
+            "vcp_tight": True,
+            "rsi1": 74.6,
+        }
+        gmab_healthy = {
+            "ticker": "GMAB",
+            "name": "Genmab",
+            "close": 56.67,
+            "boll_mid": 54.78,
+            "boll_up": 60.64,
+            "boll_low": 48.91,
+            "sup1_price": 54.78,
+            "res1_price": 60.64,
+            "trend_ok": True,
+            "rs_value": 76.5,
+            "vcp_tight": True,
+            "rsi1": 51.3,
+        }
+        is_flat, bw = la.is_suspected_buyout_flatline(brze_pinned)
+        self.assertTrue(is_flat)
+        self.assertAlmostEqual(bw, 1.1)
+        self.assertFalse(la.is_suspected_buyout_flatline(gmab_healthy)[0])
+
+        picks, _ = la.collect_daily_swing_picks(
+            {"US": {"all_items": [brze_pinned, gmab_healthy]}, "HK": {"all_items": []}},
+            equity_hkd=390_009.0,
+            cash_hkd=240_738.0,
+            check_earnings=False,
+        )
+        self.assertEqual(len(picks), 1)
+        self.assertEqual(picks[0]["item"]["ticker"], "GMAB")
+
+        card = la._format_buy_card(brze_pinned, "US", "測試", 390_009.0, 240_738.0)
+        self.assertIn("疑似併購鎖價", card)
+
+    def test_quiet_hours_and_morning_summary_schedule(self):
+        hk_tz = ZoneInfo("Asia/Hong_Kong")
+        # 02:30 HKT must be quiet (False)
+        self.assertFalse(la._is_any_market_watch_window(datetime(2026, 12, 10, 2, 30, tzinfo=hk_tz)))
+        # 23:50 HKT must be quiet (False)
+        self.assertFalse(la._is_any_market_watch_window(datetime(2026, 12, 9, 23, 50, tzinfo=hk_tz)))
+        # 22:30 HKT active (True)
+        self.assertTrue(la._is_any_market_watch_window(datetime(2026, 12, 9, 22, 30, tzinfo=hk_tz)))
+        # 05:35 HKT Thursday is morning summary window
+        self.assertTrue(la.is_morning_summary_window(datetime(2026, 12, 10, 5, 35, tzinfo=hk_tz)))
+        # 05:35 HKT Sunday is NOT morning summary window
+        self.assertFalse(la.is_morning_summary_window(datetime(2026, 12, 13, 5, 35, tzinfo=hk_tz)))
+
+        msg = la.build_morning_summary_telegram(
+            {"US": {"all_items": []}, "HK": {"all_items": []}},
+            equity_hkd=390_000.0,
+            cash_hkd=200_000.0,
+            spillover_lines=["• 🟢 石油能源 隔夜均升 +2.10%：可留意三桶油順勢機會"],
+            check_earnings=False,
+            now_dt=datetime(2026, 12, 10, 5, 30, tzinfo=hk_tz),
+        )
+        self.assertIn("05:30 晨間美股收市總結", msg)
+        self.assertIn("857日回測規律", msg)
+        self.assertIn("石油能源", msg)
 
 
 if __name__ == "__main__":

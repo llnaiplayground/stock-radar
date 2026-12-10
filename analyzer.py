@@ -312,6 +312,28 @@ def compute_reward_risk_ratio(close: float, target_price: float, stop_price: flo
     return round(reward / risk, 2)
 
 
+def extract_recent_chart_bars(df: pd.DataFrame, max_bars: int = 45) -> list[list]:
+    """擷取最近 N 根 K 線與 BOLL(20) 軌道作輕量互動圖表渲染（[日期, Open, High, Low, Close, Mid, Up, Low]）。"""
+    if df is None or getattr(df, "empty", True):
+        return []
+    tail = df.tail(max_bars)
+    bars: list[list] = []
+    for idx_val, row in tail.iterrows():
+        try:
+            d_str = idx_val.strftime("%Y-%m-%d") if hasattr(idx_val, "strftime") else str(idx_val)[:10]
+            o_v = round(float(row["Open"]), 3)
+            h_v = round(float(row["High"]), 3)
+            l_v = round(float(row["Low"]), 3)
+            c_v = round(float(row["Close"]), 3)
+            bm = round(float(row["BOLL_MID"]), 3) if pd.notna(row.get("BOLL_MID")) else c_v
+            bu = round(float(row["BOLL_UPPER"]), 3) if pd.notna(row.get("BOLL_UPPER")) else h_v
+            bl = round(float(row["BOLL_LOWER"]), 3) if pd.notna(row.get("BOLL_LOWER")) else l_v
+            bars.append([d_str, o_v, h_v, l_v, c_v, bm, bu, bl])
+        except Exception:
+            continue
+    return bars
+
+
 def _score_daily_snapshot(df_slice: pd.DataFrame, divergence: str) -> tuple[float, dict]:
     """日線 (1D) 10 分制評分引擎"""
     curr = df_slice.iloc[-1]
@@ -815,6 +837,7 @@ def evaluate_stock(
         "rsi1": round(rsi1, 1),
         "divergence": divergence,
         "summary_comment": summary_comment,
+        "chart_bars": extract_recent_chart_bars(df, 45),
         "df": df,
     }
 

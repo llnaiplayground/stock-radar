@@ -7,6 +7,7 @@ from analyzer import (
     apply_market_dual_track_scoring,
     calculate_indicators,
     compute_reward_risk_ratio,
+    extract_recent_chart_bars,
     normalize_ticker_for_yf,
 )
 
@@ -111,6 +112,15 @@ class TestAnalyzer(unittest.TestCase):
         res_weekly = {"market": "US", "timeframe": "1wk", "total_score": 7.0}
         apply_market_dual_track_scoring(res_weekly, {"trend_ok": True, "vcp_tight": True})
         self.assertEqual(res_weekly["total_score"], 7.0)
+
+    def test_extract_recent_chart_bars_returns_45_ohlc_boll_rows(self):
+        df = calculate_indicators(_make_ohlcv(bars=60))
+        bars = extract_recent_chart_bars(df, max_bars=45)
+        self.assertEqual(len(bars), 45)
+        self.assertEqual(len(bars[-1]), 8)
+        self.assertIsInstance(bars[-1][0], str)
+        self.assertGreater(bars[-1][6], bars[-1][5])
+        self.assertGreater(bars[-1][5], bars[-1][7])
 
 
 if __name__ == "__main__":

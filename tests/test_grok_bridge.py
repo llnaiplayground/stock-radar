@@ -1,0 +1,131 @@
+import os
+import tempfile
+import unittest
+from unittest.mock import MagicMock, patch
+
+import grok_bridge as gb
+
+
+class TestGrokBridge(unittest.TestCase):
+    def test_parse_and_apply_futu_sync_updates_state_and_ledger(self):
+        sample_sync = """
+[FUTU_SYNC_FOR_ANTIGRAVITY]
+Date: 2026-12-10
+Equity_HKD: 392500.00
+Cash_HKD: 185000.00
+Holdings_US: [COST, LLY, GMAB, VRSK]
+Holdings_HK: [00300.HK, 02800.HK, 06078.HK]
+Trades_Today:
+- OPEN | US | VRSK | Verisk | US_First2H | 2026-12-09 | 209.67 | 10.0% | 196.14 | 5日波段
+- CLOSE | VRSK | 2026-12-10 | 231.99 | 止賺 +10%
+[/FUTU_SYNC_FOR_ANTIGRAVITY]
+"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ledger_csv = os.path.join(tmpdir, "trades.csv")
+            state_json = os.path.join(tmpdir, "state.json")
+            scanner_py = os.path.join(tmpdir, "daily_scanner.py")
+            with open(scanner_py, "w", encoding="utf-8") as f:
+                f.write('MY_HOLDINGS_US = ["COST"]\nMY_HOLDINGS_HK = ["02800.HK"]\n')
+
+            res = gb.parse_and_apply_futu_sync(
+                sample_sync,
+                ledger_path=ledger_csv,
+                state_path=state_json,
+                scanner_path=scanner_py,
+            )
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["equity_hkd"], 392500.0)
+            self.assertEqual(res["cash_hkd"], 185000.0)
+            self.assertEqual(res["us_holdings"], ["COST", "LLY", "GMAB", "VRSK"])
+            self.assertEqual(res["trades_opened"], 1)
+            self.assertEqual(res["trades_closed"], 1)
+            self.assertTrue(res["holdings_file_updated"])
+
+            with open(scanner_py, "r", encoding="utf-8") as f:
+                updated_src = f.read()
+            self.assertIn('"VRSK"', updated_src)
+
+    def test_push_to_grok_webhook_posts_payload(self):
+        fake_resp = MagicMock(status_code=200, text="ok")
+        with patch.object(gb.requests, "post", return_value=fake_resp) as mock_post:
+            ok = gb.push_to_grok_webhook("測試訊號", "1. VRSK 現價 209.67", webhook_url="https://example.com/webhook")
+        self.assertTrue(ok)
+        self.assertEqual(mock_post.call_count, 1)
+        sent_json = mock_post.call_args.kwargs["json"]
+        self.assertIn("VRSK", sent_json["message"])
+
+    def test_poll_remote_futu_sync_url_ingests_cash_ratio_and_dedups(self):
+        remote_txt = """
+[FUTU_SYNC_FOR_ANTIGRAVITY]
+Date: 2026-12-10
+Cash_Ratio_Pct: 50.0%
+Holdings_US: [COST, LLY, GMAB]
+Holdings_HK: [00300.HK, 02800.HK, 06078.HK]
+Trades_Today:
+- OPEN | US | VRSK | Verisk | US_First2H | 2026-12-10 | 210.00 | 10.0% | 195.30 | 自動同步
+[/FUTU_SYNC_FOR_ANTIGRAVITY]
+"""
+        fake_resp = MagicMock(status_code=200, text=remote_txt)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ledger_csv = os.path.join(tmpdir, "trades.csv")
+            state_json = os.path.join(tmpdir, "state.json")
+            scanner_py = os.path.join(tmpdir, "daily_scanner.py")
+            with open(scanner_py, "w", encoding="utf-8") as f:
+                f.write('MY_HOLDINGS_US = ["COST"]\nMY_HOLDINGS_HK = ["02800.HK"]\n')
+
+            with patch.object(gb.requests, "get", return_value=fake_resp):
+                res1 = gb.poll_remote_futu_sync_url(
+                    sync_url="https://example.com/futu_sync.txt",
+                    state_path=state_json,
+                    ledger_path=ledger_csv,
+                    scanner_path=scanner_py,
+                    notify_telegram=False,
+                )
+                res2 = gb.poll_remote_futu_sync_url(
+                    sync_url="https://example.com/futu_sync.txt",
+                    state_path=state_json,
+                    ledger_path=ledger_csv,
+                    scanner_path=scanner_py,
+                    notify_telegram=False,
+                )
+
+            self.assertIsNotNone(res1)
+            self.assertEqual(res1["trades_opened"], 1)
+            self.assertIsNone(res2)  # Second poll with identical hash is skipped
+
+    def test_collect_syncable_repo_files_excludes_local_brief_and_scan_cache(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for rel in ("daily_scanner.py", "radar_template.html", "local_brief.txt", "scan_cache.json"):
+                with open(os.path.join(tmpdir, rel), "w", encoding="utf-8") as f:
+                    f.write("test")
+            cache_dir = os.path.join(tmpdir, "backtest", "data_cache")
+            os.makedirs(cache_dir, exist_ok=True)
+            with open(os.path.join(cache_dir, "AAPL.json"), "w", encoding="utf-8") as f:
+                f.write("{}")
+
+            files = gb.collect_syncable_repo_files(tmpdir)
+            rels = [r for r, _ in files]
+            self.assertIn("daily_scanner.py", rels)
+            self.assertIn("radar_template.html", rels)
+            self.assertNotIn("local_brief.txt", rels)
+            self.assertNotIn("scan_cache.json", rels)
+            self.assertFalse(any("data_cache" in r for r in rels))
+
+    def test_scheduled_tick_skips_during_quiet_hours_and_installs_tasks(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        quiet_dt = datetime(2026, 12, 10, 2, 15, tzinfo=ZoneInfo("Asia/Hong_Kong"))
+        res_quiet = gb.run_scheduled_tick(now_dt=quiet_dt)
+        self.assertEqual(res_quiet["mode"], "quiet_hours_skip")
+
+        fake_proc = MagicMock(returncode=0, stdout="SUCCESS", stderr="")
+        with patch.object(gb.subprocess, "run", return_value=fake_proc) as mock_run:
+            sched_res = gb.install_windows_schedules(python_exe="python.exe")
+        self.assertTrue(sched_res["ok"])
+        self.assertEqual(len(sched_res["installed"]), 4)
+        self.assertEqual(mock_run.call_count, 4)
+
+
+if __name__ == "__main__":
+    unittest.main()

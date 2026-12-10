@@ -53,8 +53,8 @@ def _make_item(
 
 class TestDailyScannerDigest(unittest.TestCase):
     def test_holdings_synced_to_latest_portfolio(self):
-        self.assertEqual(ds.MY_HOLDINGS_US, ["COST", "LLY"])
-        self.assertEqual(ds.MY_HOLDINGS_HK, ["06078.HK", "02800.HK", "00300.HK"])
+        self.assertEqual(ds.MY_HOLDINGS_US, ["COST", "LLY", "GMAB", "VRSK"])
+        self.assertEqual(set(ds.MY_HOLDINGS_HK), {"06078.HK", "02800.HK", "00300.HK"})
 
     def test_screen_candidates_tv_fetches_us_momentum_leaders_for_1d(self):
         mcap_resp = MagicMock()
@@ -183,12 +183,79 @@ class TestDailyScannerDigest(unittest.TestCase):
             with open(out_html, "r", encoding="utf-8") as f:
                 html_text = f.read()
 
-        # BRZE 即使只有 5.0 分亦應出現在公開美股區，並使用美股趨勢引擎明細而非 KDJ 明細
+        # BRZE 即使只有 5.0 分亦應出現在公開美股區，使用美股趨勢引擎、橫線鎖死警告及方案 B 雙欄 K 線架構
         self.assertIn("BRZE", html_text)
         self.assertIn("🇺🇸 美股趨勢引擎｜RS +101.6%", html_text)
+        self.assertIn("橫線鎖死(疑收購)", html_text)
+        self.assertIn("workstation-grid", html_text)
+        self.assertIn("detail-kline-canvas", html_text)
+        self.assertIn("tab-btn-US", html_text)
+        self.assertIn("tab-btn-HK", html_text)
         self.assertIn("guide.html", html_text)
-        self.assertIn("overview-grid", html_text)
+        self.assertNotIn("hk_intraday_ai.txt", html_text)
         self.assertNotIn("慎防撞頂", html_text)
+
+    def test_generate_ai_digest_prioritizes_near_sma20_and_skips_14d_earnings_and_flatline(self):
+        brze_flat = {
+            **_make_item("BRZE", "Braze", 46.64, 5.0, 46.76, 46.50, 46.50, trend_ok=True, rs_value=101.6, vcp_tight=True),
+            "boll_up": 46.76,
+            "boll_low": 46.24,
+        }
+        ntsk_extended = _make_item("NTSK", "Netskope", 37.21, 5.5, 37.67, 26.99, 26.99, trend_ok=True, rs_value=162.3, vcp_tight=False)
+        earn_risky = {
+            **_make_item("AVGO", "Broadcom", 204.0, 8.0, 225.0, 196.0, 200.0, trend_ok=True, rs_value=88.0, vcp_tight=True),
+            "earnings_days": 6,
+        }
+        pcor_buyable = {
+            **_make_item("PCOR", "Procore", 79.29, 7.5, 82.21, 76.82, 76.82, trend_ok=True, rs_value=51.5, vcp_tight=True),
+            "earnings_days": 45,
+        }
+
+        cache_data = {
+            "market_regime": {"US": "SPY 724.00 [偏弱(跌穿20日線) -1.0%]", "HK": "02800.HK 22.64 [偏弱]"},
+            "WEEKLY_US": {"updated_at": "2026-12-10 09:00 HKT", "all_items": []},
+            "WEEKLY_HK": {"updated_at": "2026-12-10 09:00 HKT", "all_items": []},
+            "US": {"updated_at": "2026-12-10 09:00 HKT", "all_items": [ntsk_extended, brze_flat, earn_risky, pcor_buyable]},
+            "HK": {"updated_at": "2026-12-10 09:00 HKT", "all_items": []},
+        }
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_path = os.path.join(tmpdir, "ai_digest.txt")
+            with patch.object(ds, "AI_DIGEST_PATH", out_path):
+                ds.generate_ai_digest(cache_data)
+            with open(out_path, "r", encoding="utf-8") as f:
+                text = f.read()
+
+        self.assertIn("Grok選股位階優先序:", text)
+        sec3 = text.split("[3. 美股日線動能領頭羊精選", 1)[1].split("[4. 港股日線順勢精選", 1)[0]
+        # PCOR 貼近 20 日線 (+3.2%<=5%)、無 14 日財報雷區且非併購鎖價，必須排第 1
+        self.assertIn("1. PCOR(Procore)", sec3)
+        self.assertIn("🎯即食優先・動能領頭羊", sec3)
+        self.assertIn("✅貼近20日線(+3.2%<=5%)優先部署", sec3)
+        # NTSK (+37.9% 遠價)、AVGO (6日財報雷區)、BRZE (併購橫線) 全部排在 PCOR 後面
+        self.assertIn("2. NTSK(Netskope)", sec3)
+        self.assertIn("3. AVGO(Broadcom)", sec3)
+        self.assertIn("⚠️距財報僅6日(14日雷區避開)", sec3)
+        self.assertIn("4. BRZE(Braze)", sec3)
+
+    def test_generate_ai_digest_advises_cash_when_weak_market_has_no_near_sma20_picks(self):
+        ntsk_extended = _make_item("NTSK", "Netskope", 37.21, 5.5, 37.67, 26.99, 26.99, trend_ok=True, rs_value=162.3)
+        cache_data = {
+            "market_regime": {"US": "SPY 724.00 [偏弱(跌穿20日線) -1.0%]", "HK": "02800.HK 22.64 [偏弱]"},
+            "WEEKLY_US": {"all_items": []},
+            "WEEKLY_HK": {"all_items": []},
+            "US": {"all_items": [ntsk_extended]},
+            "HK": {"all_items": []},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_path = os.path.join(tmpdir, "ai_digest.txt")
+            with patch.object(ds, "AI_DIGEST_PATH", out_path):
+                ds.generate_ai_digest(cache_data)
+            with open(out_path, "r", encoding="utf-8") as f:
+                text = f.read()
+
+        sec3 = text.split("[3. 美股日線動能領頭羊精選", 1)[1].split("[4. 港股日線順勢精選", 1)[0]
+        self.assertIn("現金留力，今日不勉強開倉", sec3)
 
 
 if __name__ == "__main__":

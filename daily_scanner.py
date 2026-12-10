@@ -57,8 +57,8 @@ GITHUB_WORKFLOW_FILE = "update_radar.yml"
 MIN_PUBLIC_SCORE = 5.5
 
 # 現有持倉清單（每次買入新股或清倉舊股後更新此處，網頁會以 RADAR_ADMIN_KEY 加密跨裝置同步，ai_digest.txt 第 5 區亦會同步更新）
-MY_HOLDINGS_US = ["COST", "LLY"]
-MY_HOLDINGS_HK = ["06078.HK", "02800.HK", "00300.HK"]
+MY_HOLDINGS_US = ["COST", "LLY", "GMAB", "VRSK"]
+MY_HOLDINGS_HK = ["00300.HK", "02800.HK", "06078.HK"]
 
 # 強制納入掃描的觀察名單（已自動包含現有持倉，確保不被大市初篩遺漏）
 CUSTOM_US_WATCHLIST = list(dict.fromkeys(
@@ -545,17 +545,14 @@ def _render_single_row_and_card(
     )
     item["name"] = display_name
 
-    chg_cls = "pos" if item["chg_pct"] >= 0 else "neg"
-    chg_sign = "+" if item["chg_pct"] >= 0 else ""
+    chg_val = float(item.get("chg_pct", 0.0))
+    chg_cls = "pos" if chg_val >= 0 else "neg"
+    chg_sign = "+" if chg_val >= 0 else ""
 
+    total_score = float(item.get("total_score", 0.0))
+    prev_score = float(item.get("prev_score", total_score))
     compare_unit = item.get("compare_unit", "較上日")
-    score_diff = item.get("score_diff", 0.0)
-    if score_diff > 0:
-        diff_html = f'<span class="diff-up">{compare_unit} +{score_diff}</span>'
-    elif score_diff < 0:
-        diff_html = f'<span class="diff-down">{compare_unit} {score_diff}</span>'
-    else:
-        diff_html = f'<span class="diff-flat">{compare_unit}持平 ({item.get("prev_score", item["total_score"])})</span>'
+    score_diff = float(item.get("score_diff", round(total_score - prev_score, 1)))
 
     session_badge = item.get("session_badge", "已收市確認")
     fakeout_status = item.get("fakeout_status", f"量比 {item.get('rvol', 1.0)}x")
@@ -563,24 +560,29 @@ def _render_single_row_and_card(
     if fakeout_cls == "vol-ok":
         vol_tooltip = "成交量高於過去20日平均1.25倍以上，代表有真實資金配合，升勢較可信"
     elif fakeout_cls == "vol-warn":
-        vol_tooltip = "警告：股價上升但成交量低於20日平均0.8倍（價升量縮），最易出現假突破／騙線誘多陷阱，慎防高追"
+        vol_tooltip = "警告：股價上升但成交量低於20日平均0.8倍（價升量縮），慎防假突破陷阱"
     else:
-        vol_tooltip = "成交量處於正常或健康整固水平（下跌或橫行時縮量代表沽壓減輕）"
+        vol_tooltip = "成交量處於正常或健康整固水平（回踩或橫行時縮量代表沽壓減輕）"
 
-    res1_p = item.get("res1_price", item["boll_mid"])
+    boll_mid_v = float(item.get("boll_mid") or 0.0)
+    boll_up_v = float(item.get("boll_up") or boll_mid_v)
+    boll_low_v = float(item.get("boll_low") or boll_mid_v)
+    close_v = float(item.get("close") or 0.0)
+
+    res1_p = float(item.get("res1_price", boll_up_v or close_v))
     res1_l = item.get("res1_label", "阻力1")
-    res1_pct = item.get("res1_pct", 0.0)
-    res2_p = item.get("res2_price", item["boll_up"])
-    res2_pct = item.get("res2_pct", 0.0)
+    res1_pct = item.get("res1_pct", _calc_pct_diff(res1_p, close_v))
+    res2_p = float(item.get("res2_price", boll_up_v or res1_p))
+    res2_pct = item.get("res2_pct", _calc_pct_diff(res2_p, close_v))
 
-    sup1_p = item.get("sup1_price", item["boll_low"])
-    sup1_l = item.get("sup1_label", "支持1")
-    sup1_pct = item.get("sup1_pct", 0.0)
-    sup2_p = item.get("sup2_price", item["boll_low"])
-    sup2_pct = item.get("sup2_pct", 0.0)
+    sup1_p = float(item.get("sup1_price", boll_low_v or close_v))
+    sup1_l = item.get("sup1_label", "防守1")
+    sup1_pct = item.get("sup1_pct", _calc_pct_diff(sup1_p, close_v))
+    sup2_p = float(item.get("sup2_price", boll_low_v or sup1_p))
+    sup2_pct = item.get("sup2_pct", _calc_pct_diff(sup2_p, close_v))
 
     rr_ratio = _get_item_rr_ratio(item, mkt_key, source_tag)
-    def_entry = item["close"]
+    def_entry = close_v
     def_stop = sup1_p
     if mkt_key == "HK" and source_tag != "週線 1W" and def_entry > 0:
         stop_8pct = round(def_entry * 0.92, 2)
@@ -588,44 +590,22 @@ def _render_single_row_and_card(
             def_stop = stop_8pct
     def_target = res1_p
 
-    if def_entry > 0 and 0 < def_stop < def_entry < def_target:
-        init_ratio = (def_target - def_entry) / (def_entry - def_stop)
-        init_rew_pct = ((def_target - def_entry) / def_entry) * 100
-        init_rsk_pct = ((def_entry - def_stop) / def_entry) * 100
-        if init_ratio >= 2.0:
-            init_rr_cls = "rr-good"
-            init_rr_txt = f"🟢 賺蝕比 1 : {init_ratio:.1f}（潛在 +{init_rew_pct:.1f}% / 風險 -{init_rsk_pct:.1f}%｜值博率理想）"
-        elif init_ratio >= 1.5:
-            init_rr_cls = "rr-mid"
-            init_rr_txt = f"🟡 距目標空間 1 : {init_ratio:.1f}（潛在 +{init_rew_pct:.1f}% / 防守 -{init_rsk_pct:.1f}%｜空間尚可）"
-        else:
-            init_rr_cls = "rr-mid"
-            init_rr_txt = f"🟡 距上軌空間 1 : {init_ratio:.1f}（潛在 +{init_rew_pct:.1f}% / 防守 -{init_rsk_pct:.1f}%｜貼近上軌，突破須配合新聞及板塊，或等回調中軌）"
-    else:
-        init_rr_cls = "rr-mid"
-        init_rr_txt = "請輸入有效入市價、止損價及目標價試算賺蝕比"
-
     boll_max = item.get("boll_max", 2)
     macd_max = item.get("macd_max", 3)
     kdj_max = item.get("kdj_max", 3)
     rsi_max = item.get("rsi_max", 2)
+    boll_s = item.get("boll_score", "-")
+    macd_s = item.get("macd_score", "-")
+    kdj_s = item.get("kdj_score", "-")
+    rsi_s = item.get("rsi_score", "-")
+    boll_t = item.get("boll_tag", "-")
+    macd_t = item.get("macd_tag", "-")
+    kdj_t = item.get("kdj_tag", "-")
+    rsi_t = item.get("rsi_tag", "-")
+    divergence = item.get("divergence", "無明顯背離")
 
-    anchor_id = f"{anchor_prefix}{norm_sym.replace('.', '-')}"
-    detail_btn_html = (
-        f'<a href="#{anchor_id}" class="btn-chart">查看詳解</a>'
-        if render_card
-        else "-"
-    )
-
-    name_line = (
-        f'<div class="stock-name">{display_name}</div>'
-        if display_name and display_name != norm_sym
-        else ""
-    )
-    card_title = (
-        f"{idx_label} {norm_sym} · {display_name}"
-        if display_name and display_name != norm_sym
-        else f"{idx_label} {norm_sym}"
+    style_label = item.get("style_label") or (
+        "嚴格順勢精選" if total_score >= 8.0 else ("寬鬆機會波段" if total_score >= 5.5 else "觀察名單")
     )
 
     is_daily_row = (source_tag == "日線 1D" or source_tag == "自選查詢")
@@ -633,193 +613,202 @@ def _render_single_row_and_card(
     rs_val = item.get("rs_value")
     is_vcp = bool(item.get("vcp_tight"))
     is_trend = bool(item.get("trend_ok"))
-    close_v = float(item.get("close") or 0.0)
-    boll_mid_v = float(item.get("boll_mid") or 0.0)
     dist_mid_pct = ((close_v - boll_mid_v) / boll_mid_v * 100.0) if (close_v > 0 and boll_mid_v > 0) else 0.0
     is_near_mid = (close_v > 0 and boll_mid_v > 0 and abs(dist_mid_pct) <= 5.0)
     rs_str = f"RS {float(rs_val):+.1f}%" if rs_val is not None else "RS N/A"
 
-    if is_near_mid:
-        pos_pill_html = f'<span class="vol-pill vol-ok">🟢 貼近20日線 ({dist_mid_pct:+.1f}%)</span>'
-    elif dist_mid_pct > 5.0:
-        pos_pill_html = f'<span class="vol-pill vol-neutral">🟡 偏離中軌 ({dist_mid_pct:+.1f}%｜勿急追)</span>'
-    else:
-        pos_pill_html = f'<span class="vol-pill vol-neutral">⚪ 中軌下方 ({dist_mid_pct:+.1f}%)</span>'
+    boll_width_pct = ((boll_up_v - boll_low_v) / boll_mid_v * 100.0) if boll_mid_v > 0 else 99.0
+    is_buyout_flat = (boll_mid_v > 0 and 0.0 < boll_width_pct < 3.0)
 
-    is_outperform = is_daily_row and is_trend and (rs_val is not None and rs_val > 0)
-    outperform_badge_html = (
-        ' <span class="badge badge-strict">🏆 跑贏大市</span>'
-        if is_outperform
-        else ""
+    is_outperform = is_daily_row and is_trend and (rs_val is not None and float(rs_val) > 0)
+
+    if is_us_daily_mode:
+        engine_badge_txt = f"🇺🇸 美股趨勢引擎｜{rs_str}"
+        if is_buyout_flat:
+            verdict_cls = "verdict-warn"
+            verdict_text = (
+                f"⚠️ 布林通道極窄 ({boll_width_pct:.1f}%) 呈水平橫線，疑似現金收購鎖價或無波幅標的，上方空間受限，切勿盲目買入。"
+            )
+            pos_pill_html = '<span class="mini-pill pill-warn">⚠️ 橫線鎖死(疑收購)</span>'
+        elif is_near_mid and close_v >= boll_mid_v * 0.985:
+            verdict_cls = "verdict-good"
+            verdict_text = (
+                f"🟢 處於 Stage 2 上升趨勢（近3月 {rs_str}），現價貼近 20 日線 ({boll_mid_v})，防守止蝕成本較可控（研究參考，落單前請核對財報與新聞）。"
+            )
+            pos_pill_html = f'<span class="mini-pill pill-good">🟢 貼20日線 ({dist_mid_pct:+.1f}%)</span>'
+        elif dist_mid_pct > 5.0:
+            verdict_cls = "verdict-wait"
+            verdict_text = (
+                f"⏳ 強勢領頭羊（近3月 {rs_str}），惟現價高於 20 日線 {dist_mid_pct:+.1f}%，切勿市價高追，宜等回踩 20 日線 ({boll_mid_v}) 附近或結合重大催化劑評估。"
+            )
+            pos_pill_html = f'<span class="mini-pill pill-wait">⏳ 偏高 {dist_mid_pct:+.1f}% 等回調</span>'
+        else:
+            verdict_cls = "verdict-neutral"
+            verdict_text = (
+                f"⚪ 目前位於 20 日線 ({boll_mid_v}) 下方 ({dist_mid_pct:+.1f}%)，宜等重新企穩 20 日線轉強後再觀察。"
+            )
+            pos_pill_html = f'<span class="mini-pill pill-neutral">⚪ 20日線下 ({dist_mid_pct:+.1f}%)</span>'
+
+        vcp_pill = '<span class="mini-pill pill-vcp">🔥 VCP收縮</span>' if is_vcp else ""
+        rs_pill = f'<span class="mini-pill pill-rs">{rs_str}</span>'
+        left_pills_html = f"{pos_pill_html}{rs_pill}{vcp_pill}"
+    else:
+        if mkt_key == "HK" and source_tag == "日線 1D":
+            engine_badge_txt = f"🇭🇰 港股四關轉勢｜總分 {total_score}/10"
+        else:
+            engine_badge_txt = f"📅 {source_tag}｜總分 {total_score}/10"
+
+        if total_score >= 8.0 and is_outperform:
+            verdict_cls = "verdict-good"
+            verdict_text = (
+                f"🟢 四關總分 {total_score}/10 且企穩中期均線跑贏大市（順勢達標）；{fakeout_status}，若部署須嚴守止蝕參考位 {def_stop}。"
+            )
+            score_cls = "pill-good"
+        elif total_score >= 8.0:
+            verdict_cls = "verdict-wait"
+            verdict_text = (
+                f"🟡 四關總分 {total_score}/10 屬短線動能轉強（未附跑贏大市標籤），若參與反彈波段宜減半注碼並嚴守止蝕 {def_stop}。"
+            )
+            score_cls = "pill-good"
+        elif total_score >= 5.5:
+            verdict_cls = "verdict-neutral"
+            verdict_text = (
+                f"⚪ 四關總分 {total_score}/10 屬機會波段觀察區（{fakeout_status}），宜靠近防守位 {sup1_p} 或等放量轉強再部署。"
+            )
+            score_cls = "pill-wait"
+        else:
+            verdict_cls = "verdict-warn"
+            verdict_text = (
+                f"⚠️ 四關總分 {total_score}/10 低於 5.5 分門檻，短線結構偏弱；若為現有持倉請留意防守止蝕位 {def_stop}。"
+            )
+            score_cls = "pill-neutral"
+
+        out_pill = '<span class="mini-pill pill-rs">🏆 跑贏大市</span>' if is_outperform else ""
+        vol_short_cls = "pill-good" if fakeout_cls == "vol-ok" else ("pill-warn" if fakeout_cls == "vol-warn" else "pill-neutral")
+        rvol_num = item.get("rvol")
+        vol_short_txt = f"量比 {float(rvol_num):.2f}x" if rvol_num is not None else fakeout_status
+        if fakeout_cls == "vol-warn":
+            vol_short_txt = f"⚠️ {vol_short_txt} 縮量"
+        left_pills_html = (
+            f'<span class="mini-pill {score_cls}"><b>{total_score}</b>/10 · {style_label}</span>'
+            f'{out_pill}'
+            f'<span class="mini-pill {vol_short_cls}" title="{vol_tooltip}">{vol_short_txt}</span>'
+        )
+
+    ai_payload = {
+        "idx_label": idx_label,
+        "ticker": norm_sym,
+        "name": display_name,
+        "market": mkt_key,
+        "source": source_tag,
+        "is_us_daily": is_us_daily_mode,
+        "close": close_v,
+        "chg_pct": chg_val,
+        "score": total_score,
+        "prev_score": prev_score,
+        "score_diff": score_diff,
+        "compare_unit": compare_unit,
+        "style": style_label,
+        "session_badge": session_badge,
+        "rvol_status": fakeout_status,
+        "fakeout_cls": fakeout_cls,
+        "vol_tooltip": vol_tooltip,
+        "rr_ratio": rr_ratio,
+        "def_entry": def_entry,
+        "def_stop": def_stop,
+        "def_target": def_target,
+        "boll_mid": boll_mid_v,
+        "boll_up": boll_up_v,
+        "boll_low": boll_low_v,
+        "dist_mid_pct": round(dist_mid_pct, 1),
+        "is_near_mid": is_near_mid,
+        "is_buyout_flat": is_buyout_flat,
+        "res1_p": res1_p,
+        "res1_l": res1_l,
+        "res1_pct": res1_pct,
+        "res2_p": res2_p,
+        "res2_pct": res2_pct,
+        "sup1_p": sup1_p,
+        "sup1_l": sup1_l,
+        "sup1_pct": sup1_pct,
+        "sup2_p": sup2_p,
+        "sup2_pct": sup2_pct,
+        "res1": f"{res1_p} ({res1_l}, +{res1_pct}%)",
+        "res2": f"{res2_p} (+{res2_pct}%)",
+        "sup1": f"{sup1_p} ({sup1_l}, {sup1_pct}%)",
+        "sup2": f"{sup2_p} ({sup2_pct}%)",
+        "gates": f"BOLL {boll_s}/{boll_max}({boll_t}) | MACD {macd_s}/{macd_max}({macd_t}) | KDJ {kdj_s}/{kdj_max}({kdj_t}) | RSI {rsi_s}/{rsi_max}({rsi_t})",
+        "gates_cards": [
+            {"title": "1. BOLL 軌道", "score": f"{boll_s}/{boll_max}", "tag": boll_t, "sub": f"中軌 {boll_mid_v} (上 {boll_up_v} / 下 {boll_low_v})"},
+            {"title": "2. MACD 趨勢", "score": f"{macd_s}/{macd_max}", "tag": macd_t, "sub": f"DIF {item.get('dif', '-')} / DEA {item.get('dea', '-')}"},
+            {"title": "3. KDJ 轉折", "score": f"{kdj_s}/{kdj_max}", "tag": kdj_t, "sub": f"K {item.get('k', '-')} / D {item.get('d', '-')} / J {item.get('j', '-')}"},
+            {"title": "4. RSI 強弱", "score": f"{rsi_s}/{rsi_max}", "tag": rsi_t, "sub": f"RSI1 {item.get('rsi1', '-')} ({divergence})"},
+        ],
+        "rsi1": item.get("rsi1", 50.0),
+        "divergence": divergence,
+        "trend_ok": is_trend,
+        "rs_value": rs_val,
+        "rs_str": rs_str,
+        "vcp_tight": is_vcp,
+        "is_outperform": is_outperform,
+        "badge_text": item.get("badge_text", ""),
+        "engine_badge": engine_badge_txt,
+        "verdict_cls": verdict_cls,
+        "verdict_text": verdict_text,
+        "chart_bars": item.get("chart_bars") or [],
+    }
+    ai_data_attr = base64.b64encode(json.dumps(ai_payload, ensure_ascii=False).encode("utf-8")).decode("ascii")
+
+    search_attr = f"{norm_sym} {display_name}".lower().replace('"', "")
+    anchor_id = f"{anchor_prefix}{norm_sym.replace('.', '-')}"
+    data_attrs = (
+        f'id="{anchor_id}" data-ticker="{norm_sym}" data-market="{mkt_key}" data-source="{source_tag}" '
+        f'data-style="{style_label}" data-score="{total_score}" '
+        f'data-vcp="{"1" if is_vcp else "0"}" data-near-mid="{"1" if (is_near_mid and not is_buyout_flat) else "0"}" '
+        f'data-trend="{"1" if is_trend else "0"}" data-engine="{engine_badge_txt}" '
+        f'data-search="{search_attr}"'
     )
-    if is_us_daily_mode and is_vcp:
-        outperform_badge_html += ' <span class="badge badge-opp">🔥 VCP收縮</span>'
 
     hide_attr = ' style="display:none;"' if hidden_by_default else ""
     custom_class = " my-custom-item" if hidden_by_default else ""
     ticker_escaped = norm_sym.replace("'", "\\'")
     bm_btn_html = (
         f'<button type="button" class="btn-bookmark" data-bm-ticker="{norm_sym}" '
-        f'title="加入／移除我的監測清單" onclick="toggleBookmark(\'{ticker_escaped}\')">☆</button>'
+        f'title="加入／移除持倉與監測清單" onclick="event.stopPropagation(); toggleBookmark(\'{ticker_escaped}\')">☆</button>'
     )
     remove_btn_html = (
         f'<button type="button" class="btn-remove-item" title="從本機查詢紀錄移除" '
-        f'onclick="removeMyCustomTicker(\'{ticker_escaped}\')">✕</button>'
+        f'onclick="event.stopPropagation(); removeMyCustomTicker(\'{ticker_escaped}\')">✕</button>'
         if anchor_prefix == "custom-detail-"
         else ""
     )
-
-    ai_payload = {
-        "ticker": norm_sym,
-        "name": display_name,
-        "market": mkt_key,
-        "source": source_tag,
-        "close": item["close"],
-        "chg_pct": item["chg_pct"],
-        "score": item["total_score"],
-        "prev_score": item.get("prev_score", item["total_score"]),
-        "style": item["style_label"],
-        "rvol_status": fakeout_status,
-        "rr_ratio": rr_ratio,
-        "boll_mid": item["boll_mid"],
-        "boll_up": item["boll_up"],
-        "boll_low": item["boll_low"],
-        "res1": f"{res1_p} ({res1_l}, +{res1_pct}%)",
-        "res2": f"{res2_p} (+{res2_pct}%)",
-        "sup1": f"{sup1_p} ({sup1_l}, {sup1_pct}%)",
-        "sup2": f"{sup2_p} ({sup2_pct}%)",
-        "gates": f"BOLL {item['boll_score']}/{boll_max}({item['boll_tag']}) | MACD {item['macd_score']}/{macd_max}({item['macd_tag']}) | KDJ {item['kdj_score']}/{kdj_max}({item['kdj_tag']}) | RSI {item['rsi_score']}/{rsi_max}({item['rsi_tag']})",
-        "rsi1": item["rsi1"],
-        "divergence": item["divergence"],
-        "trend_ok": item.get("trend_ok"),
-        "rs_value": item.get("rs_value"),
-        "vcp_tight": item.get("vcp_tight"),
-        "badge_text": item.get("badge_text", ""),
-    }
-    ai_data_attr = base64.b64encode(json.dumps(ai_payload, ensure_ascii=False).encode("utf-8")).decode("ascii")
-
-    search_attr = f"{norm_sym} {display_name}".lower().replace('"', "")
-    data_attrs = (
-        f'data-ticker="{norm_sym}" data-market="{mkt_key}" data-source="{source_tag}" '
-        f'data-card-id="{anchor_id if render_card else ""}" data-style="{item["style_label"]}" '
-        f'data-score="{item["total_score"]}" data-vcp="{"1" if is_vcp else "0"}" '
-        f'data-near-mid="{"1" if is_near_mid else "0"}" data-trend="{"1" if is_trend else "0"}" '
-        f'data-search="{search_attr}"'
+    short_name_html = (
+        f'<span class="sli-name">{display_name}</span>'
+        if display_name and display_name != norm_sym
+        else ""
     )
 
-    if is_us_daily_mode:
-        col4_html = (
-            f'<span class="score-pill">{rs_str}</span><br>'
-            f'<span class="badge {"badge-strict" if is_trend else "badge-watch"}">{"Stage 2 趨勢" if is_trend else "趨勢觀察"}</span><br>'
-            f'<span class="diff-flat">{"🔥 VCP蓄勢" if is_vcp else "常態波幅"}</span>'
-        )
-        col5_html = f'<span class="vol-pill {fakeout_cls}" title="{vol_tooltip}">{fakeout_status}</span><br>{pos_pill_html}'
-        col7_html = (
-            f'<small>趨勢: {"✅ Stage 2 多頭" if is_trend else "⏳ 未達 Stage 2"}</small><br>'
-            f'<small>RS63: {rs_str} (vs SPY)</small><br>'
-            f'<small>VCP收縮: {"✅ 波幅收窄" if is_vcp else "常態波幅"}</small><br>'
-            f'<small>20日線({item["boll_mid"]}): {dist_mid_pct:+.1f}%</small>'
-        )
-        card_badge_html = f'<span class="badge {"badge-strict" if is_trend else "badge-watch"}">🇺🇸 美股趨勢引擎｜{rs_str}</span>'
-        card_metrics_html = (
-            f'<span>20日線 (BOLL中軌): <b>{item["boll_mid"]}</b> (上 {item["boll_up"]} / 下 {item["boll_low"]})</span>'
-            f'<span>距20日線: <b>{dist_mid_pct:+.1f}%</b></span>'
-            f'<span>RS63 (vs SPY): <b>{rs_str}</b></span>'
-            f'<span>VCP狀態: <b>{"收縮蓄勢" if is_vcp else "常態"}</b></span>'
-            f'<span>RSI1 (僅供超買參考): <b>{item["rsi1"]}</b> ({item["divergence"]})</span>'
-        )
-        card_comment_html = (
-            f"【🇺🇸 美股趨勢領頭羊參考｜非買入指令】{('處於 Stage 2 上升趨勢，' if is_trend else '尚未完整符合 Stage 2 趨勢，')}"
-            f"近 3 個月 {rs_str}；{'現價貼近 20 日線附近，止蝕防守成本較可控。' if is_near_mid else ('現價高於 20 日線 ' + f'{dist_mid_pct:+.1f}%，勿急於市價高追，可留意回踩中軌。' if dist_mid_pct > 5 else '目前位於 20 日線下方，宜等企穩轉強先觀察。')}"
-        )
-    else:
-        col4_html = (
-            f'<span class="score-pill">{item["total_score"]} / 10</span><br>'
-            f'<span class="badge {item["style_badge"]}">{item["style_label"]}</span><br>'
-            f'{diff_html}'
-        )
-        col5_html = f'<span class="vol-pill {fakeout_cls}" title="{vol_tooltip}">{fakeout_status}</span><br><small>RSI1: {item["rsi1"]}｜{item["divergence"]}</small>'
-        col7_html = (
-            f'<small>1.BOLL({item["boll_score"]}/{boll_max}): {item["boll_tag"]}</small><br>'
-            f'<small>2.MACD({item["macd_score"]}/{macd_max}): {item["macd_tag"]}</small><br>'
-            f'<small>3.KDJ({item["kdj_score"]}/{kdj_max}): {item["kdj_tag"]}</small><br>'
-            f'<small>4.RSI({item["rsi_score"]}/{rsi_max}): {item["rsi_tag"]}</small>'
-        )
-        card_badge_html = f'<span class="badge {item["style_badge"]}">{item["style_label"]}｜總分 {item["total_score"]}/10</span>'
-        card_metrics_html = (
-            f'<span>BOLL中軌: <b>{item["boll_mid"]}</b> (上 {item["boll_up"]} / 下 {item["boll_low"]})</span>'
-            f'<span>MACD: DIF <b>{item["dif"]}</b> / DEA <b>{item["dea"]}</b></span>'
-            f'<span>KDJ: K <b>{item["k"]}</b> / D <b>{item["d"]}</b> / J <b>{item["j"]}</b></span>'
-            f'<span>RSI1: <b>{item["rsi1"]}</b> ({item["divergence"]})</span>'
-        )
-        card_comment_html = item["summary_comment"]
-
     row_html = f"""
-    <tr class="stock-row{custom_class}" {data_attrs} data-ai-b64="{ai_data_attr}"{hide_attr}>
-        <td class="rank-cell"><strong>{idx_label}</strong> {remove_btn_html}</td>
-        <td class="stock-id-cell">
-            <div class="ticker-line">{bm_btn_html}<span class="ticker">{norm_sym}</span></div>
-            {name_line}
-            <span class="session-pill">{session_badge}</span>{outperform_badge_html}
-        </td>
-        <td>
-            <strong class="price-val">{item['close']}</strong><br>
-            <span class="{chg_cls}">{chg_sign}{item['chg_pct']}%</span>
-        </td>
-        <td>{col4_html}</td>
-        <td>{col5_html}</td>
-        <td class="levels-cell">
-            <div class="lvl-res">▲ 壓力: <b>{res1_p}</b> <small>({res1_l} +{res1_pct}%)</small> / 前頂 <b>{res2_p}</b> <small>(+{res2_pct}%)</small></div>
-            <div class="lvl-sup">▼ 防守: <b>{sup1_p}</b> <small>({sup1_l} {sup1_pct}%)</small> / 心理底 <b>{sup2_p}</b> <small>({sup2_pct}%)</small></div>
-        </td>
-        <td class="gates-cell">{col7_html}</td>
-        <td>{detail_btn_html}</td>
-    </tr>
-    """
-
-    card_html = ""
-    if render_card:
-        card_html = f"""
-        <div class="stock-card{custom_class}" id="{anchor_id}" data-orig-id="{anchor_id}" {data_attrs}{hide_attr}>
-            <div class="card-header">
-                <div>
-                    <h3>{bm_btn_html} {card_title}</h3>
-                    {card_badge_html}
-                    <span class="session-pill">{source_tag} · {session_badge}</span>{outperform_badge_html}
-                    <span class="vol-pill {fakeout_cls}" title="{vol_tooltip}">{fakeout_status}</span>
-                </div>
-                <div class="price-box">
-                    <span class="big-price">{item['close']}</span>
-                    <span class="{chg_cls}">{chg_sign}{item['chg_pct']}%</span>
-                </div>
+    <div class="stock-row stock-list-item{custom_class}" {data_attrs} data-ai-b64="{ai_data_attr}" onclick="selectStockRow(this)"{hide_attr}>
+        <div class="sli-top">
+            <div class="sli-id ticker-line">
+                <span class="sli-rank rank-cell">{idx_label}</span>
+                {bm_btn_html}
+                <span class="sli-ticker">{norm_sym}</span>
+                {short_name_html}
+                {remove_btn_html}
             </div>
-            <div class="levels-banner">
-                <div class="lvl-box res-box">
-                    <span>📈 持倉上行參考位</span>
-                    <b>第一關 {res1_p}</b> ({res1_l}, +{res1_pct}%) ｜ <b>前頂心理位 {res2_p}</b> (+{res2_pct}%)
-                </div>
-                <div class="lvl-box sup-box">
-                    <span>🛡️ 持倉下行防守參考位</span>
-                    <b>強弱分界 {sup1_p}</b> ({sup1_l}, {sup1_pct}%) ｜ <b>近期心理底 {sup2_p}</b> ({sup2_pct}%)
-                </div>
+            <div class="sli-price-wrap">
+                <span class="sli-price">{close_v}</span>
+                <span class="sli-chg {chg_cls}">{chg_sign}{chg_val}%</span>
             </div>
-            <div class="rr-calc-box" data-def-entry="{def_entry}" data-def-stop="{def_stop}" data-def-target="{def_target}">
-                <div class="rr-calc-head">
-                    <span>⚖️ 入市價／止損價位階試算器 <small style="color:#8b949e; font-weight:400;">（可自由修改計劃入市價、止損價與目標價）</small></span>
-                    <button type="button" class="btn-rr-reset" onclick="resetCardRrCalc(this)">↺ 重設為現價與參考位</button>
-                </div>
-                <div class="rr-calc-grid">
-                    <label class="rr-field"><span>入市價</span><input type="number" step="any" class="rr-in-entry" value="{def_entry}" oninput="updateCardRrCalc(this.closest('.rr-calc-box'))"></label>
-                    <label class="rr-field"><span>止損價</span><input type="number" step="any" class="rr-in-stop" value="{def_stop}" oninput="updateCardRrCalc(this.closest('.rr-calc-box'))"></label>
-                    <label class="rr-field"><span>目標價</span><input type="number" step="any" class="rr-in-target" value="{def_target}" oninput="updateCardRrCalc(this.closest('.rr-calc-box'))"></label>
-                    <span class="rr-result-pill {init_rr_cls}">{init_rr_txt}</span>
-                </div>
-            </div>
-            <div class="comment-box">{card_comment_html}</div>
-            <div class="metrics-bar">{card_metrics_html}</div>
         </div>
-        """
-    return row_html, card_html
+        <div class="sli-bottom">
+            {left_pills_html}
+        </div>
+    </div>
+    """
+    return row_html, ""
 
 
 def generate_html_report(cache_data: dict, security_report: dict):
@@ -920,10 +909,10 @@ def generate_html_report(cache_data: dict, security_report: dict):
         mkt_key: str,
         mkt_title: str,
         filtered_items: list,
-        compare_col_label: str = "總評分 / 較上日",
-        vol_col_label: str = "量比 (防騙線)",
-        detail_col_label: str = "四關流水線明細",
-        filter_note: str = f"大市榜單已過濾 &lt;{MIN_PUBLIC_SCORE} 分弱勢股",
+        compare_col_label: str = "",
+        vol_col_label: str = "",
+        detail_col_label: str = "",
+        filter_note: str = "",
         anchor_prefix: str = "detail-",
         source_tag: str = "日線 1D",
         card_limit: int = TOP_CARDS_TO_RENDER,
@@ -933,69 +922,40 @@ def generate_html_report(cache_data: dict, security_report: dict):
         updated_at = mkt_obj.get("updated_at", "尚未更新")
 
         rows_html = ""
-        cards_html = ""
         for idx, item in enumerate(filtered_items, start=1):
-            should_render_card = (idx <= card_limit)
-            r_html, c_html = _render_single_row_and_card(
+            r_html, _ = _render_single_row_and_card(
                 f"#{idx}",
                 item,
                 mkt_key,
                 name_cache,
-                render_card=should_render_card,
+                render_card=False,
                 anchor_prefix=anchor_prefix,
                 source_tag=source_tag,
                 hidden_by_default=False,
             )
             rows_html += r_html
-            cards_html += c_html
 
-        empty_filter_tr = (
-            '<tr class="empty-filter-row" style="display:none;"><td colspan="8" style="text-align:center; color:#8b949e; padding:18px;">暫無符合目前篩選條件的標的</td></tr>'
+        empty_filter_div = (
+            '<div class="empty-filter-row" style="display:none;">暫無符合此篩選條件的股票，可放寬上方篩選標籤。</div>'
             if rows_html
-            else ""
-        )
-        empty_cards_div = (
-            '<div class="empty-cards-msg" style="display:none; text-align:center; color:#8b949e; padding:16px; background:#161b22; border:1px solid #30363d; border-radius:10px; margin-bottom:18px;">此市場目前暫無符合此篩選條件的詳細點評卡片</div>'
-            if cards_html
             else ""
         )
         sec_style = ' style="display:none;"' if hidden_section else ""
 
         return f"""
-        <section class="market-section" id="{section_id}"{sec_style}>
-            <div class="section-head">
-                <h2>{mkt_title}</h2>
-                <span class="update-tag">最後掃描時間：{updated_at}（{filter_note}）</span>
+        <div class="market-section" id="{section_id}" data-updated="{updated_at}" data-title="{mkt_title}"{sec_style}>
+            <div class="list-meta-bar">
+                <span class="list-meta-title">{mkt_title}</span>
+                <span class="list-meta-time">掃描：{updated_at}</span>
             </div>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>排名</th>
-                            <th>編號 / 名稱</th>
-                            <th>現價 / 升跌</th>
-                            <th>{compare_col_label}</th>
-                            <th>{vol_col_label}</th>
-                            <th>關鍵參考價位 (阻力 / 防守)</th>
-                            <th>{detail_col_label}</th>
-                            <th>詳解</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {rows_html if rows_html else f'<tr><td colspan="8" style="text-align:center; color:#8b949e; padding:18px;">目前暫無符合條件標的（可按上方按鈕觸發最新掃描）</td></tr>'}
-                        {empty_filter_tr}
-                    </tbody>
-                </table>
+            <div class="stock-list-body">
+                {rows_html if rows_html else '<div class="empty-list-msg">目前暫無符合條件標的（可於右上角 ⚙️ 觸發更新）</div>'}
+                {empty_filter_div}
             </div>
-            <div class="cards-container">
-                {cards_html}
-                {empty_cards_div}
-            </div>
-        </section>
+        </div>
         """
 
     lowscore_rows_html = ""
-    lowscore_cards_html = ""
     for mkt_k, items_list, pref, s_tag in [
         ("HK", hk_low_items, "low-hk-detail-", "日線 1D"),
         ("US", us_low_items, "low-us-detail-", "日線 1D"),
@@ -1003,169 +963,100 @@ def generate_html_report(cache_data: dict, security_report: dict):
         ("US", wk_us_low_items, "low-wkus-detail-", "週線 1W"),
     ]:
         for item in items_list:
-            r_html, c_html = _render_single_row_and_card(
+            r_html, _ = _render_single_row_and_card(
                 "觀察",
                 item,
                 mkt_k,
                 name_cache,
-                render_card=True,
+                render_card=False,
                 anchor_prefix=pref,
                 source_tag=s_tag,
                 hidden_by_default=True,
             )
             lowscore_rows_html += r_html
-            lowscore_cards_html += c_html
 
     lowscore_pool_section = f"""
     <div id="lowscore-watchlist-pool" style="display:none;">
-        <table><tbody id="lowscore-pool-tbody">{lowscore_rows_html}</tbody></table>
-        <div id="lowscore-pool-cards">{lowscore_cards_html}</div>
+        <div id="lowscore-pool-tbody">{lowscore_rows_html}</div>
     </div>
     """
 
     watchlist_section = """
-    <section class="market-section" id="section-WATCHLIST" style="display:none;">
-        <div class="section-head">
-            <h2>⭐ 我的監測清單（港美股統一整合總覽）</h2>
-            <span class="update-tag">完整保留所有收藏與解鎖持倉（含 &lt;5.5 分轉弱觀察股）｜點擊「查看詳解」跳至下方文字點評</span>
+    <div class="market-section" id="section-WATCHLIST" style="display:none;">
+        <div class="list-meta-bar">
+            <span class="list-meta-title">⭐ 持倉與監測清單（含 &lt;5.5 分轉弱預警）</span>
         </div>
         <div id="watchlist-admin-holdings-hint" class="watchlist-admin-bar" style="display:none;"></div>
         <div id="watchlist-lowscore-hint" class="watchlist-hint-bar" style="display:none;"></div>
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>序號 / 來源</th>
-                        <th>編號 / 名稱</th>
-                        <th>現價 / 升跌</th>
-                        <th>總評分 / 變化</th>
-                        <th>量比 (防騙線)</th>
-                        <th>持倉關鍵價位 (壓力 / 防守)</th>
-                        <th>四關流水線明細</th>
-                        <th>詳解</th>
-                    </tr>
-                </thead>
-                <tbody id="watchlist-unified-tbody">
-                    <tr id="watchlist-empty-row">
-                        <td colspan="8" style="text-align:center; color:#8b949e; padding:22px;">
-                            尚未加入任何監測股票。撳榜單或查詢結果旁嘅 <b>☆</b> 即可收藏（亦可喺「🔎 查詢其他股票」輸入代號後撳「☆ 加入監測清單」）。
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+        <div class="stock-list-body" id="watchlist-unified-tbody">
+            <div id="watchlist-empty-row" class="empty-list-msg">
+                尚未加入監測股票。點選任何股票旁嘅 <b>☆</b> 即可收藏（或於右上角 <b>⚙️ → 金鑰設定</b> 輸入管理員金鑰自動同步持倉）。
+            </div>
         </div>
-        <div class="cards-container" id="watchlist-unified-cards"></div>
-    </section>
+    </div>
     """
 
     custom_pool = cache_data.get("CUSTOM", {})
     custom_rows_html = ""
-    custom_cards_html = ""
     for sym, item in custom_pool.items():
         mkt_k = "HK" if normalize_ticker_for_yf(sym).endswith(".HK") else "US"
-        r_html, c_html = _render_single_row_and_card(
+        r_html, _ = _render_single_row_and_card(
             "自選",
             item,
             mkt_k,
             name_cache,
-            render_card=True,
+            render_card=False,
             anchor_prefix="custom-detail-",
             source_tag="自選查詢",
             hidden_by_default=True,
         )
         custom_rows_html += r_html
-        custom_cards_html += c_html
 
     custom_section = f"""
-    <section class="market-section" id="section-MY-CUSTOM" style="display:none;">
-        <div class="section-head">
-            <h2 id="custom-section-title">🔎 查詢其他股票（手頭自選診斷）</h2>
-            <div id="custom-header-actions" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <span class="update-tag">不受最低分限制｜僅限本機瀏覽器可見</span>
-                <button type="button" class="btn-token" style="padding:5px 10px; font-size:0.78rem;" onclick="checkCloudDeploymentNow()">🔄 立即檢查結果</button>
-                <button type="button" class="btn-token" style="padding:5px 10px; font-size:0.78rem;" onclick="clearMyCustomTickers()">🗑️ 清除本機查詢紀錄</button>
+    <div class="market-section" id="section-MY-CUSTOM" style="display:none;">
+        <div class="custom-query-box">
+            <div class="custom-query-row">
+                <input type="text" id="friend-tickers-input" class="fq-input" style="flex:1; min-width:160px;" placeholder="輸入港/美股代號，如：3988, 5, NVDA" onkeydown="if(event.key==='Enter') submitFriendQuery()">
+                <button type="button" class="btn-query" onclick="submitFriendQuery()">🚀 雲端計算</button>
+                <button type="button" class="btn-bookmark-query" onclick="bookmarkInputTickers()">☆ 收藏</button>
+            </div>
+            <div class="custom-query-sub">
+                <span>不受最低分限制｜僅本機可見</span>
+                <span>
+                    <button type="button" class="btn-link-mini" onclick="checkCloudDeploymentNow()">🔄 檢查結果</button>
+                    ·
+                    <button type="button" class="btn-link-mini" onclick="clearMyCustomTickers()">🗑️ 清除紀錄</button>
+                </span>
             </div>
         </div>
-
-        <div id="custom-query-input-wrap" class="friend-query-bar">
-            <label>🔎 輸入股票代號：</label>
-            <input type="text" id="friend-tickers-input" class="fq-input" style="flex:1; min-width:220px;" placeholder="輸入港股或美股代號，例如：3988, 5, NVDA (逗號分隔)" onkeydown="if(event.key==='Enter') submitFriendQuery()">
-            <button type="button" class="btn-bookmark-query" onclick="bookmarkInputTickers()">☆ 加入監測清單</button>
-            <button type="button" class="btn-query" onclick="submitFriendQuery()">🚀 立即計算四關評分</button>
-        </div>
-
-        <div class="rr-calc-box" style="margin-bottom:16px;">
-            <div class="rr-calc-head">
-                <span>⚖️ 落單前賺蝕比 (R:R) 快速練習試算器 <small style="color:#8b949e; font-weight:400;">（無需等待掃描，隨時輸入任何價位學習計數）</small></span>
+        <div class="stock-list-body" id="my-custom-tbody">
+            {custom_rows_html}
+            <div id="my-custom-empty-row" class="empty-list-msg">
+                輸入港股或美股代號（如 <b>3988</b>、<b>NVDA</b>）按「🚀 雲端計算」，約 45–60 秒後自動顯示分析與 K 線圖。
             </div>
-            <div class="rr-calc-grid">
-                <label class="rr-field"><span>計劃入市價</span><input type="number" step="any" id="sa-rr-entry" placeholder="如 100" oninput="updateStandaloneRrCalc()"></label>
-                <label class="rr-field"><span>止損價</span><input type="number" step="any" id="sa-rr-stop" placeholder="如 95" oninput="updateStandaloneRrCalc()"></label>
-                <label class="rr-field"><span>目標阻力價</span><input type="number" step="any" id="sa-rr-target" placeholder="如 112" oninput="updateStandaloneRrCalc()"></label>
-                <span id="sa-rr-output" class="rr-result-pill rr-mid">公式：(目標價 − 入市價) ÷ (入市價 − 止損價)｜建議至少 ≥ 1 : 1.5</span>
+            <div id="my-custom-pending-row" class="pending-list-msg" style="display:none;">
+                <span id="pending-msg-text">⏳ 正在等待雲端計算及部署（約 45–60 秒）...</span>
+                <button type="button" class="btn-token" style="padding:3px 9px; font-size:0.75rem; margin-top:6px;" onclick="cancelPendingTickers()">✕ 取消等待</button>
             </div>
         </div>
-
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>類別</th>
-                        <th>編號 / 名稱</th>
-                        <th>現價 / 升跌</th>
-                        <th>總評分 / 較上日</th>
-                        <th>量比 (防騙線)</th>
-                        <th>持倉關鍵價位 (壓力 / 防守)</th>
-                        <th>四關流水線明細</th>
-                        <th>詳解</th>
-                    </tr>
-                </thead>
-                <tbody id="my-custom-tbody">
-                    {custom_rows_html}
-                    <tr id="my-custom-empty-row">
-                        <td colspan="8" style="text-align:center; color:#8b949e; padding:22px;">
-                            尚未有查詢紀錄。請在上方輸入港股或美股代號（例如：<b>3988</b>、<b>5</b>、<b>NVDA</b>），按「🚀 立即計算四關評分」即可獲得評分與點評詳解。
-                        </td>
-                    </tr>
-                    <tr id="my-custom-pending-row" style="display:none;">
-                        <td colspan="8" style="text-align:center; color:#d29922; padding:14px;">
-                            <span id="pending-msg-text">⏳ 正在等待雲端計算及 GitHub Pages 部署（約 45 至 60 秒），系統會每 10 秒自動偵測並刷新...</span>
-                            <button type="button" class="btn-token" style="padding:3px 9px; font-size:0.76rem; margin-left:8px;" onclick="cancelPendingTickers()">✕ 取消等待</button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="cards-container" id="my-custom-cards">
-            {custom_cards_html}
-        </div>
-    </section>
+    </div>
     """
 
     hk_section = render_market_section(
-        "section-HK", "HK", "HK", "🇭🇰 港股日線四關轉勢雷達 (BOLL→MACD→KDJ→RSI，不封頂＋達標加0.5)", hk_items,
-        compare_col_label="四關評分 / 較上日", anchor_prefix="detail-", source_tag="日線 1D",
-        card_limit=TOP_CARDS_TO_RENDER, hidden_section=False
+        "section-HK", "HK", "HK", "🇭🇰 港股日線・四關轉勢", hk_items,
+        anchor_prefix="detail-", source_tag="日線 1D", hidden_section=True
     )
     us_section = render_market_section(
-        "section-US", "US", "US", "🇺🇸 美股日線動能領頭羊榜 (Stage 2 趨勢＋RS63＋VCP，無 KDJ/RSI 干擾)", us_items,
-        compare_col_label="RS63 強弱 / VCP", vol_col_label="量比 / 20日線位階",
-        detail_col_label="美股趨勢引擎明細",
-        filter_note="已改用 P1.6 勝出 RS63+VCP 排序，不受四關 5.5 分門檻隱藏",
-        anchor_prefix="detail-", source_tag="日線 1D",
-        card_limit=TOP_CARDS_TO_RENDER, hidden_section=False
+        "section-US", "US", "US", "🇺🇸 美股日線・RS63 + VCP 領頭羊", us_items,
+        anchor_prefix="detail-", source_tag="日線 1D", hidden_section=False
     )
-
     wk_hk_section = render_market_section(
-        "section-WEEKLY-HK", "WEEKLY_HK", "HK", "📅 港股週線長線雷達 (1W 20週生命線 + 週線MACD趨勢｜每週六更新)", wk_hk_items,
-        compare_col_label="週線評分 / 較上週", anchor_prefix="wk-hk-detail-", source_tag="週線 1W",
-        card_limit=TOP_WEEKLY_CARDS_TO_RENDER, hidden_section=True
+        "section-WEEKLY-HK", "WEEKLY_HK", "HK", "📅 港股週線・20週生命線", wk_hk_items,
+        anchor_prefix="wk-hk-detail-", source_tag="週線 1W", hidden_section=True
     )
     wk_us_section = render_market_section(
-        "section-WEEKLY-US", "WEEKLY_US", "US", "📅 美股週線長線雷達 (1W 20週生命線 + 週線MACD趨勢｜每週六更新)", wk_us_items,
-        compare_col_label="週線評分 / 較上週", anchor_prefix="wk-us-detail-", source_tag="週線 1W",
-        card_limit=TOP_WEEKLY_CARDS_TO_RENDER, hidden_section=True
+        "section-WEEKLY-US", "WEEKLY_US", "US", "📅 美股週線・20週生命線", wk_us_items,
+        anchor_prefix="wk-us-detail-", source_tag="週線 1W", hidden_section=True
     )
 
     showcase_section = render_showcase_html(
@@ -1176,50 +1067,13 @@ def generate_html_report(cache_data: dict, security_report: dict):
     regime = cache_data.get("market_regime", {})
     us_reg_txt = regime.get("US", "SPY 暫無基準數據")
     hk_reg_txt = regime.get("HK", "02800.HK 暫無基準數據")
-
-    near_mid_us = []
-    for it in us_items:
-        c_v = float(it.get("close") or 0.0)
-        m_v = float(it.get("boll_mid") or 0.0)
-        if c_v > 0 and m_v > 0 and abs(c_v - m_v) / m_v <= 0.05:
-            near_mid_us.append(it)
-    us_focus_html = "暫無符合 Stage 2 領頭羊"
-    if us_items:
-        top_rs = us_items[0]
-        top_rs_str = f"<b>{top_rs['ticker']}</b> (RS {float(top_rs.get('rs_value') or 0):+.1f}%)"
-        if near_mid_us:
-            nm0 = near_mid_us[0]
-            us_focus_html = f"貼近20日線：<b>{nm0['ticker']}</b> (現價 {nm0['close']} / RS {float(nm0.get('rs_value') or 0):+.1f}%)｜最高RS：{top_rs_str}"
-        else:
-            us_focus_html = f"最高RS領頭羊：{top_rs_str}（均偏離20日線，宜耐心等回踩）"
-
-    hk_top_items = [x for x in hk_items if float(x.get("total_score") or 0) >= 8.0]
-    if hk_top_items:
-        hk0 = hk_top_items[0]
-        hk_focus_html = f"<b>{hk0['ticker']}</b> ({hk0.get('name', '')})｜四關 {hk0['total_score']}/10｜防守1 {hk0.get('sup1_price')}"
-    elif hk_items:
-        hk0 = hk_items[0]
-        hk_focus_html = f"暫無 &ge;8.0 分高分股；觀察首名：<b>{hk0['ticker']}</b> ({hk0['total_score']}/10)"
-    else:
-        hk_focus_html = "目前港股暫無 &ge;5.5 分標的，保持觀察耐心"
+    us_reg_cls = "weather-good" if "偏強" in us_reg_txt else ("weather-warn" if "偏弱" in us_reg_txt else "weather-neutral")
+    hk_reg_cls = "weather-good" if "偏強" in hk_reg_txt else ("weather-warn" if "偏弱" in hk_reg_txt else "weather-neutral")
 
     quick_overview_html = f"""
-    <section class="overview-grid">
-        <div class="overview-card">
-            <div class="ov-label">🌐 大市強弱溫度計 (20日線基準)</div>
-            <div class="ov-val">美股：{us_reg_txt}<br>港股：{hk_reg_txt}</div>
-        </div>
-        <div class="overview-card">
-            <div class="ov-label">🇺🇸 美股 RS63+VCP 焦點（點「只看美股」專區）</div>
-            <div class="ov-val">{us_focus_html}</div>
-        </div>
-        <div class="overview-card">
-            <div class="ov-label">🇭🇰 港股四關轉勢焦點（點「只看港股」專區）</div>
-            <div class="ov-val">{hk_focus_html}</div>
-        </div>
-    </section>
-    <div class="ov-disclaimer">
-        ⚠️ <b>教學與研究定位：</b>本網站僅展示客觀技術位階、動能排序與止蝕參考，<b>非買賣指令</b>；決定買入前請自行核對財報日期、公司新聞及板塊趨勢。<a href="guide.html" style="color:#58a6ff;">查看指標教學與改版日誌 →</a>
+    <div class="weather-strip overview-grid">
+        <span class="weather-pill {us_reg_cls}">🇺🇸 {us_reg_txt}</span>
+        <span class="weather-pill {hk_reg_cls}">🇭🇰 {hk_reg_txt}</span>
     </div>
     """
 
@@ -1280,6 +1134,7 @@ def _update_market_regime_cache(cache_data: dict, bench_close_map: dict):
 
 
 DIGEST_CANDIDATE_LIMIT = 4
+US_DIGEST_EARNINGS_AVOID_DAYS = 14
 EXCLUDED_HK_DEFENSIVE_TICKERS = frozenset({
     "0002.HK", "0003.HK", "0005.HK", "0006.HK", "0011.HK", "0066.HK",
     "0823.HK", "0939.HK", "0941.HK", "0998.HK", "1038.HK", "1288.HK",
@@ -1313,17 +1168,100 @@ def _is_excluded_digest_candidate(item: dict, mkt_hint: str, held_set: set[str])
     return False
 
 
-def _compute_entry_hint(item: dict) -> str:
-    """預先計算距離 BOLL 中軌與低吸掛單參考價，減少 Grok 重複算術推理"""
+def _is_buyout_flatline_item(item: dict) -> tuple[bool, float]:
+    """偵測布林通道異常極窄（上下軌寬度 < 3.0%），常見於現金收購鎖價橫線股"""
+    b_mid = float(item.get("boll_mid") or 0.0)
+    b_up = float(item.get("boll_up") or 0.0)
+    b_low = float(item.get("boll_low") or 0.0)
+    if b_mid > 0 and b_up > b_low > 0:
+        bw_pct = (b_up - b_low) / b_mid * 100.0
+        if bw_pct < 3.0:
+            return True, round(bw_pct, 1)
+    return False, 0.0
+
+
+def _dist_to_boll_mid_pct(item: dict) -> float | None:
+    """計算現價相對 20 日線（BOLL 中軌）偏離百分比"""
     close_v = float(item.get("close") or 0.0)
     boll_mid = float(item.get("boll_mid") or 0.0)
     if close_v <= 0 or boll_mid <= 0:
+        return None
+    return (close_v - boll_mid) / boll_mid * 100.0
+
+
+def _is_near_sma20_buyable(item: dict) -> bool:
+    """是否處於貼近 20 日線（-2.0% ~ +5.0%）可控制止蝕之優先即食位階"""
+    dist_pct = _dist_to_boll_mid_pct(item)
+    return dist_pct is not None and (-2.0 <= dist_pct <= 5.0)
+
+
+def _is_earnings_minefield_14d(item: dict) -> bool:
+    """是否處於未來 14 日內財報雷區"""
+    ed = item.get("earnings_days")
+    if ed is None:
+        return False
+    try:
+        return 0 <= int(ed) <= US_DIGEST_EARNINGS_AVOID_DAYS
+    except (TypeError, ValueError):
+        return False
+
+
+def _fetch_us_upcoming_earnings_days(ticker: str, now_dt: datetime | None = None) -> int | None:
+    """查詢美股距離下次財報日數（無資料或查詢異常時回傳 None）"""
+    if not ticker or ticker.endswith(".HK"):
+        return None
+    ref_dt = now_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))
+    try:
+        cal = yf.Ticker(ticker).calendar
+        if not isinstance(cal, dict):
+            return None
+        ed_raw = cal.get("Earnings Date")
+        first_ed = ed_raw[0] if isinstance(ed_raw, (list, tuple)) and ed_raw else ed_raw
+        if first_ed is None:
+            return None
+        ed_date = first_ed.date() if hasattr(first_ed, "date") else datetime.fromisoformat(str(first_ed)[:10]).date()
+        return (ed_date - ref_dt.date()).days
+    except Exception:
+        return None
+
+
+def _attach_us_leader_earnings_days(items: list[dict], max_lookups: int = 12) -> None:
+    """於美股日線掃描完成後，為前段 Trend+RS63 領頭羊預先附加 earnings_days 供 ai_digest 排雷"""
+    held_set = {normalize_ticker_for_yf(s) for s in (MY_HOLDINGS_US + MY_HOLDINGS_HK) if str(s).strip()}
+    candidates = [
+        it for it in items
+        if not _is_excluded_digest_candidate(it, "US", held_set)
+        and it.get("trend_ok") is True and it.get("rs_value") is not None and float(it["rs_value"]) > 0.0
+        and not _is_buyout_flatline_item(it)[0]
+    ]
+    candidates.sort(
+        key=lambda it: (
+            1 if _is_near_sma20_buyable(it) else 0,
+            float(it["rs_value"]) + (5.0 if it.get("vcp_tight") else 0.0),
+        ),
+        reverse=True,
+    )
+    for it in candidates[:max_lookups]:
+        sym = normalize_ticker_for_yf(it.get("ticker", ""))
+        days = _fetch_us_upcoming_earnings_days(sym)
+        if days is not None:
+            it["earnings_days"] = days
+
+
+def _compute_entry_hint(item: dict, src_hint: str = "日線 1D") -> str:
+    """預先計算距離 BOLL 中軌與低吸掛單參考價，明確區分即食位與遠價觀察單"""
+    dist_pct = _dist_to_boll_mid_pct(item)
+    boll_mid = float(item.get("boll_mid") or 0.0)
+    if dist_pct is None or boll_mid <= 0:
         return ""
-    dist_pct = (close_v - boll_mid) / boll_mid * 100.0
+    if src_hint == "週線 1W" and dist_pct > 5.0:
+        return f"偏離20週線+{dist_pct:.1f}%｜預埋低吸:{round(boll_mid * 1.01, 2)}(週線遠價・勿當今日即食單)"
     if abs(dist_pct) <= 3.0:
-        return "貼近中軌(<=3%)可現價掛單"
+        return "✅貼近中軌(<=3%)可現價掛單"
+    if -2.0 <= dist_pct <= 5.0:
+        return f"✅貼近20日線({dist_pct:+.1f}%<=5%)優先部署"
     if dist_pct > 5.0:
-        return f"偏離中軌+{dist_pct:.1f}%｜預埋低吸:{round(boll_mid * 1.01, 2)}"
+        return f"偏離中軌+{dist_pct:.1f}%｜預埋低吸:{round(boll_mid * 1.01, 2)}(遠價勿追)"
     return f"距中軌{dist_pct:+.1f}%"
 
 
@@ -1350,7 +1288,8 @@ def _evaluate_holding_triggers(item: dict, mkt_hint: str, src_hint: str) -> list
         triggers.append("頂背離")
     if 0.0 < rvol < 0.80 and r1_v > 0 and r1_pct <= 3.0:
         triggers.append(f"近阻縮量({rvol:.2f}x)")
-    if total_score <= 6.5:
+    us_trend_healthy = (mkt_hint == "US" and bool(item.get("trend_ok")) and boll_mid > 0 and close_v >= boll_mid)
+    if total_score <= 6.5 and not us_trend_healthy:
         triggers.append(f"轉弱({total_score}/10)")
     if close_v > 0 and boll_mid > 0 and close_v < boll_mid:
         triggers.append("跌穿中軌")
@@ -1385,10 +1324,22 @@ def _format_digest_item_full(
     r2_pct = it.get("res2_pct") if it.get("res2_pct") is not None else _calc_pct_diff(r2_v, close_v)
     s1_pct = it.get("sup1_pct") if it.get("sup1_pct") is not None else _calc_pct_diff(s1_v, close_v)
     s2_pct = it.get("sup2_pct") if it.get("sup2_pct") is not None else _calc_pct_diff(s2_v, close_v)
+    is_flat, bw_pct = _is_buyout_flatline_item(it)
+    flat_warn = f" | ⚠️BOLL寬僅{bw_pct:.1f}%(疑似併購鎖價/封頂)" if is_flat else ""
+    earn_warn = ""
+    if it.get("earnings_days") is not None:
+        try:
+            ed_val = int(it["earnings_days"])
+            if 0 <= ed_val <= US_DIGEST_EARNINGS_AVOID_DAYS:
+                earn_warn = f" | ⚠️距財報僅{ed_val}日(14日雷區避開)"
+            elif ed_val > US_DIGEST_EARNINGS_AVOID_DAYS:
+                earn_warn = f" | 距財報{ed_val}日"
+        except (TypeError, ValueError):
+            pass
     note_s = f" | {prefix_note}" if prefix_note else ""
     entry_s = f" | {entry_hint}" if entry_hint else ""
     return (
-        f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | 總分:{it.get('total_score')}/10 (前:{it.get('prev_score', it.get('total_score'))}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}\n"
+        f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | 總分:{it.get('total_score')}/10 (前:{it.get('prev_score', it.get('total_score'))}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{earn_warn}{flat_warn}\n"
         f"   BOLL中:{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} (距阻力1:{r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%)\n"
         f"   四關: BOLL({it.get('boll_tag')}) / MACD({it.get('macd_tag')}) / KDJ({it.get('kdj_tag')}) / RSI({it.get('rsi1')},{it.get('divergence')}) | 標籤:{tag_s}"
     )
@@ -1407,11 +1358,18 @@ def generate_ai_digest(cache_data: dict):
         eligible = [it for it in items if not _is_excluded_digest_candidate(it, mkt_hint, held_set)]
         lines: list[str] = []
         for idx, it in enumerate(eligible[:DIGEST_CANDIDATE_LIMIT], start=1):
-            lines.append(_format_digest_item_full(idx, it, mkt_hint, src_hint, entry_hint=_compute_entry_hint(it)))
+            lines.append(_format_digest_item_full(idx, it, mkt_hint, src_hint, entry_hint=_compute_entry_hint(it, src_hint=src_hint)))
         return lines or [empty_msg]
 
-    def _fmt_us_momentum_section(items: list, empty_msg: str) -> list[str]:
-        """美股日線改以 P1.6 實證勝出的純趨勢+RS63+VCP 動能領頭羊排序，四關留作低吸與風險參考"""
+    def _is_actionable_us_leader(it: dict) -> bool:
+        return (
+            not _is_buyout_flatline_item(it)[0]
+            and not _is_earnings_minefield_14d(it)
+            and _is_near_sma20_buyable(it)
+        )
+
+    def _fmt_us_momentum_section(items: list, us_regime_text: str, empty_msg: str) -> list[str]:
+        """美股日線以 Trend+RS63+VCP 領頭羊為底，優先將「貼近20日線(<=+5%)＋無14日財報雷區＋非併購鎖價」即食位排前"""
         eligible = [it for it in items if not _is_excluded_digest_candidate(it, "US", held_set)]
         leaders = [
             it for it in eligible
@@ -1419,37 +1377,59 @@ def generate_ai_digest(cache_data: dict):
         ]
         leaders.sort(
             key=lambda it: (
+                0 if _is_buyout_flatline_item(it)[0] else 1,
+                0 if _is_earnings_minefield_14d(it) else 1,
+                1 if _is_near_sma20_buyable(it) else 0,
                 float(it["rs_value"]) + (5.0 if it.get("vcp_tight") else 0.0),
                 float(it.get("total_score") or 0.0),
             ),
             reverse=True,
         )
         if leaders:
-            return [
-                _format_digest_item_full(
-                    idx,
-                    it,
-                    "US",
-                    "日線 1D",
-                    prefix_note="動能領頭羊",
-                    entry_hint=_compute_entry_hint(it),
+            out_lines: list[str] = []
+            has_actionable = any(_is_actionable_us_leader(x) for x in leaders)
+            if not has_actionable:
+                if "偏弱" in us_regime_text:
+                    out_lines.append(
+                        "⚠️ [Grok位階風控指令] 目前美股大市偏弱且無貼近20日線(<=+5%)＋無14日財報雷區之安全標的；請建議「現金留力，今日不勉強開倉」（以下遠價/受限單僅供觀察）："
+                    )
+                else:
+                    out_lines.append(
+                        "ℹ️ [Grok位階提示] 今日暫無貼近20日線(<=+5%)安全即食標的，以下偏離中軌較遠僅供回調預埋觀察，切勿市價高追："
+                    )
+            for idx, it in enumerate(leaders[:DIGEST_CANDIDATE_LIMIT], start=1):
+                note = "🎯即食優先・動能領頭羊" if _is_actionable_us_leader(it) else "⏳觀察候選・動能領頭羊"
+                out_lines.append(
+                    _format_digest_item_full(
+                        idx,
+                        it,
+                        "US",
+                        "日線 1D",
+                        prefix_note=note,
+                        entry_hint=_compute_entry_hint(it, src_hint="日線 1D"),
+                    )
                 )
-                for idx, it in enumerate(leaders[:DIGEST_CANDIDATE_LIMIT], start=1)
-            ]
+            return out_lines
 
         fallback_items = [it for it in eligible if float(it.get("total_score") or 0.0) >= 8.0]
         if fallback_items:
-            return [
-                _format_digest_item_full(
-                    idx,
-                    it,
-                    "US",
-                    "日線 1D",
-                    prefix_note="四關備選(未達Trend)",
-                    entry_hint=_compute_entry_hint(it),
+            out_fb: list[str] = []
+            if "偏弱" in us_regime_text:
+                out_fb.append("⚠️ [Grok位階風控指令] 大市偏弱且無 Stage 2 動能領頭羊，建議現金留力，以下四關備選僅供觀察：")
+            for idx, it in enumerate(fallback_items[:DIGEST_CANDIDATE_LIMIT], start=1):
+                out_fb.append(
+                    _format_digest_item_full(
+                        idx,
+                        it,
+                        "US",
+                        "日線 1D",
+                        prefix_note="四關備選(未達Trend)",
+                        entry_hint=_compute_entry_hint(it, src_hint="日線 1D"),
+                    )
                 )
-                for idx, it in enumerate(fallback_items[:DIGEST_CANDIDATE_LIMIT], start=1)
-            ]
+            return out_fb
+        if "偏弱" in us_regime_text:
+            return [f"{empty_msg}（大市偏弱，建議現金留力、不勉強開倉）"]
         return [empty_msg]
 
     wk_us_all = cache_data.get("WEEKLY_US", {}).get("all_items") or cache_data.get("WEEKLY_US", {}).get("items", [])
@@ -1499,17 +1479,18 @@ def generate_ai_digest(cache_data: dict):
         f"=== STOCK-RADAR AI DIGEST ({now_str}) ===",
         f"更新時間: 週線美股[{cache_data.get('WEEKLY_US', {}).get('updated_at', '-')}] | 週線港股[{cache_data.get('WEEKLY_HK', {}).get('updated_at', '-')}] | 日線美股[{cache_data.get('US', {}).get('updated_at', '-')}] | 日線港股[{cache_data.get('HK', {}).get('updated_at', '-')}]",
         f"大市基準狀態: 美股 {us_regime_s} | 港股 {hk_regime_s}",
-        "預篩規則: 已排除現有持倉及傳統高息銀行/公用股；美股日線按 Trend+RS63+VCP 領頭羊排序，港股按更新版四關雙軌排序，並附低吸參考價。",
+        "預篩規則: 已排除現有持倉及傳統高息銀行/公用股；美股日線按「貼近20日線(<=+5%)＋無14日財報雷區＋非併購鎖價 ➔ Trend+RS63+VCP」排序，港股按更新版四關雙軌排序。",
+        "Grok選股位階優先序: 美股新開倉必須優先檢查[第3區]標註「🎯即食優先 / ✅貼近中軌或20日線(<=+5%)」且無14日財報雷區標的；[第1區]週線及偏離中軌>5%之遠價預埋單僅供長線觀察，嚴禁當作今日主力買入建議！若大市偏弱且第3區無即食優先標的，請直接建議現金留力、不勉強開倉。",
         "",
-        "[1. 美股週線長線頂級精選 (1W >= 9.0分)]",
+        "[1. 美股週線長線頂級精選 (1W >= 9.0分｜長線觀察池，遠價預埋單勿當今日主力即食建議)]",
     ]
     out.extend(_fmt_candidate_section(wk_us_top, mkt_hint="US", src_hint="週線 1W", empty_msg="暫無 >= 9.0 分標的"))
 
     out.extend(["", "[2. 港股週線長線強勢精選 (1W >= 8.0分)]"])
     out.extend(_fmt_candidate_section(wk_hk_top, mkt_hint="HK", src_hint="週線 1W", empty_msg="暫無 >= 8.0 分標的"))
 
-    out.extend(["", "[3. 美股日線動能領頭羊精選 (Trend+RS63+VCP 排序)]"])
-    out.extend(_fmt_us_momentum_section(us_all, empty_msg="暫無符合 US_Trend_RS63 領頭羊標的"))
+    out.extend(["", "[3. 美股日線動能領頭羊精選 (Trend+RS63+VCP｜優先貼近20日線<=+5%且無14日財報雷區)]"])
+    out.extend(_fmt_us_momentum_section(us_all, us_regime_text=us_regime_s, empty_msg="暫無符合 US_Trend_RS63 領頭羊標的"))
 
     out.extend(["", "[4. 港股日線順勢精選 (1D >= 8.0分)]"])
     out.extend(_fmt_candidate_section(hk_daily_top, mkt_hint="HK", src_hint="日線 1D", empty_msg="暫無 >= 8.0 分標的"))
@@ -1657,6 +1638,8 @@ def main(argv: list[str] | None = None):
                         print(f"  -> 分析失敗 {yf_sym}: {e}")
                         total_failed += 1
 
+                if not is_weekly and mkt == "US":
+                    _attach_us_leader_earnings_days(all_results)
                 all_results.sort(key=lambda x: (x["total_score"], x["macd_score"], x["boll_score"]), reverse=True)
                 public_results = [r for r in all_results if r["total_score"] >= MIN_PUBLIC_SCORE]
 

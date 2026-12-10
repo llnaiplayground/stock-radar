@@ -1,13 +1,30 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-09 15:08 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-10 10:45 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-09 15:08 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-10 10:45 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
-  - 優化 `hk_intraday_radar.py` Telegram 即時突破快訊（對齊實盤反饋）：
-    - 訊息**第一行頂部**強制標明「`【⚠️ 即日短炒｜必須今日 15:45 HKT 前平倉不過夜】`」並實時倒數距離 15:45 剩餘分鐘數（`<= 90 分鐘` 自動加尾市警示）。
-    - 新增依 `--equity`（預設 HK$400,000）與 Tier A (`10%`)/Tier B (`5%`) 自動計算建議注碼金額與參考股數（已知手數直出整手，未知者提示按整手湊近且單筆宜 `>= HK$15,000` 免蝕手續費）。
-    - 補齊 `tests/test_hk_intraday_radar.py` 測試。
+  - **優化 `ai_digest.txt` 與 `local_advisor.py` 美股選股位階優先序（完成 Backlog #1）**：
+    - `daily_scanner.py` 生成第 3 區美股日線動能榜時，優先將「貼近 20 日線（`-2% ~ +5%`）＋無 14 日財報雷區＋非疑似併購鎖價（`BOLL 寬 >= 3%`）」之 `Trend+RS63+VCP` 領頭羊排最前並標註 `🎯即食優先`；第 1 區週線遠價單明確標註為長線觀察池，杜絕 Grok 將偏離中軌 `>10%` 遠價單當作今日主力即食建議；當大市偏弱且無貼近 20 日線安全標的時，自動寫入「現金留力，今日不勉強開倉」指令。
+    - `local_advisor.py` 財報避險門檻統一對齊 `14` 日，並優先填滿貼近 20 日線標的；`start_radar.bat` 與 `grok_bridge.py` 移除硬編碼帳戶金額，全面改從 `%LOCALAPPDATA%/stock-radar/portfolio_state.json` 自動載入。
+  - **落地本機 Windows 背景工作排程與 `grok_bridge.py` 全專案原子化 GitHub 同步**：
+    - 新增 `--setup-github`、`--sync-repo` 及 `--dispatch-workflow`，支援免安裝 `git` CLI 透過 GitHub Git Data REST API 單次 Commit 同步全專案最新程式碼與模板（自動撇除 `local_brief.txt`、`scan_cache.json` 與 `backtest/data_cache`）並遠端觸發 `Update Stock Radar` workflow。
+    - 新增 `--install-schedule` / `--scheduled-tick` 及 `us_open_hunter.py --until-cutoff`，已於本機 Windows 工作排程器註冊 4 項無黑框背景排程（`StockRadar_Morning_0530`、`StockRadar_Premarket_2200`、`StockRadar_USOpen_2245`、`StockRadar_Watch_30m`），嚴守 `00:00–05:29 HKT` 睡眠靜音。
+  - **建立 Antigravity 專案規則檔 `GEMINI.md`**：支援將資料夾正式綁定為 Project（Active Workspace），永久保留協作鐵律、作息時間與策略架構。
+  - **完成 3.5 年（857 個交易日）美股隔夜表現 ➔ 港股次日開市跳空 vs 盤中延續回測 (`backtest/results/us_to_hk_lead_lag_20261210.csv`)**：
+    - 證實美股科技／晶片／生科大升對港股同業的影響 90%+ 於 `09:30` 開市跳空反映，`09:30` 開市後追入（`Open ➔ Close`）勝率僅 `37.5%–44.3%`（平均 `-0.13%` 至 `-0.35%`）；
+    - 唯一具開市後盤中順勢延續力（`Open ➔ Close`）的板塊為 **石油能源（勝率 `60.4%`, `+0.32%`）** 與 **黃金有色金屬（勝率 `55.3%`, `+0.11%`）**（電動車輕微正面 `54.0%`）。已將此規律寫入 `05:30 HKT` 晨間早報。
+  - **貼合作息排程（`00:00–05:29` 睡眠靜音 ＋ `05:30` 晨間早報）與手機隔行排版**（`us_open_hunter.py`、`local_advisor.py`）：
+    - 美股晚間訊號於 `23:45 HKT` 截龍，每隻股票之間加入空行與分隔線並精簡公司名，每日上限擴至 `3` 隻（早報候選池擴至最多 `4` 隻）供 Grok 排雷與汰弱留強；`05:30 HKT` 自動發送晨間總結。
+  - **新增 `grok_bridge.py` 零人手搬字自動化橋樑**：支援 `GROK_WEBHOOK_URL` 直推 Grok Bot Webhook Routine、免安裝 Git 經 GitHub REST API 自動上傳 `live_signals.txt` / `ai_digest.txt` / `index.html`，以及從 Telegram Bot 自動接收並套用 `[FUTU_SYNC_FOR_ANTIGRAVITY]` 更新持倉與 `trades_ledger.csv`。
+  - **美股開市首 2H 獵手 (`us_open_hunter.py`) 升級為「時段折算量比 ＋ 方案 2A 盤前/盤中板塊資金流向核實」**（經 501 隻美股 60 日 15m 回測驗證 `backtest/results/us_sector_2a_vs_2b_20261209.csv`）：
+    - 修正量比為 TradingView 原生同時間點量比 (`relative_volume_intraday|5`)，並加設開市首 15 分鐘洗盤保護（`09:45–11:30 ET`）及 `$15M` 成交額門檻。
+    - 60 日 15m 拆解發現追高 `>6.5%` 或天量 `>5.5x` 或 `VWAP 乖離 >1.8%` 期望值皆為負，鎖定初段甜點區（升 `2%–6.5%`、`VWAP <=1.8%`、量比 `2.0–5.5x`）。
+    - **方案 2A vs 2B 實證對比（每日上限 2 隻，同期 SPY `-6.34%`）：** 方案 2A（強板塊共振優先＋獨立強股補位）`88` 筆、勝率 `54.5%`、PF `1.14`、總回報 **`+1.87%`**（回撤 `-3.56%`）；方案 2B（硬過濾只買強板塊共振股）`65` 筆、勝率 **`56.9%`**、PF **`1.16`**、總回報 `+1.31%`（回撤 `-3.34%`）。預設採用總回報較高之 **2A**，並於 `09:00–09:29 ET`（冬令 `22:00 HKT`）自動推送「美股盤前板塊資金流向雷達」Telegram 簡報。
+  - **網站介面全面重構為「方案 B：左清單・右固定詳情＋內建 45 日 K 線工作台」**（`radar_template.html`、`daily_scanner.py`、`analyzer.py`）：
+    - 頂部徹底分開 `🇺🇸 美股潛力`（預設首屏，`Stage 2 + RS63 + VCP`）與 `🇭🇰 港股潛力`（四關轉勢不封頂），取消港美混排；將 `📊 實戰成績` 移至獨立主分頁；移除已證實負期望的網頁版「港股盤中 AI 雷達」文字框；7 粒雜亂功能掣統一收納進右上角 `⚙️ 更多`。
+    - `analyzer.py` 新增 `extract_recent_chart_bars(df, 45)` 寫入近 45 根 K 線與 BOLL(20) 軌道，右側固定面板內建零外部依賴 HTML5 `<canvas>` 互動 K 線圖（同步標示止蝕紅虛線／目標綠虛線）、紅藍綠「止蝕—現價—目標」視覺進度尺及即時連動 R:R 試算器；手機螢幕（`<= 860px`）點選清單自動彈出全屏詳情頁附 `← 返回股票清單` 頂欄。
+    - 前端自動識別並警示 `BOLL 寬度 < 3.0%` 之疑似收購鎖價橫線股（如 `BRZE`）。
 - **執行環境習慣（方案 B 混合架構，2026-12-09 確認）:** 本機 Antigravity＋Python 負責「快速開發、離線單元測試、互動回測視覺化與策略調參」；GitHub Actions（`workflow_dispatch` 或 `cron` 排程）負責「24/7 自動盤前／盤中掃描、生成 `ai_digest.txt` / `index.html` 供手機與 Grok 存取、Telegram 推播及版本備份」。
 - **協作決策準則:** 每次提出策略、濾網、評分尺或流程改動建議時，必須同時列出「好處（對勝率、風控、回撤或 Token 節省的幫助）」與「壞處／代價（例如可能漏掉部分潛力股、減少交易樣本或額外限制）」，由用戶權衡取捨後才執行。
 
@@ -70,7 +87,7 @@
    - 輸出 `hk_intraday_ai.txt` 並自動 append 盤中快照至 `backtest/results/hk_intraday_snapshots.csv`，由 workflow 一併 commit 回倉庫。
    - GitHub Actions 排程集中於早市 `09:40–11:10` HKT 及午市 `13:10–13:40` HKT 每 15 分鐘執行，僅在盤中時段出現「黃金機會」時透過 Telegram Bot 發送通知，並將 `[LAST_GOLDEN_ALERT_HASH: ...]` 持久化寫入 `hk_intraday_ai.txt` 實現跨班次去重。
 5. **`radar_template.html`:**
-   - 生成 `index.html` 的前端模板，內建「港股盤中 AI 雷達」區塊（讀取 `hk_intraday_ai.txt?t=...` 防快取、高亮「黃金機會」、支援手動及每 60 秒自動刷新）。
+   - 生成 `index.html` 的前端模板（方案 B 雙欄工作台：桌面左清單＋右固定詳情與 45 日 K 線圖；手機滿版清單＋點選彈出全屏詳情頁；已移除網頁版港股盤中文字框）。
    - 所有前端 UI 修改必須改 `radar_template.html`，避免直接修改會被 workflow 覆蓋的 `index.html`。
 6. **`us_open_hunter.py`:**
    - 美股開市首兩小時（`09:30–11:30 ET`，冬令 `22:30–00:30 HKT`／夏令 `21:30–23:30 HKT`）5 日波段本機 Telegram 獵手。
@@ -93,11 +110,11 @@
   - 美股止蝕嚴禁勾選夜盤，美股止賺必須勾選盤前盤後 + 夜盤。
   - 常規輸出限 550 字以內。
 
-## 目前持倉清單（Synced at 2026-12-09 09:48 HKT）
-- **美股 (`MY_HOLDINGS_US`):** `["COST", "LLY"]`
-- **港股 (`MY_HOLDINGS_HK`):** `["06078.HK", "02800.HK", "00300.HK"]`
+## 目前持倉清單（Synced at 2026-12-10 10:42 HKT）
+- **美股 (`MY_HOLDINGS_US`):** `["COST", "LLY", "GMAB", "VRSK"]`
+- **港股 (`MY_HOLDINGS_HK`):** `["00300.HK", "02800.HK", "06078.HK"]`
 - **風控與同步備註:**
-  - `daily_scanner.py` 已與上述持倉同步；`index.html` 與 `ai_digest.txt` 將於下次 GitHub Actions 掃描後刷新為最新名單。
+  - `daily_scanner.py`、`index.html` 與 `ai_digest.txt` 已與上述 7 隻港美持倉全面同步。
 
 ## 後續優先開發路線圖（P0 → P3，依「搵到合適投資機會＋降低 Grok Token 消耗」排序）
 
@@ -120,3 +137,9 @@
 ### P3：外部工具分工定位（TradingView / Grok Bot / 本機開發）
 1. **TradingView：** 現時 Python 已直連 TradingView Scanner API 做初篩；不建議為自動篩股額外付費接駁，建議僅把 TradingView 用作「下單前人眼睇圖確認 VCP 形態」及「關鍵價位即時 Price Alert 推播 Telegram」，補足 GitHub Actions 15 分鐘輪詢空檔。
 2. **Grok Bot（極簡化定位）：** 僅保留作「讀取富途 OpenD 實盤現金/持倉/掛單與核對每手股數（Lot Size）」的最後執行關卡，所有技術分析與候選初篩一律交由 Python（GitHub Actions）＋ 本機 Antigravity 處理。
+
+## 待辦事項（Backlog）
+1. **首次貼入 `GITHUB_PAT` 完成一鍵上雲同步：**
+   - 本機 `secrets.json` 僅差 `GITHUB_PAT` 尚未設定；執行一次 `python grok_bridge.py --setup-github` 貼入 GitHub Fine-grained Token 後，即可自動將全專案最新代碼單次 Commit 推上 GitHub 並觸發 `Update Stock Radar` workflow。
+2. **盤中實盤快照覆核（待樣本累積）：**
+   - 待 `backtest/results/hk_intraday_snapshots.csv` 累積足夠真實盤中快照後，執行 `backtest/hk_intraday_grid_backtest.py --mode intraday_csv` 覆核表現。

@@ -75,7 +75,7 @@ HK_LOT_SIZES: dict[str, int] = {
 }
 
 USD_TO_HKD = 7.78
-EARNINGS_SKIP_DAYS = 7
+EARNINGS_SKIP_DAYS = 14
 CORE_ETF_TICKERS = frozenset({"2800.HK", "QQQ", "SPY", "SOXX", "CIBR", "SGOV"})
 
 
@@ -399,11 +399,93 @@ def refresh_holdings_only_cache() -> dict:
 
 
 def _is_any_market_watch_window(now_dt: datetime) -> bool:
-    """判斷是否處於港股或美股交易／收盤巡檢時段（週一至週五 09:30–16:15 或 21:30–05:15 HKT）"""
+    """判斷是否處於日間／睡前持倉巡檢時段（週一至五 09:30–16:15 或 21:30–23:44 HKT；23:45–05:29 睡眠靜音免打擾）"""
     if now_dt.weekday() >= 5:
         return False
     t = now_dt.time()
-    return (dt_time(9, 30) <= t <= dt_time(16, 15)) or (t >= dt_time(21, 30)) or (t <= dt_time(5, 15))
+    return (dt_time(9, 30) <= t <= dt_time(16, 15)) or (dt_time(21, 30) <= t < dt_time(23, 45))
+
+
+def is_morning_summary_window(now_dt: datetime) -> bool:
+    """判斷是否處於清晨 05:30–06:30 HKT 晨間美股收市總結窗口（週二至週六早上，對應週一至週五美股收市）"""
+    if now_dt.weekday() not in (1, 2, 3, 4, 5):
+        return False
+    t = now_dt.time()
+    return dt_time(5, 30) <= t <= dt_time(6, 30)
+
+
+def fetch_overnight_us_spillover_lines() -> list[str]:
+    """
+    抓取隔夜美股關鍵跨市場風向籃子收市升跌，並依 857 日（3.5 年）歷史回測規律給出今日港股開市操作提示：
+    - 商品定價板塊（石油能源 +1.5% / 黃金有色 +2.0%）：回測唯一具 09:30 開市後盤中順勢延續力（勝率 55.3%~60.4%）
+    - 科技／晶片／生科板塊：回測 90%+ 升幅於 09:30 跳空反映，開市追入勝率僅 37.5%~44.3%，宜趁高開鎖利勿追高
+    """
+    import requests
+
+    baskets = [
+        ("石油能源", ["NYSE:XOM", "NYSE:CVX", "NYSE:COP"], 1.5, "commodity", "三桶油(0883/0857)"),
+        ("黃金有色", ["NYSE:NEM", "NYSE:FCX"], 2.0, "commodity", "紫金/山東黃金/宏橋"),
+        ("電動車", ["NASDAQ:TSLA"], 3.0, "ev", "港股電車(1211/2015/9868)"),
+        ("晶片半導體", ["NASDAQ:NVDA", "NASDAQ:AMD", "NASDAQ:AVGO", "NASDAQ:MU"], 2.0, "gap_fade", "中芯/華虹/硬件股"),
+        ("大型科網", ["NASDAQ:META", "NASDAQ:AMZN", "NASDAQ:GOOGL", "NASDAQ:MSFT"], 1.5, "gap_fade", "騰訊/阿里/美團/小米"),
+        ("生科醫藥", ["NYSE:LLY", "NASDAQ:VRTX", "NASDAQ:REGN", "NASDAQ:AMGN"], 1.2, "gap_fade", "信達/藥明/海吉亞"),
+    ]
+    all_tv_syms = ["AMEX:SPY"] + [s for _, syms, _, _, _ in baskets for s in syms]
+    payload = {
+        "symbols": {"tickers": all_tv_syms, "query": {"types": []}},
+        "columns": ["name", "close", "change"],
+    }
+    chg_map: dict[str, float] = {}
+    try:
+        resp = requests.post(
+            "https://scanner.tradingview.com/america/scan",
+            json=payload,
+            headers={"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"},
+            timeout=12,
+        )
+        resp.raise_for_status()
+        for row in resp.json().get("data", []):
+            cols = row.get("d", [])
+            if len(cols) >= 3 and cols[0] and cols[2] is not None:
+                chg_map[str(cols[0]).upper()] = round(float(cols[2]), 2)
+    except Exception:
+        return ["⚪ 暫未能連線讀取隔夜美股分板塊升跌快照。"]
+
+    if not chg_map:
+        return ["⚪ 暫無隔夜美股分板塊收市快照。"]
+
+    lines: list[str] = []
+    spy_chg = chg_map.get("SPY")
+    if spy_chg is not None:
+        if spy_chg >= 1.0:
+            lines.append(f"• 美股 SPY {spy_chg:+.2f}%：預告港股早盤高開（857日回測高開後追指數勝率僅 47%，勿用競價盤追高）")
+        elif spy_chg <= -1.0:
+            lines.append(f"• 美股 SPY {spy_chg:+.2f}%：預告港股早盤低開受壓（留意持倉防守位，低開勿恐慌殺跌）")
+        else:
+            lines.append(f"• 美股 SPY {spy_chg:+.2f}%：隔夜大市窄幅震盪，港股以個別板塊表現為主")
+
+    for b_name, tv_syms, thresh, kind, hk_peers in baskets:
+        vals = [chg_map[s.split(":")[1]] for s in tv_syms if s.split(":")[1] in chg_map]
+        if not vals:
+            continue
+        avg_c = round(sum(vals) / len(vals), 2)
+        if kind == "commodity":
+            if avg_c >= thresh:
+                lines.append(f"• 🟢 {b_name} 隔夜均升 {avg_c:+.2f}%：回測具真盤中延續力(勝率55-60%)，可留意 {hk_peers} 順勢機會")
+            elif avg_c <= -thresh:
+                lines.append(f"• 🔴 {b_name} 隔夜均跌 {avg_c:+.2f}%：回測港股 {hk_peers} 全日易跟跌，今日宜避開")
+        elif kind == "ev":
+            if avg_c >= thresh:
+                lines.append(f"• 🟡 美股 TSLA {avg_c:+.2f}%：{hk_peers} 早盤偏多（回測開市後勝率 54%，只宜貼均線看）")
+        else:
+            if avg_c >= thresh:
+                lines.append(f"• ⚠️ 美股{b_name} 均升 {avg_c:+.2f}%：{hk_peers} 易高開低走（回測09:30追入勝率僅38-44%），有貨宜趁高開鎖利、切勿開市盲追")
+            elif avg_c <= -thresh:
+                lines.append(f"• ⚪ 美股{b_name} 均跌 {avg_c:+.2f}%：{hk_peers} 早盤或低開，惟回測低開後多有企穩反彈，持倉守止蝕即可")
+
+    if len(lines) == 1:
+        lines.append("• 隔夜美股各主要板塊升跌溫和，無極端跨市場跳空訊號。")
+    return lines
 
 
 def collect_daily_swing_picks(
@@ -412,8 +494,9 @@ def collect_daily_swing_picks(
     cash_hkd: float,
     check_earnings: bool = True,
     now_dt: datetime | None = None,
+    max_per_market: int = 1,
 ) -> tuple[list[dict], list[str]]:
-    """從雙軌快取精選最多 2 隻新波段標的（美股 RS63+VCP 最多 1 隻 ＋ 港股不封頂四關>=8.0 最多 1 隻）"""
+    """從雙軌快取精選新波段標的（預設每市場 1 隻；早報／Grok 排雷模式可取每市場 2 隻共最多 4 隻）"""
     ref_dt = now_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))
     held_set = {
         normalize_ticker_for_yf(s)
@@ -446,26 +529,36 @@ def collect_daily_swing_picks(
         ]
 
     us_picks, skipped_notes = _select_us_dual_picks(us_leaders, ref_dt, check_earnings)
-    # 每個市場取最優 1 隻（合計最多 2 隻，優先選非 RSI 過熱、貼近中軌標的）
     selected: list[dict] = []
     if us_picks:
         us_candidates = sorted(
             us_picks,
             key=lambda tup: (
+                1 if is_suspected_buyout_flatline(tup[0])[0] else 0,
                 0 if float(tup[0].get("rsi1") or 0.0) < 72.0 else 1,
                 0 if "貼中軌" in tup[1] else 1,
             ),
         )
-        us_item, us_tag, earn_days = us_candidates[0]
-        plan = compute_position_plan(us_item, "US", equity_hkd, cash_hkd)
-        if plan["ok"]:
-            selected.append({"item": us_item, "market": "US", "reason": us_tag, "earnings_days": earn_days, "plan": plan})
+        us_added = 0
+        for us_item, us_tag, earn_days in us_candidates:
+            if us_added >= max_per_market:
+                break
+            if is_suspected_buyout_flatline(us_item)[0] and len(us_candidates) > 1:
+                continue
+            plan = compute_position_plan(us_item, "US", equity_hkd, cash_hkd)
+            if plan["ok"]:
+                selected.append({"item": us_item, "market": "US", "reason": us_tag, "earnings_days": earn_days, "plan": plan})
+                us_added += 1
 
     if hk_picks:
-        hk_item = hk_picks[0]
-        plan = compute_position_plan(hk_item, "HK", equity_hkd, cash_hkd)
-        if plan["ok"]:
-            selected.append({"item": hk_item, "market": "HK", "reason": "港股四關轉勢>=8.0", "earnings_days": None, "plan": plan})
+        hk_added = 0
+        for hk_item in hk_picks:
+            if hk_added >= max_per_market:
+                break
+            plan = compute_position_plan(hk_item, "HK", equity_hkd, cash_hkd)
+            if plan["ok"]:
+                selected.append({"item": hk_item, "market": "HK", "reason": "港股四關轉勢>=8.0", "earnings_days": None, "plan": plan})
+                hk_added += 1
 
     return selected, skipped_notes
 
@@ -511,9 +604,11 @@ def format_daily_picks_telegram(
             stop_sess = "GTC【嚴禁夜盤】" if mkt == "US" else "GTC正規盤"
             tp_sess = "GTC【必選盤前盤後+夜盤】" if mkt == "US" else "GTC正規盤"
             badge_str = it.get("badge_text") or entry["reason"]
+            is_flat, bw_pct = is_suspected_buyout_flatline(it)
+            flat_txt = f"｜⚠️疑似併購鎖價(BOLL寬{bw_pct:.1f}%)" if is_flat else ""
             blocks.append(
                 f"• {sym}({it.get('name', sym)})｜{action_tag}\n"
-                f"  倉位：{plan['risk_tier']}｜{er_txt}｜{badge_str}\n"
+                f"  倉位：{plan['risk_tier']}｜{er_txt}｜{badge_str}{flat_txt}\n"
                 f"  買入：{entry_line}\n"
                 f"  止蝕：Stop-Limit {plan['stop_trigger_px']} / 限價 {plan['stop_limit_px']} (-{plan['stop_pct']}%)｜{stop_sess}\n"
                 f"  止賺：參考 Limit {plan['tp_px']} (R:R 1:{plan['rr_est']:.1f})｜{tp_sess}"
@@ -580,6 +675,135 @@ def send_daily_picks_telegram(
     return ok
 
 
+def build_morning_summary_telegram(
+    cache_data: dict,
+    equity_hkd: float,
+    cash_hkd: float,
+    spillover_lines: list[str] | None = None,
+    check_earnings: bool = True,
+    now_dt: datetime | None = None,
+) -> str:
+    """組裝 05:30 HKT 起床專用：隔夜美股收市跨市場啟示 ＋ 持倉紅黃綠燈 ＋ 今日最多 4 隻港美候選早報"""
+    ref_dt = now_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))
+    now_hk = ref_dt.strftime("%Y-%m-%d %H:%M HKT")
+    spill = spillover_lines if spillover_lines is not None else fetch_overnight_us_spillover_lines()
+    rows = evaluate_holdings_traffic_light(cache_data)
+    selected, _ = collect_daily_swing_picks(
+        cache_data,
+        equity_hkd=equity_hkd,
+        cash_hkd=cash_hkd,
+        check_earnings=check_earnings,
+        now_dt=ref_dt,
+        max_per_market=2,
+    )
+
+    red_n = sum(1 for r in rows if r["light"] == "RED")
+    yel_n = sum(1 for r in rows if r["light"] == "YELLOW")
+    grn_n = sum(1 for r in rows if r["light"] == "GREEN")
+
+    lines = [
+        f"🌅 【05:30 晨間美股收市總結 ＆ 今日港美部署早報】",
+        f"🕒 {now_hk}",
+        "━━━━━━━━━━━━━━",
+        "🌎 【1. 隔夜美股對今日港股啟示（857日回測規律）】",
+    ]
+    lines.extend(spill)
+
+    lines.extend([
+        "",
+        "━━━━━━━━━━━━━━",
+        f"🚦 【2. 現有持倉收市狀態（🔴{red_n} 警戒｜🟡{yel_n} 留意｜🟢{grn_n} 正常）】",
+    ])
+    h_blocks = [
+        f"{r['badge']} {r['ticker']}({r['name']}) 現:{r['close']:.2f} ({r['chg_pct']:+.2f}%)\n  👉 {r['action']}"
+        for r in rows
+    ]
+    lines.append("\n\n".join(h_blocks) if h_blocks else "暫無持倉資料")
+
+    lines.extend([
+        "",
+        "━━━━━━━━━━━━━━",
+        "🎯 【3. 今日港美候選池（Top 3–4 隻供排雷／汰弱留強）】",
+    ])
+    if not selected:
+        lines.append("今日暫無新增達標波段候選，以管理現有持倉為主。")
+    else:
+        p_blocks = []
+        for idx, entry in enumerate(selected, start=1):
+            it = entry["item"]
+            plan = entry["plan"]
+            sym = normalize_ticker_for_yf(it.get("ticker", ""))
+            p_blocks.append(
+                f"{idx}. {sym} ({it.get('name', sym)})｜現 {it.get('close')}\n"
+                f"   {entry['reason']}｜參考入市 {plan['entry_px']} ({plan['entry_mode']})｜止蝕 {plan['stop_trigger_px']}｜目標 {plan['tp_px']}"
+            )
+        lines.append("\n\n".join(p_blocks))
+
+    return "\n".join(lines)
+
+
+def send_morning_summary_telegram(
+    cache_data: dict,
+    equity_hkd: float,
+    cash_hkd: float,
+    force_send: bool = False,
+    state_path: str = HOLDINGS_STATE_PATH,
+    now_dt: datetime | None = None,
+    spillover_lines: list[str] | None = None,
+    check_earnings: bool = True,
+) -> bool:
+    """每日清晨最多發送一次 05:30 晨間總結至 Telegram，並同步觸發 Grok Webhook / GitHub Raw"""
+    from grok_bridge import write_and_sync_live_signals
+
+    ref_dt = now_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))
+    today_str = ref_dt.strftime("%Y-%m-%d")
+
+    last_state = {}
+    if state_path and os.path.exists(state_path):
+        try:
+            with open(state_path, "r", encoding="utf-8") as f:
+                last_state = json.load(f)
+        except Exception:
+            last_state = {}
+
+    if (not force_send) and last_state.get("morning_date") == today_str:
+        return False
+
+    msg = build_morning_summary_telegram(
+        cache_data,
+        equity_hkd=equity_hkd,
+        cash_hkd=cash_hkd,
+        spillover_lines=spillover_lines,
+        check_earnings=check_earnings,
+        now_dt=ref_dt,
+    )
+    ok = _post_telegram_message(msg)
+    if ok:
+        write_and_sync_live_signals("05:30 晨間美股收市總結與今日候選早報", msg)
+        if state_path:
+            try:
+                os.makedirs(os.path.dirname(state_path), exist_ok=True)
+                merged = dict(last_state)
+                merged["morning_date"] = today_str
+                with open(state_path, "w", encoding="utf-8") as f:
+                    json.dump(merged, f, ensure_ascii=False, indent=2)
+            except Exception:
+                pass
+    return ok
+
+
+def is_suspected_buyout_flatline(item: dict) -> tuple[bool, float]:
+    """偵測布林通道異常極窄（上下軌寬度 < 3.0%），常見於現金收購鎖價（假 VCP）"""
+    b_mid = float(item.get("boll_mid") or 0.0)
+    b_up = float(item.get("boll_up") or 0.0)
+    b_low = float(item.get("boll_low") or 0.0)
+    if b_mid > 0 and b_up > b_low > 0:
+        bw_pct = (b_up - b_low) / b_mid * 100.0
+        if bw_pct < 3.0:
+            return True, round(bw_pct, 1)
+    return False, 0.0
+
+
 def _select_us_dual_picks(
     us_leaders: list[dict],
     now_dt: datetime,
@@ -609,35 +833,44 @@ def _select_us_dual_picks(
     for it in us_leaders:
         close_v = float(it.get("close") or 0.0)
         boll_mid = float(it.get("boll_mid") or 0.0)
-        if close_v > 0 and boll_mid > 0 and abs(close_v - boll_mid) / boll_mid <= 0.05:
+        if close_v > 0 and boll_mid > 0 and -0.02 <= (close_v - boll_mid) / boll_mid <= 0.05:
             near_mid_pool.append(it)
     near_mid_pool.sort(
-        key=lambda it: (1 if it.get("vcp_tight") else 0, float(it.get("rs_value") or 0.0)),
+        key=lambda it: (
+            0 if is_suspected_buyout_flatline(it)[0] else 1,
+            1 if it.get("vcp_tight") else 0,
+            float(it.get("rs_value") or 0.0),
+        ),
         reverse=True,
     )
 
     picks: list[tuple[dict, str, int | None]] = []
     picked_syms: set[str] = set()
     checked_risky: set[str] = set()
+    has_non_flat_near = any(not is_suspected_buyout_flatline(x)[0] for x in near_mid_pool)
 
     for it in near_mid_pool:
+        if len(picks) >= 2:
+            break
+        if has_non_flat_near and is_suspected_buyout_flatline(it)[0] and len(picks) >= 1:
+            continue
         sym = normalize_ticker_for_yf(it.get("ticker", ""))
         if _is_earnings_risky(it):
             checked_risky.add(sym)
             continue
         picked_syms.add(sym)
         picks.append((it, "貼中軌可部署", _get_days(it)))
-        break
 
-    for it in us_leaders:
-        sym = normalize_ticker_for_yf(it.get("ticker", ""))
-        if sym in picked_syms or sym in checked_risky:
-            continue
-        if _is_earnings_risky(it):
-            checked_risky.add(sym)
-            continue
-        picks.append((it, "最強RS63龍頭", _get_days(it)))
-        break
+    if len(picks) < 2:
+        for it in us_leaders:
+            sym = normalize_ticker_for_yf(it.get("ticker", ""))
+            if sym in picked_syms or sym in checked_risky:
+                continue
+            if _is_earnings_risky(it):
+                checked_risky.add(sym)
+                continue
+            picks.append((it, "最強RS63龍頭", _get_days(it)))
+            break
     return picks, skipped_notes
 
 
@@ -664,6 +897,9 @@ def _format_buy_card(
     rsi1 = float(item.get("rsi1") or 0.0)
     if rsi1 >= 72.0:
         notes.append(f"⚠️RSI偏高({rsi1:.1f})")
+    is_flat, bw_pct = is_suspected_buyout_flatline(item)
+    if is_flat:
+        notes.append(f"⚠️疑似併購鎖價(BOLL寬{bw_pct:.1f}%<3%，須查有否收購封頂)")
     note_str = f"（{'｜'.join(notes)}）" if notes else ""
 
     if plan["entry_mode"].startswith("預埋低吸"):
@@ -804,31 +1040,78 @@ def build_local_brief(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Stock-Radar 本機零 Token 實戰顧問")
-    parser.add_argument("--equity", type=float, default=400_000.0, help="總資產 (HKD)")
-    parser.add_argument("--cash", type=float, default=220_000.0, help="可用現金 (HKD)")
+    parser.add_argument("--equity", type=float, default=None, help="總資產 (HKD，未指定時自動讀取本機 portfolio_state.json)")
+    parser.add_argument("--cash", type=float, default=None, help="可用現金 (HKD，未指定時自動讀取本機 portfolio_state.json)")
     parser.add_argument("--refresh", action="store_true", help="先執行 daily_scanner --force --market ALL 更新全市場快取")
     parser.add_argument("--holdings-only", action="store_true", help="僅極速更新現有持倉與大市基準（約 3–5 秒）")
     parser.add_argument("--telegram", action="store_true", help="當持倉出現 🔴 紅燈／🟡 黃燈變化時自動推播 Telegram")
     parser.add_argument("--send-picks", action="store_true", help="連同現有快取內「每日雙引擎新波段精選（最多1-2隻）」一併推播至 Telegram")
     parser.add_argument("--force-telegram", action="store_true", help="強制發送持倉紅黃綠燈總覽與新波段精選至 Telegram（忽略去重）")
     parser.add_argument("--watch", action="store_true", help="啟動背景持倉紅黃綠燈定時巡檢（於交易時段自動刷新並去重推播）")
+    parser.add_argument("--morning", action="store_true", help="立即產生並推播一次 05:30 晨間美股收市總結與港美部署早報")
     parser.add_argument("--interval", type=int, default=1800, help="--watch 巡檢間隔秒數（預設 1800 秒 / 30 分鐘）")
     parser.add_argument("--no-earnings", action="store_true", help="略過 yfinance 美股財報日查詢")
     args = parser.parse_args(argv)
 
+    from grok_bridge import load_portfolio_state, poll_remote_futu_sync_url, poll_telegram_for_futu_sync, upload_file_to_github_api
+
+    p_state = load_portfolio_state(default_equity_hkd=400_000.0, default_cash_hkd=220_000.0)
+    eff_equity = float(args.equity if args.equity is not None else (p_state.get("equity_hkd") or 400_000.0))
+    eff_cash = float(args.cash if args.cash is not None else (p_state.get("cash_hkd") or 220_000.0))
+
+    if args.morning:
+        cache_data = refresh_holdings_only_cache() if args.holdings_only else ds.load_cache()
+        send_morning_summary_telegram(
+            cache_data,
+            equity_hkd=eff_equity,
+            cash_hkd=eff_cash,
+            force_send=True,
+            check_earnings=not args.no_earnings,
+        )
+        return 0
+
     if args.watch:
-        print(f"[WATCH] 啟動持倉紅黃綠燈主動監察（每 {args.interval} 秒於開市時段極速巡檢現倉，出現紅/黃燈變動即推 Telegram；Ctrl+C 停止）")
+        print(
+            f"[WATCH] 啟動全自動作息巡檢（00:00–05:29 靜音免打擾 ｜ 05:30 晨間總結早報 ｜ "
+            f"09:30–16:15 & 21:30–23:45 持倉紅黃綠燈＋自動接收 TG FUTU_SYNC；Ctrl+C 停止）"
+        )
         while True:
             now_dt = datetime.now(ZoneInfo("Asia/Hong_Kong"))
             now_hk = now_dt.strftime("%Y-%m-%d %H:%M HKT")
-            if _is_any_market_watch_window(now_dt):
+            try:
+                poll_remote_futu_sync_url()
+                poll_telegram_for_futu_sync()
+                p_state = load_portfolio_state(default_equity_hkd=400_000.0, default_cash_hkd=220_000.0)
+                eff_equity = float(args.equity if args.equity is not None else (p_state.get("equity_hkd") or 400_000.0))
+                eff_cash = float(args.cash if args.cash is not None else (p_state.get("cash_hkd") or 220_000.0))
+            except Exception:
+                pass
+
+            if is_morning_summary_window(now_dt):
+                try:
+                    cache_data = refresh_holdings_only_cache()
+                    if send_morning_summary_telegram(
+                        cache_data,
+                        equity_hkd=eff_equity,
+                        cash_hkd=eff_cash,
+                        force_send=False,
+                        now_dt=now_dt,
+                        check_earnings=not args.no_earnings,
+                    ):
+                        for fn in ("ai_digest.txt", "index.html"):
+                            fp = os.path.join(PROJECT_DIR, fn)
+                            if os.path.exists(fp):
+                                upload_file_to_github_api(fp, fn)
+                except Exception as exc:
+                    print(f"[{now_hk}] [WARN] 05:30 晨間早報異常：{exc}")
+            elif _is_any_market_watch_window(now_dt):
                 try:
                     cache_data = refresh_holdings_only_cache()
                     send_holdings_traffic_light_telegram(cache_data, force_send=False, now_dt=now_dt)
                 except Exception as exc:
                     print(f"[{now_hk}] [WARN] 持倉巡檢異常：{exc}")
             else:
-                print(f"[{now_hk}] 非港美股交易巡檢時段，待命休眠 {args.interval}s...")
+                print(f"[{now_hk}] 睡眠靜音或休市待命時段（00:00-05:29 靜音），休眠 {args.interval}s...")
             time.sleep(max(60, args.interval))
 
     if args.refresh:
@@ -842,8 +1125,8 @@ def main(argv: list[str] | None = None) -> int:
     traffic_rows = evaluate_holdings_traffic_light(cache_data)
     brief = build_local_brief(
         cache_data,
-        equity_hkd=args.equity,
-        cash_hkd=args.cash,
+        equity_hkd=eff_equity,
+        cash_hkd=eff_cash,
         check_earnings=not args.no_earnings,
     )
     tl_header = ["", "【持倉紅黃綠燈總覽】"] + [
@@ -861,8 +1144,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.refresh or args.force_telegram or args.send_picks:
             send_daily_picks_telegram(
                 cache_data,
-                equity_hkd=args.equity,
-                cash_hkd=args.cash,
+                equity_hkd=eff_equity,
+                cash_hkd=eff_cash,
                 check_earnings=not args.no_earnings,
                 force_send=args.force_telegram,
             )

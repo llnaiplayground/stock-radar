@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 # ==========================================
 # 頂部設定常數 (User Configurable Constants)
 # ==========================================
-PROJECT_DIR = r"C:\stock_radar"
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 SECURITY_REPORT_PATH = os.path.join(PROJECT_DIR, "security_status.json")
 
 ALLOWED_SCRIPT_DOMAINS = ("https://cdn.plot.ly/",)
@@ -51,7 +51,7 @@ PRIVACY_PATTERNS = [
 
 def _iter_repo_files(base_dir: str):
     """遍歷倉庫內所有受版本控制檢查嘅文字檔"""
-    skip_dirs = {".git", "__pycache__", ".venv", "venv", "node_modules"}
+    skip_dirs = {".git", "__pycache__", ".venv", "venv", "node_modules", "data_cache"}
     for root, dirs, files in os.walk(base_dir):
         dirs[:] = [d for d in dirs if d not in skip_dirs]
         for fn in files:

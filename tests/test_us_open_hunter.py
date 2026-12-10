@@ -11,14 +11,19 @@ HK_TZ = ZoneInfo("Asia/Hong_Kong")
 
 class TestUsOpenHunter(unittest.TestCase):
     def test_is_us_first2h_session_handles_winter_and_summer_dst(self):
-        # Winter EST (Dec): 09:30-11:30 ET == 22:30-00:30 HKT
-        self.assertTrue(uoh.is_us_first2h_session(datetime(2026, 12, 9, 22, 30, tzinfo=HK_TZ)))
-        self.assertTrue(uoh.is_us_first2h_session(datetime(2026, 12, 10, 0, 30, tzinfo=HK_TZ)))
-        self.assertFalse(uoh.is_us_first2h_session(datetime(2026, 12, 9, 22, 29, tzinfo=HK_TZ)))
-        self.assertFalse(uoh.is_us_first2h_session(datetime(2026, 12, 10, 0, 31, tzinfo=HK_TZ)))
+        # Winter EST (Dec): 22:45-23:44 HKT active; >=23:45 HKT blocked by sleep cutoff unless respect_sleep_cutoff=False
+        self.assertTrue(uoh.is_us_opening_settle_period(datetime(2026, 12, 9, 22, 35, tzinfo=HK_TZ)))
+        self.assertFalse(uoh.is_us_first2h_session(datetime(2026, 12, 9, 22, 35, tzinfo=HK_TZ)))
+        self.assertTrue(uoh.is_us_first2h_session(datetime(2026, 12, 9, 22, 45, tzinfo=HK_TZ)))
+        self.assertTrue(uoh.is_us_first2h_session(datetime(2026, 12, 9, 23, 44, tzinfo=HK_TZ)))
+        self.assertFalse(uoh.is_us_first2h_session(datetime(2026, 12, 9, 23, 45, tzinfo=HK_TZ)))
+        self.assertFalse(uoh.is_us_first2h_session(datetime(2026, 12, 10, 0, 30, tzinfo=HK_TZ)))
+        self.assertTrue(uoh.is_us_first2h_session(datetime(2026, 12, 10, 0, 30, tzinfo=HK_TZ), respect_sleep_cutoff=False))
 
-        # Summer EDT (Jul): 09:30-11:30 ET == 21:30-23:30 HKT
-        self.assertTrue(uoh.is_us_first2h_session(datetime(2026, 7, 8, 21, 30, tzinfo=HK_TZ)))
+        # Summer EDT (Jul): 09:45-11:30 ET == 21:45-23:30 HKT (all before 23:45 sleep cutoff)
+        self.assertFalse(uoh.is_us_first2h_session(datetime(2026, 7, 8, 21, 35, tzinfo=HK_TZ)))
+        self.assertTrue(uoh.is_us_first2h_session(datetime(2026, 7, 8, 21, 45, tzinfo=HK_TZ)))
+        self.assertTrue(uoh.is_us_first2h_session(datetime(2026, 7, 8, 23, 30, tzinfo=HK_TZ)))
         self.assertFalse(uoh.is_us_first2h_session(datetime(2026, 7, 8, 23, 31, tzinfo=HK_TZ)))
 
         # Weekend
@@ -54,13 +59,17 @@ class TestUsOpenHunter(unittest.TestCase):
         dt_hk = datetime(2026, 12, 9, 22, 45, tzinfo=HK_TZ)
         msg = uoh.build_us_swing_telegram_message(picked, now_dt=dt_hk, equity_hkd=400_000.0)
         self.assertIn("5日短波段買入訊號（非即日平倉）", msg)
-        self.assertIn("止蝕：Stop-Limit 觸發 $130.20 / 限價 $129.50 (-7%)", msg)
+        self.assertIn("🛡️ 止蝕：Stop-Limit 觸發 $130.20 / 限價 $129.50 (-7%)", msg)
         self.assertIn("【嚴禁夜盤】", msg)
         self.assertIn("【必選盤前盤後+夜盤】", msg)
 
         mock_resp = MagicMock(status_code=200)
         mock_resp.json.return_value = {"ok": True}
-        with patch.object(uoh, "is_us_first2h_session", return_value=True), patch.object(
+        with patch.object(uoh, "is_us_premarket_radar_window", return_value=False), patch.object(
+            uoh, "is_us_opening_settle_period", return_value=False
+        ), patch.object(
+            uoh, "is_us_first2h_session", return_value=True
+        ), patch.object(
             uoh, "fetch_us_open_movers", return_value=picked
         ), patch.object(
             uoh, "fetch_upcoming_earnings_days", return_value=45
@@ -81,15 +90,51 @@ class TestUsOpenHunter(unittest.TestCase):
         fake_resp = MagicMock()
         fake_resp.json.return_value = {
             "data": [
-                {"s": "OTC:TMTNF", "d": ["TMTNF", "Toromont OTC", 135.0, 3.8, 9.1, 15_000_000, 135.0, 9e9, "OTC"]},
-                {"s": "NYSE:MANU", "d": ["MANU", "Manchester United", 24.26, 13.9, 12.79, 50_000_000, 23.79, 4e9, "NYSE"]},
-                {"s": "NASDAQ:TOO_EXT", "d": ["TOO_EXT", "Too Extended", 50.0, 8.0, 5.0, 50_000_000, 47.0, 5e9, "NASDAQ"]},
+                # OTC rejected
+                {"s": "OTC:TMTNF", "d": ["TMTNF", "Toromont OTC", 135.0, 3.8, 2.8, 25_000_000, 134.5, 9e9, "OTC", 0.5, "Finance", "Brokers"]},
+                # Standalone valid sweet-spot mover (Chg 4.1%, RVOL 3.2x, VWAP diff +0.5%)
+                {"s": "NYSE:SOLO", "d": ["SOLO", "Solo Corp", 40.20, 4.1, 3.2, 30_000_000, 40.00, 4e9, "NYSE", 0.7, "Retail Trade", "Specialty"]},
+                # Sector-resonant valid mover (Chg 3.5%, RVOL 2.6x, VWAP diff +0.8%, Semiconductors has 4 peers)
+                {"s": "NASDAQ:CHIP", "d": ["CHIP", "Chip Leader", 100.80, 3.5, 2.6, 50_000_000, 100.00, 15e9, "NASDAQ", 0.6, "Electronic Technology", "Semiconductors"]},
+                # Overheated >6.5% chg rejected
+                {"s": "NASDAQ:OVER", "d": ["OVER", "Overheated", 50.0, 11.2, 3.0, 50_000_000, 49.6, 5e9, "NASDAQ", 0.8, "Finance", "Brokers"]},
+                # Excess VWAP diff >1.8% rejected
+                {"s": "NASDAQ:TOO_EXT", "d": ["TOO_EXT", "Too Extended", 50.0, 4.0, 3.0, 50_000_000, 48.0, 5e9, "NASDAQ", 0.8, "Finance", "Brokers"]},
+            ]
+        }
+        breadth = ({"Electronic Technology": 12}, {"Semiconductors": 4, "Specialty": 1})
+        with patch.object(uoh.requests, "post", return_value=fake_resp):
+            rows_2a = uoh.fetch_us_open_movers(sector_breadth=breadth, hard_sector_only=False)
+            rows_2b = uoh.fetch_us_open_movers(sector_breadth=breadth, hard_sector_only=True)
+
+        # 2A ranks sector-resonant CHIP ahead of standalone SOLO (even though SOLO had slightly tighter VWAP), and keeps both
+        self.assertEqual([r["Ticker"] for r in rows_2a], ["CHIP", "SOLO"])
+        self.assertTrue(rows_2a[0]["Sector_Resonant"])
+        self.assertFalse(rows_2a[1]["Sector_Resonant"])
+        self.assertIn("行業資金共振", rows_2a[0]["Sector_Tag"])
+        self.assertIn("個股獨立異動", rows_2a[1]["Sector_Tag"])
+
+        # 2B hard-filters out standalone SOLO
+        self.assertEqual([r["Ticker"] for r in rows_2b], ["CHIP"])
+
+    def test_premarket_sector_flow_aggregation_and_message(self):
+        self.assertTrue(uoh.is_us_premarket_radar_window(datetime(2026, 12, 9, 22, 10, tzinfo=HK_TZ)))
+        self.assertFalse(uoh.is_us_premarket_radar_window(datetime(2026, 12, 9, 22, 31, tzinfo=HK_TZ)))
+
+        fake_resp = MagicMock()
+        fake_resp.json.return_value = {
+            "data": [
+                {"s": "NASDAQ:COIN", "d": ["COIN", "Coinbase", 110.0, 4.9, 400000, "Finance", "Brokers", "NASDAQ"]},
+                {"s": "NASDAQ:MSTR", "d": ["MSTR", "Strategy", 70.0, 5.1, 900000, "Finance", "Brokers", "NASDAQ"]},
+                {"s": "NYSE:NU", "d": ["NU", "Nu Holdings", 13.0, 4.8, 500000, "Finance", "Banks", "NYSE"]},
             ]
         }
         with patch.object(uoh.requests, "post", return_value=fake_resp):
-            rows = uoh.fetch_us_open_movers()
-
-        self.assertEqual([r["Ticker"] for r in rows], ["MANU"])
+            flow = uoh.fetch_us_premarket_sector_flow()
+        msg = uoh.build_premarket_sector_telegram_message(flow, datetime(2026, 12, 9, 22, 10, tzinfo=HK_TZ))
+        self.assertEqual(flow["total_up"], 3)
+        self.assertIn("美股盤前板塊資金流向雷達", msg)
+        self.assertIn("COIN(+4.9%)", msg)
 
 
 if __name__ == "__main__":

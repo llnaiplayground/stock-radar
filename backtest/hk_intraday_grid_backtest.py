@@ -32,6 +32,10 @@ RETRY_COUNT = 3
 RETRY_DELAY_SECONDS = 2.0
 OUTPUT_DIR = os.path.join("backtest", "results")
 DEFAULT_SNAPSHOT_CSV = os.path.join("backtest", "results", "hk_intraday_snapshots.csv")
+DEFAULT_CACHE_DIR = os.path.join("backtest", "data_cache")
+DEFAULT_YF_15M_CACHE = os.path.join(DEFAULT_CACHE_DIR, "hk_yf_15m_60d.csv.gz")
+DEFAULT_YF_DAILY_CACHE = os.path.join(DEFAULT_CACHE_DIR, "hk_yf_daily_6mo.csv.gz")
+DEAD_HK_TICKERS = {"0853.HK", "1448.HK", "2252.HK", "3333.HK"}
 
 # 方向 C 分級倉位設定（嚴守總上限 10%）
 TIER_A_ALLOC = 0.10   # RVOL >= 3.0 且 VWAP 乖離 <= 3.5%
@@ -555,6 +559,632 @@ def run_intraday_csv_backtest(
     return pd.DataFrame(rows).sort_values(by=["Profit_Factor", "Win_Rate_Pct", "Cum_Portfolio_Ret_Pct"], ascending=False).reset_index(drop=True)
 
 
+def prepare_yf_intraday_features(raw_df: pd.DataFrame) -> pd.DataFrame:
+    """將 Yahoo Finance 5m/15m 盤中 K 線轉為零未來函數之逐棒特徵（實時累積 VWAP ＋ 同鐘點 10 日 RVOL）"""
+    df = normalize_ohlcv(raw_df)
+    if df.empty or not isinstance(df.index, pd.DatetimeIndex):
+        return pd.DataFrame()
+
+    idx = df.index
+    if idx.tz is None:
+        df["dt_hk"] = idx.tz_localize(HK_TZ, ambiguous="NaT", nonexistent="shift_forward")
+    else:
+        df["dt_hk"] = idx.tz_convert(HK_TZ)
+
+    df = df.dropna(subset=["dt_hk"]).sort_values("dt_hk").copy()
+    df["bar_time"] = df["dt_hk"].dt.time
+    df["trade_date"] = df["dt_hk"].dt.date
+
+    # 僅保留港股正規盤中時段（09:30-12:00 與 13:00-16:00）
+    in_session = (
+        ((df["bar_time"] >= dt_time(9, 30)) & (df["bar_time"] < dt_time(12, 0)))
+        | ((df["bar_time"] >= dt_time(13, 0)) & (df["bar_time"] <= dt_time(16, 0)))
+    )
+    df = df[in_session].copy()
+    if df.empty:
+        return df
+
+    df["Typical_Price"] = (df["High"] + df["Low"] + df["Close"]) / 3.0
+    df["Bar_Turnover"] = df["Typical_Price"] * df["Volume"]
+    df["Cum_Vol"] = df.groupby("trade_date")["Volume"].cumsum()
+    df["Cum_PV"] = df.groupby("trade_date")["Bar_Turnover"].cumsum()
+    df["VWAP"] = df["Cum_PV"] / df["Cum_Vol"].replace(0, np.nan)
+
+    # 嚴格使用前一個交易日之收盤價作為 Prev_Close
+    daily_close = df.groupby("trade_date")["Close"].last()
+    prev_close_map = daily_close.shift(1).to_dict()
+    df["Prev_Close"] = df["trade_date"].map(prev_close_map)
+
+    # 同鐘點過去 10 日累積成交量均值（嚴格 shift(1) 避免未來函數）
+    df["Avg_Cum_Vol_10d"] = df.groupby("bar_time")["Cum_Vol"].transform(
+        lambda s: s.shift(1).rolling(10, min_periods=5).mean()
+    )
+    df["RVOL"] = df["Cum_Vol"] / df["Avg_Cum_Vol_10d"].replace(0, np.nan)
+    df["Chg_Pct"] = (df["Close"] - df["Prev_Close"]) / df["Prev_Close"].replace(0, np.nan) * 100.0
+    df["VWAP_Diff_Pct"] = (df["Close"] - df["VWAP"]) / df["VWAP"].replace(0, np.nan) * 100.0
+    return df.dropna(subset=["Prev_Close", "VWAP", "RVOL", "Chg_Pct", "VWAP_Diff_Pct"]).reset_index(drop=True)
+
+
+def _match_yf_window(bar_time: dt_time, window_mode: str) -> bool:
+    if window_mode == "A":
+        return dt_time(9, 30) <= bar_time <= dt_time(11, 30)
+    if window_mode == "B":
+        return (dt_time(9, 30) <= bar_time <= dt_time(11, 30)) or (dt_time(13, 0) <= bar_time <= dt_time(13, 45))
+    return (dt_time(9, 30) <= bar_time < dt_time(12, 0)) or (dt_time(13, 0) <= bar_time <= dt_time(15, 15))
+
+
+def _match_tier_rule(rvol: float, vwap_diff: float, tier_rule: str) -> tuple[bool, float]:
+    if tier_rule == "Tier A (RVOL>=3.0, VWAP<=3.5%)":
+        ok = (rvol >= 3.0) and (0.0 <= vwap_diff <= 3.5)
+        return ok, TIER_A_ALLOC
+    if tier_rule == "Tier B (RVOL 2.5-3.0, VWAP<=3.5%)":
+        ok = (2.5 <= rvol < 3.0) and (0.0 <= vwap_diff <= 3.5)
+        return ok, TIER_B_ALLOC
+    if tier_rule == "Tier A+B (實盤 RVOL>=2.5, VWAP<=3.5%)":
+        if rvol >= 3.0 and 0.0 <= vwap_diff <= 3.5:
+            return True, TIER_A_ALLOC
+        if 2.5 <= rvol < 3.0 and 0.0 <= vwap_diff <= 3.5:
+            return True, TIER_B_ALLOC
+        return False, 0.0
+    if tier_rule == "Tier A+B (放寬 RVOL>=2.0, VWAP<=3.5%)":
+        if rvol >= 3.0 and 0.0 <= vwap_diff <= 3.5:
+            return True, TIER_A_ALLOC
+        if 2.0 <= rvol < 3.0 and 0.0 <= vwap_diff <= 3.5:
+            return True, TIER_B_ALLOC
+        return False, 0.0
+    if tier_rule == "Tier C (VWAP>3.5% 或 1.5<=RVOL<2.0)":
+        ok = (rvol >= 2.0 and vwap_diff > 3.5) or (1.5 <= rvol < 2.0 and vwap_diff >= 0.0)
+        return ok, TIER_C_ALLOC
+    return False, 0.0
+
+
+def simulate_yf_intraday_comparison(
+    intraday_map: dict[str, pd.DataFrame],
+    fee_rate: float = DEFAULT_FEE_RATE,
+    stop_pct: float = 7.0,
+    tp_pct: float = 10.35,
+) -> pd.DataFrame:
+    """以真實 15m 盤中 K 線對比：窗口 A/B/C × 分層(Tier A/B/A+B/C) × 出場紀律"""
+    window_modes = ["A", "B", "C"]
+    tier_rules = [
+        "Tier A (RVOL>=3.0, VWAP<=3.5%)",
+        "Tier B (RVOL 2.5-3.0, VWAP<=3.5%)",
+        "Tier A+B (實盤 RVOL>=2.5, VWAP<=3.5%)",
+        "Tier A+B (放寬 RVOL>=2.0, VWAP<=3.5%)",
+        "Tier C (VWAP>3.5% 或 1.5<=RVOL<2.0)",
+    ]
+    exit_modes = [
+        ("SL/TP/15:45", False),
+        ("SL/破VWAP/TP/15:45", True),
+    ]
+
+    summary_rows = []
+    for win_mode in window_modes:
+        for tier_rule in tier_rules:
+            for exit_label, cut_on_vwap in exit_modes:
+                raw_rets = []
+                port_rets = []
+                exit_counts = {"TP": 0, "SL": 0, "VWAP": 0, "TIME": 0}
+
+                for _, df in intraday_map.items():
+                    if df.empty:
+                        continue
+                    for _, g in df.groupby("trade_date", sort=False):
+                        g = g.reset_index(drop=True)
+                        in_pos = False
+                        entry_px = 0.0
+                        stop_px = 0.0
+                        tp_px = 0.0
+                        alloc = 0.0
+
+                        for idx, bar in g.iterrows():
+                            bt = bar["bar_time"]
+                            px = float(bar["Close"])
+                            low_px = float(bar["Low"])
+                            high_px = float(bar["High"])
+                            vwap_px = float(bar["VWAP"])
+
+                            if not in_pos:
+                                if idx >= len(g) - 1 or bt >= FORCE_EXIT_TIME:
+                                    break
+                                if not _match_yf_window(bt, win_mode):
+                                    continue
+                                if not (MIN_PRICE_HKD <= px <= MAX_PRICE_HKD):
+                                    continue
+                                if float(bar["Cum_PV"]) < MIN_TURNOVER_HKD:
+                                    continue
+                                if not (3.0 <= float(bar["Chg_Pct"]) <= 18.0):
+                                    continue
+                                matched, bar_alloc = _match_tier_rule(
+                                    float(bar["RVOL"]),
+                                    float(bar["VWAP_Diff_Pct"]),
+                                    tier_rule,
+                                )
+                                if matched:
+                                    in_pos = True
+                                    entry_px = px
+                                    stop_px = entry_px * (1.0 - stop_pct / 100.0)
+                                    tp_px = entry_px * (1.0 + tp_pct / 100.0)
+                                    alloc = bar_alloc
+                            else:
+                                exit_px = None
+                                reason = None
+                                if low_px <= stop_px:
+                                    exit_px = stop_px
+                                    reason = "SL"
+                                elif cut_on_vwap and px < vwap_px:
+                                    exit_px = px
+                                    reason = "VWAP"
+                                elif high_px >= tp_px:
+                                    exit_px = tp_px
+                                    reason = "TP"
+                                elif bt >= FORCE_EXIT_TIME or idx == len(g) - 1:
+                                    exit_px = px
+                                    reason = "TIME"
+
+                                if exit_px is not None:
+                                    net_ret = (exit_px - entry_px) / entry_px - fee_rate
+                                    raw_rets.append(net_ret)
+                                    port_rets.append(net_ret * alloc)
+                                    exit_counts[reason] += 1
+                                    break
+
+                if not raw_rets:
+                    summary_rows.append({
+                        "Window": win_mode,
+                        "Tier_Rule": tier_rule,
+                        "Exit_Rule": exit_label,
+                        "Trades": 0,
+                        "Win_Rate_Pct": 0.0,
+                        "Profit_Factor": 0.0,
+                        "Avg_Raw_Trade_Pct": 0.0,
+                        "Cum_Portfolio_Ret_Pct": 0.0,
+                        "Max_Portfolio_DD_Pct": 0.0,
+                        "TP_Hits": 0,
+                        "SL_Hits": 0,
+                        "VWAP_Cuts": 0,
+                        "Time_Exits": 0,
+                    })
+                    continue
+
+                raw_arr = np.array(raw_rets, dtype=float)
+                port_arr = np.array(port_rets, dtype=float)
+                wins = port_arr[port_arr > 0]
+                losses = np.abs(port_arr[port_arr < 0])
+                pf = float(wins.sum() / losses.sum()) if losses.sum() > 0 else (round(float(wins.sum()), 2) if wins.sum() > 0 else 0.0)
+                eq = np.cumsum(port_arr)
+                dd = float((eq - np.maximum.accumulate(eq)).min() * 100.0)
+                summary_rows.append({
+                    "Window": win_mode,
+                    "Tier_Rule": tier_rule,
+                    "Exit_Rule": exit_label,
+                    "Trades": len(raw_arr),
+                    "Win_Rate_Pct": round(float((raw_arr > 0).mean() * 100.0), 1),
+                    "Profit_Factor": round(pf, 2),
+                    "Avg_Raw_Trade_Pct": round(float(raw_arr.mean() * 100.0), 2),
+                    "Cum_Portfolio_Ret_Pct": round(float(port_arr.sum() * 100.0), 2),
+                    "Max_Portfolio_DD_Pct": round(dd, 2),
+                    "TP_Hits": exit_counts["TP"],
+                    "SL_Hits": exit_counts["SL"],
+                    "VWAP_Cuts": exit_counts["VWAP"],
+                    "Time_Exits": exit_counts["TIME"],
+                })
+
+    return pd.DataFrame(summary_rows)
+
+
+def download_yf_intraday_map(
+    tickers: list[str],
+    period: str = "60d",
+    interval: str = "15m",
+    cache_path: str = DEFAULT_YF_15M_CACHE,
+    refresh_cache: bool = False,
+) -> dict[str, pd.DataFrame]:
+    """批量下載 Yahoo Finance 近 60 日港股 15m/5m 盤中 K 線並建立特徵字典（支援 gzip 快取）"""
+    if cache_path and (not refresh_cache) and os.path.exists(cache_path):
+        try:
+            cached = pd.read_csv(cache_path, compression="gzip")
+            if not cached.empty and "Ticker" in cached.columns:
+                cached["dt_hk"] = pd.to_datetime(cached["dt_hk"])
+                cached["trade_date"] = pd.to_datetime(cached["trade_date"]).dt.date
+                cached["bar_time"] = pd.to_datetime(cached["bar_time"], format="%H:%M:%S").dt.time
+                data_map = {tk: grp.drop(columns=["Ticker"]).reset_index(drop=True) for tk, grp in cached.groupby("Ticker", sort=False)}
+                print(f"[CACHE] 已從 {cache_path} 載入 {len(data_map)} 隻港股 {interval} 盤中快取")
+                return data_map
+        except Exception as exc:
+            print(f"[WARN] 讀取盤中快取失敗，改為重新下載：{exc}")
+
+    active_tickers = [t for t in tickers if t not in DEAD_HK_TICKERS]
+    data_map: dict[str, pd.DataFrame] = {}
+    batch_size = 50
+    for start in range(0, len(active_tickers), batch_size):
+        chunk = active_tickers[start:start + batch_size]
+        print(f"[INFO] 批量下載 {interval} 盤中數據 ({start + 1}-{start + len(chunk)} / {len(active_tickers)})...")
+        try:
+            raw = yf.download(
+                chunk,
+                period=period,
+                interval=interval,
+                group_by="ticker",
+                threads=True,
+                progress=False,
+                auto_adjust=True,
+            )
+        except Exception as exc:
+            print(f"[WARN] 批量下載盤中數據失敗：{exc}")
+            continue
+        if raw is None or raw.empty:
+            continue
+
+        if not isinstance(raw.columns, pd.MultiIndex):
+            if len(chunk) == 1:
+                feat = prepare_yf_intraday_features(raw)
+                if not feat.empty:
+                    data_map[chunk[0]] = feat
+            continue
+
+        lvl0 = set(raw.columns.get_level_values(0))
+        for tk in chunk:
+            if tk not in lvl0:
+                continue
+            sub = raw[tk].dropna(how="all")
+            if sub.empty:
+                continue
+            feat = prepare_yf_intraday_features(sub)
+            if not feat.empty:
+                data_map[tk] = feat
+
+    print(f"[INFO] 盤中 {interval} 數據載入完成：{len(data_map)} / {len(active_tickers)} 隻港股有效")
+    if cache_path and data_map:
+        try:
+            os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+            combined = pd.concat([df.assign(Ticker=tk) for tk, df in data_map.items()], ignore_index=True)
+            combined.to_csv(cache_path, index=False, compression="gzip")
+            print(f"[CACHE] 已快取盤中數據至 {cache_path}")
+        except Exception as exc:
+            print(f"[WARN] 寫入盤中快取失敗：{exc}")
+    return data_map
+
+
+def download_yf_daily_sma60_map(
+    tickers: list[str],
+    period: str = "6mo",
+    cache_path: str = DEFAULT_YF_DAILY_CACHE,
+    refresh_cache: bool = False,
+) -> dict[tuple[str, object], float]:
+    """批量下載日線並計算前一日收盤 Prev_SMA60 對照表（零未來函數）"""
+    if cache_path and (not refresh_cache) and os.path.exists(cache_path):
+        try:
+            cached = pd.read_csv(cache_path, compression="gzip")
+            if not cached.empty and {"Ticker", "trade_date", "Prev_SMA60"}.issubset(cached.columns):
+                cached["trade_date"] = pd.to_datetime(cached["trade_date"]).dt.date
+                out = {
+                    (str(r["Ticker"]), r["trade_date"]): float(r["Prev_SMA60"])
+                    for _, r in cached.dropna(subset=["Prev_SMA60"]).iterrows()
+                }
+                print(f"[CACHE] 已從 {cache_path} 載入 {len(out)} 筆 Prev_SMA60 快取")
+                return out
+        except Exception as exc:
+            print(f"[WARN] 讀取日線快取失敗，改為重新下載：{exc}")
+
+    active_tickers = [t for t in tickers if t not in DEAD_HK_TICKERS]
+    rows_to_save = []
+    sma_map: dict[tuple[str, object], float] = {}
+    batch_size = 50
+    for start in range(0, len(active_tickers), batch_size):
+        chunk = active_tickers[start:start + batch_size]
+        print(f"[INFO] 批量下載 6mo 日線計算 SMA60 ({start + 1}-{start + len(chunk)} / {len(active_tickers)})...")
+        try:
+            raw = yf.download(
+                chunk,
+                period=period,
+                interval="1d",
+                group_by="ticker",
+                threads=True,
+                progress=False,
+                auto_adjust=True,
+            )
+        except Exception as exc:
+            print(f"[WARN] 批量下載日線失敗：{exc}")
+            continue
+        if raw is None or raw.empty:
+            continue
+
+        lvl0 = set(raw.columns.get_level_values(0)) if isinstance(raw.columns, pd.MultiIndex) else set()
+        for tk in chunk:
+            sub = raw if not isinstance(raw.columns, pd.MultiIndex) else (raw[tk].dropna(how="all") if tk in lvl0 else pd.DataFrame())
+            if sub.empty:
+                continue
+            norm = normalize_ohlcv(sub)
+            if len(norm) < 62:
+                continue
+            prev_sma60 = norm["Close"].shift(1).rolling(60).mean()
+            for dt_idx, val in prev_sma60.dropna().items():
+                d_val = pd.Timestamp(dt_idx).date()
+                f_val = float(val)
+                sma_map[(tk, d_val)] = f_val
+                rows_to_save.append({"Ticker": tk, "trade_date": d_val, "Prev_SMA60": round(f_val, 4)})
+
+    if cache_path and rows_to_save:
+        try:
+            os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+            pd.DataFrame(rows_to_save).to_csv(cache_path, index=False, compression="gzip")
+            print(f"[CACHE] 已快取 Prev_SMA60 至 {cache_path}")
+        except Exception as exc:
+            print(f"[WARN] 寫入日線快取失敗：{exc}")
+    return sma_map
+
+
+def _simulate_single_tuning_config(
+    prepared_days: dict[str, list[tuple[object, list[tuple]]]],
+    sma60_map: dict[tuple[str, object], float],
+    window_mode: str,
+    tier_rule: str,
+    sma60_only: bool,
+    overnight_rule: str,
+    max_hold_days: int,
+    stop_pct: float,
+    tp_pct: float,
+    fee_rate: float = DEFAULT_FEE_RATE,
+) -> dict:
+    """模擬單一「盤中進場 ＋ 止盈調整／強勢轉波段過夜」規則組合（含隔夜跳空處理）"""
+    raw_rets = []
+    port_rets = []
+    reason_counts = {"TP": 0, "SL": 0, "DAY_EXIT": 0, "SWING_EXIT": 0, "GAP_TP": 0, "GAP_SL": 0}
+    overnight_count = 0
+
+    # bar tuple layout: (bar_time, open, high, low, close, vwap, cum_pv, chg_pct, rvol, vwap_diff)
+    for tk, day_list in prepared_days.items():
+        num_days = len(day_list)
+        d_idx = 0
+        while d_idx < num_days:
+            trade_date, bars = day_list[d_idx]
+            sma60_val = sma60_map.get((tk, trade_date))
+            if sma60_only and sma60_val is None:
+                d_idx += 1
+                continue
+
+            entry_idx = None
+            entry_px = 0.0
+            alloc = 0.0
+            n_bars = len(bars)
+
+            for idx in range(n_bars - 1):
+                bt, _, _, _, px, _, cum_pv, chg_pct, rvol, vwap_diff = bars[idx]
+                if bt >= FORCE_EXIT_TIME:
+                    break
+                if not _match_yf_window(bt, window_mode):
+                    continue
+                if not (MIN_PRICE_HKD <= px <= MAX_PRICE_HKD):
+                    continue
+                if cum_pv < MIN_TURNOVER_HKD:
+                    continue
+                if not (3.0 <= chg_pct <= 18.0):
+                    continue
+                if sma60_only and sma60_val is not None and px <= sma60_val:
+                    continue
+                matched, bar_alloc = _match_tier_rule(rvol, vwap_diff, tier_rule)
+                if matched:
+                    entry_idx = idx
+                    entry_px = px
+                    alloc = bar_alloc
+                    break
+
+            if entry_idx is None:
+                d_idx += 1
+                continue
+
+            stop_px = entry_px * (1.0 - stop_pct / 100.0)
+            tp_px = entry_px * (1.0 + tp_pct / 100.0)
+            exit_px = None
+            exit_reason = None
+            exit_day_idx = d_idx
+
+            # 先跑當日後續盤中 K 線（至 15:45 / 當日尾棒）
+            for idx in range(entry_idx + 1, n_bars):
+                bt, _, high_px, low_px, close_px, vwap_px, _, _, _, _ = bars[idx]
+                if low_px <= stop_px:
+                    exit_px = stop_px
+                    exit_reason = "SL"
+                    break
+                if high_px >= tp_px:
+                    exit_px = tp_px
+                    exit_reason = "TP"
+                    break
+                if bt >= FORCE_EXIT_TIME or idx == n_bars - 1:
+                    go_overnight = False
+                    if max_hold_days > 0 and (d_idx + 1 < num_days):
+                        if overnight_rule == "always_swing":
+                            go_overnight = True
+                        elif overnight_rule == "vwap_overnight":
+                            go_overnight = close_px >= vwap_px
+                        elif overnight_rule == "green_vwap_overnight":
+                            go_overnight = (close_px >= vwap_px) and (close_px > entry_px)
+                    if not go_overnight:
+                        exit_px = close_px
+                        exit_reason = "DAY_EXIT"
+                    else:
+                        overnight_count += 1
+                    break
+
+            # 若轉波段過夜，逐日檢查 d+1 .. d+max_hold_days（含真實開市跳空缺口）
+            if exit_px is None:
+                last_hold_idx = min(num_days - 1, d_idx + max_hold_days)
+                for hold_idx in range(d_idx + 1, last_hold_idx + 1):
+                    _, hbars = day_list[hold_idx]
+                    n_h = len(hbars)
+                    for j in range(n_h):
+                        bt, open_px, high_px, low_px, close_px, _, _, _, _, _ = hbars[j]
+                        if j == 0:
+                            if open_px <= stop_px:
+                                exit_px = open_px
+                                exit_reason = "GAP_SL"
+                                exit_day_idx = hold_idx
+                                break
+                            if open_px >= tp_px:
+                                exit_px = open_px
+                                exit_reason = "GAP_TP"
+                                exit_day_idx = hold_idx
+                                break
+                        if low_px <= stop_px:
+                            exit_px = stop_px
+                            exit_reason = "SL"
+                            exit_day_idx = hold_idx
+                            break
+                        if high_px >= tp_px:
+                            exit_px = tp_px
+                            exit_reason = "TP"
+                            exit_day_idx = hold_idx
+                            break
+                        if hold_idx == last_hold_idx and (bt >= FORCE_EXIT_TIME or j == n_h - 1):
+                            exit_px = close_px
+                            exit_reason = "SWING_EXIT"
+                            exit_day_idx = hold_idx
+                            break
+                    if exit_px is not None:
+                        break
+
+                if exit_px is None:
+                    _, lg_bars = day_list[last_hold_idx]
+                    exit_px = lg_bars[-1][4]
+                    exit_reason = "SWING_EXIT"
+                    exit_day_idx = last_hold_idx
+
+            net_ret = (exit_px - entry_px) / entry_px - fee_rate
+            raw_rets.append(net_ret)
+            port_rets.append(net_ret * alloc)
+            reason_counts[exit_reason] = reason_counts.get(exit_reason, 0) + 1
+            d_idx = exit_day_idx + 1
+
+    if not raw_rets:
+        return {
+            "Window": window_mode,
+            "Tier": tier_rule.split(" ")[0] if tier_rule.startswith("Tier A ") else "A+B",
+            "SMA60_Only": sma60_only,
+            "Rule": overnight_rule,
+            "Max_Days": max_hold_days,
+            "SL_Pct": stop_pct,
+            "TP_Pct": tp_pct,
+            "Trades": 0,
+            "Overnight": 0,
+            "Win_Rate_Pct": 0.0,
+            "Profit_Factor": 0.0,
+            "Avg_Raw_Trade_Pct": 0.0,
+            "Cum_Portfolio_Ret_Pct": 0.0,
+            "Max_Portfolio_DD_Pct": 0.0,
+            "TP_All": 0,
+            "SL_All": 0,
+            "Day_Exits": 0,
+            "Swing_Exits": 0,
+        }
+
+    raw_arr = np.array(raw_rets, dtype=float)
+    port_arr = np.array(port_rets, dtype=float)
+    wins = port_arr[port_arr > 0]
+    losses = np.abs(port_arr[port_arr < 0])
+    pf = float(wins.sum() / losses.sum()) if losses.sum() > 0 else (round(float(wins.sum()), 2) if wins.sum() > 0 else 0.0)
+    eq = np.cumsum(port_arr)
+    dd = float((eq - np.maximum.accumulate(eq)).min() * 100.0)
+    return {
+        "Window": window_mode,
+        "Tier": "Tier A" if tier_rule.startswith("Tier A (") else "Tier A+B",
+        "SMA60_Only": sma60_only,
+        "Rule": overnight_rule,
+        "Max_Days": max_hold_days,
+        "SL_Pct": stop_pct,
+        "TP_Pct": tp_pct,
+        "Trades": len(raw_arr),
+        "Overnight": overnight_count,
+        "Win_Rate_Pct": round(float((raw_arr > 0).mean() * 100.0), 1),
+        "Profit_Factor": round(pf, 2),
+        "Avg_Raw_Trade_Pct": round(float(raw_arr.mean() * 100.0), 2),
+        "Cum_Portfolio_Ret_Pct": round(float(port_arr.sum() * 100.0), 2),
+        "Max_Portfolio_DD_Pct": round(dd, 2),
+        "TP_All": reason_counts["TP"] + reason_counts["GAP_TP"],
+        "SL_All": reason_counts["SL"] + reason_counts["GAP_SL"],
+        "Day_Exits": reason_counts["DAY_EXIT"],
+        "Swing_Exits": reason_counts["SWING_EXIT"],
+    }
+
+
+def simulate_yf_intraday_tuning(
+    intraday_map: dict[str, pd.DataFrame],
+    sma60_map: dict[tuple[str, object], float] | None = None,
+    fee_rate: float = DEFAULT_FEE_RATE,
+) -> pd.DataFrame:
+    """對比選項 2：即日下調止盈 (+3%~+7.5%) vs 強勢股容許轉波段過夜 (1~5 日) ＋ SMA60 濾網"""
+    sma_ref = sma60_map or {}
+    prepared_days: dict[str, list[tuple[object, list[tuple]]]] = {}
+    for tk, df in intraday_map.items():
+        if df.empty:
+            continue
+        day_entries = []
+        for d, g in df.groupby("trade_date", sort=True):
+            bars = list(zip(
+                g["bar_time"].tolist(),
+                g["Open"].astype(float).tolist(),
+                g["High"].astype(float).tolist(),
+                g["Low"].astype(float).tolist(),
+                g["Close"].astype(float).tolist(),
+                g["VWAP"].astype(float).tolist(),
+                g["Cum_PV"].astype(float).tolist(),
+                g["Chg_Pct"].astype(float).tolist(),
+                g["RVOL"].astype(float).tolist(),
+                g["VWAP_Diff_Pct"].astype(float).tolist(),
+            ))
+            day_entries.append((d, bars))
+        prepared_days[tk] = day_entries
+
+    configs = []
+    tier_ab = "Tier A+B (實盤 RVOL>=2.5, VWAP<=3.5%)"
+    tier_a = "Tier A (RVOL>=3.0, VWAP<=3.5%)"
+
+    # 1. 純即日 15:45 平倉：調低止盈 (+3%, +4%, +5%, +6%, +7.5%, +10.35%) x SL (5%, 7%)
+    for tier_rule in (tier_ab, tier_a):
+        for sl_pct in (5.0, 7.0):
+            for tp_pct in (3.0, 4.0, 5.0, 6.0, 7.5, 10.35):
+                configs.append(("B", tier_rule, False, "daytrade_1545", 0, sl_pct, tp_pct))
+        # 加埋 SMA60 濾網測試純即日
+        for tp_pct in (4.0, 5.0, 7.5, 10.35):
+            configs.append(("B", tier_rule, True, "daytrade_1545", 0, 7.0, tp_pct))
+
+    # 2. 強勢轉波段過夜（15:45 仍企穩 VWAP / 兼有浮盈，或一律轉 3~5 日波段）x SMA60
+    for tier_rule in (tier_ab, tier_a):
+        for sma_only in (False, True):
+            for rule, days in (
+                ("vwap_overnight", 1),
+                ("vwap_overnight", 3),
+                ("vwap_overnight", 5),
+                ("green_vwap_overnight", 3),
+                ("green_vwap_overnight", 5),
+                ("always_swing", 3),
+                ("always_swing", 5),
+            ):
+                for tp_pct in (6.0, 8.0, 10.35, 15.0):
+                    configs.append(("B", tier_rule, sma_only, rule, days, 7.0, tp_pct))
+
+    rows = [
+        _simulate_single_tuning_config(
+            prepared_days,
+            sma_ref,
+            win_m,
+            t_rule,
+            sma_flag,
+            o_rule,
+            h_days,
+            sl_p,
+            tp_p,
+            fee_rate=fee_rate,
+        )
+        for (win_m, t_rule, sma_flag, o_rule, h_days, sl_p, tp_p) in configs
+    ]
+    res_df = pd.DataFrame(rows)
+    return res_df.sort_values(
+        by=["Profit_Factor", "Avg_Raw_Trade_Pct", "Cum_Portfolio_Ret_Pct"],
+        ascending=False,
+    ).reset_index(drop=True)
+
+
 def parse_param_grid(grid_json: str) -> dict[str, list]:
     if not grid_json.strip():
         return DEFAULT_PARAM_GRID
@@ -584,10 +1214,12 @@ def write_csv_with_retry(df: pd.DataFrame, out_path: str) -> None:
 
 def main():
     parser = argparse.ArgumentParser(description="HK Intraday Radar Parameter Grid Backtest (Tiered Allocation + SMA60)")
-    parser.add_argument("--mode", choices=["daily_proxy", "intraday_csv"], default="daily_proxy")
+    parser.add_argument("--mode", choices=["daily_proxy", "intraday_csv", "yf_intraday", "yf_tune"], default="daily_proxy")
     parser.add_argument("--tier-mode", choices=["tiered", "flat_10pct", "both"], default="both")
     parser.add_argument("--csv", default=DEFAULT_SNAPSHOT_CSV, help="盤中快照或分鐘級回測 CSV 路徑（mode=intraday_csv 時使用）")
-    parser.add_argument("--period", default=DEFAULT_PERIOD, help="日線代理回測期間，例如 6mo, 1y, 2y")
+    parser.add_argument("--period", default=DEFAULT_PERIOD, help="日線代理回測期間（yf_intraday 預設自動用 60d）")
+    parser.add_argument("--interval", default="15m", help="yf_intraday / yf_tune 模式 K 線週期（如 5m, 15m）")
+    parser.add_argument("--refresh-cache", action="store_true", help="忽略本地快取並強制重新下載 Yahoo Finance 數據")
     parser.add_argument("--tickers", nargs="*", default=DEFAULT_HK_UNIVERSE)
     parser.add_argument("--min-price", type=float, default=MIN_PRICE_HKD)
     parser.add_argument("--max-price", type=float, default=MAX_PRICE_HKD)
@@ -599,6 +1231,35 @@ def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     stamp = datetime.now(HK_TZ).strftime("%Y%m%d_%H%M")
     modes_to_run = ["tiered", "flat_10pct"] if args.tier_mode == "both" else [args.tier_mode]
+
+    if args.mode in ("yf_intraday", "yf_tune"):
+        yf_period = args.period if args.period != DEFAULT_PERIOD else "60d"
+        intraday_map = download_yf_intraday_map(
+            args.tickers,
+            period=yf_period,
+            interval=args.interval,
+            refresh_cache=args.refresh_cache,
+        )
+        if args.mode == "yf_intraday":
+            print(f"[INFO] 啟動真實盤中 {args.interval} 回測（期間 {yf_period}，對比窗口 A/B/C × Tier A/B/C）...")
+            comp_df = simulate_yf_intraday_comparison(intraday_map)
+            out_prefix = f"hk_intraday_yf_{args.interval}_{stamp}.csv"
+            title = "港股真實盤中 K 線：窗口 A/B/C × 分層對比"
+        else:
+            print(f"[INFO] 啟動選項 2 回測優化（期間 {yf_period}，對比下調即日止盈 vs 強勢轉波段過夜 × SMA60）...")
+            sma60_map = download_yf_daily_sma60_map(args.tickers, period="6mo", refresh_cache=args.refresh_cache)
+            comp_df = simulate_yf_intraday_tuning(intraday_map, sma60_map=sma60_map)
+            out_prefix = f"hk_intraday_yf_tune_{args.interval}_{stamp}.csv"
+            title = "選項 2：港股盤中止盈調整 vs 強勢轉波段過夜 Top 25"
+        if comp_df.empty:
+            print(f"[WARN] {args.mode} 回測未產生有效數據。")
+            return
+        out_path = os.path.join(OUTPUT_DIR, out_prefix)
+        print(f"\n================ {title} ================")
+        print(comp_df.head(25).to_string(index=False))
+        write_csv_with_retry(comp_df, out_path)
+        print(f"\n[OK] 結果已儲存至：{out_path}")
+        return
 
     frames = []
     if args.mode == "intraday_csv":
