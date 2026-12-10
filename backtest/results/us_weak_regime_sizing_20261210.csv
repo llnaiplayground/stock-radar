@@ -1,0 +1,5 @@
+﻿Strategy,Label,Active_Periods,Period_WinRate_Pct,Period_PF,Cum_Return_Pct,Max_Drawdown_Pct,Return_to_DD_Ratio
+S1_Stop_Below20MA,舊版保守：凡 SPY<20MA 一律 0% 罷買,14/24,50.0,1.7,17.72,-11.68,1.52
+S2_Half_MildWeak_Stop_Below50MA,分級 A：SPY>=20MA 滿倉｜20~50MA間半注(0.5x)｜<50MA停買,18/24,55.56,1.68,19.75,-11.68,1.69
+S3_Half_All_Below20MA,分級 B：SPY>=20MA 滿倉｜凡 SPY<20MA(無2%股災)一律半注(0.5x),23/24,52.17,1.47,16.0,-16.27,0.98
+S4_Always_Full,全天候進攻：無視 SPY 強弱一律標準滿倉(1.0x),24/24,50.0,1.32,12.78,-25.01,0.51

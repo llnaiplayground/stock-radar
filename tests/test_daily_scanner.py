@@ -53,7 +53,7 @@ def _make_item(
 
 class TestDailyScannerDigest(unittest.TestCase):
     def test_holdings_synced_to_latest_portfolio(self):
-        self.assertEqual(ds.MY_HOLDINGS_US, ["COST", "LLY", "GMAB", "VRSK"])
+        self.assertEqual(ds.MY_HOLDINGS_US, ["COST", "LLY", "GMAB"])
         self.assertEqual(set(ds.MY_HOLDINGS_HK), {"06078.HK", "02800.HK", "00300.HK"})
 
     def test_screen_candidates_tv_fetches_us_momentum_leaders_for_1d(self):
@@ -300,6 +300,41 @@ class TestDailyScannerDigest(unittest.TestCase):
         self.assertLess(p_avgo, p_brze)
         self.assertIn("🕵️ 高層增持 $150k", html_text)
         self.assertIn("⚠️ 財報5日", html_text)
+
+    def test_s2_three_tier_regime_and_hidden_four_gates_in_us_section3(self):
+        import pandas as pd
+
+        cache_data = {}
+        # 1) 20~50MA 黃金回踩區 (SMA50<105<SMA20，且單日跌幅 -0.5% > -2.0%)
+        s_pullback = pd.Series([96.0] * 30 + [110.0] * 18 + [105.5, 105.0])
+        # 2) <50MA 深度偏弱區 (SMA50=105, SMA20=100, Last=90)
+        s_deep_weak = pd.Series([110.0] * 30 + [101.0] * 19 + [90.0])
+        ds._update_market_regime_cache(cache_data, {"US": s_pullback, "HK": s_deep_weak})
+        self.assertIn("🟡震盪回踩", cache_data["market_regime"]["US"])
+        self.assertIn("半注0.5%低吸", cache_data["market_regime"]["US"])
+        self.assertIn("🔴深度偏弱", cache_data["market_regime"]["HK"])
+
+        figs_low_gate = _make_item("FIGS", "FIGS Inc", 21.8, 2.5, 23.6, 21.74, 21.74, trend_ok=True, rs_value=69.4, vcp_tight=False)
+        cache_digest = {
+            "market_regime": cache_data["market_regime"],
+            "WEEKLY_US": {"all_items": []},
+            "WEEKLY_HK": {"all_items": []},
+            "US": {"all_items": [figs_low_gate]},
+            "HK": {"all_items": []},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_path = os.path.join(tmpdir, "ai_digest.txt")
+            with patch.object(ds, "AI_DIGEST_PATH", out_path):
+                ds.generate_ai_digest(cache_digest)
+            with open(out_path, "r", encoding="utf-8") as f:
+                txt = f.read()
+
+        sec3 = txt.split("[3. 美股日線動能領頭羊精選", 1)[1].split("[4. 港股日線順勢精選", 1)[0]
+        self.assertIn("半注(0.5%風險)試倉買入", sec3)
+        self.assertIn("1. FIGS(FIGS Inc)", sec3)
+        # 確保美股第 3 區不再印出會誤導 Grok 的四關總分 (2.5/10)
+        self.assertNotIn("總分:2.5/10", sec3)
+        self.assertNotIn("四關:", sec3)
 
 
 if __name__ == "__main__":

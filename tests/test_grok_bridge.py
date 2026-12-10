@@ -56,6 +56,8 @@ Trades_Today:
         self.assertIn("一票否決", sent_json["message"])
         self.assertIn("最低回報", sent_json["message"])
         self.assertIn("先審視富途現倉與可用現金", sent_json["message"])
+        self.assertIn("OCO 已掛妥無須改單", sent_json["message"])
+        self.assertIn("今日你需親手執行的富途操作", sent_json["message"])
 
     def test_poll_remote_futu_sync_url_ingests_cash_ratio_and_dedups(self):
         remote_txt = """

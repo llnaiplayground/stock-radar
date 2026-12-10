@@ -58,7 +58,7 @@ GITHUB_WORKFLOW_FILE = "update_radar.yml"
 MIN_PUBLIC_SCORE = 5.5
 
 # 現有持倉清單（每次買入新股或清倉舊股後更新此處，網頁會以 RADAR_ADMIN_KEY 加密跨裝置同步，ai_digest.txt 第 5 區亦會同步更新）
-MY_HOLDINGS_US = ["COST", "LLY", "GMAB", "VRSK"]
+MY_HOLDINGS_US = ["COST", "LLY", "GMAB"]
 MY_HOLDINGS_HK = ["00300.HK", "02800.HK", "06078.HK"]
 
 # 強制納入掃描的觀察名單（已自動包含現有持倉，確保不被大市初篩遺漏）
@@ -1152,7 +1152,7 @@ def generate_html_report(cache_data: dict, security_report: dict, excellence_rep
 
 
 def _update_market_regime_cache(cache_data: dict, bench_close_map: dict):
-    """計算 SPY 與 02800.HK 相對 20 日均線狀態並存入快取，供 ai_digest.txt 判斷大市強弱"""
+    """依 S2 實證結論計算三級大市政權（>=20MA 偏強標準倉 ｜ 20~50MA 黃金回踩半注 ｜ <50MA 深度偏弱留現金）"""
     regime = cache_data.setdefault("market_regime", {})
     configs = [("US", "SPY"), ("HK", "02800.HK")]
     for mkt, label in configs:
@@ -1160,10 +1160,24 @@ def _update_market_regime_cache(cache_data: dict, bench_close_map: dict):
         if s is not None and len(s) >= 20:
             last_c = float(s.iloc[-1])
             sma20 = float(s.iloc[-20:].mean())
-            diff_pct = ((last_c - sma20) / sma20) * 100 if sma20 > 0 else 0.0
-            status = "偏強(企穩20日線)" if last_c >= sma20 else "偏弱(跌穿20日線)"
-            sign = "+" if diff_pct >= 0 else ""
-            regime[mkt] = f"{label} {last_c:.2f} [{status} {sign}{diff_pct:.1f}%]"
+            diff20 = ((last_c - sma20) / sma20) * 100.0 if sma20 > 0 else 0.0
+            chg1d = ((last_c - float(s.iloc[-2])) / float(s.iloc[-2]) * 100.0) if len(s) >= 2 and float(s.iloc[-2]) > 0 else 0.0
+
+            if len(s) >= 50:
+                sma50 = float(s.iloc[-50:].mean())
+                diff50 = ((last_c - sma50) / sma50) * 100.0 if sma50 > 0 else 0.0
+                if last_c >= sma20:
+                    status = f"🟢偏強(企穩20日線 {diff20:+.1f}%｜標準倉1%)"
+                elif last_c >= sma50 and chg1d > -2.0:
+                    status = f"🟡震盪回踩(守穩50日線 {diff50:+.1f}%/距20MA {diff20:+.1f}%｜半注0.5%低吸)"
+                elif last_c < sma50:
+                    status = f"🔴深度偏弱(跌穿50日線 {diff50:+.1f}%｜暫停日線新倉留現金)"
+                else:
+                    status = f"🔴深度偏弱(單日急挫 {chg1d:+.1f}%｜暫停日線新倉留現金)"
+                regime[mkt] = f"{label} {last_c:.2f} [{status}]"
+            else:
+                status = "偏強(企穩20日線)" if last_c >= sma20 else "偏弱(跌穿20日線)"
+                regime[mkt] = f"{label} {last_c:.2f} [{status} {diff20:+.1f}%]"
         else:
             regime.setdefault(mkt, f"{label} [暫無基準數據]")
 
@@ -1410,8 +1424,9 @@ def _format_digest_item_full(
     src_hint: str,
     prefix_note: str = "",
     entry_hint: str = "",
+    hide_four_gates: bool = False,
 ) -> str:
-    """輸出精簡 3 行技術摘要格式"""
+    """輸出精簡技術摘要格式（美股第 3 區啟用 hide_four_gates=True 隱藏會誤導回踩買點的短線四關低分）"""
     sym = normalize_ticker_for_yf(it.get("ticker", ""))
     nm = it.get("name", sym)
     name_str = f"({nm})" if nm and nm != sym else ""
@@ -1450,6 +1465,11 @@ def _format_digest_item_full(
         insider_s = f" | {b_txt}(回測PF3.4共振)"
     note_s = f" | {prefix_note}" if prefix_note else ""
     entry_s = f" | {entry_hint}" if entry_hint else ""
+    if hide_four_gates:
+        return (
+            f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{insider_s}{earn_warn}{flat_warn}\n"
+            f"   20日線(BOLL中):{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} ({r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%) | 動能標籤:{tag_s}"
+        )
     return (
         f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | 總分:{it.get('total_score')}/10 (前:{it.get('prev_score', it.get('total_score'))}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{insider_s}{earn_warn}{flat_warn}\n"
         f"   BOLL中:{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} (距阻力1:{r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%)\n"
@@ -1491,7 +1511,17 @@ def generate_ai_digest(cache_data: dict):
         if leaders:
             out_lines: list[str] = []
             has_actionable = any(_is_actionable_us_leader(x) for x in leaders)
-            if not has_actionable:
+            is_deep_weak = ("深度偏弱" in us_regime_text) or ("跌穿50日線" in us_regime_text)
+            is_mild_pullback = "震盪回踩" in us_regime_text
+            if is_deep_weak:
+                out_lines.append(
+                    "🛑 [S2大市風控指令] 目前 SPY 跌穿 50 日線處於深度偏弱期（回測 OCO PF 僅 0.57），日線波段請建議「現金留力，今日不勉強開倉」（以下候選僅供收復 50 日線後觀察）："
+                )
+            elif is_mild_pullback and has_actionable:
+                out_lines.append(
+                    "🟡 [S2大市倉位指令] 目前 SPY 處於 20~50 日線黃金回踩區（回測勝率 70% / PF 3.69），嚴禁單因 SPY 低於 20 日線否決！對通過新聞排雷之 🎯即食優先 標的請用「半注(0.5%風險)試倉買入」："
+                )
+            elif not has_actionable:
                 if "偏弱" in us_regime_text:
                     out_lines.append(
                         "⚠️ [Grok位階風控指令] 目前美股大市偏弱且無貼近20日線(<=+5%)＋無14日財報雷區之安全標的；請建議「現金留力，今日不勉強開倉」（以下遠價/受限單僅供觀察）："
@@ -1510,6 +1540,7 @@ def generate_ai_digest(cache_data: dict):
                         "日線 1D",
                         prefix_note=note,
                         entry_hint=_compute_entry_hint(it, src_hint="日線 1D"),
+                        hide_four_gates=True,
                     )
                 )
             return out_lines
@@ -1587,7 +1618,7 @@ def generate_ai_digest(cache_data: dict):
         f"更新時間: 週線美股[{cache_data.get('WEEKLY_US', {}).get('updated_at', '-')}] | 週線港股[{cache_data.get('WEEKLY_HK', {}).get('updated_at', '-')}] | 日線美股[{cache_data.get('US', {}).get('updated_at', '-')}] | 日線港股[{cache_data.get('HK', {}).get('updated_at', '-')}]",
         f"大市基準狀態: 美股 {us_regime_s} | 港股 {hk_regime_s}",
         "預篩規則: 已排除現有持倉及傳統高息銀行/公用股；美股日線按「貼近20日線(<=+5%)＋無14日財報雷區＋非併購鎖價 ➔ Trend+RS63+VCP」排序，港股按更新版四關雙軌排序。",
-        "Grok選股位階優先序: 美股新開倉必須優先檢查[第3區]標註「🎯即食優先 / ✅貼近中軌或20日線(<=+5%)」且無14日財報雷區標的；[第1區]週線及偏離中軌>5%之遠價預埋單僅供長線觀察，嚴禁當作今日主力買入建議！若大市偏弱且第3區無即食優先標的，請直接建議現金留力、不勉強開倉。",
+        "Grok選股位階優先序: 美股新開倉必須優先檢查[第3區]標註「🎯即食優先」標的（嚴禁用四關總分否決美股領頭羊）；按S2三級市況定注碼（🟢偏強標準倉1% ｜ 🟡震盪回踩守50日線積極半注0.5%買入，嚴禁因跌穿20日線拒買 ｜ 🔴深度偏弱跌穿50日線暫停日線新倉留現金）；[第1區]週線遠價單僅供長線觀察。",
         "",
         "[1. 美股週線長線頂級精選 (1W >= 9.0分｜長線觀察池，遠價預埋單勿當今日主力即食建議)]",
     ]
