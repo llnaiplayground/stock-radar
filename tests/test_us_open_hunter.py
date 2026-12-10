@@ -82,11 +82,16 @@ class TestUsOpenHunter(unittest.TestCase):
         ), patch(
             "hk_intraday_radar.requests.post", return_value=mock_resp
         ) as mock_post, patch.object(
+            uoh, "write_and_sync_live_signals"
+        ) as mock_sync, patch.object(
+            uoh, "load_portfolio_state", return_value={"equity_hkd": 400_000.0}
+        ), patch.object(
             uoh.time, "sleep"
         ):
             uoh.run_local_loop(interval_seconds=60, max_daily=2, max_cycles=2)
 
         self.assertEqual(mock_post.call_count, 1)
+        self.assertEqual(mock_sync.call_count, 1)
 
     def test_fetch_us_open_movers_filters_out_otc_and_excess_vwap(self):
         fake_resp = MagicMock()
