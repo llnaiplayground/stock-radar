@@ -2,8 +2,9 @@
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-10 11:53 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-10 12:01 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **建立 `GROK_SYSTEM_PROMPT.md`（v2.0）權威指令檔並寫入 `GEMINI.md` 永久連動提醒規則**：將 Grok Bot 完整新版 System Prompt 納入版本追蹤，規定日後凡調整選股邏輯、摘要格式或風控換馬規則，Antigravity 必須同步更新 `GROK_SYSTEM_PROMPT.md` 並主動提醒用戶貼回 Grok。
   - **關閉雲端港股盤中短炒 Telegram 推播（`.github/workflows/hk_intraday.yml`）並升級 Grok 4 步決策與換馬指令（`grok_bridge.py`）**：
     - 雲端 `hk_intraday.yml` 硬設 `TELEGRAM_ENABLED: "false"`，徹底停止推送已證實負期望值之港股盤中即日短炒訊號（僅保留靜默收集快照 CSV）。
     - `grok_bridge.py` 新增 `build_grok_decision_prompt`，強制 Grok 於出建議前依序執行：① 讀取富途 OpenD 審視現有持倉回報率、止蝕掛單（防錯掛觸價市價）及真實可用現金；② 新聞公告（配股／供股／減持／財報／收購鎖價）與富途買賣盤口排雷，踩雷即直接判 `❌ 建議唔買（一票否決）` 並禁止輸出買入落單卡；③ 可用現金不足時，自動從現倉（撇除核心 ETF）找出目前**最低回報（或破位轉弱）**個股評估「🔄 先賣最低回報股、再換馬買入更優新股」；④ 採用三段式清晰結論排版。
