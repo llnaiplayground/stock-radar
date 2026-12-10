@@ -79,6 +79,22 @@ def save_portfolio_state(state: dict, state_path: str = PORTFOLIO_STATE_PATH) ->
         json.dump(state, f, ensure_ascii=False, indent=2)
 
 
+def build_grok_decision_prompt(event_type: str, summary_text: str, now_hk: str) -> str:
+    """組裝餵給 Grok Bot 的結構化決策指令：強制先審視富途現倉與現金、新聞排雷一票否決、現金不足賣最低回報弱股換馬"""
+    return (
+        f"【Stock-Radar 自動訊號觸發：{event_type}｜{now_hk}】\n"
+        f"請嚴格按以下 4 步順序審核後回覆（精簡直接、切勿模稜兩可）：\n"
+        f"1) 【先審視富途現倉與可用現金】：即時讀取富途 OpenD 核對真實可用現金、所有現有持倉的目前回報率%及止蝕/止賺掛單（若有錯掛「觸價市價」、同價止蝕或漏設止蝕請提示）。\n"
+        f"2) 【新聞公告與盤口排雷（一票否決制）】：檢索最新財經新聞、交易所公告與 X 資訊，核查候選股近 30 日有否配股/供股/減持（尤其尚未完成批次）、疑似收購鎖價、14 日內財報雷區、假傳聞，以及富途盤口有否賣盤掛單遠大於買盤壓頂。⚠️凡踩中任何地雷，必須直接判「❌ 建議唔買（一票否決）」，嚴禁再為該股輸出買入落單卡！\n"
+        f"3) 【現金不足時之汰弱留強（賣最低回報股換馬）】：若候選新股通過排雷值得買入，但可用現金不足，請從我現有持倉（撇除核心 ETF 如 02800.HK）找出「目前回報率最低（或虧損最大/走勢轉弱）」那一隻股票，比較計入換倉成本後新股是否明顯更優——若是，請明確建議「🔄 先沽出最低回報股 [代號] 套現，再換馬買入 [新股]」；若新股優勢不足則建議保留現倉唔郁。\n"
+        f"4) 【回覆排版（3段式）】：\n"
+        f"   • 第一段【明確結論】：每隻候選股第一行直接寫「✅ 建議買入」／「🔄 建議賣出最低回報股 [代號] 換馬買入」／「⏳ 僅預埋低吸」／「❌ 建議唔買（一票否決）」＋一句核心原因；\n"
+        f"   • 第二段【新聞排雷 ＆ 現倉現金審視】：列出新聞/公告/盤口核實重點、富途可用現金及最低回報持倉狀態；\n"
+        f"   • 第三段【富途落單行動卡】：僅限 ✅ / 🔄 / ⏳ 標的先出落單卡（❌ 否決股絕不出卡，直接寫今日不開新倉）。\n\n"
+        f"--- 以下為 Stock-Radar 候選訊號 ---\n{summary_text}"
+    )
+
+
 def push_to_grok_webhook(
     event_type: str,
     summary_text: str,
@@ -102,12 +118,7 @@ def push_to_grok_webhook(
         headers["X-Webhook-Secret"] = raw_secret
 
     now_hk = datetime.now(HK_TZ).strftime("%Y-%m-%d %H:%M HKT")
-    prompt_for_grok = (
-        f"【Stock-Radar 自動訊號觸發：{event_type}｜{now_hk}】\n"
-        f"請即時讀取富途 OpenD 核對我的最新可用現金、持倉及止蝕/止賺掛單（若有同價止蝕或未設 OCO 請提示），"
-        f"並檢索 X 與財經新聞為以下候選股排雷（剔除無根據傳聞或收購封頂股）；若可用現金不足且新股顯著優於手頭最弱破位持倉，請明確提出「賣弱換強」落單行動卡：\n\n"
-        f"{summary_text}"
-    )
+    prompt_for_grok = build_grok_decision_prompt(event_type, summary_text, now_hk)
     payload = {
         "event": event_type,
         "timestamp": now_hk,

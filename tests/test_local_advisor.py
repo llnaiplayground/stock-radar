@@ -310,13 +310,14 @@ class TestLocalAdvisor(unittest.TestCase):
             dt_now = datetime(2026, 12, 9, 21, 10, tzinfo=ZoneInfo("Asia/Hong_Kong"))
             with patch.object(la, "fetch_upcoming_earnings_days", return_value=45), patch.object(
                 la, "_post_telegram_message", return_value=True
-            ) as mock_tg:
+            ) as mock_tg, patch("grok_bridge.write_and_sync_live_signals") as mock_sync:
                 sent1 = la.send_daily_picks_telegram(cache_data, 400_000.0, 220_000.0, state_path=st_file, now_dt=dt_now)
                 sent2 = la.send_daily_picks_telegram(cache_data, 400_000.0, 220_000.0, state_path=st_file, now_dt=dt_now)
 
         self.assertTrue(sent1)
         self.assertFalse(sent2)
         self.assertEqual(mock_tg.call_count, 1)
+        self.assertEqual(mock_sync.call_count, 1)
         msg = mock_tg.call_args[0][0]
         self.assertIn("🎯 【每日雙引擎新波段精選】", msg)
         self.assertIn("GMAB(Genmab)", msg)

@@ -53,6 +53,9 @@ Trades_Today:
         self.assertEqual(mock_post.call_count, 1)
         sent_json = mock_post.call_args.kwargs["json"]
         self.assertIn("VRSK", sent_json["message"])
+        self.assertIn("一票否決", sent_json["message"])
+        self.assertIn("最低回報", sent_json["message"])
+        self.assertIn("先審視富途現倉與可用現金", sent_json["message"])
 
     def test_poll_remote_futu_sync_url_ingests_cash_ratio_and_dedups(self):
         remote_txt = """

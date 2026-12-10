@@ -30,12 +30,10 @@ jobs:
       - name: Install dependencies
         run: pip install requests
 
-      - name: Run HK intraday scanner with Gemini & Telegram alert
+      - name: Run HK intraday scanner (snapshot collection only, Telegram muted)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TELEGRAM_ENABLED: ${{ secrets.TELEGRAM_ENABLED || 'true' }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_ENABLED: "false"
         run: python hk_intraday_radar.py
 
       - name: Commit and push hk_intraday_ai.txt and snapshots

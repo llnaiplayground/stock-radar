@@ -663,6 +663,10 @@ def send_daily_picks_telegram(
 
     msg = format_daily_picks_telegram(cache_data, selected, skipped, now_hk)
     ok = _post_telegram_message(msg)
+    if ok:
+        from grok_bridge import write_and_sync_live_signals
+
+        write_and_sync_live_signals("每日雙引擎新波段精選", msg)
     if ok and state_path:
         try:
             os.makedirs(os.path.dirname(state_path), exist_ok=True)

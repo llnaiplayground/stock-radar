@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-10 11:28 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-10 11:53 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-10 11:28 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-10 11:53 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **關閉雲端港股盤中短炒 Telegram 推播（`.github/workflows/hk_intraday.yml`）並升級 Grok 4 步決策與換馬指令（`grok_bridge.py`）**：
+    - 雲端 `hk_intraday.yml` 硬設 `TELEGRAM_ENABLED: "false"`，徹底停止推送已證實負期望值之港股盤中即日短炒訊號（僅保留靜默收集快照 CSV）。
+    - `grok_bridge.py` 新增 `build_grok_decision_prompt`，強制 Grok 於出建議前依序執行：① 讀取富途 OpenD 審視現有持倉回報率、止蝕掛單（防錯掛觸價市價）及真實可用現金；② 新聞公告（配股／供股／減持／財報／收購鎖價）與富途買賣盤口排雷，踩雷即直接判 `❌ 建議唔買（一票否決）` 並禁止輸出買入落單卡；③ 可用現金不足時，自動從現倉（撇除核心 ETF）找出目前**最低回報（或破位轉弱）**個股評估「🔄 先賣最低回報股、再換馬買入更優新股」；④ 採用三段式清晰結論排版。
   - **桌面 `start_stock_radar.bat`（連動 `start_radar.bat`）升級為「一鍵體檢 ➔ 同步富途 ➔ 自動推上 GitHub ➔ 雙黑框實時監控（方案 2）」**：
     - 雙擊桌面 `.bat` 即依序執行 `security_audit.py --strict`（0 Findings 零容忍防線）＋全套 `unittest`、拉取最新 `FUTU_SYNC`、透過 `grok_bridge.py --sync-repo --dispatch-if-changed` 自動將變更推上 GitHub（僅有檔案改動先觸發雲端 `Update Stock Radar`，無改動 1 秒跳過），最後開啟兩個可見監控黑框。
     - `us_open_hunter.py` 新增跨視窗本機原子檔案去重鎖（`%LOCALAPPDATA%/stock-radar/us_hunter_alert_state.json`），確保桌面可見黑框與 Windows 背景排程就算同時運行亦絕不重複發送相同 Telegram 訊號。
