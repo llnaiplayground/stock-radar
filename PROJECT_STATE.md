@@ -139,7 +139,5 @@
 2. **Grok Bot（極簡化定位）：** 僅保留作「讀取富途 OpenD 實盤現金/持倉/掛單與核對每手股數（Lot Size）」的最後執行關卡，所有技術分析與候選初篩一律交由 Python（GitHub Actions）＋ 本機 Antigravity 處理。
 
 ## 待辦事項（Backlog）
-1. **首次貼入 `GITHUB_PAT` 完成一鍵上雲同步：**
-   - 本機 `secrets.json` 僅差 `GITHUB_PAT` 尚未設定；執行一次 `python grok_bridge.py --setup-github` 貼入 GitHub Fine-grained Token 後，即可自動將全專案最新代碼單次 Commit 推上 GitHub 並觸發 `Update Stock Radar` workflow。
-2. **盤中實盤快照覆核（待樣本累積）：**
+1. **盤中實盤快照覆核（待樣本累積）：**
    - 待 `backtest/results/hk_intraday_snapshots.csv` 累積足夠真實盤中快照後，執行 `backtest/hk_intraday_grid_backtest.py --mode intraday_csv` 覆核表現。
