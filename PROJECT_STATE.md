@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-10 10:45 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-10 11:28 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-10 10:45 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-10 11:28 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **桌面 `start_stock_radar.bat`（連動 `start_radar.bat`）升級為「一鍵體檢 ➔ 同步富途 ➔ 自動推上 GitHub ➔ 雙黑框實時監控（方案 2）」**：
+    - 雙擊桌面 `.bat` 即依序執行 `security_audit.py --strict`（0 Findings 零容忍防線）＋全套 `unittest`、拉取最新 `FUTU_SYNC`、透過 `grok_bridge.py --sync-repo --dispatch-if-changed` 自動將變更推上 GitHub（僅有檔案改動先觸發雲端 `Update Stock Radar`，無改動 1 秒跳過），最後開啟兩個可見監控黑框。
+    - `us_open_hunter.py` 新增跨視窗本機原子檔案去重鎖（`%LOCALAPPDATA%/stock-radar/us_hunter_alert_state.json`），確保桌面可見黑框與 Windows 背景排程就算同時運行亦絕不重複發送相同 Telegram 訊號。
   - **優化 `ai_digest.txt` 與 `local_advisor.py` 美股選股位階優先序（完成 Backlog #1）**：
     - `daily_scanner.py` 生成第 3 區美股日線動能榜時，優先將「貼近 20 日線（`-2% ~ +5%`）＋無 14 日財報雷區＋非疑似併購鎖價（`BOLL 寬 >= 3%`）」之 `Trend+RS63+VCP` 領頭羊排最前並標註 `🎯即食優先`；第 1 區週線遠價單明確標註為長線觀察池，杜絕 Grok 將偏離中軌 `>10%` 遠價單當作今日主力即食建議；當大市偏弱且無貼近 20 日線安全標的時，自動寫入「現金留力，今日不勉強開倉」指令。
     - `local_advisor.py` 財報避險門檻統一對齊 `14` 日，並優先填滿貼近 20 日線標的；`start_radar.bat` 與 `grok_bridge.py` 移除硬編碼帳戶金額，全面改從 `%LOCALAPPDATA%/stock-radar/portfolio_state.json` 自動載入。

@@ -837,6 +837,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sync-repo", action="store_true", help="免安裝 Git，單次 Commit 原子化同步全專案最新程式碼與模板至 GitHub")
     parser.add_argument("--commit-msg", type=str, default="", help="--sync-repo 自訂 Commit 訊息")
     parser.add_argument("--dispatch-workflow", action="store_true", help="觸發雲端 GitHub Actions (Update Stock Radar) 立即掃描")
+    parser.add_argument("--dispatch-if-changed", action="store_true", help="配合 --sync-repo：僅當偵測到有檔案變更上傳時才觸發雲端掃描（節省額度）")
     parser.add_argument("--test-grok-webhook", type=str, default="", help="發送測試訊息至 Grok Bot Webhook")
     args = parser.parse_args(argv)
 
@@ -874,14 +875,22 @@ def main(argv: list[str] | None = None) -> int:
             fpath = os.path.join(PROJECT_DIR, fn)
             if os.path.exists(fpath):
                 upload_file_to_github_api(fpath, fn)
+    sync_changed_count = 0
     if args.sync_repo:
         res = sync_repo_to_github_api(commit_msg=args.commit_msg)
         print("[SYNC_REPO]", res)
         if not res.get("ok"):
             return 1
+        sync_changed_count = int(res.get("changed_count") or 0)
     if args.dispatch_workflow:
         if not trigger_github_workflow("update_radar.yml", mode="full"):
             return 1
+    elif args.dispatch_if_changed:
+        if sync_changed_count > 0:
+            if not trigger_github_workflow("update_radar.yml", mode="full"):
+                return 1
+        else:
+            print("[INFO] 遠端無檔案變更，略過重複觸發雲端 GitHub Actions（節省免費額度）。")
     if args.test_grok_webhook:
         push_to_grok_webhook("手動連線測試", args.test_grok_webhook)
     return 0

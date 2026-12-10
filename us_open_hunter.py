@@ -11,6 +11,7 @@ us_open_hunter.py - 美股開市首兩小時（09:30–11:30 ET / 冬令 22:30�
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import time
@@ -58,6 +59,50 @@ EARNINGS_AVOID_DAYS = 7
 
 SLEEP_CUTOFF_HKT = dt_time(23, 45)  # 配合 00:00 睡覺作息，23:45 HKT 準時截龍靜音
 SLEEP_WAKE_HKT = dt_time(5, 30)     # 00:00-05:29 HKT 靜音免打擾
+
+US_HUNTER_STATE_PATH = os.path.join(
+    os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"),
+    "stock-radar",
+    "us_hunter_alert_state.json",
+)
+
+
+def _load_hunter_day_state(et_day: str, state_path: str | None) -> dict:
+    """讀取當日跨視窗共用推播狀態鎖（防背景排程與桌面黑框重複發送相同 Telegram 訊號）"""
+    base = {"et_day": et_day, "premarket_sent": False, "sent_tickers": []}
+    if not state_path or not os.path.exists(state_path):
+        return base
+    try:
+        with open(state_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict) and data.get("et_day") == et_day:
+            base["premarket_sent"] = bool(data.get("premarket_sent"))
+            raw_tks = data.get("sent_tickers") or []
+            if isinstance(raw_tks, list):
+                base["sent_tickers"] = [str(x) for x in raw_tks if str(x).strip()]
+    except Exception:
+        pass
+    return base
+
+
+def _save_hunter_day_state(et_day: str, premarket_sent: bool, sent_tickers: set[str], state_path: str | None) -> None:
+    """以原子寫入保存當日已推播紀錄至本機狀態檔"""
+    if not state_path:
+        return
+    payload = {
+        "et_day": et_day,
+        "premarket_sent": bool(premarket_sent),
+        "sent_tickers": sorted(sent_tickers),
+        "updated_at": datetime.now(HK_TZ).strftime("%Y-%m-%d %H:%M:%S HKT"),
+    }
+    try:
+        os.makedirs(os.path.dirname(state_path), exist_ok=True)
+        tmp_path = f"{state_path}.{os.getpid()}.tmp"
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        os.replace(tmp_path, state_path)
+    except Exception as exc:
+        print(f"[WARN] 寫入美股獵手去重鎖失敗：{exc}")
 
 
 def is_hk_quiet_hours(now_dt: datetime) -> bool:
@@ -571,21 +616,32 @@ def run_once(
     send_telegram: bool = True,
     force_scan: bool = False,
     hard_sector_only: bool = False,
+    state_path: str | None = None,
 ) -> list[dict]:
     now_dt = datetime.now(HK_TZ)
     et_dt = now_dt.astimezone(US_TZ)
+    et_day = et_dt.strftime("%Y-%m-%d")
     in_window = is_us_first2h_session(now_dt)
 
     if not in_window and not force_scan:
         print(f"[{now_dt.strftime('%Y-%m-%d %H:%M HKT')} / {et_dt.strftime('%H:%M ET')}] 非美股開市首兩小時（09:45–11:30 ET），略過掃描。")
         return []
 
+    day_state = _load_hunter_day_state(et_day, state_path)
+    sent_today = set(day_state["sent_tickers"])
+    if send_telegram and not force_scan and len(sent_today) >= max_daily:
+        print(f"[{now_dt.strftime('%Y-%m-%d %H:%M HKT')}] 今日（{et_day} ET）跨視窗累計已達 {max_daily} 隻上限（{sorted(sent_today)}），略過重複推播。")
+        return []
+
     raw_candidates = fetch_us_open_movers(min_rvol=min_rvol, hard_sector_only=hard_sector_only)
+    if send_telegram and not force_scan:
+        raw_candidates = [c for c in raw_candidates if c["Ticker"] not in sent_today]
+    rem_slots = max(1, max_daily - len(sent_today)) if (send_telegram and not force_scan) else max_daily
     picked, skipped = filter_candidates_with_earnings(
         raw_candidates,
         check_earnings=check_earnings,
         now_dt=now_dt,
-        max_pick=max_daily,
+        max_pick=rem_slots,
     )
     if skipped:
         print(f"[INFO] 財報排雷已跳過：{', '.join(skipped)}")
@@ -597,20 +653,30 @@ def run_once(
     msg = build_us_swing_telegram_message(picked, now_dt=now_dt, equity_hkd=equity_hkd)
     print("\n" + msg)
     if send_telegram:
-        _post_telegram_message(msg)
-        pub_summary = _build_public_safe_signal_summary(picked, now_dt=now_dt)
-        write_and_sync_live_signals("美股開市首2H 5日短波段訊號", pub_summary, candidates=picked)
+        if _post_telegram_message(msg):
+            for item in picked:
+                sent_today.add(item["Ticker"])
+            _save_hunter_day_state(et_day, day_state["premarket_sent"], sent_today, state_path)
+            pub_summary = _build_public_safe_signal_summary(picked, now_dt=now_dt)
+            write_and_sync_live_signals("美股開市首2H 5日短波段訊號", pub_summary, candidates=picked)
     return picked
 
 
-def run_premarket_once(send_telegram: bool = True) -> dict:
-    """單次執行美股開市前板塊資金流向雷達"""
+def run_premarket_once(send_telegram: bool = True, state_path: str | None = None) -> dict:
+    """單次執行美股開市前板塊資金流向雷達（具備跨視窗本機檔案去重鎖）"""
     now_dt = datetime.now(HK_TZ)
+    et_day = now_dt.astimezone(US_TZ).strftime("%Y-%m-%d")
+    day_state = _load_hunter_day_state(et_day, state_path)
+    if send_telegram and day_state["premarket_sent"]:
+        print(f"[{now_dt.strftime('%Y-%m-%d %H:%M HKT')}] 今日（{et_day} ET）盤前板塊資金流向簡報已發送過，略過重複推播。")
+        return {"skipped_duplicate": True}
+
     flow = fetch_us_premarket_sector_flow()
     msg = build_premarket_sector_telegram_message(flow, now_dt=now_dt)
     print("\n" + msg)
     if send_telegram:
-        _post_telegram_message(msg)
+        if _post_telegram_message(msg):
+            _save_hunter_day_state(et_day, True, set(day_state["sent_tickers"]), state_path)
     return flow
 
 
@@ -623,8 +689,9 @@ def run_local_loop(
     hard_sector_only: bool = False,
     max_cycles: int = 0,
     exit_at_cutoff: bool = False,
+    state_path: str | None = None,
 ) -> None:
-    """本機美股盤前板塊雷達（09:00 ET）＋開市首2H 5日波段輪詢（09:45–11:30 ET，方案 2A 板塊共振優先）"""
+    """本機美股盤前板塊雷達（09:00 ET）＋開市首2H 5日波段輪詢（09:45–11:30 ET，具備跨視窗去重鎖）"""
     alerted_by_day: dict[str, set[str]] = {}
     premarket_sent_days: set[str] = set()
     cycle = 0
@@ -639,7 +706,11 @@ def run_local_loop(
         now_dt = datetime.now(HK_TZ)
         et_dt = now_dt.astimezone(US_TZ)
         et_day = et_dt.strftime("%Y-%m-%d")
+        disk_state = _load_hunter_day_state(et_day, state_path)
         sent_today = alerted_by_day.setdefault(et_day, set())
+        sent_today.update(disk_state["sent_tickers"])
+        if disk_state["premarket_sent"]:
+            premarket_sent_days.add(et_day)
 
         if is_us_premarket_radar_window(now_dt) and et_day not in premarket_sent_days:
             try:
@@ -647,6 +718,7 @@ def run_local_loop(
                 p_msg = build_premarket_sector_telegram_message(flow, now_dt=now_dt)
                 if _post_telegram_message(p_msg):
                     premarket_sent_days.add(et_day)
+                    _save_hunter_day_state(et_day, True, sent_today, state_path)
                     print(f"[{now_dt.strftime('%Y-%m-%d %H:%M HKT')}] 已發送今日美股盤前板塊資金流向雷達簡報。")
             except Exception as exc:
                 print(f"[{now_dt.strftime('%Y-%m-%d %H:%M HKT')}] [WARN] 盤前板塊掃描異常：{exc}")
@@ -664,13 +736,20 @@ def run_local_loop(
         else:
             try:
                 raw_candidates = fetch_us_open_movers(min_rvol=min_rvol, hard_sector_only=hard_sector_only)
+                # 發送前再次讀取磁碟狀態鎖，防止背景排程與桌面視窗同秒撞車重複推播
+                latest_disk = _load_hunter_day_state(et_day, state_path)
+                sent_today.update(latest_disk["sent_tickers"])
                 unseen = [c for c in raw_candidates if c["Ticker"] not in sent_today]
-                remaining_slots = max_daily - len(sent_today)
-                picked, skipped = filter_candidates_with_earnings(
-                    unseen,
-                    check_earnings=check_earnings,
-                    now_dt=now_dt,
-                    max_pick=remaining_slots,
+                remaining_slots = max(0, max_daily - len(sent_today))
+                picked, skipped = (
+                    filter_candidates_with_earnings(
+                        unseen,
+                        check_earnings=check_earnings,
+                        now_dt=now_dt,
+                        max_pick=remaining_slots,
+                    )
+                    if remaining_slots > 0
+                    else ([], [])
                 )
                 if skipped:
                     print(f"[{now_dt.strftime('%H:%M HKT')}] 財報排雷跳過：{', '.join(skipped)}")
@@ -678,10 +757,11 @@ def run_local_loop(
                     live_eq = float(load_portfolio_state(default_equity_hkd=equity_hkd).get("equity_hkd") or equity_hkd)
                     msg = build_us_swing_telegram_message(picked, now_dt=now_dt, equity_hkd=live_eq)
                     if _post_telegram_message(msg):
-                        pub_summary = _build_public_safe_signal_summary(picked, now_dt=now_dt)
-                        write_and_sync_live_signals("美股開市首2H 5日短波段訊號", pub_summary, candidates=picked)
                         for item in picked:
                             sent_today.add(item["Ticker"])
+                        _save_hunter_day_state(et_day, et_day in premarket_sent_days, sent_today, state_path)
+                        pub_summary = _build_public_safe_signal_summary(picked, now_dt=now_dt)
+                        write_and_sync_live_signals("美股開市首2H 5日短波段訊號", pub_summary, candidates=picked)
                         print(f"[{now_dt.strftime('%Y-%m-%d %H:%M HKT')}] 已推播 {[p['Ticker'] for p in picked]}（今日累計 {len(sent_today)}/{max_daily}）")
                 else:
                     print(f"[{now_dt.strftime('%Y-%m-%d %H:%M HKT')}] 首2H掃描完成：暫無新增達標標的（今日已推 {len(sent_today)}/{max_daily}）")
@@ -709,7 +789,7 @@ def main(argv: list[str] | None = None):
     args = parser.parse_args(argv)
 
     if args.premarket:
-        run_premarket_once(send_telegram=not args.no_telegram)
+        run_premarket_once(send_telegram=not args.no_telegram, state_path=US_HUNTER_STATE_PATH)
     elif args.loop:
         run_local_loop(
             interval_seconds=args.interval,
@@ -719,6 +799,7 @@ def main(argv: list[str] | None = None):
             check_earnings=not args.no_earnings,
             hard_sector_only=args.hard_sector,
             exit_at_cutoff=args.until_cutoff,
+            state_path=US_HUNTER_STATE_PATH,
         )
     else:
         run_once(
@@ -729,6 +810,7 @@ def main(argv: list[str] | None = None):
             send_telegram=not args.no_telegram,
             force_scan=args.force,
             hard_sector_only=args.hard_sector,
+            state_path=US_HUNTER_STATE_PATH,
         )
 
 

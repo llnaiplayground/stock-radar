@@ -197,7 +197,7 @@ def main():
             print(f"  [{item['severity']}] {item['file']} -> {item['msg']}")
     print("========================================================")
 
-    if report["critical_high_count"] > 0:
+    if report["critical_high_count"] > 0 or ("--strict" in sys.argv and report["total_findings"] > 0):
         sys.exit(1)
 
 

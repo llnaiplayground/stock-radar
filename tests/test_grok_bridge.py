@@ -126,6 +126,21 @@ Trades_Today:
         self.assertEqual(len(sched_res["installed"]), 4)
         self.assertEqual(mock_run.call_count, 4)
 
+    def test_dispatch_if_changed_only_triggers_when_files_changed(self):
+        with patch.object(gb, "sync_repo_to_github_api", return_value={"ok": True, "changed_count": 0}), patch.object(
+            gb, "trigger_github_workflow", return_value=True
+        ) as mock_trig:
+            rc0 = gb.main(["--sync-repo", "--dispatch-if-changed"])
+        self.assertEqual(rc0, 0)
+        self.assertEqual(mock_trig.call_count, 0)
+
+        with patch.object(gb, "sync_repo_to_github_api", return_value={"ok": True, "changed_count": 3}), patch.object(
+            gb, "trigger_github_workflow", return_value=True
+        ) as mock_trig2:
+            rc3 = gb.main(["--sync-repo", "--dispatch-if-changed"])
+        self.assertEqual(rc3, 0)
+        self.assertEqual(mock_trig2.call_count, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

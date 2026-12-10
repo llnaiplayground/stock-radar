@@ -1,3 +1,5 @@
+import os
+import tempfile
 import unittest
 from datetime import datetime
 from unittest.mock import MagicMock, patch
@@ -135,6 +137,51 @@ class TestUsOpenHunter(unittest.TestCase):
         self.assertEqual(flow["total_up"], 3)
         self.assertIn("美股盤前板塊資金流向雷達", msg)
         self.assertIn("COIN(+4.9%)", msg)
+
+    def test_cross_window_persistent_state_lock_prevents_duplicate_alerts(self):
+        picked = [{
+            "Ticker": "VRSK",
+            "Name": "Verisk",
+            "Close": 209.67,
+            "Chg_Pct": 3.4,
+            "RVOL": 3.1,
+            "VWAP_Diff_Pct": 0.9,
+            "Signal_Tier": "Tier A",
+            "Alloc": 0.10,
+            "Earnings_Days": 50,
+        }]
+        with tempfile.TemporaryDirectory() as tmpdir:
+            st_path = os.path.join(tmpdir, "us_hunter_alert_state.json")
+            with patch.object(uoh, "is_us_premarket_radar_window", return_value=False), patch.object(
+                uoh, "is_us_opening_settle_period", return_value=False
+            ), patch.object(
+                uoh, "is_us_first2h_session", return_value=True
+            ), patch.object(
+                uoh, "fetch_us_open_movers", return_value=picked
+            ), patch.object(
+                uoh, "fetch_upcoming_earnings_days", return_value=50
+            ), patch.object(
+                uoh, "_post_telegram_message", return_value=True
+            ) as mock_tg, patch.object(
+                uoh, "write_and_sync_live_signals"
+            ), patch.object(
+                uoh, "load_portfolio_state", return_value={"equity_hkd": 400_000.0}
+            ), patch.object(
+                uoh.time, "sleep"
+            ):
+                # 視窗 1（例如背景排程）先推播 VRSK
+                uoh.run_local_loop(interval_seconds=60, max_daily=3, max_cycles=1, state_path=st_path)
+                # 視窗 2（例如桌面 start_stock_radar.bat 黑框）同日啟動掃描，必須讀鎖跳過重複推播
+                uoh.run_local_loop(interval_seconds=60, max_daily=3, max_cycles=1, state_path=st_path)
+
+            self.assertEqual(mock_tg.call_count, 1)
+
+            with patch.object(uoh, "fetch_us_premarket_sector_flow", return_value={"total_up": 0, "top_industries": [], "top_sectors": []}), patch.object(
+                uoh, "_post_telegram_message", return_value=True
+            ) as mock_pre_tg:
+                uoh.run_premarket_once(send_telegram=True, state_path=st_path)
+                uoh.run_premarket_once(send_telegram=True, state_path=st_path)
+            self.assertEqual(mock_pre_tg.call_count, 1)
 
 
 if __name__ == "__main__":
