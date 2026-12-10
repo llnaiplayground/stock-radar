@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-10 15:09 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-10 16:25 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-10 15:09 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-10 16:25 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **落地美股 SEC Form 4 高層真金增持即時徽章（`radar_signals/sec_form4.py`）、重構網頁與摘要「值得投資價值由高至低」統一排序（`daily_scanner.py`、`radar_template.html`），並同步升級 `GROK_SYSTEM_PROMPT.md`（v2.1）**：
+    - 網頁左欄清單（`🇺🇸 美股潛力` 與 `🇭🇰 港股潛力`）徹底改按**實戰投資價值由高至低**排列：美股由頂至底依序為 `① 🟢 貼20日線(-1.5%~+5%)安全即食股` ➔ `② ⏳ 強勢延伸(>+5% 等回調)` ➔ `③ ⚪ 20日線下觀察` ➔ `④ ⚠️ 14日內財報雷區` ➔ `⑤ ⚠️ BOLL寬<3%疑似收購橫線鎖死(如 BRZE 沉底)`；同層內綜合 `RS63 + VCP(+5) + SEC Form 4 高層公開市場真金增持(+12, 🕵️ 高層增持)` 由高至低排序。
+    - `GROK_SYSTEM_PROMPT.md` 升級至 `v2.1`：第 6.1 條明確區分「❌ 必否決：港美公司增發新股抽水（Secondary/ATM Offering）及港股大股東配售」與「⚪ 不否決：美股高層個人例行 Form 4 / 10b5-1 賣股」，並將 `🕵️ 高層增持` 列為同級即食股優先加分項。
   - **完成 2 年零未來函數美國 SEC EDGAR Form 4 內部高層買賣 × 美股 `Stage 2 + RS63 + VCP` 實證回測（`backtest/sec_form4_insider_backtest.py` -> `backtest/results/us_sec_form4_vcp_20261210.csv`）**：
     - 解析 `502` 隻美股 × `23` 個訊號日共 **`2,488` 份官方 SEC Form 4 XML**（嚴格以公開申報日 `filingDate <= 訊號日` 計，僅統計主動公開市場買入 `Code P` 與賣出 `Code S`）：
     - **核心發現 1（高層真金增持 `Code P >= $25k` 屬極強正面共振，惟樣本稀少佔 `2.6%`）**：1M 勝率 **`60.00%`**、**PF `3.40`**、單筆平均 **`+4.86%`**；3M 勝率 **`66.67%`**、**PF `4.96`**、單筆平均 **`+13.48%`**（遠超無交易中性組的 1M PF `1.23` / `+0.89%` 及 3M PF `1.35` / `+2.04%`），適合作為候選股正面加分徽章（而不宜將低 RS 股越級排過 Top 1–3 超級動能王）。

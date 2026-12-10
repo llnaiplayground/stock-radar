@@ -257,6 +257,50 @@ class TestDailyScannerDigest(unittest.TestCase):
         sec3 = text.split("[3. 美股日線動能領頭羊精選", 1)[1].split("[4. 港股日線順勢精選", 1)[0]
         self.assertIn("現金留力，今日不勉強開倉", sec3)
 
+    def test_generate_html_report_orders_us_list_from_most_investable_to_least(self):
+        brze_flat = {
+            **_make_item("BRZE", "Braze", 46.64, 5.0, 46.76, 46.50, 46.50, trend_ok=True, rs_value=101.6, vcp_tight=True),
+            "boll_up": 46.76, "boll_low": 46.24,
+        }
+        ntsk_ext = _make_item("NTSK", "Netskope", 37.21, 5.5, 37.67, 26.99, 26.99, trend_ok=True, rs_value=162.3, vcp_tight=False)
+        avgo_earn = {
+            **_make_item("AVGO", "Broadcom", 204.0, 8.0, 225.0, 196.0, 200.0, trend_ok=True, rs_value=88.0, vcp_tight=True),
+            "earnings_days": 5,
+        }
+        pcor_near = _make_item("PCOR", "Procore", 79.29, 7.5, 82.21, 76.82, 76.82, trend_ok=True, rs_value=55.0, vcp_tight=True)
+        vnt_insider = {
+            **_make_item("VNT", "Vontier", 45.58, 7.5, 47.0, 44.56, 44.56, trend_ok=True, rs_value=49.0, vcp_tight=True),
+            "insider_buy_usd_60d": 150_000.0,
+        }
+
+        cache_data = {
+            "market_regime": {"US": "SPY 724 [偏弱]", "HK": "02800.HK 22.56 [偏弱]"},
+            "US": {"updated_at": "2026-12-10 16:00 HKT", "all_items": [brze_flat, ntsk_ext, avgo_earn, pcor_near, vnt_insider]},
+            "HK": {"updated_at": "2026-12-10 16:00 HKT", "all_items": []},
+            "WEEKLY_HK": {"all_items": []},
+            "WEEKLY_US": {"all_items": []},
+            "CUSTOM": {},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_html = os.path.join(tmpdir, "index.html")
+            with patch.object(ds, "OUTPUT_HTML_PATH", out_html), patch.object(ds, "load_trades", return_value=[]):
+                ds.generate_html_report(cache_data, {"overall_status": "PASS", "total_findings": 0, "checks": []})
+            with open(out_html, "r", encoding="utf-8") as f:
+                html_text = f.read()
+
+        # 順序必須由最值得投資至最不值得投資：VNT(貼20MA+高層增持+12分 => 49+5+12=66) -> PCOR(貼20MA => 55+5=60) -> NTSK(偏高延伸) -> AVGO(5日財報雷區) -> BRZE(橫線收購鎖死)
+        p_vnt = html_text.index('id="detail-VNT"')
+        p_pcor = html_text.index('id="detail-PCOR"')
+        p_ntsk = html_text.index('id="detail-NTSK"')
+        p_avgo = html_text.index('id="detail-AVGO"')
+        p_brze = html_text.index('id="detail-BRZE"')
+        self.assertLess(p_vnt, p_pcor)
+        self.assertLess(p_pcor, p_ntsk)
+        self.assertLess(p_ntsk, p_avgo)
+        self.assertLess(p_avgo, p_brze)
+        self.assertIn("🕵️ 高層增持 $150k", html_text)
+        self.assertIn("⚠️ 財報5日", html_text)
+
 
 if __name__ == "__main__":
     unittest.main()

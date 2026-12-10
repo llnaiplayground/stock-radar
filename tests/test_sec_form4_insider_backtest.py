@@ -1,6 +1,7 @@
 import unittest
 
 from backtest import sec_form4_insider_backtest as sfb
+from radar_signals import sec_form4 as sf_live
 
 
 class TestSecForm4InsiderBacktest(unittest.TestCase):
@@ -57,6 +58,11 @@ class TestSecForm4InsiderBacktest(unittest.TestCase):
         self.assertTrue(pit["has_meaningful_buy"])
         self.assertFalse(pit["has_heavy_net_sell"])
         self.assertEqual(pit["sell_usd_45d"], 0.0)
+
+    def test_live_sec_form4_badge_formatter(self):
+        self.assertEqual(sf_live.format_insider_buy_badge(10_000.0), "")
+        self.assertEqual(sf_live.format_insider_buy_badge(85_000.0), "🕵️ 高層增持 $85k")
+        self.assertEqual(sf_live.format_insider_buy_badge(1_250_000.0), "🕵️ 高層增持 $1.25M")
 
 
 if __name__ == "__main__":

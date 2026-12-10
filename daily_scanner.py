@@ -26,6 +26,7 @@ from analyzer import (
     compute_reward_risk_ratio,
 )
 from radar_signals.trend_rs_vcp import evaluate_trend_rs_vcp
+from radar_signals.sec_form4 import fetch_us_insider_buy_signals, format_insider_buy_badge
 from security_audit import run_security_audit
 from trade_ledger import build_price_map_from_cache, evaluate_showcase, load_trades, render_showcase_html
 
@@ -621,37 +622,58 @@ def _render_single_row_and_card(
     is_buyout_flat = (boll_mid_v > 0 and 0.0 < boll_width_pct < 3.0)
 
     is_outperform = is_daily_row and is_trend and (rs_val is not None and float(rs_val) > 0)
+    insider_buy_usd = float(item.get("insider_buy_usd_60d") or 0.0)
+    insider_badge_txt = item.get("insider_badge") or format_insider_buy_badge(insider_buy_usd)
+    earn_days_raw = item.get("earnings_days")
+    earn_warn_txt = ""
+    is_earn_14d = False
+    if earn_days_raw is not None:
+        try:
+            ed_i = int(earn_days_raw)
+            if 0 <= ed_i <= US_DIGEST_EARNINGS_AVOID_DAYS:
+                is_earn_14d = True
+                earn_warn_txt = f"⚠️ 財報{ed_i}日"
+        except (TypeError, ValueError):
+            pass
 
     if is_us_daily_mode:
         engine_badge_txt = f"🇺🇸 美股趨勢引擎｜{rs_str}"
+        insider_note = f" ✨ 另偵測到近60日 SEC Form 4 {insider_badge_txt}（回測 1M PF 3.40 / 3M PF 4.96 強勢共振）！" if insider_badge_txt else ""
         if is_buyout_flat:
             verdict_cls = "verdict-warn"
             verdict_text = (
                 f"⚠️ 布林通道極窄 ({boll_width_pct:.1f}%) 呈水平橫線，疑似現金收購鎖價或無波幅標的，上方空間受限，切勿盲目買入。"
             )
             pos_pill_html = '<span class="mini-pill pill-warn">⚠️ 橫線鎖死(疑收購)</span>'
+        elif is_earn_14d:
+            verdict_cls = "verdict-warn"
+            verdict_text = (
+                f"⚠️ 距離財報公布僅 {int(earn_days_raw)} 日（處於 14 日財報跳空雷區），已自動排後避險，建議待績後方向明朗再部署。"
+            )
+            pos_pill_html = f'<span class="mini-pill pill-warn">{earn_warn_txt}</span>'
         elif is_near_mid and close_v >= boll_mid_v * 0.985:
             verdict_cls = "verdict-good"
             verdict_text = (
-                f"🟢 處於 Stage 2 上升趨勢（近3月 {rs_str}），現價貼近 20 日線 ({boll_mid_v})，防守止蝕成本較可控（研究參考，落單前請核對財報與新聞）。"
+                f"🟢 處於 Stage 2 上升趨勢（近3月 {rs_str}），現價貼近 20 日線 ({boll_mid_v})，防守止蝕成本較可控（落單前請核對最新新聞）。{insider_note}"
             )
             pos_pill_html = f'<span class="mini-pill pill-good">🟢 貼20日線 ({dist_mid_pct:+.1f}%)</span>'
         elif dist_mid_pct > 5.0:
             verdict_cls = "verdict-wait"
             verdict_text = (
-                f"⏳ 強勢領頭羊（近3月 {rs_str}），惟現價高於 20 日線 {dist_mid_pct:+.1f}%，切勿市價高追，宜等回踩 20 日線 ({boll_mid_v}) 附近或結合重大催化劑評估。"
+                f"⏳ 強勢領頭羊（近3月 {rs_str}），惟現價高於 20 日線 {dist_mid_pct:+.1f}%，切勿市價高追，宜等回踩 20 日線 ({boll_mid_v}) 附近評估。{insider_note}"
             )
             pos_pill_html = f'<span class="mini-pill pill-wait">⏳ 偏高 {dist_mid_pct:+.1f}% 等回調</span>'
         else:
             verdict_cls = "verdict-neutral"
             verdict_text = (
-                f"⚪ 目前位於 20 日線 ({boll_mid_v}) 下方 ({dist_mid_pct:+.1f}%)，宜等重新企穩 20 日線轉強後再觀察。"
+                f"⚪ 目前位於 20 日線 ({boll_mid_v}) 下方 ({dist_mid_pct:+.1f}%)，宜等重新企穩 20 日線轉強後再觀察。{insider_note}"
             )
             pos_pill_html = f'<span class="mini-pill pill-neutral">⚪ 20日線下 ({dist_mid_pct:+.1f}%)</span>'
 
         vcp_pill = '<span class="mini-pill pill-vcp">🔥 VCP收縮</span>' if is_vcp else ""
+        insider_pill = f'<span class="mini-pill pill-insider">{insider_badge_txt}</span>' if insider_badge_txt else ""
         rs_pill = f'<span class="mini-pill pill-rs">{rs_str}</span>'
-        left_pills_html = f"{pos_pill_html}{rs_pill}{vcp_pill}"
+        left_pills_html = f"{pos_pill_html}{insider_pill}{rs_pill}{vcp_pill}"
     else:
         if mkt_key == "HK" and source_tag == "日線 1D":
             engine_badge_txt = f"🇭🇰 港股四關轉勢｜總分 {total_score}/10"
@@ -752,6 +774,8 @@ def _render_single_row_and_card(
         "vcp_tight": is_vcp,
         "is_outperform": is_outperform,
         "badge_text": item.get("badge_text", ""),
+        "insider_badge": insider_badge_txt,
+        "earn_warn_badge": earn_warn_txt,
         "engine_badge": engine_badge_txt,
         "verdict_cls": verdict_cls,
         "verdict_text": verdict_text,
@@ -821,15 +845,14 @@ def generate_html_report(cache_data: dict, security_report: dict, excellence_rep
     wk_us_all = cache_data.get("WEEKLY_US", {}).get("all_items") or cache_data.get("WEEKLY_US", {}).get("items", [])
 
     hk_items = [x for x in hk_all if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
-    # 美股日線改採 P1.6/P1.7 實證勝出的 Trend + RS63 + VCP 排序，不受四關 5.5 分門檻隱藏
+    hk_items.sort(key=_hk_investability_sort_key, reverse=True)
+
+    # 美股日線按「實戰最值得投資價值由高至低」排序：🟢貼20日線即食安全股 ➔ ⏳強勢延伸等回調 ➔ ⚪20日線下 ➔ ⚠️財報雷區 ➔ ⚠️橫線鎖死
     us_leaders = [
         x for x in us_all
         if x.get("trend_ok") is True and x.get("rs_value") is not None and float(x["rs_value"]) > 0.0
     ]
-    us_leaders.sort(
-        key=lambda x: (float(x["rs_value"]) + (5.0 if x.get("vcp_tight") else 0.0), float(x.get("total_score") or 0.0)),
-        reverse=True,
-    )
+    us_leaders.sort(key=_us_investability_sort_key, reverse=True)
     if us_leaders:
         us_items = us_leaders
         us_public_syms = {normalize_ticker_for_yf(x.get("ticker", "")) for x in us_items}
@@ -1202,9 +1225,67 @@ def _dist_to_boll_mid_pct(item: dict) -> float | None:
 
 
 def _is_near_sma20_buyable(item: dict) -> bool:
-    """是否處於貼近 20 日線（-2.0% ~ +5.0%）可控制止蝕之優先即食位階"""
+    """是否處於貼近 20 日線（-1.5% ~ +5.0%，與網頁 🟢 貼20日線 綠牌完全一致）之優先即食位階"""
     dist_pct = _dist_to_boll_mid_pct(item)
-    return dist_pct is not None and (-2.0 <= dist_pct <= 5.0)
+    return dist_pct is not None and (-1.5 <= dist_pct <= 5.0)
+
+
+def _us_investability_sort_key(item: dict) -> tuple:
+    """
+    美股日線「值得投資程度由高至低」統一排序尺（網頁左欄清單與 ai_digest 第 3 區共用）：
+    Tier 4 (最頂): 🟢 貼近20日線 (-1.5%~+5%) ＋ 無14日財報雷區 ＋ 非橫線鎖死
+    Tier 3 (次選): ⏳ 強勢延伸 (>+5% 等回調低吸) ＋ 無14日財報雷區 ＋ 非橫線鎖死
+    Tier 2 (觀察): ⚪ 暫處20日線下方 (<-1.5%) ＋ 無14日財報雷區 ＋ 非橫線鎖死
+    Tier 1 (避險): ⚠️ 14日內公布財報雷區
+    Tier 0 (墊底): ⚠️ BOLL寬度 < 3.0% 疑似收購橫線鎖死 (如 BRZE)
+    同層內按「RS63 強度 + VCP 收縮加分 (+5) + SEC Form 4 高層真金增持加分 (+12, 回測 PF 3.4~5.0)」由高至低排列。
+    """
+    is_flat, _ = _is_buyout_flatline_item(item)
+    earn_14d = _is_earnings_minefield_14d(item)
+    dist_pct = _dist_to_boll_mid_pct(item)
+
+    if is_flat:
+        tier = 0
+    elif earn_14d:
+        tier = 1
+    elif dist_pct is not None and -1.5 <= dist_pct <= 5.0:
+        tier = 4
+    elif dist_pct is not None and dist_pct > 5.0:
+        tier = 3
+    else:
+        tier = 2
+
+    rs_val = float(item.get("rs_value") or 0.0)
+    vcp_bonus = 5.0 if item.get("vcp_tight") else 0.0
+    insider_bonus = 12.0 if float(item.get("insider_buy_usd_60d") or 0.0) >= 25_000.0 else 0.0
+    alpha_score = round(rs_val + vcp_bonus + insider_bonus, 3)
+    return (tier, alpha_score, float(item.get("total_score") or 0.0))
+
+
+def _hk_investability_sort_key(item: dict) -> tuple:
+    """港股日線「值得投資程度由高至低」排序尺：非橫線 ➔ 非高息防守股 ➔ >=8分順勢跑贏大市 ➔ 量能正常且貼近支撐 ➔ 總分與RS"""
+    sym = normalize_ticker_for_yf(item.get("ticker", ""))
+    name_upper = str(item.get("name", "")).upper()
+    is_flat, _ = _is_buyout_flatline_item(item)
+    is_defensive = (sym in EXCLUDED_HK_DEFENSIVE_TICKERS) or any(kw in name_upper for kw in EXCLUDED_HK_DEFENSIVE_KEYWORDS)
+    score = float(item.get("total_score") or 0.0)
+    outperform = bool(item.get("trend_ok")) and (item.get("rs_value") is not None and float(item.get("rs_value")) > 0.0)
+    rvol = float(item.get("rvol") or 1.0)
+    rvol_healthy = rvol >= 0.80
+    dist = _dist_to_boll_mid_pct(item)
+    good_entry_zone = dist is not None and (-3.0 <= dist <= 6.5)
+
+    qual_tier = 2 if (score >= 8.0 and outperform) else (1 if score >= 8.0 else 0)
+    entry_tier = 2 if (rvol_healthy and good_entry_zone) else (1 if rvol_healthy else 0)
+    return (
+        0 if is_flat else 1,
+        0 if is_defensive else 1,
+        qual_tier,
+        entry_tier,
+        score,
+        float(item.get("rs_value") or -99.0),
+        float(item.get("macd_score") or 0.0),
+    )
 
 
 def _is_earnings_minefield_14d(item: dict) -> bool:
@@ -1237,13 +1318,11 @@ def _fetch_us_upcoming_earnings_days(ticker: str, now_dt: datetime | None = None
         return None
 
 
-def _attach_us_leader_earnings_days(items: list[dict], max_lookups: int = 12) -> None:
-    """於美股日線掃描完成後，為前段 Trend+RS63 領頭羊預先附加 earnings_days 供 ai_digest 排雷"""
-    held_set = {normalize_ticker_for_yf(s) for s in (MY_HOLDINGS_US + MY_HOLDINGS_HK) if str(s).strip()}
+def _attach_us_leader_earnings_days(items: list[dict], max_lookups: int = 18) -> None:
+    """於美股日線掃描完成後，為前段 Trend+RS63 領頭羊預先附加 earnings_days 及 SEC Form 4 高層真金增持訊號"""
     candidates = [
         it for it in items
-        if not _is_excluded_digest_candidate(it, "US", held_set)
-        and it.get("trend_ok") is True and it.get("rs_value") is not None and float(it["rs_value"]) > 0.0
+        if it.get("trend_ok") is True and it.get("rs_value") is not None and float(it["rs_value"]) > 0.0
         and not _is_buyout_flatline_item(it)[0]
     ]
     candidates.sort(
@@ -1253,11 +1332,27 @@ def _attach_us_leader_earnings_days(items: list[dict], max_lookups: int = 12) ->
         ),
         reverse=True,
     )
-    for it in candidates[:max_lookups]:
+    target_items = candidates[:max_lookups]
+    target_syms = []
+    for it in target_items:
         sym = normalize_ticker_for_yf(it.get("ticker", ""))
+        target_syms.append(sym)
         days = _fetch_us_upcoming_earnings_days(sym)
         if days is not None:
             it["earnings_days"] = days
+
+    if target_syms:
+        try:
+            insider_map = fetch_us_insider_buy_signals(target_syms)
+            for it in target_items:
+                sym = normalize_ticker_for_yf(it.get("ticker", ""))
+                ins = insider_map.get(sym)
+                if ins and float(ins.get("insider_buy_usd_60d") or 0.0) > 0:
+                    it["insider_buy_usd_60d"] = ins["insider_buy_usd_60d"]
+                    it["insider_buy_count_60d"] = ins.get("insider_buy_count_60d", 1)
+                    it["insider_badge"] = ins.get("insider_badge", "")
+        except Exception as exc:
+            print(f"[WARN] SEC Form 4 即時增持查詢略過：{exc}")
 
 
 def _compute_entry_hint(item: dict, src_hint: str = "日線 1D") -> str:
@@ -1348,10 +1443,15 @@ def _format_digest_item_full(
                 earn_warn = f" | 距財報{ed_val}日"
         except (TypeError, ValueError):
             pass
+    insider_usd = float(it.get("insider_buy_usd_60d") or 0.0)
+    insider_s = ""
+    if insider_usd >= 25_000.0:
+        b_txt = it.get("insider_badge") or format_insider_buy_badge(insider_usd)
+        insider_s = f" | {b_txt}(回測PF3.4共振)"
     note_s = f" | {prefix_note}" if prefix_note else ""
     entry_s = f" | {entry_hint}" if entry_hint else ""
     return (
-        f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | 總分:{it.get('total_score')}/10 (前:{it.get('prev_score', it.get('total_score'))}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{earn_warn}{flat_warn}\n"
+        f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | 總分:{it.get('total_score')}/10 (前:{it.get('prev_score', it.get('total_score'))}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{insider_s}{earn_warn}{flat_warn}\n"
         f"   BOLL中:{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} (距阻力1:{r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%)\n"
         f"   四關: BOLL({it.get('boll_tag')}) / MACD({it.get('macd_tag')}) / KDJ({it.get('kdj_tag')}) / RSI({it.get('rsi1')},{it.get('divergence')}) | 標籤:{tag_s}"
     )
@@ -1387,16 +1487,7 @@ def generate_ai_digest(cache_data: dict):
             it for it in eligible
             if it.get("trend_ok") is True and it.get("rs_value") is not None and float(it["rs_value"]) > 0.0
         ]
-        leaders.sort(
-            key=lambda it: (
-                0 if _is_buyout_flatline_item(it)[0] else 1,
-                0 if _is_earnings_minefield_14d(it) else 1,
-                1 if _is_near_sma20_buyable(it) else 0,
-                float(it["rs_value"]) + (5.0 if it.get("vcp_tight") else 0.0),
-                float(it.get("total_score") or 0.0),
-            ),
-            reverse=True,
-        )
+        leaders.sort(key=_us_investability_sort_key, reverse=True)
         if leaders:
             out_lines: list[str] = []
             has_actionable = any(_is_actionable_us_leader(x) for x in leaders)
@@ -1451,7 +1542,11 @@ def generate_ai_digest(cache_data: dict):
 
     wk_us_top = [x for x in wk_us_all if x.get("total_score", 0) >= 9.0]
     wk_hk_top = [x for x in wk_hk_all if x.get("total_score", 0) >= 8.0]
-    hk_daily_top = [x for x in hk_all if x.get("total_score", 0) >= 8.0]
+    hk_daily_top = sorted(
+        [x for x in hk_all if x.get("total_score", 0) >= 8.0],
+        key=_hk_investability_sort_key,
+        reverse=True,
+    )
 
     daily_map = {}
     for x in (us_all + hk_all):

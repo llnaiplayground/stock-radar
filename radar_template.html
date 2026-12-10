@@ -406,6 +406,7 @@
         .pill-neutral { background: #21262d; color: #8b949e; border: 1px solid #30363d; }
         .pill-rs { background: rgba(88,166,255,0.13); color: #79c0ff; border: 1px solid rgba(88,166,255,0.32); }
         .pill-vcp { background: rgba(163,113,247,0.16); color: #d2a8ff; border: 1px solid rgba(163,113,247,0.4); }
+        .pill-insider { background: rgba(240,136,62,0.18); color: #ffa657; border: 1px solid rgba(240,136,62,0.45); font-weight: 600; }
 
         .btn-bookmark {
             background: transparent;
@@ -1581,6 +1582,8 @@ function renderDetailPane(d) {
                 </div>
                 <div class="detail-badges">
                     <span class="mini-pill pill-rs">${escapeHtml(d.engine_badge)}</span>
+                    ${d.insider_badge ? `<span class="mini-pill pill-insider" title="近60日 SEC Form 4 高層公開市場主動買入（回測 1M PF 3.40 / 3M PF 4.96）">${escapeHtml(d.insider_badge)}</span>` : ""}
+                    ${d.earn_warn_badge ? `<span class="mini-pill pill-warn">${escapeHtml(d.earn_warn_badge)}</span>` : ""}
                     <span class="mini-pill ${volCls}" title="${escapeHtml(d.vol_tooltip)}">${escapeHtml(d.rvol_status)}</span>
                     <span class="mini-pill pill-neutral">${escapeHtml(d.source)} · ${escapeHtml(d.session_badge)}</span>
                 </div>
