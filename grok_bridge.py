@@ -80,7 +80,17 @@ def save_portfolio_state(state: dict, state_path: str = PORTFOLIO_STATE_PATH) ->
 
 
 def build_grok_decision_prompt(event_type: str, summary_text: str, now_hk: str) -> str:
-    """組裝餵給 Grok Bot 的結構化決策指令：強制先審視富途現倉與現金、新聞排雷一票否決、現金不足賣最低回報弱股換馬"""
+    """組裝餵給 Grok Bot 的結構化決策指令：依『現倉紅燈緊急審核』或『新候選排雷換馬』自動切換精準焦點"""
+    if "紅燈" in event_type:
+        return (
+            f"【Stock-Radar 現倉緊急警報觸發：{event_type}｜{now_hk}】\n"
+            f"以下現有持倉剛於盤中／巡檢觸發「🔴 紅燈警戒（跌穿防守位、逼近止蝕或結構轉弱）」，請嚴格按 3 步回覆（精簡直接）：\n"
+            f"1) 【查富途實盤與止蝕單】：即時讀取富途 OpenD 核對該紅燈持倉的最新現價、盈虧回報率%及止蝕單狀態（有否漏掛或錯掛觸價市價單）。\n"
+            f"2) 【查突發新聞判斷去留】：即時檢索財經新聞、公告與 X，查明下跌屬「突發基本面利空／配股／業績爆雷」抑或「隨大市正常震盪回調」。\n"
+            f"3) 【明確去留結論與落單卡】：第一行直接寫明「🚨 建議即時限價沽出離場（或順勢換入 ai_digest.txt 第3/4區即食強股）」抑或「🛡️ 暫無實質利空，嚴守 Stop-Limit 止蝕位續觀望」，並附上可直接照抄的富途 Limit 沽出或 Stop-Limit 修正行動卡！\n\n"
+            f"--- 以下為觸發紅燈之持倉明細 ---\n{summary_text}"
+        )
+
     return (
         f"【Stock-Radar 自動訊號觸發：{event_type}｜{now_hk}】\n"
         f"請嚴格按以下 4 步順序審核後回覆（精簡直接、切勿模稜兩可）：\n"

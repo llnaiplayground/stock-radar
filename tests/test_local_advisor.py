@@ -250,18 +250,37 @@ class TestLocalAdvisor(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             st_file = os.path.join(tmpdir, "state.json")
             dt_now = datetime(2026, 12, 9, 15, 0, tzinfo=ZoneInfo("Asia/Hong_Kong"))
-            with patch.object(la, "_post_telegram_message", return_value=True) as mock_tg:
+            with patch.object(la, "_post_telegram_message", return_value=True) as mock_tg, patch(
+                "grok_bridge.write_and_sync_live_signals"
+            ) as mock_grok_red:
                 sent1 = la.send_holdings_traffic_light_telegram(cache_data, state_path=st_file, now_dt=dt_now)
                 sent2 = la.send_holdings_traffic_light_telegram(cache_data, state_path=st_file, now_dt=dt_now)
 
             self.assertTrue(sent1)
             self.assertFalse(sent2)
             self.assertEqual(mock_tg.call_count, 1)
+            # COST 為 RED 紅燈，自動觸發一次 Grok 紅燈緊急去留審核且第二次去重跳過
+            self.assertEqual(mock_grok_red.call_count, 1)
+            self.assertIn("持倉紅燈緊急去留審核", mock_grok_red.call_args[0][0])
+            self.assertIn("COST", mock_grok_red.call_args[0][1])
             msg_sent = mock_tg.call_args[0][0]
             self.assertIn("🔴 紅燈警戒 COST", msg_sent)
             self.assertIn("🟡 黃燈止賺/上移 LLY", msg_sent)
             self.assertIn("🟢 綠燈續抱 6078.HK(海吉亞醫療) 現:10.40 (+2.00%) 分:7.5/10", msg_sent)
             self.assertIn("\n\n", msg_sent)
+
+            # 純黃燈＋綠燈組合（無 RED 紅燈）不應觸發 Grok Webhook（節省 Token）
+            yellow_only_cache = {
+                "market_regime": cache_data["market_regime"],
+                "US": {"all_items": [cache_data["US"]["all_items"][1]]},  # LLY (YELLOW) only
+                "HK": cache_data["HK"],
+            }
+            st_file_y = os.path.join(tmpdir, "state_y.json")
+            with patch.object(la, "_post_telegram_message", return_value=True), patch(
+                "grok_bridge.write_and_sync_live_signals"
+            ) as mock_grok_yellow, patch.object(la.ds, "MY_HOLDINGS_US", ["LLY"]):
+                la.send_holdings_traffic_light_telegram(yellow_only_cache, state_path=st_file_y, now_dt=dt_now)
+            self.assertEqual(mock_grok_yellow.call_count, 0)
 
     def test_daily_picks_telegram_picks_up_to_2_and_deduplicates(self):
         cache_data = {

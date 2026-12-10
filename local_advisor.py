@@ -346,11 +346,37 @@ def send_holdings_traffic_light_telegram(
 
     msg = format_holdings_traffic_light_telegram(cache_data, rows, now_hk)
     ok = _post_telegram_message(msg)
-    if ok and state_path:
+
+    # 選項 A：僅當出現「🔴 紅燈警戒」且紅燈組合與今日上次推 Grok 不同時，自動直推 Grok Webhook 查新聞決定即放定守止蝕
+    red_rows = [r for r in rows if r["light"] == "RED"]
+    red_sig = ""
+    grok_pushed = False
+    if red_rows:
+        red_raw = "|".join(f"{r['ticker']}:{','.join(r.get('triggers') or [])}" for r in red_rows)
+        red_sig = hashlib.sha256(red_raw.encode("utf-8")).hexdigest()[:16]
+        already_pushed_red = (
+            (not force_send)
+            and last_state.get("red_grok_date") == today_str
+            and last_state.get("red_grok_sig") == red_sig
+        )
+        if not already_pushed_red:
+            from grok_bridge import write_and_sync_live_signals
+
+            red_body = "\n\n".join(
+                f"🔴 {r['ticker']}({r['name']}) 現:{r['close']:.2f} ({r['chg_pct']:+.2f}%) 分:{r['total_score']:.1f}/10\n  👉 {r['action']}"
+                for r in red_rows
+            )
+            write_and_sync_live_signals("持倉紅燈緊急去留審核", red_body)
+            grok_pushed = True
+
+    if (ok or grok_pushed) and state_path:
         try:
             os.makedirs(os.path.dirname(state_path), exist_ok=True)
             merged = dict(last_state)
-            merged.update({"date": today_str, "signature": sig, "updated_at": now_hk})
+            if ok:
+                merged.update({"date": today_str, "signature": sig, "updated_at": now_hk})
+            if grok_pushed and red_sig:
+                merged.update({"red_grok_date": today_str, "red_grok_sig": red_sig})
             with open(state_path, "w", encoding="utf-8") as f:
                 json.dump(merged, f, ensure_ascii=False, indent=2)
         except Exception as exc:

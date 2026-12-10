@@ -1,9 +1,10 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-10 16:25 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-10 16:37 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-10 16:25 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-10 16:37 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **補齊「只睇 Grok 免開 Telegram」最後閉環（選項 A：`🔴 紅燈警戒` 自動直推 Grok 查新聞定去留）**：`local_advisor.py` 每 30 分鐘持倉巡檢一旦偵測到任何持倉新轉為 `🔴 紅燈警戒`（破防守位／距止蝕 `<=2%`／破中軌轉弱），即自動觸發 `grok_bridge.py` 專屬「現倉紅燈緊急去留審核」Webhook（同日去重，普通 `🟡 黃燈` 不喚醒 Grok 以省 Token），由 Grok 即時核對富途止蝕單並查新聞判斷「即放 vs 守止蝕」。
   - **落地美股 SEC Form 4 高層真金增持即時徽章（`radar_signals/sec_form4.py`）、重構網頁與摘要「值得投資價值由高至低」統一排序（`daily_scanner.py`、`radar_template.html`），並同步升級 `GROK_SYSTEM_PROMPT.md`（v2.1）**：
     - 網頁左欄清單（`🇺🇸 美股潛力` 與 `🇭🇰 港股潛力`）徹底改按**實戰投資價值由高至低**排列：美股由頂至底依序為 `① 🟢 貼20日線(-1.5%~+5%)安全即食股` ➔ `② ⏳ 強勢延伸(>+5% 等回調)` ➔ `③ ⚪ 20日線下觀察` ➔ `④ ⚠️ 14日內財報雷區` ➔ `⑤ ⚠️ BOLL寬<3%疑似收購橫線鎖死(如 BRZE 沉底)`；同層內綜合 `RS63 + VCP(+5) + SEC Form 4 高層公開市場真金增持(+12, 🕵️ 高層增持)` 由高至低排序。
     - `GROK_SYSTEM_PROMPT.md` 升級至 `v2.1`：第 6.1 條明確區分「❌ 必否決：港美公司增發新股抽水（Secondary/ATM Offering）及港股大股東配售」與「⚪ 不否決：美股高層個人例行 Form 4 / 10b5-1 賣股」，並將 `🕵️ 高層增持` 列為同級即食股優先加分項。
