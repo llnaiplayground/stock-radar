@@ -1,9 +1,15 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 20:14 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 20:44 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-11 20:14 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-11 20:44 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **落地方案 B「每日 `17:15 HKT` 閒時自動復盤・漏網大牛股四關死因解剖 ＋ Grok `20:30` 閒時查新聞題材與同板塊接力」雙劍合璧閉環（`daily_review.py`、`grok_bridge.py`、`daily_scanner.py`、`radar_template.html`、`local_advisor.py`、`GROK_SYSTEM_PROMPT.md` `v2.7`）**：
+    - **漏網大牛股四關死因解剖（T-1 零未來函數，0 Token）**：新增 `daily_review.py` 並註冊 Windows 背景排程 `StockRadar_DailyReview_1715`（逢週一至五 `17:15 HKT` 靜默執行，0 日間 Telegram 騷擾），自動掃描當日港美高流動性大升股（港股 `>=+6%`、美股 `>=+8%`，剔除毫子仙股及 ETF），精準歸類至 `① 初篩池盲區（次新股/T-1冷清）`、`② 技術濾網攔截（偏離20MA延伸/越過首2H +6.5%上限）`、`③ 雷達已捉到但被大市紅燈或 Grok VETO 攔截`、`④ 純突發跳空事件（免自責・勿亂改濾網）`，並滾動統計近 10 日死因自動產出 `【🧪 待 Antigravity 回測賺錢提案】`。
+    - **已做決定（`BUY / VETO` 與 `AI vs 私人持倉`）每日正反面歸因 ＋ Grok `20:30` 題材接力回收**：每日即時檢討近 10 日建議正反面效果並輸出 `daily_review.md` 上 GitHub Raw；`GROK_SYSTEM_PROMPT.md` 升級至 `v2.7`，由 Grok 於 `20:30 HKT` 閒時查明非跳空漏網牛股爆升催化劑與同板塊貼 20MA 未升接力龍頭，寫回 Secret Gist `macro_events.md`（`[MISSED_CATALYSTS]`），自動整合至網頁 `⚙️ 更多 ➔ 🧠 每日復盤與漏網牛股檢討` 面板及翌晨 `05:30` 早報。
+  - **完成近 2 年零未來函數「富途 OCO 動態上調／下調止賺機制」港美雙市場實證回測（`backtest/dynamic_tp_backtest.py` -> `backtest/results/dynamic_tp_oco_20261211.csv`）**：
+    - **美股 (`105` 筆 S2 貼 20MA 領頭羊，45 日窗口)**：**`E4` 雙向動態 OCO（浮盈 `>=+8%` 企穩 10MA 上調 TP `+12%➔+24%` 並推保本 `+1%`，`>=+18%` 再推 `+38%`；持倉滿 3 日跌穿 20MA 或縮量陰線即下調 TP 至 `+1.5%~+2.5%` 趁反彈脫身並收緊止損）** 全面勝出——勝率由固定 `+12%` OCO 的 `34.29%` 躍升至 **`47.62%`**，PF 由 `0.85` 翻正至 **`1.03`**（組合由 `-7.47%` 翻正至 **`+0.74%`**），最大單筆完整吃到 **`+37.95%`** 大牛升浪，回撤收窄至最低 **`-10.18%`**，平均持倉由 `14.6` 日縮短至 `9.3` 日。
+    - **港股 (`41` 筆，已扣 `0.35%` 雙邊印花稅)**：發現港股多洗盤假破中軌，若因普通單日陰線過早技術性下調止賺（`E4`）反而被洗走（PF 降至 `0.76`）；港股採用 **`E2/E3` 寬目標／順勢階梯上調（`+20%` 或 `+12%➔+24%➔+38%`）** PF 達 **`1.05–1.22`**（最高單筆由固定 OCO 封頂 `+12.69%` 解放至 **`+37.65%`**），故港股**僅宜在 Grok 查獲實質基本面利空（配股／減持／盈警／行業逆風）時才主動下調止賺**。
   - **實戰驗收 Secret Gist 收市零人手同步閉環，並補齊「本機自動拉取 Gist 後直推 GitHub 刷新雲端網頁／摘要」最後一哩路（`grok_bridge.py`、`tests/test_daily_scanner.py`）**：
     - 確認今日 `16:35 HKT` 港股收市後，本機排程已從私人 Secret Gist `futu_sync.txt` 全自動同步新持倉 `00293.HK`（國泰航空，`14.45` / 止蝕 `13.48`，`PERSONAL`）與 `06862.HK`（海底撈，`9.92` / 止蝕 `9.82`，`PERSONAL`）及最新現金比率 `32.6%` 至 `daily_scanner.py`、`trades_ledger.csv`（`T004`、`T005`）與 `portfolio_state.json`。
     - 升級 `poll_remote_futu_sync_url` 與 `poll_telegram_for_futu_sync`：當本機從 Secret Gist 套用新持倉或成交後，即自動執行 `sync_repo_to_github_api` 並觸發雲端 `update_radar.yml (mode=daily)`，確保毋須開啟 Antigravity 或雙擊桌面 `.bat`，雲端網頁與 `ai_digest.txt` 第 5 區亦會自動更新；同時將 `test_holdings_synced_to_latest_portfolio` 改為動態格式斷言，避免自動增減持倉後卡住單元測試。

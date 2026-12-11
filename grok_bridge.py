@@ -762,16 +762,23 @@ def poll_remote_grok_decisions(
 
 
 def parse_macro_events_markdown(raw_text: str) -> dict:
-    """解析 Grok 閒時寫入 Secret Gist macro_events.md 之未來 7 日市場宏觀大事件與今晚高波動預警（全脫敏公開資訊）"""
+    """解析 Grok 閒時寫入 Secret Gist macro_events.md 之未來 7 日市場宏觀大事件、今晚高波動預警及漏網牛股題材接力（全脫敏公開資訊）"""
     txt = (raw_text or "").strip()
     if not txt:
-        return {"updated_at": "", "tonight_alert": "", "events": []}
+        return {"updated_at": "", "tonight_alert": "", "events": [], "missed_catalysts": []}
     m = re.search(r"\[MACRO_RADAR\](.*?)\[/MACRO_RADAR\]", txt, re.DOTALL | re.IGNORECASE)
-    body = m.group(1).strip() if m else txt
+    mc = re.search(r"\[MISSED_CATALYSTS\](.*?)\[/MISSED_CATALYSTS\]", txt, re.DOTALL | re.IGNORECASE)
+    if m:
+        body = m.group(1).strip()
+    elif mc:
+        body = txt.split("[MISSED_CATALYSTS]", 1)[0].strip()
+    else:
+        body = txt
 
     updated_at = ""
     tonight_alert = ""
     events: list[str] = []
+    missed_catalysts: list[str] = []
 
     for raw_line in body.splitlines():
         line = raw_line.strip()
@@ -789,16 +796,28 @@ def parse_macro_events_markdown(raw_text: str) -> dict:
             if clean_ev and not clean_ev.startswith("待 Grok"):
                 events.append(clean_ev)
 
+    if mc:
+        for raw_line in mc.group(1).strip().splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or line.startswith("```"):
+                continue
+            if line.startswith("- ") or line.startswith("• ") or re.match(r"^\d+\.\s+", line):
+                clean_c = re.sub(r"^(?:-\s+|•\s+|\d+\.\s+)", "", line).strip()
+                clean_c = _sanitize_decision_note(clean_c)
+                if clean_c and not clean_c.startswith("待 Grok"):
+                    missed_catalysts.append(clean_c)
+
     return {
         "updated_at": updated_at or datetime.now(HK_TZ).strftime("%Y-%m-%d %H:%M HKT"),
         "tonight_alert": tonight_alert,
         "events": events[:8],
+        "missed_catalysts": missed_catalysts[:5],
     }
 
 
 def load_macro_events_cache(cache_path: str = MACRO_EVENTS_CACHE_PATH) -> dict:
-    """讀取本機已同步之未來 7 日市場大事件快取"""
-    default_obj = {"updated_at": "", "tonight_alert": "", "events": []}
+    """讀取本機已同步之未來 7 日市場大事件與漏網題材接力快取"""
+    default_obj = {"updated_at": "", "tonight_alert": "", "events": [], "missed_catalysts": []}
     if not cache_path or not os.path.exists(cache_path):
         return default_obj
     try:
@@ -809,6 +828,7 @@ def load_macro_events_cache(cache_path: str = MACRO_EVENTS_CACHE_PATH) -> dict:
                 "updated_at": str(data.get("updated_at") or ""),
                 "tonight_alert": str(data.get("tonight_alert") or ""),
                 "events": [str(x) for x in (data.get("events") or []) if str(x).strip()][:8],
+                "missed_catalysts": [str(x) for x in (data.get("missed_catalysts") or []) if str(x).strip()][:5],
             }
     except Exception:
         pass
@@ -846,16 +866,37 @@ def poll_remote_macro_events(
         return None
 
     parsed = parse_macro_events_markdown(raw_txt)
-    if not parsed.get("events") and not parsed.get("tonight_alert"):
+    if not parsed.get("events") and not parsed.get("tonight_alert") and not parsed.get("missed_catalysts"):
         return None
 
     prev = load_macro_events_cache(cache_path)
-    if prev.get("tonight_alert") == parsed["tonight_alert"] and prev.get("events") == parsed["events"]:
+    if (
+        prev.get("tonight_alert") == parsed["tonight_alert"]
+        and prev.get("events") == parsed["events"]
+        and prev.get("missed_catalysts") == parsed["missed_catalysts"]
+    ):
         return None
 
     if cache_path:
         with open(cache_path, "w", encoding="utf-8") as f:
             json.dump(parsed, f, ensure_ascii=False, indent=2)
+    # 若為標準倉庫路徑且帶最新漏網牛股題材接力，順手寫回 daily_review.json / daily_review.md
+    if cache_path == MACRO_EVENTS_CACHE_PATH and parsed.get("missed_catalysts"):
+        rev_json_p = os.path.join(PROJECT_DIR, "daily_review.json")
+        if os.path.exists(rev_json_p):
+            try:
+                from daily_review import render_daily_review_markdown
+
+                with open(rev_json_p, "r", encoding="utf-8") as rf:
+                    rev_obj = json.load(rf)
+                if isinstance(rev_obj, dict):
+                    rev_obj["grok_missed_catalysts"] = parsed["missed_catalysts"]
+                    with open(rev_json_p, "w", encoding="utf-8") as wf:
+                        json.dump(rev_obj, wf, ensure_ascii=False, indent=2)
+                    with open(os.path.join(PROJECT_DIR, "daily_review.md"), "w", encoding="utf-8") as mf:
+                        mf.write(render_daily_review_markdown(rev_obj))
+            except Exception:
+                pass
     return parsed
 
 
@@ -1383,6 +1424,7 @@ def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
 
 SCHEDULE_TASK_SPECS = (
     ("StockRadar_Morning_0530", ["WEEKLY", "/D", "TUE,WED,THU,FRI,SAT", "/ST", "05:30"], "local_advisor.py --holdings-only --morning"),
+    ("StockRadar_DailyReview_1715", ["WEEKLY", "/D", "MON,TUE,WED,THU,FRI", "/ST", "17:15"], "daily_review.py --auto-sync"),
     ("StockRadar_Premarket_2200", ["WEEKLY", "/D", "MON,TUE,WED,THU,FRI", "/ST", "22:00"], "us_open_hunter.py --premarket"),
     ("StockRadar_USOpen_2245", ["WEEKLY", "/D", "MON,TUE,WED,THU,FRI", "/ST", "22:45"], "us_open_hunter.py --loop --interval 120 --until-cutoff"),
     ("StockRadar_Watch_30m", ["MINUTE", "/MO", "30"], "grok_bridge.py --scheduled-tick"),

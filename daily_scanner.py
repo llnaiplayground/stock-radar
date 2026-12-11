@@ -1184,6 +1184,13 @@ def generate_html_report(cache_data: dict, security_report: dict, excellence_rep
         exc_btn_text = "🔭 系統 QA ＆ 開源雷達"
         exc_panel_body_html = "<div style='color:#8b949e;'>暫無 QA 資料</div>"
 
+    try:
+        from daily_review import render_daily_review_panel_html
+
+        review_panel_body_html = render_daily_review_panel_html()
+    except Exception:
+        review_panel_body_html = "<div style='color:#8b949e;'>暫無每日復盤資料</div>"
+
     replacements = {
         "__NOW_STR__": now_str,
         "__SEC_BTN_CLS__": sec_btn_cls,
@@ -1194,6 +1201,7 @@ def generate_html_report(cache_data: dict, security_report: dict, excellence_rep
         "__EXC_BTN_CLS__": exc_btn_cls,
         "__EXC_BTN_TEXT__": exc_btn_text,
         "__EXC_PANEL_BODY_HTML__": exc_panel_body_html,
+        "__REVIEW_PANEL_BODY_HTML__": review_panel_body_html,
         "__MACRO_PANEL_BODY_HTML__": macro_panel_body_html,
         "__DAILY_TOTAL_COUNT__": str(daily_total_count),
         "__WEEKLY_TOTAL_COUNT__": str(weekly_total_count),

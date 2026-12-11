@@ -761,6 +761,15 @@ def build_morning_summary_telegram(
     except Exception:
         pass
 
+    try:
+        from daily_review import build_morning_review_brief_lines
+
+        rev_lines = build_morning_review_brief_lines()
+        if rev_lines:
+            lines.extend(["", "━━━━━━━━━━━━━━"] + rev_lines[1:])
+    except Exception:
+        pass
+
     lines.extend([
         "",
         "━━━━━━━━━━━━━━",

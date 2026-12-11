@@ -1,0 +1,127 @@
+{
+  "reviewed_at": "2026-12-11 20:46 HKT",
+  "review_date": "2026-12-11",
+  "missed_movers": [
+    {
+      "market": "HK",
+      "ticker": "0100.HK",
+      "name": "",
+      "close": 227.6,
+      "chg_pct": 22.1,
+      "turnover": 12564891745.199999,
+      "market_cap": 65702305084.00001,
+      "rvol": 1.68,
+      "sector": "Technology Services",
+      "gate_code": "GATE_3_RADAR_UNBOUGHT",
+      "gate_label": "③ 雷達已上榜・觀察/未執行開倉",
+      "detail": "Python 雷達其實已納入候選池（因大市深度偏弱防守、位階偏高觀察或未落單而錯過）",
+      "needs_grok_catalyst": true
+    },
+    {
+      "market": "HK",
+      "ticker": "1879.HK",
+      "name": "曦智科技－Ｐ",
+      "close": 279.2,
+      "chg_pct": 10.09,
+      "turnover": 421210333.59999996,
+      "market_cap": 24862291600.0,
+      "rvol": 1.43,
+      "sector": "Electronic Technology",
+      "open_gap_pct": -2.52,
+      "dist20_t1_pct": 25.4,
+      "gate_code": "GATE_2_EXTENDED",
+      "gate_label": "② 技術濾網：偏離20MA嫌貴等回調",
+      "detail": "T-1 已偏離 20MA +25.4%（>12% 被列連升過熱觀察防接火棒），今日仍慣性衝高",
+      "needs_grok_catalyst": true
+    },
+    {
+      "market": "HK",
+      "ticker": "9866.HK",
+      "name": "蔚來－ＳＷ",
+      "close": 20.36,
+      "chg_pct": 7.9,
+      "turnover": 202226331.16,
+      "market_cap": 44503385905.0,
+      "rvol": 1.06,
+      "sector": "Consumer Durables",
+      "open_gap_pct": 2.01,
+      "dist20_t1_pct": -9.65,
+      "gate_code": "GATE_2_TECH_SCORE",
+      "gate_label": "② 技術濾網：T-1趨勢/量比未達起爆線",
+      "detail": "T-1 尚未觸發起爆條件（T-1 距 20MA -9.7%、量比 0.75x），今日首日放量啟動（可留意回踩二次上車）",
+      "needs_grok_catalyst": true
+    },
+    {
+      "market": "US",
+      "ticker": "VKTX",
+      "name": "Viking Therapeutics, Inc.",
+      "close": 40.39,
+      "chg_pct": 15.57,
+      "turnover": 706062275.24,
+      "market_cap": 5150621026.0,
+      "rvol": 4.56,
+      "sector": "Health Technology",
+      "open_gap_pct": -0.29,
+      "dist20_t1_pct": 16.01,
+      "gate_code": "GATE_2_EXTENDED",
+      "gate_label": "② 技術濾網：偏離20MA嫌貴等回調",
+      "detail": "T-1 已高於 20MA +16.0%（超過 +5% 即食上限被判等回調），結果不回調繼續逼空大升",
+      "needs_grok_catalyst": true
+    }
+  ],
+  "grok_query_targets": [
+    "0100.HK( +22.1%｜③ 雷達已上榜・觀察/未執行開倉)",
+    "1879.HK(曦智科技－Ｐ +10.1%｜② 技術濾網：偏離20MA嫌貴等回調)",
+    "9866.HK(蔚來－ＳＷ +7.9%｜② 技術濾網：T-1趨勢/量比未達起爆線)"
+  ],
+  "grok_missed_catalysts": [],
+  "decision_reviews": [
+    {
+      "date": "2026-12-11",
+      "ticker": "6862.HK",
+      "verdict": "VETO",
+      "reason_cat": "REGIME",
+      "eval_price": 9.94,
+      "current_price": 10.05,
+      "ret_pct": 1.16,
+      "effect": "POSITIVE",
+      "attribution": "✅ 否決合理 (否決後僅 +1.16%)：未見明顯錯失成本（原因:REGIME）"
+    }
+  ],
+  "holding_reviews": [
+    {
+      "ticker": "GMAB",
+      "name": "Genmab",
+      "source": "AI",
+      "ret_pct": -0.83,
+      "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
+    },
+    {
+      "ticker": "SHAZ",
+      "name": "SharonAI Holdings",
+      "source": "PERSONAL",
+      "ret_pct": 2.92,
+      "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
+    },
+    {
+      "ticker": "0293.HK",
+      "name": "國泰航空",
+      "source": "PERSONAL",
+      "ret_pct": 0.21,
+      "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
+    },
+    {
+      "ticker": "6862.HK",
+      "name": "海底撈",
+      "source": "PERSONAL",
+      "ret_pct": 1.31,
+      "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
+    }
+  ],
+  "gate_counts_10d": {
+    "GATE_3_RADAR_UNBOUGHT": 1,
+    "GATE_2_EXTENDED": 2,
+    "GATE_2_TECH_SCORE": 1
+  },
+  "alpha_hypothesis": "🧪 【回測提案：強勢逼空股 10 日線二波上車機制（近10日累計 2 隻漏網）】多隻大牛股因 T-1 偏離 20MA >+5% 被判等回調而一路不回頭；可於 backtest/ 測試「RS Top 5 超強股改以緊貼 10MA (<=3%) 作二波買點」之勝率與回撤。"
+}

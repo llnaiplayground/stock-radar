@@ -128,8 +128,9 @@ Trades_Today:
         with patch.object(gb.subprocess, "run", return_value=fake_proc) as mock_run:
             sched_res = gb.install_windows_schedules(python_exe="python.exe")
         self.assertTrue(sched_res["ok"])
-        self.assertEqual(len(sched_res["installed"]), 5)
-        self.assertEqual(mock_run.call_count, 5)
+        self.assertEqual(len(sched_res["installed"]), 6)
+        self.assertEqual(mock_run.call_count, 6)
+        self.assertIn("StockRadar_DailyReview_1715", sched_res["installed"])
 
     def test_dispatch_if_changed_only_triggers_when_files_changed(self):
         with patch.object(gb, "sync_repo_to_github_api", return_value={"ok": True, "changed_count": 0}), patch.object(
@@ -233,6 +234,10 @@ Events:
 - 2026-12-11 (週五) | [🇺🇸宏觀] 美國 11 月 CPI 通脹數據 | 決定短線減息預期與科技股估值
 - 2026-12-16 (週三) | [🇺🇸宏觀] 聯儲局 FOMC 議息決議 | 公布前宜控制總倉位
 [/MACRO_RADAR]
+
+[MISSED_CATALYSTS]
+- 6862.HK (+6.8%) | 催化：內地消費政策提振（有延續性） | 同板塊貼20MA接力：9987.HK 百勝中國
+[/MISSED_CATALYSTS]
 """
         with tempfile.TemporaryDirectory() as tmpdir:
             cache_file = os.path.join(tmpdir, "macro_events.json")
@@ -243,8 +248,11 @@ Events:
             self.assertIsNotNone(m_res)
             self.assertIn("美國 CPI", m_res["tonight_alert"])
             self.assertEqual(len(m_res["events"]), 2)
+            self.assertEqual(len(m_res["missed_catalysts"]), 1)
+            self.assertIn("9987.HK", m_res["missed_catalysts"][0])
             loaded = gb.load_macro_events_cache(cache_file)
             self.assertEqual(loaded["events"], m_res["events"])
+            self.assertEqual(loaded["missed_catalysts"], m_res["missed_catalysts"])
 
     def test_poll_and_push_hk_daytime_picks_pushes_once_and_caps_daily(self):
         from datetime import datetime

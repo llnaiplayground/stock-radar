@@ -837,6 +837,7 @@
                 <button type="button" class="btn-more" id="btn-more-toggle" onclick="toggleMoreMenu(event)">⚙️ 更多 ▾</button>
                 <div id="more-dropdown" class="more-dropdown">
                     <button type="button" class="more-item" onclick="switchTab('CUSTOM'); closeMoreMenu();">🔎 單股即時查詢</button>
+                    <button type="button" class="more-item" onclick="togglePanel('review-panel'); closeMoreMenu();">🧠 每日復盤與漏網牛股檢討</button>
                     <button type="button" class="more-item" onclick="togglePanel('macro-panel'); closeMoreMenu();">📅 未來7日市場大事件</button>
                     <button type="button" class="more-item" onclick="togglePanel('backtest-panel'); closeMoreMenu();">📊 2年回測實證參考</button>
                     <button type="button" class="more-item" onclick="copyAiAnalysisPrompt(); closeMoreMenu();">📋 複製當前清單 AI 數據</button>
@@ -941,6 +942,14 @@
                 __SEC_CHECKS_HTML__
             </ul>
             __SEC_FINDINGS_HTML__
+        </div>
+
+        <div id="review-panel" class="info-panel" style="border-color:#388bfd;">
+            <div class="info-panel-head">
+                <b style="color:#79c0ff;">🧠 每日 17:15 閒時自動復盤：漏網大牛股四關死因解剖 ＆ 決策正反面歸因（方案 B）</b>
+                <button type="button" class="btn-close-panel" onclick="togglePanel('review-panel')">✕ 關閉</button>
+            </div>
+            __REVIEW_PANEL_BODY_HTML__
         </div>
 
         <div id="macro-panel" class="info-panel" style="border-color:#e3b341;">
