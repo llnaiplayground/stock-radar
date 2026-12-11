@@ -589,6 +589,207 @@ def scout_opensource_alpha(
     return discoveries
 
 
+def _build_local_post_price_lookup(base_dir: str, check_network: bool, tickers_by_min_date: dict[str, str]) -> dict[str, list[tuple[str, float]]]:
+    """為 Grok 歷史決策讀取評估日之後的真實收市價序列（優先本地快取 CSV，連網時按需補抓 yfinance）"""
+    series_map: dict[str, list[tuple[str, float]]] = {}
+    if not tickers_by_min_date:
+        return series_map
+
+    for tk, min_dt in tickers_by_min_date.items():
+        mkt_sub = "HK" if tk.endswith(".HK") else "US"
+        csv_p = os.path.join(base_dir, "backtest", "data_cache", mkt_sub, f"{tk}.csv")
+        rows: list[tuple[str, float]] = []
+        if os.path.exists(csv_p):
+            try:
+                with open(csv_p, "r", encoding="utf-8", errors="ignore") as f:
+                    hdr = f.readline().strip().split(",")
+                    dt_idx = 0
+                    cl_idx = hdr.index("Close") if "Close" in hdr else -1
+                    if cl_idx >= 0:
+                        for ln in f:
+                            parts = ln.strip().split(",")
+                            if len(parts) > cl_idx:
+                                d_s = parts[dt_idx][:10]
+                                if d_s >= min_dt:
+                                    try:
+                                        rows.append((d_s, float(parts[cl_idx])))
+                                    except ValueError:
+                                        pass
+            except Exception:
+                rows = []
+
+        if (not rows or rows[-1][0] <= min_dt) and check_network:
+            try:
+                import yfinance as yf
+
+                df = yf.download(tk, period="1mo", interval="1d", progress=False, auto_adjust=False)
+                if df is not None and not df.empty:
+                    if hasattr(df.columns, "nlevels") and df.columns.nlevels > 1:
+                        df = df.copy()
+                        df.columns = df.columns.get_level_values(0)
+                    rows = [
+                        (str(idx)[:10], float(val))
+                        for idx, val in df["Close"].dropna().items()
+                        if str(idx)[:10] >= min_dt
+                    ]
+            except Exception:
+                pass
+        if rows:
+            rows.sort(key=lambda x: x[0])
+            series_map[tk] = rows
+    return series_map
+
+
+def evaluate_grok_decision_scorecard(
+    decisions: list[dict] | None = None,
+    post_price_map: dict[str, list[tuple[str, float]]] | None = None,
+    current_price_map: dict[str, float] | None = None,
+    base_dir: str = PROJECT_DIR,
+    check_network: bool = False,
+    now_dt: datetime | None = None,
+) -> dict:
+    """
+    零未來函數審計 Grok 選股與排雷成功率（5 個交易日驗證窗口）：
+    1. ✅ BUY / SWITCH 組：統計 5 日後真實勝率、平均回報% 與 Profit Factor
+    2. ❌ VETO 一票否決組：統計「真避雷率（否決後 5 日 <= +2% 或下跌）」vs「疑似錯殺牛股（否決後 5 日爆升 >= +5%）」
+    只輸出脫敏統計數字與公開股票代號，絕不含任何個人資金或持倉股數。
+    """
+    from grok_bridge import load_grok_decisions_history
+    from trade_ledger import build_price_map_from_cache
+
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    ref_date_s = ref_dt.strftime("%Y-%m-%d")
+    records = decisions if decisions is not None else load_grok_decisions_history()
+
+    if not records:
+        return {
+            "total_logged": 0,
+            "pending_count": 0,
+            "buy_total": 0,
+            "buy_matured": 0,
+            "buy_win_rate_pct": None,
+            "buy_avg_ret_pct": None,
+            "buy_pf": None,
+            "veto_total": 0,
+            "veto_matured": 0,
+            "veto_save_rate_pct": None,
+            "veto_avg_post_ret_pct": None,
+            "missed_winners": [],
+            "summary_line": "尚無 Grok 歸檔評語（完成 --setup-gist 綁定後，每次選股與否決將自動累積覆盤）",
+        }
+
+    if current_price_map is None:
+        cache_p = os.path.join(base_dir, "scan_cache.json")
+        if os.path.exists(cache_p):
+            try:
+                with open(cache_p, "r", encoding="utf-8") as f:
+                    current_price_map = build_price_map_from_cache(json.load(f))
+            except Exception:
+                current_price_map = {}
+        else:
+            current_price_map = {}
+
+    if post_price_map is None:
+        min_dates: dict[str, str] = {}
+        for r in records:
+            tk = str(r.get("ticker") or "")
+            dt_s = str(r.get("date") or "")[:10]
+            if tk and dt_s:
+                if tk not in min_dates or dt_s < min_dates[tk]:
+                    min_dates[tk] = dt_s
+        post_price_map = _build_local_post_price_lookup(base_dir, check_network=check_network, tickers_by_min_date=min_dates)
+
+    buy_rets: list[float] = []
+    veto_rets: list[float] = []
+    missed_winners: list[dict] = []
+    buy_total = 0
+    veto_total = 0
+    pending_cnt = 0
+
+    for r in records:
+        tk = normalize_ticker_for_yf(str(r.get("ticker") or ""))
+        verdict = str(r.get("verdict") or "WAIT").upper()
+        eval_dt = str(r.get("date") or "")[:10]
+        try:
+            eval_px = float(r.get("price") or 0.0)
+        except (TypeError, ValueError):
+            continue
+        if not tk or eval_px <= 0 or not eval_dt:
+            continue
+
+        if verdict in ("BUY", "SWITCH"):
+            buy_total += 1
+        elif verdict == "VETO":
+            veto_total += 1
+        else:
+            continue
+
+        future_bars = [px for d_s, px in (post_price_map.get(tk) or []) if d_s > eval_dt and px > 0]
+        horizon_px: float | None = None
+        if len(future_bars) >= 5:
+            horizon_px = future_bars[4]
+        else:
+            try:
+                age_days = (datetime.strptime(ref_date_s, "%Y-%m-%d") - datetime.strptime(eval_dt, "%Y-%m-%d")).days
+            except ValueError:
+                age_days = 0
+            if age_days >= 5:
+                if future_bars:
+                    horizon_px = future_bars[-1]
+                elif tk in current_price_map and float(current_price_map[tk]) > 0:
+                    horizon_px = float(current_price_map[tk])
+
+        if horizon_px is None or horizon_px <= 0:
+            pending_cnt += 1
+            continue
+
+        ret_pct = round((horizon_px - eval_px) / eval_px * 100.0, 2)
+        if verdict in ("BUY", "SWITCH"):
+            buy_rets.append(ret_pct)
+        elif verdict == "VETO":
+            veto_rets.append(ret_pct)
+            if ret_pct >= 5.0:
+                missed_winners.append({
+                    "ticker": tk,
+                    "date": eval_dt,
+                    "ret_5d_pct": ret_pct,
+                    "reason_cat": _sanitize_public_text(str(r.get("reason_cat") or "OTHER"))[:20],
+                })
+
+    buy_wr = round(sum(1 for x in buy_rets if x > 0) / len(buy_rets) * 100.0, 1) if buy_rets else None
+    buy_avg = round(sum(buy_rets) / len(buy_rets), 2) if buy_rets else None
+    gross_win = sum(x for x in buy_rets if x > 0)
+    gross_loss = abs(sum(x for x in buy_rets if x < 0))
+    buy_pf = round(gross_win / gross_loss, 2) if (buy_rets and gross_loss > 0) else (9.99 if (buy_rets and gross_win > 0) else None)
+
+    veto_saves = sum(1 for x in veto_rets if x <= 2.0)
+    veto_save_rate = round(veto_saves / len(veto_rets) * 100.0, 1) if veto_rets else None
+    veto_avg = round(sum(veto_rets) / len(veto_rets), 2) if veto_rets else None
+    missed_winners.sort(key=lambda x: -x["ret_5d_pct"])
+
+    parts = [f"累計歸檔 {len(records)} 筆（待滿5日驗證 {pending_cnt} 筆）"]
+    if buy_rets:
+        parts.append(f"✅建議買入5日勝率 {buy_wr:.1f}% (均 {buy_avg:+.2f}%, PF {buy_pf})")
+    if veto_rets:
+        parts.append(f"❌否決真避雷率 {veto_save_rate:.1f}% (否決股後市均 {veto_avg:+.2f}%)")
+
+    return {
+        "total_logged": len(records),
+        "pending_count": pending_cnt,
+        "buy_total": buy_total,
+        "buy_matured": len(buy_rets),
+        "buy_win_rate_pct": buy_wr,
+        "buy_avg_ret_pct": buy_avg,
+        "buy_pf": buy_pf,
+        "veto_total": veto_total,
+        "veto_matured": len(veto_rets),
+        "veto_save_rate_pct": veto_save_rate,
+        "veto_avg_post_ret_pct": veto_avg,
+        "missed_winners": missed_winners[:3],
+        "summary_line": " ｜ ".join(parts),
+    }
+
+
 def load_existing_excellence_status(path: str = EXCELLENCE_STATUS_PATH) -> dict:
     if path and os.path.exists(path):
         try:
@@ -616,6 +817,7 @@ def build_excellence_report(
     sec_bundle = run_security_hygiene_check(base_dir=base_dir, check_network=check_network, now_dt=ref_dt)
     static_sec = sec_bundle["static_audit"]
     hygiene_checks = sec_bundle["hygiene_checks"]
+    grok_scorecard = evaluate_grok_decision_scorecard(base_dir=base_dir, check_network=check_network, now_dt=ref_dt)
 
     if scout_github and check_network:
         discoveries = scout_opensource_alpha(now_dt=ref_dt)
@@ -639,6 +841,7 @@ def build_excellence_report(
         "static_security_findings": int(static_sec.get("total_findings") or 0),
         "qa_checks": qa_checks,
         "hygiene_checks": hygiene_checks,
+        "grok_scorecard": grok_scorecard,
         "discoveries": discoveries,
     }
 
@@ -678,9 +881,30 @@ def render_excellence_markdown(report: dict) -> str:
         ic = icon_map.get(c.get("status", "PASS"), "⚪")
         lines.append(f"- {ic} **{c.get('label')}**：{c.get('detail')}")
 
+    sc = report.get("grok_scorecard") or {}
     lines.extend([
         "",
-        "## 三、🔭 GitHub 開源投資新角度精選（互補現有量價盲點）",
+        "## 三、🎯 Grok 選股勝率 ＆ 一票否決避雷準確率審計（5 日零未來函數驗證）",
+        f"- **總覽**：{sc.get('summary_line') or '尚無歸檔紀錄'}",
+    ])
+    if sc.get("buy_matured"):
+        lines.append(
+            f"- **✅ 建議買入／換馬表現**（已滿5日 {sc['buy_matured']}/{sc.get('buy_total', 0)} 筆）："
+            f"勝率 **`{sc['buy_win_rate_pct']}%`** ｜ 5日平均 **`{sc['buy_avg_ret_pct']:+.2f}%`** ｜ PF **`{sc['buy_pf']}`**"
+        )
+    if sc.get("veto_matured"):
+        lines.append(
+            f"- **❌ 一票否決避雷表現**（已滿5日 {sc['veto_matured']}/{sc.get('veto_total', 0)} 筆）："
+            f"真避雷率 **`{sc['veto_save_rate_pct']}%`** ｜ 被否決股5日平均 **`{sc['veto_avg_post_ret_pct']:+.2f}%`**"
+        )
+        mw = sc.get("missed_winners") or []
+        if mw:
+            mw_str = ", ".join(f"{m['ticker']}({m['ret_5d_pct']:+.1f}%, 因:{m['reason_cat']})" for m in mw)
+            lines.append(f"- **⚠️ 疑似過度保守錯殺檢討**：{mw_str}")
+
+    lines.extend([
+        "",
+        "## 四、🔭 GitHub 開源投資新角度精選（互補現有量價盲點）",
         "> **精益求精原則**：以下開源專案僅作「新因子／新風控假設來源」，切勿未經回測直接套用實盤；睇中任何一項可交由 Antigravity 於本地 `backtest/` 做零未來函數實證。",
         "",
     ])
@@ -761,9 +985,28 @@ def render_excellence_panel_html(report: dict | None) -> tuple[str, str, str]:
         else "<div style='color:#8b949e; font-size:0.8rem;'>尚未執行 GitHub 開源新角度搜尋（每週六自動更新，或本機跑 radar_excellence.py --scout）。</div>"
     )
 
+    sc = data.get("grok_scorecard") or {}
+    sc_summary = html.escape(str(sc.get("summary_line") or "尚無歸檔評語（完成 --setup-gist 後自動累積）"))
+    mw_list = sc.get("missed_winners") or []
+    mw_html = ""
+    if mw_list:
+        mw_txt = "、".join(
+            f"{html.escape(str(m.get('ticker')))} ({float(m.get('ret_5d_pct') or 0):+.1f}% · {html.escape(str(m.get('reason_cat')))})"
+            for m in mw_list
+        )
+        mw_html = f"<div style='font-size:0.76rem; color:#f0883e; margin-top:4px;'>⚠️ 疑似錯殺牛股檢討：{mw_txt}</div>"
+    sc_html = (
+        f"<div style='padding:8px 11px; margin-bottom:11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'>"
+        f"<div style='font-size:0.8rem; color:#58a6ff; font-weight:700;'>🎯 Grok 選股勝率 ＆ 否決避雷成績表（5日驗證）</div>"
+        f"<div style='font-size:0.78rem; color:#c9d1d9; margin-top:3px;'>{sc_summary}</div>"
+        f"{mw_html}"
+        f"</div>"
+    )
+
     body_html = (
         f"<div style='font-size:0.82rem; color:#79c0ff; font-weight:700; margin-top:2px;'>🤝 AI 工具溝通協調 ＆ 動態保安衛生（{checked_at}）</div>"
         f"{qa_html}"
+        f"{sc_html}"
         f"<div style='font-size:0.82rem; color:#d2a8ff; font-weight:700; margin-bottom:6px;'>🔭 GitHub 開源投資新角度精選（0 Token 挖掘 · 須經本機回測實證方入實盤）</div>"
         f"{disc_html}"
     )
@@ -794,12 +1037,24 @@ def format_excellence_telegram_message(report: dict, is_weekly_digest: bool = Tr
     ]
     lines.append("\n\n".join(chk_blocks))
 
+    sc = report.get("grok_scorecard") or {}
+    if is_weekly_digest and sc.get("summary_line"):
+        lines.extend([
+            "",
+            "━━━━━━━━━━━━━━",
+            "🎯 【2. Grok 選股勝率 ＆ 否決避雷成績表】",
+            f"📊 {sc['summary_line']}",
+        ])
+        if sc.get("missed_winners"):
+            mw_s = ", ".join(f"{m['ticker']}({m['ret_5d_pct']:+.1f}%/{m['reason_cat']})" for m in sc["missed_winners"])
+            lines.append(f"⚠️ 疑似錯殺牛股檢討：{mw_s}")
+
     disc = report.get("discoveries") or []
     if is_weekly_digest and disc:
         lines.extend([
             "",
             "━━━━━━━━━━━━━━",
-            "🔭 【2. 本週 GitHub 開源投資新角度（供回測揀題）】",
+            "🔭 【3. 本週 GitHub 開源投資新角度（供回測揀題）】",
         ])
         d_blocks = []
         for idx, d in enumerate(disc[:4], start=1):

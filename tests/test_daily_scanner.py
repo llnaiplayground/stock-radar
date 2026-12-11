@@ -53,7 +53,7 @@ def _make_item(
 
 class TestDailyScannerDigest(unittest.TestCase):
     def test_holdings_synced_to_latest_portfolio(self):
-        self.assertEqual(ds.MY_HOLDINGS_US, ["COST", "LLY", "GMAB"])
+        self.assertEqual(ds.MY_HOLDINGS_US, ["COST", "LLY", "GMAB", "SHAZ"])
         self.assertEqual(set(ds.MY_HOLDINGS_HK), {"06078.HK", "02800.HK", "00300.HK"})
 
     def test_screen_candidates_tv_fetches_us_momentum_leaders_for_1d(self):

@@ -58,7 +58,7 @@ GITHUB_WORKFLOW_FILE = "update_radar.yml"
 MIN_PUBLIC_SCORE = 5.5
 
 # 現有持倉清單（每次買入新股或清倉舊股後更新此處，網頁會以 RADAR_ADMIN_KEY 加密跨裝置同步，ai_digest.txt 第 5 區亦會同步更新）
-MY_HOLDINGS_US = ["COST", "LLY", "GMAB"]
+MY_HOLDINGS_US = ["COST", "LLY", "GMAB", "SHAZ"]
 MY_HOLDINGS_HK = ["00300.HK", "02800.HK", "06078.HK"]
 
 # 強制納入掃描的觀察名單（已自動包含現有持倉，確保不被大市初篩遺漏）

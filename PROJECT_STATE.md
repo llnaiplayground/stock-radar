@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 08:45 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 09:10 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-11 08:45 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-11 09:10 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **落地「方案 1：私人 Secret Gist 雙檔同步（`futu_sync.txt` + 輕量滾動 `grok_decisions.jsonl`）➔ 本機永久歸檔 ＋ Grok 勝率與一票否決避雷率自動審計面板」，並同步新持倉 `SHAZ` 及升級 `GROK_SYSTEM_PROMPT.md`（`v2.3`）**：
+    - `grok_bridge.py` 新增 `--setup-gist` 一鍵精靈（只需貼入僅勾選 `gist` 權限的 Token，自動透過 GitHub REST API 建立私人雙檔 Secret Gist、寫入本機 `secrets.json` 並印出 Grok 綁定指令）；每 30 分鐘背景巡檢（`StockRadar_Watch_30m`）透過 `GET /gists/<GIST_ID>` 免 CDN 快取即時拉取 `futu_sync.txt` 與 `grok_decisions.jsonl`，去重永久歸檔入本機 `%LOCALAPPDATA%/stock-radar/grok_decisions_history.jsonl`（雲端僅留最新 `<=20` 行防爆 Token）。
+    - `radar_excellence.py` 新增 `evaluate_grok_decision_scorecard`（5 個交易日零未來函數驗證），自動計算 Grok `✅ 建議買入／換馬` 真實勝率、平均回報與 PF，以及 `❌ 一票否決` 嘅「真避雷率 vs 疑似過度保守錯殺牛股清單（`>= +5%`）」，同步嵌入網頁 `🔭 系統 QA ＆ 開源雷達` 面板、`excellence_report.md` 及每週六 `09:05` Telegram 週報。
+    - 同步今早 `05:18 HKT` 富途成交：新增美股持倉 `SHAZ`（SharonAI Holdings，買入價 `$25.04`、止蝕 `$22.00`）至 `daily_scanner.py`（`MY_HOLDINGS_US` 共 4 隻）、`trades_ledger.csv`（`T003`）與本機 `portfolio_state.json`（`Cash_Ratio_Pct: 48.9%`）。
   - **優化美股開市首 2H 獵手（`us_open_hunter.py`）為「`🏆 Tier A (10%倉)` 強制置頂分組排版 ＋ 富途 OCO 參數對齊」，並修正 `grok_bridge.py` 先上傳 `live_signals.txt` 再觸發 Webhook 時序與黑盒投遞日誌**：
     - `us_open_hunter.py` 排序與 Telegram 卡片改為強制置頂 `🏆 【Tier A 主力推介（10%倉｜強量比 2.5x–5.5x）】`，再列 `🥈 【Tier B 半注推介（5%倉｜溫和放量 2.0x–2.49x）】`（並標明 `Tier C 弱量/追高已剔除`），徹底消除 `Tier B -> A -> B` 梅花間竹混排，同時將止蝕止賺文字統一對齊富途 OCO 二選一單（免除夜盤矛盾字眼）。
     - `grok_bridge.py` `write_and_sync_live_signals` 修正為**先上傳 `live_signals.txt` 至 GitHub API，成功後才 POST Grok Webhook**（補齊 `prompt` 欄位並於倉庫外 `%LOCALAPPDATA%/stock-radar/webhook_delivery.log` 寫入無密碼 HTTP 狀態＋`runUuid` 日誌），避免 Grok Webhook Routine 被喚醒瞬間讀到舊版 `live_signals.txt` 快取。
@@ -141,11 +145,11 @@
   - 美股止蝕嚴禁勾選夜盤，美股止賺必須勾選盤前盤後 + 夜盤。
   - 常規輸出限 550 字以內。
 
-## 目前持倉清單（Synced at 2026-12-10 22:25 HKT）
-- **美股 (`MY_HOLDINGS_US`):** `["COST", "LLY", "GMAB"]`（`VRSK` 已確認平倉移除）
+## 目前持倉清單（Synced at 2026-12-11 09:10 HKT）
+- **美股 (`MY_HOLDINGS_US`):** `["COST", "LLY", "GMAB", "SHAZ"]`（`SHAZ` `$25.04` 新開倉已納入；`VRSK` 已平倉移除）
 - **港股 (`MY_HOLDINGS_HK`):** `["00300.HK", "02800.HK", "06078.HK"]`
 - **風控與同步備註:**
-  - `daily_scanner.py`、`index.html` 與 `ai_digest.txt` 已與上述 6 隻港美持倉全面同步。
+  - `daily_scanner.py`、`index.html`、`trades_ledger.csv` 與 `ai_digest.txt` 已與上述 7 隻港美持倉全面同步。
 
 ## 後續優先開發路線圖（P0 → P3，依「搵到合適投資機會＋降低 Grok Token 消耗」排序）
 

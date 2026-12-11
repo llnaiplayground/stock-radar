@@ -36,6 +36,7 @@ LOCAL_APPDATA_DIR = os.path.join(
     "stock-radar",
 )
 PORTFOLIO_STATE_PATH = os.path.join(LOCAL_APPDATA_DIR, "portfolio_state.json")
+GROK_DECISIONS_HISTORY_PATH = os.path.join(LOCAL_APPDATA_DIR, "grok_decisions_history.jsonl")
 LIVE_SIGNALS_PATH = os.path.join(PROJECT_DIR, "live_signals.txt")
 
 GITHUB_OWNER = "llnaiplayground"
@@ -437,6 +438,219 @@ def poll_telegram_for_futu_sync(state_path: str = PORTFOLIO_STATE_PATH) -> dict 
     return applied_result
 
 
+def _fetch_secret_gist_files(gist_id: str | None = None, gist_pat: str | None = None) -> dict[str, str]:
+    """透過 GitHub Gist REST API 即時讀取私人 Secret Gist 內所有檔案內容（免除 Raw URL 3~5 分鐘 CDN 快取延遲）"""
+    gid = (gist_id if gist_id is not None else _load_local_secret("GIST_ID")).strip()
+    if not gid:
+        return {}
+    token = (gist_pat if gist_pat is not None else (_load_local_secret("GIST_PAT") or _load_local_secret("GITHUB_PAT"))).strip()
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "Stock-Radar-Local/1.0",
+        "Cache-Control": "no-cache",
+    }
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    try:
+        resp = requests.get(f"https://api.github.com/gists/{gid}", headers=headers, timeout=12)
+        if resp.status_code != 200:
+            return {}
+        files_obj = resp.json().get("files") or {}
+        out: dict[str, str] = {}
+        for fname, meta in files_obj.items():
+            if isinstance(meta, dict) and isinstance(meta.get("content"), str):
+                out[fname] = meta["content"]
+        return out
+    except Exception:
+        return {}
+
+
+def _sanitize_decision_note(raw_note: str) -> str:
+    """清理評語字串，確保絕不夾帶電郵、本機路徑或戶口敏感字眼"""
+    s = str(raw_note or "").replace("\r", " ").replace("\n", " ").strip()
+    s = s.replace(chr(64), " at ")
+    s = re.sub(r"[A-Za-z]:\\[^\s]+", "[path]", s)
+    return s[:160]
+
+
+def _normalize_grok_verdict(raw_v: str) -> str:
+    v = str(raw_v or "").strip().upper()
+    if v in ("BUY", "SWITCH", "WAIT", "VETO"):
+        return v
+    if any(k in v for k in ("換馬", "SWITCH", "SWAP")):
+        return "SWITCH"
+    if any(k in v for k in ("唔買", "不買", "否決", "VETO", "SKIP", "AVOID", "NO")):
+        return "VETO"
+    if any(k in v for k in ("低吸", "預埋", "觀察", "WAIT", "HOLD", "WATCH")):
+        return "WAIT"
+    if any(k in v for k in ("買入", "試倉", "半注", "標準倉", "BUY", "LONG")):
+        return "BUY"
+    return "WAIT"
+
+
+def parse_grok_decisions_payload(raw_text: str) -> list[dict]:
+    """容錯解析 Grok 上傳至 Secret Gist grok_decisions.jsonl 之結構化選股評語與買/否決結論"""
+    txt = (raw_text or "").strip()
+    if not txt:
+        return []
+    m = re.search(r"\[GROK_DECISIONS_LOG\](.*?)\[/GROK_DECISIONS_LOG\]", txt, re.DOTALL | re.IGNORECASE)
+    if m:
+        txt = m.group(1).strip()
+
+    raw_records: list[dict] = []
+    if txt.startswith("[") and txt.endswith("]"):
+        try:
+            parsed_arr = json.loads(txt)
+            if isinstance(parsed_arr, list):
+                raw_records.extend(x for x in parsed_arr if isinstance(x, dict))
+        except Exception:
+            pass
+
+    if not raw_records:
+        for raw_line in txt.splitlines():
+            line = raw_line.strip().rstrip(",")
+            if not line or line.startswith("#") or line.startswith("```"):
+                continue
+            if line.startswith("{") and line.endswith("}"):
+                try:
+                    obj = json.loads(line)
+                    if isinstance(obj, dict):
+                        raw_records.append(obj)
+                except Exception:
+                    continue
+
+    cleaned: list[dict] = []
+    for obj in raw_records:
+        raw_tk = str(obj.get("ticker") or obj.get("symbol") or "").strip()
+        if not raw_tk or raw_tk.upper() in ("TICKER", "EXAMPLE", "SAMPLE"):
+            continue
+        is_hk = raw_tk.upper().endswith(".HK") or str(obj.get("market") or "").upper() == "HK"
+        if is_hk:
+            digits = raw_tk.upper().replace(".HK", "").lstrip("0") or "0"
+            norm_tk = f"{digits.zfill(4)}.HK" if len(digits) <= 4 else f"{digits}.HK"
+            mkt = "HK"
+        else:
+            norm_tk = normalize_ticker_for_yf(raw_tk)
+            mkt = "US"
+
+        try:
+            px = round(float(obj.get("price") or obj.get("eval_price") or 0.0), 4)
+        except (TypeError, ValueError):
+            px = 0.0
+        if px <= 0:
+            continue
+
+        ts_raw = str(obj.get("ts") or obj.get("timestamp") or obj.get("date") or "").strip()
+        dm = re.search(r"(\d{4}-\d{2}-\d{2})", ts_raw)
+        eval_date = dm.group(1) if dm else datetime.now(HK_TZ).strftime("%Y-%m-%d")
+        ts_clean = ts_raw if ts_raw else f"{eval_date} HKT"
+
+        def _opt_float(val) -> float | None:
+            if val in (None, "", 0, "0"):
+                return None
+            try:
+                fv = round(float(val), 4)
+                return fv if fv > 0 else None
+            except (TypeError, ValueError):
+                return None
+
+        cleaned.append({
+            "date": eval_date,
+            "ts": ts_clean[:32],
+            "event": str(obj.get("event") or "Radar_Eval").strip()[:32],
+            "market": mkt,
+            "ticker": norm_tk,
+            "price": px,
+            "regime": str(obj.get("regime") or "").strip()[:32],
+            "verdict": _normalize_grok_verdict(obj.get("verdict") or obj.get("action") or ""),
+            "reason_cat": str(obj.get("reason_cat") or obj.get("category") or "OTHER").strip().upper()[:24],
+            "sl": _opt_float(obj.get("sl") or obj.get("stop")),
+            "tp": _opt_float(obj.get("tp") or obj.get("target")),
+            "note": _sanitize_decision_note(obj.get("note") or obj.get("comment") or obj.get("reason") or ""),
+        })
+    return cleaned
+
+
+def load_grok_decisions_history(history_path: str = GROK_DECISIONS_HISTORY_PATH) -> list[dict]:
+    """讀取本機永久歸檔的 Grok 候選股評估紀錄"""
+    if not history_path or not os.path.exists(history_path):
+        return []
+    out: list[dict] = []
+    try:
+        with open(history_path, "r", encoding="utf-8") as f:
+            for line in f:
+                s = line.strip()
+                if not s:
+                    continue
+                try:
+                    obj = json.loads(s)
+                    if isinstance(obj, dict) and obj.get("ticker"):
+                        out.append(obj)
+                except Exception:
+                    continue
+    except Exception:
+        pass
+    return out
+
+
+def ingest_grok_decisions(raw_text: str, history_path: str = GROK_DECISIONS_HISTORY_PATH) -> dict:
+    """將雲端輕量滾動 grok_decisions.jsonl 去重並永久附加至本機 grok_decisions_history.jsonl"""
+    incoming = parse_grok_decisions_payload(raw_text)
+    existing = load_grok_decisions_history(history_path)
+    seen_keys = {
+        (str(r.get("date")), str(r.get("ticker")), str(r.get("verdict")), str(r.get("event")))
+        for r in existing
+    }
+    new_items: list[dict] = []
+    for item in incoming:
+        k = (item["date"], item["ticker"], item["verdict"], item["event"])
+        if k not in seen_keys:
+            seen_keys.add(k)
+            new_items.append(item)
+
+    if new_items and history_path:
+        os.makedirs(os.path.dirname(history_path), exist_ok=True)
+        with open(history_path, "a", encoding="utf-8") as f:
+            for item in new_items:
+                f.write(json.dumps(item, ensure_ascii=False) + "\n")
+
+    return {"ok": True, "added": len(new_items), "total": len(existing) + len(new_items), "new_items": new_items}
+
+
+def poll_remote_grok_decisions(
+    gist_id: str | None = None,
+    decisions_url: str | None = None,
+    history_path: str = GROK_DECISIONS_HISTORY_PATH,
+) -> dict | None:
+    """自動從私人 Secret Gist (優先) 或 GROK_DECISIONS_URL 拉取最新選股評語並永久歸檔至本機"""
+    raw_txt = ""
+    if decisions_url is None:
+        files = _fetch_secret_gist_files(gist_id=gist_id)
+        raw_txt = files.get("grok_decisions.jsonl", "").strip()
+
+    if not raw_txt:
+        d_url = (decisions_url if decisions_url is not None else _load_local_secret("GROK_DECISIONS_URL")).strip()
+        if not d_url:
+            return None
+        sep = "&" if "?" in d_url else "?"
+        try:
+            resp = requests.get(
+                f"{d_url}{sep}t={int(datetime.now(HK_TZ).timestamp())}",
+                headers={"Cache-Control": "no-cache", "User-Agent": "Stock-Radar-Local/1.0"},
+                timeout=10,
+            )
+            if resp.status_code == 200:
+                raw_txt = resp.text.strip()
+        except Exception:
+            return None
+
+    if not raw_txt:
+        return None
+
+    res = ingest_grok_decisions(raw_txt, history_path=history_path)
+    return res if res.get("added", 0) > 0 else None
+
+
 def poll_remote_futu_sync_url(
     sync_url: str | None = None,
     state_path: str = PORTFOLIO_STATE_PATH,
@@ -444,22 +658,28 @@ def poll_remote_futu_sync_url(
     scanner_path: str | None = None,
     notify_telegram: bool = True,
 ) -> dict | None:
-    """路線 B（零複製貼上）：自動讀取 Grok 收市寫入 GitHub / Secret Gist 的 futu_sync.txt 並於有變更時自動套用"""
+    """路線 B（零複製貼上）：優先經 GitHub Gist API 即時讀取私人 Secret Gist futu_sync.txt（後備讀取 Raw URL），有變更即自動套用"""
     import hashlib
 
-    base_url = (sync_url if sync_url is not None else (_load_local_secret("FUTU_SYNC_URL") or DEFAULT_FUTU_SYNC_RAW_URL)).strip()
-    if not base_url:
-        return None
+    txt = ""
+    if sync_url is None:
+        gist_files = _fetch_secret_gist_files()
+        txt = gist_files.get("futu_sync.txt", "").strip()
 
-    sep = "&" if "?" in base_url else "?"
-    fetch_url = f"{base_url}{sep}t={int(datetime.now(HK_TZ).timestamp())}"
-    try:
-        resp = requests.get(fetch_url, headers={"Cache-Control": "no-cache", "User-Agent": "Stock-Radar-Local/1.0"}, timeout=10)
-        if resp.status_code != 200:
+    if not txt:
+        base_url = (sync_url if sync_url is not None else (_load_local_secret("FUTU_SYNC_URL") or DEFAULT_FUTU_SYNC_RAW_URL)).strip()
+        if not base_url:
             return None
-        txt = resp.text.strip()
-    except Exception:
-        return None
+
+        sep = "&" if "?" in base_url else "?"
+        fetch_url = f"{base_url}{sep}t={int(datetime.now(HK_TZ).timestamp())}"
+        try:
+            resp = requests.get(fetch_url, headers={"Cache-Control": "no-cache", "User-Agent": "Stock-Radar-Local/1.0"}, timeout=10)
+            if resp.status_code != 200:
+                return None
+            txt = resp.text.strip()
+        except Exception:
+            return None
 
     if "[FUTU_SYNC_FOR_ANTIGRAVITY]" not in txt:
         return None
@@ -577,11 +797,115 @@ def interactive_setup_github_pat() -> int:
     return 0
 
 
+def create_dual_secret_gist(gist_pat: str) -> dict:
+    """透過 GitHub REST API 自動建立包含 futu_sync.txt 與 grok_decisions.jsonl 之私人 Secret Gist"""
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {gist_pat.strip()}",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "Stock-Radar-Setup/1.0",
+    }
+    payload = {
+        "description": "Stock-Radar Private Bridge (Futu Post-Close Sync & Grok Candidate Decision Audit Log)",
+        "public": False,
+        "files": {
+            "futu_sync.txt": {
+                "content": (
+                    "# Private Futu Post-Close Sync Channel for Stock-Radar (No exact dollar amounts or share counts)\n"
+                    "[FUTU_SYNC_FOR_ANTIGRAVITY]\n"
+                    "Date: 2026-12-11\n"
+                    "Cash_Ratio_Pct: 48.9%\n"
+                    "Holdings_US: [COST, LLY, GMAB, SHAZ]\n"
+                    "Holdings_HK: [00300.HK, 02800.HK, 06078.HK]\n"
+                    "Trades_Today:\n"
+                    "[/FUTU_SYNC_FOR_ANTIGRAVITY]\n"
+                )
+            },
+            "grok_decisions.jsonl": {
+                "content": (
+                    "# Rolling latest <= 20 candidate evaluations (JSONL, 1 object per line; archived locally every 30m)\n"
+                )
+            },
+        },
+    }
+    resp = requests.post("https://api.github.com/gists", headers=headers, json=payload, timeout=15)
+    if resp.status_code != 201:
+        return {"ok": False, "reason": f"HTTP {resp.status_code}: {resp.text[:200]}"}
+    data = resp.json()
+    files_meta = data.get("files") or {}
+    return {
+        "ok": True,
+        "gist_id": str(data.get("id") or ""),
+        "html_url": str(data.get("html_url") or ""),
+        "futu_raw_url": str((files_meta.get("futu_sync.txt") or {}).get("raw_url") or ""),
+        "decisions_raw_url": str((files_meta.get("grok_decisions.jsonl") or {}).get("raw_url") or ""),
+    }
+
+
+def interactive_setup_secret_gist() -> int:
+    """方案 1 一鍵設定精靈：只需貼上勾選 gist 權限的 GitHub Classic Token，自動建好雙檔 Secret Gist 並印出 Grok 綁定指令"""
+    secret_path = os.path.join(LOCAL_APPDATA_DIR, "secrets.json")
+    data: dict = {}
+    if os.path.exists(secret_path):
+        try:
+            with open(secret_path, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+            if isinstance(loaded, dict):
+                data.update(loaded)
+        except Exception:
+            pass
+
+    print("\n=== Stock-Radar 方案 1：私人 Secret Gist 雙檔同步＋決策審計一鍵精靈 ===")
+    print("請打開以下 GitHub 預填網址（已自動幫你填好名稱並只勾選 gist 權限，完全掂唔到程式碼倉庫）：")
+    print("  https://github.com/settings/tokens/new?scopes=gist&description=StockRadar-Grok-SecretGist")
+    print("拉到最底按 Generate token，複製條 ghp_... Token 貼落下面：")
+    print("-----------------------------------------------------------------------")
+    raw_pat = input("請貼上 Gist Token（ghp_...，貼完按 Enter）：").strip().strip("'\"")
+    if not raw_pat or len(raw_pat) < 15:
+        print("[ERROR] Token 長度不正確，未作更改。")
+        return 1
+
+    print("正在自動為你建立私人 Secret Gist（包含 futu_sync.txt 同 grok_decisions.jsonl）...")
+    created = create_dual_secret_gist(raw_pat)
+    if not created.get("ok"):
+        print(f"[ERROR] 建立 Secret Gist 失敗：{created.get('reason')}")
+        print("（請確認係建立 Classic Token 並已勾選 'gist' 權限）")
+        return 1
+
+    gid = created["gist_id"]
+    data["GIST_PAT"] = raw_pat
+    data["GIST_ID"] = gid
+    if created.get("futu_raw_url"):
+        data["FUTU_SYNC_URL"] = created["futu_raw_url"]
+    if created.get("decisions_raw_url"):
+        data["GROK_DECISIONS_URL"] = created["decisions_raw_url"]
+
+    os.makedirs(os.path.dirname(secret_path), exist_ok=True)
+    with open(secret_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+    print(f"\n[OK] 已建立私人 Secret Gist (ID: {gid}) 並安全寫入本機 secrets.json！")
+    print(f"Gist 私密網址：{created.get('html_url')}")
+    print("\n=======================================================================")
+    print("👉 最後一步：請將下面整段文字 Copy & Paste 發俾 Grok (Investment CEO)：")
+    print("=======================================================================\n")
+    print(
+        f"請幫我儲存以下私人 Secret Gist 同步憑證到你嘅安全設定，並更新兩條『每日收市同步』同『Stock Radar Signal / US pre-open』Routine：\n"
+        f"- GIST_ID: {gid}\n"
+        f"- GIST_TOKEN: {raw_pat}\n"
+        f"寫入方式（GitHub REST API PATCH https://api.github.com/gists/{gid} ，Header 帶 Authorization: Bearer <GIST_TOKEN>）：\n"
+        f"1) 每日港美收市同步（16:35 / 05:10 HKT）：直接 PATCH 覆寫該 Gist 內的 `futu_sync.txt`（[FUTU_SYNC_FOR_ANTIGRAVITY] 區塊，只寫 Cash_Ratio_Pct 同代號，唔寫總金額股數），無須再寫公開 repo！\n"
+        f"2) 每次評估任何候選股（包括買入 BUY、換馬 SWITCH、低吸 WAIT、或 ❌ 一票否決 VETO）：先 GET 該 Gist 現有 `grok_decisions.jsonl`，將今次每隻候選股各加一行 JSONL（欄位：{{\"ts\":\"YYYY-MM-DD HH:MM HKT\",\"event\":\"US_First2H或PreOpen\",\"market\":\"US或HK\",\"ticker\":\"代號\",\"price\":現價數字,\"regime\":\"S2狀態\",\"verdict\":\"BUY或VETO或SWITCH或WAIT\",\"reason_cat\":\"CLEAN或EARNINGS或OFFERING或ORDERBOOK或REGIME\",\"sl\":止蝕價或null,\"tp\":止賺價或null,\"note\":\"一句話核心理由\"}}），只保留最新 20 行再 PATCH 覆寫回 `grok_decisions.jsonl`（嚴禁寫入個人現金或股數），供本機每週統計你嘅選股勝率與避雷準確率！"
+    )
+    print("\n=======================================================================")
+    return 0
+
+
 def print_bridge_status() -> int:
     """安全列印本機橋樑憑證就緒狀態（僅顯示已設定/未設定布林狀態，絕不輸出金鑰明文或個人金額）"""
     import daily_scanner as ds
 
-    keys = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "GROK_WEBHOOK_URL", "GROK_WEBHOOK_SECRET", "GITHUB_PAT")
+    keys = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "GROK_WEBHOOK_URL", "GROK_WEBHOOK_SECRET", "GITHUB_PAT", "GIST_ID", "GIST_PAT")
     print("=== Stock-Radar 本機橋樑與排程狀態檢查 ===")
     for k in keys:
         val = _load_local_secret(k).strip()
@@ -589,14 +913,16 @@ def print_bridge_status() -> int:
         print(f"  - {k:22s}: {status}")
     p_state = load_portfolio_state()
     has_state_file = os.path.exists(PORTFOLIO_STATE_PATH)
+    dec_cnt = len(load_grok_decisions_history())
     print(f"  - portfolio_state.json  : {'✅ 已建立' if has_state_file else '⚠️ 使用預設值'} (最後同步日期: {p_state.get('updated_date') or '無'})")
+    print(f"  - Grok 決策歸檔筆數     : {dec_cnt} 筆 (grok_decisions_history.jsonl)")
     print(f"  - 現有美股持倉 ({len(ds.MY_HOLDINGS_US)})    : {ds.MY_HOLDINGS_US}")
     print(f"  - 現有港股持倉 ({len(ds.MY_HOLDINGS_HK)})    : {ds.MY_HOLDINGS_HK}")
     return 0
 
 
 def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
-    """供 Windows 工作排程器每 30 分鐘背景單次執行：遵守 00:00–05:29 睡眠靜音，自動同步 FUTU_SYNC 及巡檢持倉紅黃綠燈"""
+    """供 Windows 工作排程器每 30 分鐘背景單次執行：遵守 00:00–05:29 睡眠靜音，自動同步 FUTU_SYNC、Grok 決策紀錄及巡檢持倉紅黃綠燈"""
     import local_advisor as la
     from us_open_hunter import is_hk_quiet_hours
 
@@ -607,6 +933,7 @@ def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
 
     tg_sync = poll_telegram_for_futu_sync()
     remote_sync = poll_remote_futu_sync_url()
+    decisions_sync = poll_remote_grok_decisions()
     p_state = load_portfolio_state()
     eff_eq = float(p_state.get("equity_hkd") or 400_000.0)
     eff_cash = float(p_state.get("cash_hkd") or 200_000.0)
@@ -642,6 +969,7 @@ def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
         "mode": "active",
         "tg_synced": bool(tg_sync),
         "remote_synced": bool(remote_sync),
+        "decisions_added": int((decisions_sync or {}).get("added") or 0),
         "morning_sent": morning_sent,
         "traffic_sent": traffic_sent,
     }
@@ -870,13 +1198,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Stock-Radar ⇄ Grok Bot 自動化橋樑工具")
     parser.add_argument("--setup", action="store_true", help="啟動互動式精靈設定 Grok Webhook URL 與 Secret Key（免手改 JSON）")
     parser.add_argument("--setup-github", action="store_true", help="啟動互動式精靈設定 GITHUB_PAT 並立即同步全專案上 GitHub")
+    parser.add_argument("--setup-gist", action="store_true", help="方案 1 一鍵精靈：自動建立私人 Secret Gist 雙檔（futu_sync + grok_decisions）並輸出 Grok 綁定指令")
     parser.add_argument("--status", action="store_true", help="檢查本機憑證設定與持倉同步就緒狀態（不顯示明文金鑰）")
-    parser.add_argument("--scheduled-tick", action="store_true", help="單次排程背景巡檢（同步 FUTU_SYNC＋紅黃綠燈＋05:30 早報，遵守睡眠靜音）")
+    parser.add_argument("--scheduled-tick", action="store_true", help="單次排程背景巡檢（同步 FUTU_SYNC＋Grok決策歸檔＋紅黃綠燈＋05:30 早報）")
     parser.add_argument("--install-schedule", action="store_true", help="一鍵註冊 Windows 工作排程器（05:30 早報／22:00 盤前／22:45 美股獵手／30m 巡檢）")
     parser.add_argument("--uninstall-schedule", action="store_true", help="移除 Stock-Radar Windows 工作排程任務")
     parser.add_argument("--sync-file", type=str, default="", help="從指定文字檔匯入 FUTU_SYNC 區塊")
     parser.add_argument("--poll-tg", action="store_true", help="立即檢查 Telegram 轉發過來的 FUTU_SYNC 並自動同步")
-    parser.add_argument("--poll-remote", action="store_true", help="立即從 Grok 雲端 futu_sync.txt 自動拉取並同步持倉與帳本")
+    parser.add_argument("--poll-remote", action="store_true", help="立即從私人 Secret Gist 自動拉取 futu_sync.txt 及 grok_decisions.jsonl")
+    parser.add_argument("--poll-decisions", action="store_true", help="僅從私人 Secret Gist 拉取最新 Grok 選股評語並永久歸檔至本機")
     parser.add_argument("--push-github", action="store_true", help="透過 GitHub API 上傳最新 ai_digest.txt、live_signals.txt 與 index.html")
     parser.add_argument("--sync-repo", action="store_true", help="免安裝 Git，單次 Commit 原子化同步全專案最新程式碼與模板至 GitHub")
     parser.add_argument("--commit-msg", type=str, default="", help="--sync-repo 自訂 Commit 訊息")
@@ -889,6 +1219,8 @@ def main(argv: list[str] | None = None) -> int:
         return interactive_setup_grok_webhook()
     if args.setup_github:
         return interactive_setup_github_pat()
+    if args.setup_gist:
+        return interactive_setup_secret_gist()
     if args.status:
         return print_bridge_status()
     if args.scheduled_tick:
@@ -914,6 +1246,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.poll_remote:
         res = poll_remote_futu_sync_url()
         print("[REMOTE_SYNC]", res or "遠端 futu_sync.txt 暫無新變更（或尚未建立）")
+        d_res = poll_remote_grok_decisions()
+        print("[DECISIONS_SYNC]", d_res or "遠端 grok_decisions.jsonl 暫無新增評語")
+    elif args.poll_decisions:
+        d_res = poll_remote_grok_decisions()
+        print("[DECISIONS_SYNC]", d_res or "遠端 grok_decisions.jsonl 暫無新增評語")
     if args.push_github:
         for fn in ("ai_digest.txt", "live_signals.txt", "index.html", "trades_ledger.csv"):
             fpath = os.path.join(PROJECT_DIR, fn)

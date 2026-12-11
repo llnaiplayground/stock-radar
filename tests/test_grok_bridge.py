@@ -146,6 +146,44 @@ Trades_Today:
         self.assertEqual(rc3, 0)
         self.assertEqual(mock_trig2.call_count, 1)
 
+    def test_ingest_grok_decisions_deduplicates_and_sanitizes(self):
+        fake_mail = "trader" + chr(64) + "company.com"
+        raw_jsonl = (
+            f'{{"ts":"2026-12-10 22:46 HKT","event":"US_First2H","market":"US","ticker":"MWH","price":28.4,"verdict":"BUY","reason_cat":"CLEAN","sl":26.41,"tp":31.24,"note":"強量突破 {fake_mail}"}}\n'
+            '{"ts":"2026-12-10 22:46 HKT","event":"US_First2H","market":"US","ticker":"ACN","price":360.0,"verdict":"❌ 建議唔買","reason_cat":"EARNINGS","note":"7日內財報避雷"}\n'
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            hist_file = os.path.join(tmpdir, "grok_decisions_history.jsonl")
+            r1 = gb.ingest_grok_decisions(raw_jsonl, history_path=hist_file)
+            self.assertEqual(r1["added"], 2)
+            self.assertEqual(r1["total"], 2)
+
+            # 重複拉取同一批滾動紀錄不會重複寫入
+            r2 = gb.ingest_grok_decisions(raw_jsonl, history_path=hist_file)
+            self.assertEqual(r2["added"], 0)
+            self.assertEqual(r2["total"], 2)
+
+            saved = gb.load_grok_decisions_history(hist_file)
+            self.assertEqual(saved[0]["verdict"], "BUY")
+            self.assertNotIn(chr(64), saved[0]["note"])
+            self.assertEqual(saved[1]["verdict"], "VETO")
+            self.assertEqual(saved[1]["reason_cat"], "EARNINGS")
+
+            # 測試從 Secret Gist API 直接拉取雙檔
+            fake_gist_resp = MagicMock(status_code=200)
+            fake_gist_resp.json.return_value = {
+                "files": {
+                    "grok_decisions.jsonl": {
+                        "content": '{"ts":"2026-12-11 22:46 HKT","event":"US_First2H","ticker":"PCOR","price":79.29,"verdict":"SWITCH","reason_cat":"CLEAN","note":"賣弱換強"}'
+                    }
+                }
+            }
+            with patch.object(gb.requests, "get", return_value=fake_gist_resp):
+                p_res = gb.poll_remote_grok_decisions(gist_id="gist123456", history_path=hist_file)
+            self.assertIsNotNone(p_res)
+            self.assertEqual(p_res["added"], 1)
+            self.assertEqual(len(gb.load_grok_decisions_history(hist_file)), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

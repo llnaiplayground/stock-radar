@@ -1,3 +1,4 @@
 ﻿trade_id,market,ticker,name,strategy,entry_date,entry_price,weight_pct,stop_price,exit_date,exit_price,notes
 T001,HK,0165.HK,中國光大控股,港股盤中即日,2026-12-09,4.415,11.3,4.11,2026-12-09,4.37,即日來回 | 即日平倉(-1.02%價差，實證後停用純即日)
 T002,US,GMAB,Genmab,US_RS63/VCP,2026-12-09,56.78,8.0,53.14,,,止賺 60.64
+T003,US,SHAZ,SharonAI Holdings,波段,2026-12-10,25.04,8.0,22.00,,,止蝕觸發22.00/限價21.80

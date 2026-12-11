@@ -139,6 +139,43 @@ class TestRadarExcellence(unittest.TestCase):
                 self.assertFalse(sent_sat_2)
                 self.assertEqual(mock_tg.call_count, 1)
 
+    def test_evaluate_grok_decision_scorecard_tracks_buy_winrate_and_veto_saves(self):
+        decisions = [
+            # BUY #1: 5日後由 100 升至 112 (+12% 勝)
+            {"date": "2026-12-01", "ticker": "MWH", "price": 100.0, "verdict": "BUY", "reason_cat": "CLEAN"},
+            # BUY #2: 5日後由 50 跌至 48 (-4% 負)
+            {"date": "2026-12-01", "ticker": "NOV", "price": 50.0, "verdict": "SWITCH", "reason_cat": "CLEAN"},
+            # VETO #1: 否決後 5 日暴跌至 82 (-18% 成功避雷!)
+            {"date": "2026-12-01", "ticker": "ACN", "price": 100.0, "verdict": "VETO", "reason_cat": "EARNINGS"},
+            # VETO #2: 否決後 5 日大升至 109 (+9% 疑似過度保守錯殺!)
+            {"date": "2026-12-01", "ticker": "FIGS", "price": 100.0, "verdict": "VETO", "reason_cat": "REGIME"},
+            # PENDING: 啱啱今日記錄未滿 5 日
+            {"date": "2026-12-11", "ticker": "PCOR", "price": 79.0, "verdict": "BUY", "reason_cat": "CLEAN"},
+        ]
+        post_prices = {
+            "MWH": [("2026-12-02", 102), ("2026-12-03", 105), ("2026-12-04", 108), ("2026-12-07", 110), ("2026-12-08", 112.0)],
+            "NOV": [("2026-12-02", 49.5), ("2026-12-03", 49.0), ("2026-12-04", 48.5), ("2026-12-07", 48.2), ("2026-12-08", 48.0)],
+            "ACN": [("2026-12-02", 95), ("2026-12-03", 90), ("2026-12-04", 86), ("2026-12-07", 84), ("2026-12-08", 82.0)],
+            "FIGS": [("2026-12-02", 101), ("2026-12-03", 103), ("2026-12-04", 105), ("2026-12-07", 107), ("2026-12-08", 109.0)],
+            "PCOR": [("2026-12-11", 79.0)],
+        }
+        sc = rex.evaluate_grok_decision_scorecard(
+            decisions=decisions,
+            post_price_map=post_prices,
+            current_price_map={},
+            check_network=False,
+            now_dt=datetime(2026, 12, 11, 9, 0, tzinfo=HK_TZ),
+        )
+        self.assertEqual(sc["total_logged"], 5)
+        self.assertEqual(sc["pending_count"], 1)
+        self.assertEqual(sc["buy_matured"], 2)
+        self.assertAlmostEqual(sc["buy_win_rate_pct"], 50.0)
+        self.assertAlmostEqual(sc["buy_pf"], 3.0)  # +12% / |-4%| = 3.0
+        self.assertEqual(sc["veto_matured"], 2)
+        self.assertAlmostEqual(sc["veto_save_rate_pct"], 50.0)
+        self.assertEqual(len(sc["missed_winners"]), 1)
+        self.assertEqual(sc["missed_winners"][0]["ticker"], "FIGS")
+
 
 if __name__ == "__main__":
     unittest.main()
