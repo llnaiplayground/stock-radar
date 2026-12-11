@@ -739,6 +739,21 @@ def build_morning_summary_telegram(
     ]
     lines.extend(spill)
 
+    try:
+        from grok_bridge import load_macro_events_cache
+
+        macro_info = load_macro_events_cache()
+        m_alert = macro_info.get("tonight_alert", "").strip()
+        m_events = macro_info.get("events") or []
+        if m_alert or m_events:
+            lines.extend(["", "━━━━━━━━━━━━━━", "📅 【未來 7 日市場大事件 ＆ 波動預警（Grok 閒時雷達）】"])
+            if m_alert:
+                lines.append(f"⚡ 今晚高波動提醒：{m_alert}")
+            for ev in m_events[:3]:
+                lines.append(f"• {ev}")
+    except Exception:
+        pass
+
     lines.extend([
         "",
         "━━━━━━━━━━━━━━",

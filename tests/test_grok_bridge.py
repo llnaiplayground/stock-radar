@@ -224,6 +224,28 @@ Trades_Today:
             self.assertEqual(by_tk["MWH"], "AI")
             self.assertEqual(by_tk["SHAZ"], "PERSONAL")
 
+    def test_parse_and_poll_macro_events_markdown(self):
+        sample_md = """
+[MACRO_RADAR]
+Updated: 2026-12-11 20:30 HKT
+Tonight_Alert: 今晚 21:30 HKT 公布美國 CPI，開市首 30 分鐘勿急追高
+Events:
+- 2026-12-11 (週五) | [🇺🇸宏觀] 美國 11 月 CPI 通脹數據 | 決定短線減息預期與科技股估值
+- 2026-12-16 (週三) | [🇺🇸宏觀] 聯儲局 FOMC 議息決議 | 公布前宜控制總倉位
+[/MACRO_RADAR]
+"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_file = os.path.join(tmpdir, "macro_events.json")
+            fake_gist_resp = MagicMock(status_code=200)
+            fake_gist_resp.json.return_value = {"files": {"macro_events.md": {"content": sample_md}}}
+            with patch.object(gb.requests, "get", return_value=fake_gist_resp):
+                m_res = gb.poll_remote_macro_events(gist_id="gist999", cache_path=cache_file)
+            self.assertIsNotNone(m_res)
+            self.assertIn("美國 CPI", m_res["tonight_alert"])
+            self.assertEqual(len(m_res["events"]), 2)
+            loaded = gb.load_macro_events_cache(cache_file)
+            self.assertEqual(loaded["events"], m_res["events"])
+
 
 if __name__ == "__main__":
     unittest.main()

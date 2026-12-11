@@ -517,25 +517,109 @@ def _tier_display_sort_key(item: dict) -> tuple:
     )
 
 
+def verify_live_intraday_quote_yf(ticker: str, et_day: str) -> dict | None:
+    """
+    以 yfinance 即時 5 分鐘正規盤 K 線二次核實真現價與當日真實 VWAP（耗時 < 1 秒），
+    專門攔截 TradingView 免費 API 對 NYSE 股票 15 分鐘延遲（09:45:00 ET 誤傳昨收價，如 IAG/NOV 假升實跌）的假訊號。
+    離線或抓取失敗時回傳 None（保持向下兼容不中斷）。
+    """
+    try:
+        import yfinance as yf
+
+        df = yf.download(ticker, period="5d", interval="5m", prepost=False, progress=False, auto_adjust=False)
+        if df is None or df.empty:
+            return None
+        if hasattr(df.columns, "nlevels") and df.columns.nlevels > 1:
+            df = df.copy()
+            df.columns = df.columns.get_level_values(0)
+        df = df.dropna(subset=["Close", "High", "Low"])
+        if df.empty:
+            return None
+
+        idx = df.index
+        if getattr(idx, "tz", None) is None:
+            et_idx = idx.tz_localize("UTC").tz_convert(US_TZ)
+        else:
+            et_idx = idx.tz_convert(US_TZ)
+
+        df = df.copy()
+        df["_et_day"] = [ts.strftime("%Y-%m-%d") for ts in et_idx]
+        today_df = df[df["_et_day"] == et_day]
+        prev_df = df[df["_et_day"] < et_day]
+
+        if today_df.empty:
+            if not prev_df.empty:
+                return {"ok": False, "reason": "今日正規盤尚無即時成交K線（疑似15m延遲昨收快照）"}
+            return None
+
+        live_close = float(today_df["Close"].iloc[-1])
+        prev_close = float(prev_df["Close"].iloc[-1]) if not prev_df.empty else None
+
+        tp_s = (today_df["High"].astype(float) + today_df["Low"].astype(float) + today_df["Close"].astype(float)) / 3.0
+        vols = today_df["Volume"].astype(float) if "Volume" in today_df.columns else None
+        vol_sum = float(vols.sum()) if vols is not None else 0.0
+        live_vwap = float((tp_s * vols).sum() / vol_sum) if (vols is not None and vol_sum > 0) else float(tp_s.mean())
+        if live_vwap <= 0 or live_close <= 0:
+            return None
+
+        vwap_diff_pct = (live_close - live_vwap) / live_vwap * 100.0
+        live_chg_pct = ((live_close - prev_close) / prev_close * 100.0) if (prev_close and prev_close > 0) else None
+
+        if live_chg_pct is not None and live_chg_pct < MIN_CHG_PCT:
+            return {"ok": False, "reason": f"即時真價 ${live_close:.2f} ({live_chg_pct:+.2f}%) 未達升幅門檻（攔截延遲昨收假訊號）"}
+        if live_chg_pct is not None and live_chg_pct > MAX_CHG_PCT + 1.0:
+            return {"ok": False, "reason": f"即時真價已過熱追高 ({live_chg_pct:+.2f}%)"}
+        if vwap_diff_pct < -0.15:
+            return {"ok": False, "reason": f"即時真價 ${live_close:.2f} 已跌穿 VWAP ${live_vwap:.2f} ({vwap_diff_pct:+.2f}%)"}
+        if vwap_diff_pct > MAX_VWAP_DIFF_PCT + 0.4:
+            return {"ok": False, "reason": f"即時 VWAP 乖離已拉闊至 {vwap_diff_pct:+.2f}%"}
+
+        return {
+            "ok": True,
+            "close": round(live_close, 2),
+            "vwap": round(live_vwap, 2),
+            "vwap_diff_pct": round(max(0.0, vwap_diff_pct), 2),
+            "chg_pct": round(live_chg_pct, 2) if live_chg_pct is not None else None,
+        }
+    except Exception:
+        return None
+
+
 def filter_candidates_with_earnings(
     candidates: list[dict],
     check_earnings: bool = True,
     now_dt: datetime | None = None,
     max_pick: int = DEFAULT_MAX_DAILY_ALERTS,
+    verify_live_quote: bool = False,
 ) -> tuple[list[dict], list[str]]:
-    """過濾 7 日內財報股，保留最強前 max_pick 隻並強制將 Tier A 置頂排列"""
+    """過濾 TradingView 15m 延遲昨收假訊號與 7 日內財報股，保留最強前 max_pick 隻並強制將 Tier A 置頂排列"""
     picked: list[dict] = []
     skipped_reasons: list[str] = []
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    et_day = (ref_dt.astimezone(US_TZ) if ref_dt.tzinfo else ref_dt.replace(tzinfo=HK_TZ).astimezone(US_TZ)).strftime("%Y-%m-%d")
 
     for item in candidates:
         if len(picked) >= max_pick:
             break
         tk = item["Ticker"]
+        item_copy = dict(item)
+
+        if verify_live_quote:
+            q_chk = verify_live_intraday_quote_yf(tk, et_day=et_day)
+            if isinstance(q_chk, dict):
+                if not q_chk.get("ok"):
+                    skipped_reasons.append(f"{tk}（{q_chk.get('reason')}）")
+                    continue
+                item_copy["Close"] = q_chk["close"]
+                item_copy["VWAP"] = q_chk["vwap"]
+                item_copy["VWAP_Diff_Pct"] = q_chk["vwap_diff_pct"]
+                if q_chk.get("chg_pct") is not None:
+                    item_copy["Chg_Pct"] = q_chk["chg_pct"]
+
         days_to_er = fetch_upcoming_earnings_days(tk, now_dt=now_dt) if check_earnings else None
         if days_to_er is not None and -1 <= days_to_er <= EARNINGS_AVOID_DAYS:
             skipped_reasons.append(f"{tk}（距財報 {days_to_er} 日，自動避雷）")
             continue
-        item_copy = dict(item)
         item_copy["Earnings_Days"] = days_to_er
         picked.append(item_copy)
 
@@ -689,6 +773,7 @@ def run_once(
         check_earnings=check_earnings,
         now_dt=now_dt,
         max_pick=rem_slots,
+        verify_live_quote=(in_window and check_earnings),
     )
     if skipped:
         print(f"[INFO] 財報排雷已跳過：{', '.join(skipped)}")
@@ -794,6 +879,7 @@ def run_local_loop(
                         check_earnings=check_earnings,
                         now_dt=now_dt,
                         max_pick=remaining_slots,
+                        verify_live_quote=check_earnings,
                     )
                     if remaining_slots > 0
                     else ([], [])

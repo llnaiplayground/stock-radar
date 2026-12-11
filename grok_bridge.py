@@ -37,6 +37,7 @@ LOCAL_APPDATA_DIR = os.path.join(
 )
 PORTFOLIO_STATE_PATH = os.path.join(LOCAL_APPDATA_DIR, "portfolio_state.json")
 GROK_DECISIONS_HISTORY_PATH = os.path.join(LOCAL_APPDATA_DIR, "grok_decisions_history.jsonl")
+MACRO_EVENTS_CACHE_PATH = os.path.join(PROJECT_DIR, "macro_events.json")
 LIVE_SIGNALS_PATH = os.path.join(PROJECT_DIR, "live_signals.txt")
 
 GITHUB_OWNER = "llnaiplayground"
@@ -94,12 +95,12 @@ def build_grok_decision_prompt(event_type: str, summary_text: str, now_hk: str) 
 
     return (
         f"【Stock-Radar 自動訊號觸發：{event_type}｜{now_hk}】\n"
-        f"請嚴格按 v2.2 規範審核後回覆（精簡直接、500字內）：\n"
-        f"1) 【先審視富途現倉與可用現金（識破富途 OCO 實況）】：讀取富途 OpenD 核對可用現金及各持倉回報率%。⚠️注意：富途 OCO 二選一單在 OpenD 不顯示 OCO 標籤、不支援夜盤且預設觸發價==限價；凡同一持倉已有同股數止賺+止蝕雙單，一律視為「✅ OCO 已掛妥無須改單」，嚴禁要求下調 0.5% 限價或止賺補勾夜盤！\n"
-        f"2) 【新聞排雷（踩雷一票否決）與 S2 三級大市開關】：核查候選股近 30 日有否公司增發抽水/配股/供股、港股大股東配售、收購鎖價、14 日財報雷區及賣盤壓頂（踩中即判 ❌ 建議唔買（一票否決）；美股高層個人例行 10b5-1/Form 4 賣股不否決；Form 4 Code P 高層真金增持優先加分；嚴禁用美股四關低分否決）。按 S2 大市政權決定力度：🟢SPY>=20MA 標準倉(1%風險)｜🟡SPY 20~50MA 黃金回踩區必須建議「半注(0.5%風險)試倉買入」勿罷買｜🔴SPY<50MA 日線暫停新開倉留現金。\n"
+        f"請嚴格按 v2.5 極速規範審核後回覆（優先直讀你 20:30 預製的 `/home/box/stock-desk/cache/today_prep.md` 快取免重查舊聞，30 秒內出卡、500字內）：\n"
+        f"1) 【先審視富途現倉與可用現金（識破富途 OCO 實況）】：優先採用 `today_prep.md` 預檢快照並對一下富途 OpenD 最新可用現金及各持倉回報率%。⚠️注意：富途 OCO 二選一單在 OpenD 不顯示 OCO 標籤、不支援夜盤且預設觸發價==限價；凡同一持倉已有同股數止賺+止蝕雙單，一律視為「✅ OCO 已掛妥無須改單」，嚴禁要求下調 0.5% 限價或止賺補勾夜盤！\n"
+        f"2) 【新聞排雷（踩雷一票否決）與 S2 三級大市＋富途盤口微調】：若候選股已在 `today_prep.md` 預查直接引用，僅補查新上榜股近 30 日有否公司增發抽水/配股/供股、港股大股東配售、收購鎖價、14 日財報雷區及當晚宏觀數據衝擊（踩中即判 ❌ 建議唔買（一票否決）；美股高層個人例行 10b5-1/Form 4 賣股不否決；Form 4 Code P 高層真金增持優先加分；嚴禁用美股四關低分否決）。按 S2 大市政權決定力度：🟢SPY>=20MA 標準倉(1%風險)｜🟡SPY 20~50MA 黃金回踩區必須建議「半注(0.5%風險)試倉買入」勿罷買｜🔴SPY<50MA 日線暫停新開倉留現金。若處正規開市時段且建議買入，順手看一眼富途 OpenD 十檔買賣盤：若上方 +0.5% 內有巨型賣盤牆頂住，自動將 Limit 買入價微調至賣牆下方或貼近 VWAP 支撐位。\n"
         f"3) 【現金不足賣最低回報股換馬】：若新股達標應買但現金不足，從非 ETF 現倉找出目前回報率%最低一隻，扣除換倉成本後新股明顯更優才建議「🔄 先沽最低回報股再換馬買入」。\n"
-        f"4) 【黑白分明三段式回覆】：①【現倉現金審視＆大市定調】➔ ②【候選股排雷與明確結論】➔ ③【今日你需親手執行的富途操作】（⚠️已掛妥不變的現倉單與 ❌否決股嚴禁出卡覆述！有動作必標明【👉 需新落單買入】或【👉 需修改掛單：舊價X➔新價Y】；若無動作只寫一句「🙌 今日無須在富途執行任何買賣或改單操作。」）。\n\n"
-        f"--- 以下為 Stock-Radar 候選訊號 ---\n{summary_text}"
+        f"4) 【黑白分明三段式回覆 ＋ Gist 紀錄】：①【現倉現金審視＆大市定調】➔ ②【候選股排雷與明確結論】➔ ③【今日你需親手執行的富途操作】（⚠️已掛妥不變的現倉單與 ❌否決股嚴禁出卡覆述！有動作必標明【👉 需新落單買入】或【👉 需修改掛單：舊價X➔新價Y】；若無動作只寫一句「🙌 今日無須在富途執行任何買賣或改單操作。」），回覆後順手將今次候選股評語 PATCH 入 Secret Gist `grok_decisions.jsonl`。\n\n"
+        f"--- 以下為 Stock-Radar 候選訊號（已經本機即時真價核實）---\n{summary_text}"
     )
 
 
@@ -747,6 +748,104 @@ def poll_remote_grok_decisions(
     return res if res.get("added", 0) > 0 else None
 
 
+def parse_macro_events_markdown(raw_text: str) -> dict:
+    """解析 Grok 閒時寫入 Secret Gist macro_events.md 之未來 7 日市場宏觀大事件與今晚高波動預警（全脫敏公開資訊）"""
+    txt = (raw_text or "").strip()
+    if not txt:
+        return {"updated_at": "", "tonight_alert": "", "events": []}
+    m = re.search(r"\[MACRO_RADAR\](.*?)\[/MACRO_RADAR\]", txt, re.DOTALL | re.IGNORECASE)
+    body = m.group(1).strip() if m else txt
+
+    updated_at = ""
+    tonight_alert = ""
+    events: list[str] = []
+
+    for raw_line in body.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or line.startswith("```"):
+            continue
+        if line.lower().startswith("updated:"):
+            updated_at = _sanitize_decision_note(line.split(":", 1)[1].strip())[:40]
+        elif line.lower().startswith("tonight_alert:"):
+            val = _sanitize_decision_note(line.split(":", 1)[1].strip())
+            if val.upper() not in ("NONE", "N/A", "NULL", "無", "暫無", "-"):
+                tonight_alert = val[:120]
+        elif line.startswith("- ") or line.startswith("• ") or re.match(r"^\d+\.\s+", line):
+            clean_ev = re.sub(r"^(?:-\s+|•\s+|\d+\.\s+)", "", line).strip()
+            clean_ev = _sanitize_decision_note(clean_ev)
+            if clean_ev and not clean_ev.startswith("待 Grok"):
+                events.append(clean_ev)
+
+    return {
+        "updated_at": updated_at or datetime.now(HK_TZ).strftime("%Y-%m-%d %H:%M HKT"),
+        "tonight_alert": tonight_alert,
+        "events": events[:8],
+    }
+
+
+def load_macro_events_cache(cache_path: str = MACRO_EVENTS_CACHE_PATH) -> dict:
+    """讀取本機已同步之未來 7 日市場大事件快取"""
+    default_obj = {"updated_at": "", "tonight_alert": "", "events": []}
+    if not cache_path or not os.path.exists(cache_path):
+        return default_obj
+    try:
+        with open(cache_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return {
+                "updated_at": str(data.get("updated_at") or ""),
+                "tonight_alert": str(data.get("tonight_alert") or ""),
+                "events": [str(x) for x in (data.get("events") or []) if str(x).strip()][:8],
+            }
+    except Exception:
+        pass
+    return default_obj
+
+
+def poll_remote_macro_events(
+    gist_id: str | None = None,
+    macro_url: str | None = None,
+    cache_path: str = MACRO_EVENTS_CACHE_PATH,
+) -> dict | None:
+    """從私人 Secret Gist 拉取 Grok 閒時整理的 macro_events.md 並更新至本機 macro_events.json"""
+    raw_txt = ""
+    if macro_url is None:
+        files = _fetch_secret_gist_files(gist_id=gist_id)
+        raw_txt = files.get("macro_events.md", "").strip()
+
+    if not raw_txt:
+        m_url = (macro_url if macro_url is not None else _load_local_secret("MACRO_EVENTS_URL")).strip()
+        if not m_url:
+            return None
+        sep = "&" if "?" in m_url else "?"
+        try:
+            resp = requests.get(
+                f"{m_url}{sep}t={int(datetime.now(HK_TZ).timestamp())}",
+                headers={"Cache-Control": "no-cache", "User-Agent": "Stock-Radar-Local/1.0"},
+                timeout=10,
+            )
+            if resp.status_code == 200:
+                raw_txt = resp.text.strip()
+        except Exception:
+            return None
+
+    if not raw_txt:
+        return None
+
+    parsed = parse_macro_events_markdown(raw_txt)
+    if not parsed.get("events") and not parsed.get("tonight_alert"):
+        return None
+
+    prev = load_macro_events_cache(cache_path)
+    if prev.get("tonight_alert") == parsed["tonight_alert"] and prev.get("events") == parsed["events"]:
+        return None
+
+    if cache_path:
+        with open(cache_path, "w", encoding="utf-8") as f:
+            json.dump(parsed, f, ensure_ascii=False, indent=2)
+    return parsed
+
+
 def poll_remote_futu_sync_url(
     sync_url: str | None = None,
     state_path: str = PORTFOLIO_STATE_PATH,
@@ -922,6 +1021,16 @@ def create_dual_secret_gist(gist_pat: str) -> dict:
                     "# Rolling latest <= 20 candidate evaluations (JSONL, 1 object per line; archived locally every 30m)\n"
                 )
             },
+            "macro_events.md": {
+                "content": (
+                    "[MACRO_RADAR]\n"
+                    "Updated: 2026-12-11 09:00 HKT\n"
+                    "Tonight_Alert: NONE\n"
+                    "Events:\n"
+                    "- 待 Grok 閒時自動掃描未來 7 日聯儲局議息 / CPI / 非農 / 重磅科技財報與政策日曆\n"
+                    "[/MACRO_RADAR]\n"
+                )
+            },
         },
     }
     resp = requests.post("https://api.github.com/gists", headers=headers, json=payload, timeout=15)
@@ -935,6 +1044,7 @@ def create_dual_secret_gist(gist_pat: str) -> dict:
         "html_url": str(data.get("html_url") or ""),
         "futu_raw_url": str((files_meta.get("futu_sync.txt") or {}).get("raw_url") or ""),
         "decisions_raw_url": str((files_meta.get("grok_decisions.jsonl") or {}).get("raw_url") or ""),
+        "macro_raw_url": str((files_meta.get("macro_events.md") or {}).get("raw_url") or ""),
     }
 
 
@@ -975,23 +1085,31 @@ def interactive_setup_secret_gist() -> int:
         data["FUTU_SYNC_URL"] = created["futu_raw_url"]
     if created.get("decisions_raw_url"):
         data["GROK_DECISIONS_URL"] = created["decisions_raw_url"]
+    if created.get("macro_raw_url"):
+        data["MACRO_EVENTS_URL"] = created["macro_raw_url"]
 
     os.makedirs(os.path.dirname(secret_path), exist_ok=True)
     with open(secret_path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
-    print(f"\n[OK] 已建立私人 Secret Gist (ID: {gid}) 並安全寫入本機 secrets.json！")
+    print(f"\n[OK] 已建立私人 Secret Gist 三檔情報倉 (ID: {gid}) 並安全寫入本機 secrets.json！")
     print(f"Gist 私密網址：{created.get('html_url')}")
     print("\n=======================================================================")
     print("👉 最後一步：請將下面整段文字 Copy & Paste 發俾 Grok (Investment CEO)：")
     print("=======================================================================\n")
     print(
-        f"請幫我儲存以下私人 Secret Gist 同步憑證到你嘅安全設定，並更新兩條『每日收市同步』同『Stock Radar Signal / US pre-open』Routine：\n"
+        f"請幫我儲存以下私人 Secret Gist 三檔情報倉憑證到你嘅安全設定，並一次過啟用『閒時預製提速＋宏觀大事件雷達＋現倉 X 暗雷巡邏』：\n"
         f"- GIST_ID: {gid}\n"
         f"- GIST_TOKEN: {raw_pat}\n"
-        f"寫入方式（GitHub REST API PATCH https://api.github.com/gists/{gid} ，Header 帶 Authorization: Bearer <GIST_TOKEN>）：\n"
-        f"1) 每日港美收市同步（16:35 / 05:10 HKT）：直接 PATCH 覆寫該 Gist 內的 `futu_sync.txt`（[FUTU_SYNC_FOR_ANTIGRAVITY] 區塊，只寫 Cash_Ratio_Pct 同代號，唔寫總金額股數），無須再寫公開 repo！\n"
-        f"2) 每次評估任何候選股（包括買入 BUY、換馬 SWITCH、低吸 WAIT、或 ❌ 一票否決 VETO）：先 GET 該 Gist 現有 `grok_decisions.jsonl`，將今次每隻候選股各加一行 JSONL（欄位：{{\"ts\":\"YYYY-MM-DD HH:MM HKT\",\"event\":\"US_First2H或PreOpen\",\"market\":\"US或HK\",\"ticker\":\"代號\",\"price\":現價數字,\"regime\":\"S2狀態\",\"verdict\":\"BUY或VETO或SWITCH或WAIT\",\"reason_cat\":\"CLEAN或EARNINGS或OFFERING或ORDERBOOK或REGIME\",\"sl\":止蝕價或null,\"tp\":止賺價或null,\"note\":\"一句話核心理由\"}}），只保留最新 20 行再 PATCH 覆寫回 `grok_decisions.jsonl`（嚴禁寫入個人現金或股數），供本機每週統計你嘅選股勝率與避雷準確率！"
+        f"（寫入 API：PATCH https://api.github.com/gists/{gid} ，Header 帶 Authorization: Bearer <GIST_TOKEN>）\n\n"
+        f"請幫我新增／更新以下 Routine 設定：\n"
+        f"1) 【新增閒時靜默預備 Routine：Idle Pre-Market & Macro Prep（逢星期一至五 20:30 HKT，Asia/Hong_Kong）】：\n"
+        f"   - 預先讀取富途 OpenD 現金比例、最低回報持倉及掛單狀態，並預先查好 `ai_digest.txt` 第 3/4 區候選股近 30 日有否增發配股、14 日財報、收購鎖價地雷，連同現有 7 隻持倉過去 24 小時在 X 與權威財經媒體有否重大利空（嚴禁散戶吹水帖），寫入 `/home/box/stock-desk/cache/today_prep.md`。\n"
+        f"   - 同步掃描未來 7 日影響港美股的重大事件（聯儲局議息 FOMC / CPI / 非農 / PCE、重磅科技龍頭財報、AI/FDA/內地政策會議），PATCH 覆寫入 Secret Gist 的 `macro_events.md`（格式：[MACRO_RADAR]\\nUpdated: YYYY-MM-DD HH:MM HKT\\nTonight_Alert: 若今晚有重磅數據寫一句避險提醒否則寫 NONE\\nEvents:\\n- YYYY-MM-DD | 事件與實戰啟示\\n[/MACRO_RADAR]）。\n"
+        f"   - 靜音鐵律：此 20:30 預備 Routine 平時完成後【保持 100% 靜默唔發對話訊息】；唯獨發現現有持倉爆出『權威證實重大利空暗雷』時，先即時發簡短警報去 1:1 對話框！\n"
+        f"2) 【加速 Stock Radar Signal (Webhook) 與 US pre-open】：\n"
+        f"   - 觸發時優先直讀 `/home/box/stock-desk/cache/today_prep.md` 免重複查舊聞（將出卡時間壓縮至 30 秒內！），正規開市建議買入時順手睇富途 OpenD 十檔買賣盤（若上方 +0.5% 有巨型賣盤牆則將 Limit 價微調落賣牆下或貼 VWAP），每次必須發送結果到呢個 1:1 對話框，並將每隻候選股評語 PATCH 入 Gist `grok_decisions.jsonl`（只留最新 20 行）。\n"
+        f"3) 【每日收市同步（16:35 / 05:10 HKT）】：直接 PATCH 覆寫 Gist 內的 `futu_sync.txt`（含 AI 或 PERSONAL 來源標記）。"
     )
     print("\n=======================================================================")
     return 0
@@ -1030,6 +1148,7 @@ def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
     tg_sync = poll_telegram_for_futu_sync()
     remote_sync = poll_remote_futu_sync_url()
     decisions_sync = poll_remote_grok_decisions()
+    macro_sync = poll_remote_macro_events()
     p_state = load_portfolio_state()
     eff_eq = float(p_state.get("equity_hkd") or 400_000.0)
     eff_cash = float(p_state.get("cash_hkd") or 200_000.0)
@@ -1066,6 +1185,7 @@ def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
         "tg_synced": bool(tg_sync),
         "remote_synced": bool(remote_sync),
         "decisions_added": int((decisions_sync or {}).get("added") or 0),
+        "macro_synced": bool(macro_sync),
         "morning_sent": morning_sent,
         "traffic_sent": traffic_sent,
     }
@@ -1344,6 +1464,8 @@ def main(argv: list[str] | None = None) -> int:
         print("[REMOTE_SYNC]", res or "遠端 futu_sync.txt 暫無新變更（或尚未建立）")
         d_res = poll_remote_grok_decisions()
         print("[DECISIONS_SYNC]", d_res or "遠端 grok_decisions.jsonl 暫無新增評語")
+        m_res = poll_remote_macro_events()
+        print("[MACRO_SYNC]", m_res or "遠端 macro_events.md 暫無新變更")
     elif args.poll_decisions:
         d_res = poll_remote_grok_decisions()
         print("[DECISIONS_SYNC]", d_res or "遠端 grok_decisions.jsonl 暫無新增評語")

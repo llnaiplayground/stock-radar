@@ -837,6 +837,7 @@
                 <button type="button" class="btn-more" id="btn-more-toggle" onclick="toggleMoreMenu(event)">⚙️ 更多 ▾</button>
                 <div id="more-dropdown" class="more-dropdown">
                     <button type="button" class="more-item" onclick="switchTab('CUSTOM'); closeMoreMenu();">🔎 單股即時查詢</button>
+                    <button type="button" class="more-item" onclick="togglePanel('macro-panel'); closeMoreMenu();">📅 未來7日市場大事件</button>
                     <button type="button" class="more-item" onclick="togglePanel('backtest-panel'); closeMoreMenu();">📊 2年回測實證參考</button>
                     <button type="button" class="more-item" onclick="copyAiAnalysisPrompt(); closeMoreMenu();">📋 複製當前清單 AI 數據</button>
                     <div class="more-divider"></div>
@@ -940,6 +941,14 @@
                 __SEC_CHECKS_HTML__
             </ul>
             __SEC_FINDINGS_HTML__
+        </div>
+
+        <div id="macro-panel" class="info-panel" style="border-color:#e3b341;">
+            <div class="info-panel-head">
+                <b style="color:#e3b341;">📅 未來 7 日市場宏觀大事件 ＆ 板塊催化日曆（Grok 閒時雷達）</b>
+                <button type="button" class="btn-close-panel" onclick="togglePanel('macro-panel')">✕ 關閉</button>
+            </div>
+            __MACRO_PANEL_BODY_HTML__
         </div>
 
         <div id="excellence-panel" class="info-panel" style="border-color:#a371f7;">

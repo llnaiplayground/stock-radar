@@ -75,6 +75,8 @@ class TestUsOpenHunter(unittest.TestCase):
             uoh, "fetch_us_open_movers", return_value=picked
         ), patch.object(
             uoh, "fetch_upcoming_earnings_days", return_value=45
+        ), patch.object(
+            uoh, "verify_live_intraday_quote_yf", return_value=None
         ), patch("hk_intraday_radar.TELEGRAM_ENABLED", True), patch(
             "hk_intraday_radar.TELEGRAM_BOT_TOKEN", "dummy"
         ), patch(
@@ -166,6 +168,8 @@ class TestUsOpenHunter(unittest.TestCase):
             ), patch.object(
                 uoh, "fetch_upcoming_earnings_days", return_value=50
             ), patch.object(
+                uoh, "verify_live_intraday_quote_yf", return_value=None
+            ), patch.object(
                 uoh, "_post_telegram_message", return_value=True
             ) as mock_tg, patch.object(
                 uoh, "write_and_sync_live_signals"
@@ -209,6 +213,33 @@ class TestUsOpenHunter(unittest.TestCase):
         self.assertLess(idx_mwh, idx_tier_b)
         self.assertLess(idx_tier_b, idx_iag)
         self.assertLess(idx_iag, idx_nov)
+
+    def test_verify_live_quote_filters_out_stale_nyse_yesterday_close(self):
+        # 還原 22:45:00 實戰痛點：IAG / NOV 在 TradingView 延遲源看似 +2.74% / +3.11%，即時真價其實係 -3.71% / -2.37%
+        raw_cands = [
+            {"Ticker": "IAG", "Name": "IAMGOLD", "Close": 18.73, "Chg_Pct": 2.74, "RVOL": 2.02, "VWAP_Diff_Pct": 0.72, "Signal_Tier": "Tier B", "Alloc": 0.05},
+            {"Ticker": "MWH", "Name": "SOLV Energy", "Close": 28.40, "Chg_Pct": 4.22, "RVOL": 4.22, "VWAP_Diff_Pct": 0.96, "Signal_Tier": "Tier A", "Alloc": 0.10},
+            {"Ticker": "NOV", "Name": "NOV", "Close": 18.58, "Chg_Pct": 3.11, "RVOL": 2.48, "VWAP_Diff_Pct": 1.12, "Signal_Tier": "Tier B", "Alloc": 0.05},
+        ]
+        live_map = {
+            "IAG": {"ok": False, "reason": "即時真價 $18.04 (-3.71%) 未達升幅門檻（攔截延遲昨收假訊號）"},
+            "MWH": {"ok": True, "close": 28.45, "vwap": 28.18, "vwap_diff_pct": 0.96, "chg_pct": 4.40},
+            "NOV": {"ok": False, "reason": "即時真價 $18.14 (-2.37%) 未達升幅門檻（攔截延遲昨收假訊號）"},
+        }
+        dt_hk = datetime(2026, 12, 10, 22, 45, tzinfo=HK_TZ)
+        with patch.object(uoh, "verify_live_intraday_quote_yf", side_effect=lambda tk, et_day="": live_map[tk]):
+            picked, skipped = uoh.filter_candidates_with_earnings(
+                raw_cands,
+                check_earnings=False,
+                now_dt=dt_hk,
+                max_pick=3,
+                verify_live_quote=True,
+            )
+        self.assertEqual([p["Ticker"] for p in picked], ["MWH"])
+        self.assertEqual(picked[0]["Close"], 28.45)
+        self.assertEqual(len(skipped), 2)
+        self.assertTrue(any("IAG" in s for s in skipped))
+        self.assertTrue(any("NOV" in s for s in skipped))
 
 
 if __name__ == "__main__":

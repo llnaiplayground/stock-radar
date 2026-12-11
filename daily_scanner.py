@@ -1093,10 +1093,43 @@ def generate_html_report(cache_data: dict, security_report: dict, excellence_rep
     us_reg_cls = "weather-good" if "偏強" in us_reg_txt else ("weather-warn" if "偏弱" in us_reg_txt else "weather-neutral")
     hk_reg_cls = "weather-good" if "偏強" in hk_reg_txt else ("weather-warn" if "偏弱" in hk_reg_txt else "weather-neutral")
 
+    import html as html_lib
+
+    macro_pill_html = ""
+    macro_panel_body_html = "<div style='color:#8b949e; font-size:0.81rem;'>待 Grok 每日 20:30 HKT 閒時自動掃描未來 7 日聯儲局 / CPI / 重磅財報與行業事件（執行 <code>--setup-gist</code> 綁定後自動更新）。</div>"
+    try:
+        from grok_bridge import load_macro_events_cache
+
+        m_data = load_macro_events_cache()
+        m_alert = str(m_data.get("tonight_alert") or "").strip()
+        m_events = m_data.get("events") or []
+        m_upd = html_lib.escape(str(m_data.get("updated_at") or "-"))
+        if m_alert:
+            macro_pill_html = (
+                f'\n        <span class="weather-pill weather-warn" onclick="togglePanel(\'macro-panel\')" '
+                f'style="cursor:pointer;" title="點擊展開未來7日市場大事件">⚡ {html_lib.escape(m_alert[:48])}</span>'
+            )
+        if m_alert or m_events:
+            ev_items = "".join(
+                f"<li style='margin-bottom:5px;'>{html_lib.escape(str(ev))}</li>" for ev in m_events
+            ) or "<li style='color:#8b949e;'>未來 7 日暫無特別重大宏觀事件</li>"
+            alert_box = (
+                f"<div class='verdict-banner verdict-warn' style='margin:6px 0 10px 0;'>⚡ <b>今晚高波動預警</b>：{html_lib.escape(m_alert)}</div>"
+                if m_alert
+                else ""
+            )
+            macro_panel_body_html = (
+                f"<div style='font-size:0.76rem; color:#8b949e; margin-bottom:6px;'>Grok 閒時情報雷達更新：{m_upd}（只作倉位收放與避險參考，嚴禁逆勢買跌股）</div>"
+                f"{alert_box}"
+                f"<ul style='margin:4px 0 4px 18px; padding:0; color:#c9d1d9; font-size:0.82rem;'>{ev_items}</ul>"
+            )
+    except Exception:
+        pass
+
     quick_overview_html = f"""
     <div class="weather-strip overview-grid">
         <span class="weather-pill {us_reg_cls}">🇺🇸 {us_reg_txt}</span>
-        <span class="weather-pill {hk_reg_cls}">🇭🇰 {hk_reg_txt}</span>
+        <span class="weather-pill {hk_reg_cls}">🇭🇰 {hk_reg_txt}</span>{macro_pill_html}
     </div>
     """
 
@@ -1119,6 +1152,7 @@ def generate_html_report(cache_data: dict, security_report: dict, excellence_rep
         "__EXC_BTN_CLS__": exc_btn_cls,
         "__EXC_BTN_TEXT__": exc_btn_text,
         "__EXC_PANEL_BODY_HTML__": exc_panel_body_html,
+        "__MACRO_PANEL_BODY_HTML__": macro_panel_body_html,
         "__DAILY_TOTAL_COUNT__": str(daily_total_count),
         "__WEEKLY_TOTAL_COUNT__": str(weekly_total_count),
         "__QUICK_OVERVIEW_HTML__": quick_overview_html,

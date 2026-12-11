@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 09:53 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 10:20 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-11 09:53 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-11 10:20 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **全面落地「Grok 閒時預製提速 ＋ 未來 7 日宏觀大事件雷達 ＋ 現倉 X 暗雷巡邏 ＋ 富途十檔盤口微調 ＋ 本機美股首 2H 1 秒真價二次核實」五大協同升級（`us_open_hunter.py`、`grok_bridge.py`、`local_advisor.py`、`daily_scanner.py`、`radar_template.html`、`GROK_SYSTEM_PROMPT.md` `v2.5`）**：
+    - **攔截 TradingView 15 分鐘延遲昨收假訊號**：`us_open_hunter.py` 新增 `verify_live_intraday_quote_yf`，於推播前以 `yfinance` 5 分鐘正規盤即時 K 線二次核實真現價與真實當日 `VWAP`（耗時 `<1` 秒），徹底攔截 `09:45:00 ET` 臨界秒 NYSE 延遲昨收假升股（如 `IAG`、`NOV`），幫 Grok 省去逾半無謂查證時間。
+    - **`20:30 HKT` 閒時靜默預製 `today_prep.md` ＋ 現倉 X 暗雷巡邏**：Grok 於每日開市前閒時靜默預查富途現金／最低回報股、`ai_digest.txt` 潛力股 30 日配股財報地雷及 7 隻持倉在 X／權威媒體的突發基本面暗雷（無事 100% 靜音，有權威證實黑天鵝即時報警）；令 `22:45` 實戰出卡只需直讀快取並看一眼富途 OpenD 十檔買賣盤牆微調 Limit 價，出卡速度壓縮至 ~20–30 秒。
+    - **Secret Gist 擴展為三檔情報倉（新增 `macro_events.md`）**：每 30 分鐘自動同步 Grok 閒時整理的未來 7 日聯儲局議息／CPI／非農／重磅財報與政策日曆至本機 `macro_events.json`，聯動網頁頂部 `⚡ 今晚高波動預警` 徽章、`📅 未來7日市場大事件` 面板及 `05:30` 晨間早報。
   - **升級網頁「📊 實戰成績」為「🤖 AI 建議 vs 👤 私人決定 雙軌分帳與並排 PK 比較（方案 A）」（`trade_ledger.py`、`radar_template.html`、`grok_bridge.py`、`GROK_SYSTEM_PROMPT.md` `v2.4`）**：
     - `trades_ledger.csv` 與 `trade_ledger.py` 新增 `source`（`AI` / `PERSONAL`）分類欄位與 `trade_ledger.py tag --id T00X --source PERSONAL|AI` 快速改標指令；目前 `0165.HK`、`GMAB` 歸入 `🤖 AI 建議實戰`，自主買入之 `SHAZ` 歸入 `👤 私人自主決定`。
     - 網頁「📊 實戰成績」預設首屏**純淨只顯示 `🤖 AI 建議實戰` 股票與勝率**（不被私人自主買賣溝淡），頂部提供 `[🤖 AI 建議實戰]`、`[👤 私人自主決定]`、`[⚖️ AI vs 私人 PK 比較]` 三分頁一鍵切換，直接並排比較兩邊出手筆數、組合回報貢獻%、單筆均回報%與勝率%。
