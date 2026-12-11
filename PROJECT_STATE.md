@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 10:36 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 11:05 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-11 10:36 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-11 11:05 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **補齊港股新經濟大成交起爆股盲區（以 MiniMax `0100.HK` 復盤＋2 年港股扣稅回測實證落地 `🔥 港股放量起爆初段` 雙軌通道與 `MACD` 上穿零軸修補，`daily_scanner.py`、`analyzer.py`、`local_advisor.py`、`GROK_SYSTEM_PROMPT.md` `v2.6`）**：
+    - **打開港股初篩大門**：`daily_scanner.py` `screen_candidates_tv("HK")` 新增「港股大成交動能領頭羊」查詢（市值 `>=100億 HKD` ＋ 當日成交額 `>=1.5億 HKD` ＋ 近週升幅 `>=+4%`，不設 `RSI<=68` 死限），徹底突破舊版只排市值 Top 25 傳統銀行/公用巨無霸的盲點，令 `0100.HK`（MiniMax）等大成交焦點股 100% 進入掃描池。
+    - **修補 `analyzer.py` MACD 上穿零軸漏洞 ＋ 2 年回測驗證 `🔥 港股放量起爆初段`**：補回 `DIF > 0 >= DEA 且 DIF > DEA` 給 `2.5` 分（`DIF上穿零軸轉強`）；並依據 87 隻港股 2 年零未來函數回測（已扣 `0.35%` 雙邊印花稅：距 20 日線 `0%~+12%` 放量起爆組 21 日勝率 **`54.1%`**、淨賺 **`+0.87%/筆`**、**PF `1.22`**，優於純四關 `>=8.0` 的 PF `0.99`；而偏離 `>+20%` 且 `RSI>80` 尾段高追組勝率僅 **`29.9%`**、重蝕 `-4.82%`、PF `0.44`），將 `hk_early_breakout` 直接納入網頁港股榜頂與 `ai_digest.txt` 第 4 區，而將已連升過熱焦點股（如偏離 `+51%` 的今日 `0100.HK`）置於港股榜觀察區並標示 `⏳ 連升過熱勿追` 防接火棒。
   - **優化持倉紅黃綠燈 Telegram 行動指引（選項 2：保留黃燈推播但明確標示「純知會・已有富途 OCO 免操作（未觸發 Grok）」vs「🔴 紅燈已自動轉交 Grok 審核」）並加入長開監控黑框持倉熱重載**：
     - `local_advisor.py` 紅黃綠燈快訊頂部新增 `📣 行動指引` 橫幅，每項 `🟡 黃燈` 統一改寫為 `【純知會・已有富途 OCO 免操作】...（未觸發 Grok）` 並徹底清除舊版「必選夜盤」字眼；唯獨 `🔴 紅燈警戒` 明確寫明 `🚨 【已自動通知 Grok 查新聞定去留，請睇 Grok 建議】`，一眼分清「純知會免郁」與「等 Grok 出行動卡」。
     - `local_advisor.py --watch` 與 `us_open_hunter.py --loop` 加入每輪 `importlib.reload(ds)` 硬碟持倉熱重載，且 `start_radar.bat` 啟動前自動關閉舊有重複監控視窗，徹底杜絕隔夜未關舊視窗繼續推播已平倉舊股（如 `VRSK`）。

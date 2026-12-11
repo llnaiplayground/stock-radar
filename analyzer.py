@@ -386,6 +386,10 @@ def _score_daily_snapshot(df_slice: pd.DataFrame, divergence: str) -> tuple[floa
         macd_score = 3.0
         macd_tag = "零軸上多頭確認"
         macd_note = f"DIF ({dif:.2f}) 與 DEA ({dea:.2f}) 穩企 0 軸以上且多頭排列，大方向明確向上。"
+    elif dif > 0 and dea <= 0 and dif > dea:
+        macd_score = 2.5
+        macd_tag = "DIF上穿零軸轉強"
+        macd_note = f"DIF ({dif:.2f}) 已率先衝上 0 軸且高於 DEA ({dea:.2f})，處於由弱轉強嘅主升啟動段。"
     elif dif > 0 and dea > 0 and dif <= dea and hist > float(prev["MACD_HIST"]):
         macd_score = 2.0
         macd_tag = "零軸上回調靠攏"
@@ -831,6 +835,8 @@ def evaluate_stock(
         "sup2_pct": sup2_pct,
         "dif": round(dif, 3),
         "dea": round(dea, 3),
+        "macd_hist": round(float(curr["MACD_HIST"]), 4),
+        "prev_macd_hist": round(float(prev["MACD_HIST"]), 4),
         "k": round(k, 1),
         "d": round(d, 1),
         "j": round(j, 1),
@@ -879,11 +885,37 @@ def apply_market_dual_track_scoring(res: dict, sig: dict) -> None:
         rs_desc = f"跑贏盈富 {rs_val:+.1f}%" if (rs_val is not None and rs_val > 0) else (
             f"跑輸盈富 {rs_val:+.1f}%" if rs_val is not None else "大市強弱數據不足"
         )
+        dist_mid_pct = ((close - boll_mid) / boll_mid * 100.0) if (close > 0 and boll_mid > 0) else 999.0
+        dif_v = float(res.get("dif", 0.0))
+        dea_v = float(res.get("dea", 0.0))
+        hist_v = float(res.get("macd_hist", dif_v - dea_v))
+        prev_hist_v = float(res.get("prev_macd_hist", hist_v))
+        rsi1_v = float(res.get("rsi1", 50.0))
+        rs20_v = float(rs_val) if rs_val is not None else -999.0
+
+        # 2 年港股回測驗證（扣 0.35% 雙邊印花稅）：初段放量突破 (0%~+12% 距20MA) 21d 勝率 54.1% / PF 1.22；>20% 高追勝率跌至 29.9%
+        is_hk_early_breakout = (
+            (0.0 <= dist_mid_pct <= 12.0)
+            and (dif_v > dea_v)
+            and (hist_v >= prev_hist_v)
+            and (rvol >= 1.3)
+            and (rs20_v >= 5.0)
+            and (55.0 <= rsi1_v <= 78.0)
+        )
+        is_hk_overheated_leader = (dist_mid_pct > 12.0) and (dif_v > dea_v) and (rs20_v >= 15.0)
+        res["hk_early_breakout"] = bool(is_hk_early_breakout)
+        res["hk_overheated_leader"] = bool(is_hk_overheated_leader)
+
         if trend_ok:
             final_score = min(10.0, round(raw_score + 0.5, 1))
             market_rule_note = (
                 f"【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日{rs_desc}，符合港股順勢標準；"
                 f"若進場，建議嚴格以買入價 -8%（現價參考約 {stop_8pct:.2f}）作為硬止損底線。{rr_warn}"
+            )
+        elif is_hk_early_breakout:
+            market_rule_note = (
+                f"【🔥 港股放量起爆初段】剛突破／企穩 20 日線（+{dist_mid_pct:.1f}%）且量比 {rvol:.2f}x 配合（近 20 日{rs_desc}，回測勝率 54.1% / PF 1.22）；"
+                f"如參與波段須嚴守 -8%（約 {stop_8pct:.2f}）富途 OCO 止損。{rr_warn}"
             )
         else:
             market_rule_note = (

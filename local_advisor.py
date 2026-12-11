@@ -552,7 +552,7 @@ def collect_daily_swing_picks(
     hk_picks = [
         it for it in hk_all
         if not ds._is_excluded_digest_candidate(it, "HK", held_set)
-        and float(it.get("total_score") or 0.0) >= 8.0
+        and (float(it.get("total_score") or 0.0) >= 8.0 or bool(it.get("hk_early_breakout")))
     ]
     if not hk_picks:
         hk_picks = [
@@ -1059,7 +1059,7 @@ def build_local_brief(
     hk_picks = [
         it for it in hk_all
         if not ds._is_excluded_digest_candidate(it, "HK", held_set)
-        and float(it.get("total_score") or 0.0) >= 8.0
+        and (float(it.get("total_score") or 0.0) >= 8.0 or bool(it.get("hk_early_breakout")))
     ]
     if not hk_picks:
         hk_picks = [

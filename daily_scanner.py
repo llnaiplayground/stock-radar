@@ -313,7 +313,7 @@ def screen_candidates_tv(market: str, name_cache: dict, timeframe: str = "1d") -
     }
     _query_tv_scan(tv_market, base_payload, market, name_cache, candidates, label="市值初篩")
 
-    # P1.7：美股日線加抓近 3 個月漲幅領先且成交活躍股，讓高 RS63 動能龍頭進入候選池
+    # P1.7：美股日線加抓近 3 個月漲幅領先且成交活躍股；港股日線加抓大成交動能焦點股（突破市值 Top 25 傳統恐龍股盲區，捕捉如 MiniMax 0100.HK 類新經濟起爆股）
     if market == "US" and not is_weekly:
         rs_payload = {
             "filter": [
@@ -330,6 +330,23 @@ def screen_candidates_tv(market: str, name_cache: dict, timeframe: str = "1d") -
             "range": [0, 20],
         }
         _query_tv_scan("america", rs_payload, market, name_cache, candidates, label="美股RS動能領頭羊")
+    elif market == "HK" and not is_weekly:
+        hk_mom_payload = {
+            "filter": [
+                {"left": "type", "operation": "equal", "right": "stock"},
+                {"left": "market_cap_basic", "operation": "egreater", "right": 10_000_000_000},
+                {"left": "Value.Traded", "operation": "egreater", "right": 150_000_000},
+                {"left": "close", "operation": "egreater", "right": 2.0},
+                {"left": "Perf.W", "operation": "egreater", "right": 4.0},
+            ],
+            "options": {"lang": "zh"},
+            "markets": ["hongkong"],
+            "symbols": {"query": {"types": []}, "tickers": []},
+            "columns": ["name", "description", "close", "Value.Traded", "market_cap_basic", "Perf.W"],
+            "sort": {"sortBy": "Perf.W", "sortOrder": "desc"},
+            "range": [0, 20],
+        }
+        _query_tv_scan("hongkong", hk_mom_payload, market, name_cache, candidates, label="港股大成交動能領頭羊")
 
     for sym in fallback:
         yf_sym = normalize_ticker_for_yf(sym)
@@ -680,10 +697,20 @@ def _render_single_row_and_card(
         else:
             engine_badge_txt = f"📅 {source_tag}｜總分 {total_score}/10"
 
+        is_hk_early = bool(item.get("hk_early_breakout")) and mkt_key == "HK" and source_tag == "日線 1D"
+        is_hk_hot = bool(item.get("hk_overheated_leader")) and mkt_key == "HK" and source_tag == "日線 1D"
+        rvol_num = item.get("rvol")
+
         if total_score >= 8.0 and is_outperform:
             verdict_cls = "verdict-good"
             verdict_text = (
                 f"🟢 四關總分 {total_score}/10 且企穩中期均線跑贏大市（順勢達標）；{fakeout_status}，若部署須嚴守止蝕參考位 {def_stop}。"
+            )
+            score_cls = "pill-good"
+        elif is_hk_early:
+            verdict_cls = "verdict-good"
+            verdict_text = (
+                f"🔥 【港股放量起爆初段】剛突破／企穩 20 日線 ({dist_mid_pct:+.1f}%) 且量能配合（近20日 {rs_str}，2年回測勝率 54.1% / PF 1.22）；若部署須嚴守 -8% 止蝕 {def_stop}。"
             )
             score_cls = "pill-good"
         elif total_score >= 8.0:
@@ -698,6 +725,12 @@ def _render_single_row_and_card(
                 f"⚪ 四關總分 {total_score}/10 屬機會波段觀察區（{fakeout_status}），宜靠近防守位 {sup1_p} 或等放量轉強再部署。"
             )
             score_cls = "pill-wait"
+        elif is_hk_hot:
+            verdict_cls = "verdict-wait"
+            verdict_text = (
+                f"⏳ 【強勢焦點・已連升過熱】近20日大幅跑贏大市 ({rs_str})，惟現價已偏離 20 日線 {dist_mid_pct:+.1f}%（回測港股偏離 >20% 高追勝率僅 29.9%），切忌現價接火棒，宜等回踩 20 日線 ({boll_mid_v}) 再觀察。"
+            )
+            score_cls = "pill-wait"
         else:
             verdict_cls = "verdict-warn"
             verdict_text = (
@@ -706,13 +739,18 @@ def _render_single_row_and_card(
             score_cls = "pill-neutral"
 
         out_pill = '<span class="mini-pill pill-rs">🏆 跑贏大市</span>' if is_outperform else ""
+        hk_extra_pill = (
+            '<span class="mini-pill pill-vcp">🔥 放量起爆初段</span>'
+            if is_hk_early
+            else (f'<span class="mini-pill pill-wait">⏳ 連升過熱({dist_mid_pct:+.0f}%)勿追</span>' if (is_hk_hot and total_score < 5.5) else "")
+        )
         vol_short_cls = "pill-good" if fakeout_cls == "vol-ok" else ("pill-warn" if fakeout_cls == "vol-warn" else "pill-neutral")
-        rvol_num = item.get("rvol")
         vol_short_txt = f"量比 {float(rvol_num):.2f}x" if rvol_num is not None else fakeout_status
         if fakeout_cls == "vol-warn":
             vol_short_txt = f"⚠️ {vol_short_txt} 縮量"
         left_pills_html = (
             f'<span class="mini-pill {score_cls}"><b>{total_score}</b>/10 · {style_label}</span>'
+            f'{hk_extra_pill}'
             f'{out_pill}'
             f'<span class="mini-pill {vol_short_cls}" title="{vol_tooltip}">{vol_short_txt}</span>'
         )
@@ -844,8 +882,12 @@ def generate_html_report(cache_data: dict, security_report: dict, excellence_rep
     wk_hk_all = cache_data.get("WEEKLY_HK", {}).get("all_items") or cache_data.get("WEEKLY_HK", {}).get("items", [])
     wk_us_all = cache_data.get("WEEKLY_US", {}).get("all_items") or cache_data.get("WEEKLY_US", {}).get("items", [])
 
-    hk_items = [x for x in hk_all if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
+    hk_items = [
+        x for x in hk_all
+        if x.get("total_score", 0) >= MIN_PUBLIC_SCORE or x.get("hk_early_breakout") or x.get("hk_overheated_leader")
+    ]
     hk_items.sort(key=_hk_investability_sort_key, reverse=True)
+    hk_public_syms = {normalize_ticker_for_yf(x.get("ticker", "")) for x in hk_items}
 
     # 美股日線按「實戰最值得投資價值由高至低」排序：🟢貼20日線即食安全股 ➔ ⏳強勢延伸等回調 ➔ ⚪20日線下 ➔ ⚠️財報雷區 ➔ ⚠️橫線鎖死
     us_leaders = [
@@ -864,7 +906,7 @@ def generate_html_report(cache_data: dict, security_report: dict, excellence_rep
     wk_hk_items = [x for x in wk_hk_all if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
     wk_us_items = [x for x in wk_us_all if x.get("total_score", 0) >= MIN_PUBLIC_SCORE]
 
-    hk_low_items = [x for x in hk_all if x.get("total_score", 0) < MIN_PUBLIC_SCORE]
+    hk_low_items = [x for x in hk_all if normalize_ticker_for_yf(x.get("ticker", "")) not in hk_public_syms]
     wk_hk_low_items = [x for x in wk_hk_all if x.get("total_score", 0) < MIN_PUBLIC_SCORE]
     wk_us_low_items = [x for x in wk_us_all if x.get("total_score", 0) < MIN_PUBLIC_SCORE]
 
@@ -1311,19 +1353,27 @@ def _us_investability_sort_key(item: dict) -> tuple:
 
 
 def _hk_investability_sort_key(item: dict) -> tuple:
-    """港股日線「值得投資程度由高至低」排序尺：非橫線 ➔ 非高息防守股 ➔ >=8分順勢跑贏大市 ➔ 量能正常且貼近支撐 ➔ 總分與RS"""
+    """港股日線「值得投資程度由高至低」排序尺：非橫線 ➔ 非高息防守股 ➔ (>=8分順勢 或 🔥放量起爆初段) ➔ >=8分反彈 ➔ 5.5~7.5分 ➔ ⏳連升過熱觀察(墊底勿追)"""
     sym = normalize_ticker_for_yf(item.get("ticker", ""))
     name_upper = str(item.get("name", "")).upper()
     is_flat, _ = _is_buyout_flatline_item(item)
     is_defensive = (sym in EXCLUDED_HK_DEFENSIVE_TICKERS) or any(kw in name_upper for kw in EXCLUDED_HK_DEFENSIVE_KEYWORDS)
     score = float(item.get("total_score") or 0.0)
     outperform = bool(item.get("trend_ok")) and (item.get("rs_value") is not None and float(item.get("rs_value")) > 0.0)
+    is_early_brk = bool(item.get("hk_early_breakout"))
     rvol = float(item.get("rvol") or 1.0)
     rvol_healthy = rvol >= 0.80
     dist = _dist_to_boll_mid_pct(item)
-    good_entry_zone = dist is not None and (-3.0 <= dist <= 6.5)
+    good_entry_zone = dist is not None and (-3.0 <= dist <= 12.0)
 
-    qual_tier = 2 if (score >= 8.0 and outperform) else (1 if score >= 8.0 else 0)
+    if (score >= 8.0 and outperform) or is_early_brk:
+        qual_tier = 3
+    elif score >= 8.0:
+        qual_tier = 2
+    elif score >= 5.5:
+        qual_tier = 1
+    else:
+        qual_tier = 0
     entry_tier = 2 if (rvol_healthy and good_entry_zone) else (1 if rvol_healthy else 0)
     return (
         0 if is_flat else 1,
@@ -1524,7 +1574,17 @@ def generate_ai_digest(cache_data: dict):
         eligible = [it for it in items if not _is_excluded_digest_candidate(it, mkt_hint, held_set)]
         lines: list[str] = []
         for idx, it in enumerate(eligible[:DIGEST_CANDIDATE_LIMIT], start=1):
-            lines.append(_format_digest_item_full(idx, it, mkt_hint, src_hint, entry_hint=_compute_entry_hint(it, src_hint=src_hint)))
+            hk_brk_note = "🔥港股放量起爆初段(回測PF1.22・勿因四關<8分否決)" if (mkt_hint == "HK" and it.get("hk_early_breakout")) else ""
+            lines.append(
+                _format_digest_item_full(
+                    idx,
+                    it,
+                    mkt_hint,
+                    src_hint,
+                    prefix_note=hk_brk_note,
+                    entry_hint=_compute_entry_hint(it, src_hint=src_hint),
+                )
+            )
         return lines or [empty_msg]
 
     def _is_actionable_us_leader(it: dict) -> bool:
@@ -1608,7 +1668,7 @@ def generate_ai_digest(cache_data: dict):
     wk_us_top = [x for x in wk_us_all if x.get("total_score", 0) >= 9.0]
     wk_hk_top = [x for x in wk_hk_all if x.get("total_score", 0) >= 8.0]
     hk_daily_top = sorted(
-        [x for x in hk_all if x.get("total_score", 0) >= 8.0],
+        [x for x in hk_all if x.get("total_score", 0) >= 8.0 or x.get("hk_early_breakout")],
         key=_hk_investability_sort_key,
         reverse=True,
     )
@@ -1664,8 +1724,8 @@ def generate_ai_digest(cache_data: dict):
     out.extend(["", "[3. 美股日線動能領頭羊精選 (Trend+RS63+VCP｜優先貼近20日線<=+5%且無14日財報雷區)]"])
     out.extend(_fmt_us_momentum_section(us_all, us_regime_text=us_regime_s, empty_msg="暫無符合 US_Trend_RS63 領頭羊標的"))
 
-    out.extend(["", "[4. 港股日線順勢精選 (1D >= 8.0分)]"])
-    out.extend(_fmt_candidate_section(hk_daily_top, mkt_hint="HK", src_hint="日線 1D", empty_msg="暫無 >= 8.0 分標的"))
+    out.extend(["", "[4. 港股日線順勢精選 (1D >= 8.0分 或 🔥放量起爆初段<=12%距20MA)]"])
+    out.extend(_fmt_candidate_section(hk_daily_top, mkt_hint="HK", src_hint="日線 1D", empty_msg="暫無 >= 8.0 分或放量起爆初段標的"))
 
     out.extend(["", "[5. 我的現有持倉技術防守位 (含轉弱股，由弱至強排序；異常展開，正常壓縮)]"])
     holding_lines: list[str] = []

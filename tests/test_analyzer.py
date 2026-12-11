@@ -122,6 +122,36 @@ class TestAnalyzer(unittest.TestCase):
         self.assertGreater(bars[-1][6], bars[-1][5])
         self.assertGreater(bars[-1][5], bars[-1][7])
 
+    def test_hk_early_breakout_vs_overheated_leader_detection(self):
+        # 1) MiniMax 起爆初段 (距20MA +4.8%, DIF>DEA 紅柱擴張, RVOL 1.8x, RS20 +12%, RSI6 67.7)
+        early_res = {
+            "market": "HK",
+            "timeframe": "1d",
+            "total_score": 4.5,
+            "prev_score": 3.0,
+            "close": 132.6,
+            "boll_mid": 126.5,
+            "res1_price": 152.0,
+            "sup1_price": 126.5,
+            "rvol": 1.8,
+            "dif": -10.0,
+            "dea": -14.0,
+            "macd_hist": 8.0,
+            "prev_macd_hist": 4.8,
+            "rsi1": 67.7,
+            "summary_comment": "【觀察】起爆測試",
+        }
+        apply_market_dual_track_scoring(early_res, {"trend_ok": False, "rs_value": 12.0})
+        self.assertTrue(early_res["hk_early_breakout"])
+        self.assertFalse(early_res["hk_overheated_leader"])
+        self.assertIn("港股放量起爆初段", early_res["summary_comment"])
+
+        # 2) 連升多日尾段過熱 (+51% 距20MA, RSI6 86.8) -> 標為 overheated_leader 嚴禁高追
+        hot_res = dict(early_res, close=197.0, boll_mid=130.0, dif=5.5, dea=-6.9, rsi1=86.8)
+        apply_market_dual_track_scoring(hot_res, {"trend_ok": True, "rs_value": 26.4})
+        self.assertFalse(hot_res["hk_early_breakout"])
+        self.assertTrue(hot_res["hk_overheated_leader"])
+
 
 if __name__ == "__main__":
     unittest.main()

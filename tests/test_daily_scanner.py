@@ -336,6 +336,38 @@ class TestDailyScannerDigest(unittest.TestCase):
         self.assertNotIn("總分:2.5/10", sec3)
         self.assertNotIn("四關:", sec3)
 
+    def test_hk_active_momentum_screen_and_early_breakout_digest(self):
+        mcap_resp = MagicMock()
+        mcap_resp.json.return_value = {"data": [{"s": "HKEX:700", "d": ["700", "騰訊控股"]}]}
+        mom_resp = MagicMock()
+        mom_resp.json.return_value = {"data": [{"s": "HKEX:100", "d": ["100", "MiniMax Group, Inc"]}]}
+
+        with patch.object(ds.requests, "post", side_effect=[mcap_resp, mom_resp]) as mock_post, patch.object(
+            ds, "resolve_stock_name", side_effect=lambda sym, **kw: kw.get("raw_name") or sym
+        ):
+            out = ds.screen_candidates_tv("HK", name_cache={}, timeframe="1d")
+        self.assertEqual(mock_post.call_count, 2)
+        hk_syms = [t for t, _ in out]
+        self.assertIn("0100.HK", hk_syms)
+
+        hk_brk_item = _make_item("0100.HK", "MiniMax", 132.6, 4.5, 152.0, 126.5, 126.5, trend_ok=False, rs_value=12.5)
+        hk_brk_item["hk_early_breakout"] = True
+        cache_digest = {
+            "market_regime": {"US": "SPY 720 [🟢偏強]", "HK": "02800.HK 22.8 [🟢偏強]"},
+            "WEEKLY_US": {"all_items": []},
+            "WEEKLY_HK": {"all_items": []},
+            "US": {"all_items": []},
+            "HK": {"all_items": [hk_brk_item]},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_path = os.path.join(tmpdir, "ai_digest.txt")
+            with patch.object(ds, "AI_DIGEST_PATH", out_path):
+                ds.generate_ai_digest(cache_digest)
+            with open(out_path, "r", encoding="utf-8") as f:
+                txt = f.read()
+        self.assertIn("0100.HK(MiniMax)", txt)
+        self.assertIn("🔥港股放量起爆初段", txt)
+
 
 if __name__ == "__main__":
     unittest.main()
