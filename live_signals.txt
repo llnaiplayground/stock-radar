@@ -1,4 +1,4 @@
-=== STOCK-RADAR LIVE SIGNALS (2026-12-11 22:48 HKT) ===
-[美股開市首2H 5日短波段訊號]
-美股開市初段 5 日波段候選（2026-12-11 22:48 HKT｜Tier A 置頂，Tier C 弱量/追高已剔除）
-1. [Tier A 10%倉] DAL (Delta Air Lines) | 現價 $83.92 (+4.66%) | 時段量比 2.80x | VWAP乖離 +0.00% | 富途OCO止損 $78.05 (-7%) / 止盈 $92.31~$96.51 | 🔥 行業資金共振：航運與物流（同細分業 5 隻齊升企穩VWAP）
+=== STOCK-RADAR LIVE SIGNALS (2026-12-11 23:06 HKT) ===
+[持倉紅燈緊急去留審核]
+🔴 COST(Costco Wholesale Corporation) 現:1057.84 (-0.80%) 分:2.5/10
+  👉 已破防守1！即查 Stop-Limit 觸發 1032.19 / 限價 1023.93（GTC【嚴禁夜盤】）或考慮賣弱換強
