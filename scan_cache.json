@@ -64527,7 +64527,8 @@
     "2162.HK": "Keymed Biosciences, Inc.",
     "3998.HK": "Bosideng International Holdings Limited",
     "0780.HK": "Tongcheng Travel Holdings Limited",
-    "2400.HK": "XD, Inc."
+    "2400.HK": "XD, Inc.",
+    "DUOL": "Duolingo, Inc."
   },
   "CUSTOM": {
     "3988.HK": {
@@ -65808,15 +65809,530 @@
       "badge_text": "HK中趨勢+RS20 | 均線回調觀察 · RS +4.03%",
       "raw_four_gate_score": 6.0,
       "queried_at": "2026-12-11 06:22 HKT"
+    },
+    "DUOL": {
+      "ticker": "DUOL",
+      "name": "Duolingo, Inc.",
+      "market": "US",
+      "timeframe": "1d",
+      "close": 166.57,
+      "chg_pct": 5.7,
+      "total_score": 9.5,
+      "prev_score": 7.0,
+      "score_diff": 2.5,
+      "compare_unit": "較上日",
+      "session_badge": "已收市確認",
+      "rvol": 0.09,
+      "rr_ratio": 0.59,
+      "fakeout_status": "量比 0.09x (縮量反彈)",
+      "fakeout_cls": "vol-warn",
+      "style_label": "嚴格順勢精選",
+      "style_badge": "badge-strict",
+      "boll_score": 2.0,
+      "macd_score": 3.0,
+      "kdj_score": 2.0,
+      "rsi_score": 2.0,
+      "boll_max": 2,
+      "macd_max": 3,
+      "kdj_max": 3,
+      "rsi_max": 2,
+      "boll_tag": "企穩中軌強勢區",
+      "macd_tag": "零軸上多頭確認",
+      "kdj_tag": "中軸金叉推進",
+      "rsi_tag": "氣力充沛無背離",
+      "boll_mid": 157.55,
+      "boll_up": 171.87,
+      "boll_low": 143.22,
+      "res1_price": 171.87,
+      "res1_label": "BOLL上軌",
+      "res1_pct": 3.2,
+      "res2_price": 175.56,
+      "res2_label": "60日波段頂",
+      "res2_pct": 5.4,
+      "sup1_price": 157.55,
+      "sup1_label": "BOLL中軌",
+      "sup1_pct": -5.4,
+      "sup2_price": 125.12,
+      "sup2_label": "30日心理底",
+      "sup2_pct": -24.9,
+      "dif": 3.7,
+      "dea": 2.969,
+      "macd_hist": 1.462,
+      "prev_macd_hist": 1.0936,
+      "k": 66.9,
+      "d": 65.1,
+      "j": 70.5,
+      "rsi1": 61.3,
+      "divergence": "底背離支持",
+      "summary_comment": "【嚴格順勢精選｜總分 9.5/10（較上日 7.0/10）】【🇺🇸 美股強勢趨勢 +0.5 分】中長線上升趨勢完整且近 3 個月跑贏標普 +17.6%；現價已升離 20 日平均線（157.55）較遠，切忌盲目高追，宜等股價回落靠近 20 日線企穩先考慮。【⚠️ 賺蝕空間提醒】現價貼近第一阻力 171.87，潛在賺蝕比僅 1 : 0.6，宜等回落靠近 20 日線或放量突破後再部署。 【量價提醒】上日雖收升但量比僅 0.09x，後續需補量先能延續升勢。 1. BOLL：現價 166.57 企穩喺布林中軌 (157.55) 之上，處於強勢賽道，上方阻力留意上軌 171.87。 2. MACD：DIF (3.70) 與 DEA (2.97) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (66.9) > D (65.1) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 企穩 61.3（50 中軸強勢區且未過熱），底背離支持，續航力充足。 【持倉參考】上行壓力留意 171.87（BOLL上軌，+3.2%）及前頂 175.56（+5.4%）；下行心理防守位留意 157.55（BOLL中軌，-5.4%）及近期低位 125.12（-24.9%）（⚠️ 潛在賺蝕比約 1 : 0.6，距離上方阻力較近，慎防高追撞頂）。",
+      "chart_bars": [
+        [
+          "2026-10-09",
+          150.61,
+          152.46,
+          148.52,
+          149.92,
+          146.743,
+          155.35,
+          138.135
+        ],
+        [
+          "2026-10-12",
+          149.85,
+          150.495,
+          147.5,
+          147.74,
+          146.573,
+          154.957,
+          138.188
+        ],
+        [
+          "2026-10-13",
+          146.1,
+          149.06,
+          139.76,
+          140.1,
+          145.882,
+          154.004,
+          137.759
+        ],
+        [
+          "2026-10-14",
+          137.745,
+          141.43,
+          135.42,
+          139.73,
+          145.46,
+          153.932,
+          136.987
+        ],
+        [
+          "2026-10-15",
+          138.85,
+          150.23,
+          138.253,
+          148.93,
+          145.551,
+          154.131,
+          136.971
+        ],
+        [
+          "2026-10-16",
+          150.37,
+          151.48,
+          140.86,
+          141.76,
+          145.544,
+          154.136,
+          136.952
+        ],
+        [
+          "2026-10-19",
+          138.8,
+          142.575,
+          137.53,
+          142.11,
+          145.179,
+          153.701,
+          136.656
+        ],
+        [
+          "2026-10-20",
+          141.98,
+          143.34,
+          139.003,
+          139.58,
+          144.772,
+          153.545,
+          135.999
+        ],
+        [
+          "2026-10-21",
+          138.08,
+          141.83,
+          137.11,
+          137.32,
+          144.339,
+          153.668,
+          135.01
+        ],
+        [
+          "2026-10-22",
+          137.72,
+          143.64,
+          137.72,
+          141.39,
+          144.021,
+          153.297,
+          134.745
+        ],
+        [
+          "2026-10-23",
+          139.5,
+          146.0,
+          137.86,
+          143.04,
+          143.998,
+          153.281,
+          134.714
+        ],
+        [
+          "2026-10-26",
+          140.72,
+          141.5,
+          134.53,
+          138.6,
+          144.213,
+          152.757,
+          135.668
+        ],
+        [
+          "2026-10-27",
+          137.29,
+          142.52,
+          136.51,
+          141.31,
+          144.147,
+          152.759,
+          135.535
+        ],
+        [
+          "2026-10-28",
+          139.79,
+          141.99,
+          132.255,
+          135.21,
+          143.788,
+          153.222,
+          134.353
+        ],
+        [
+          "2026-10-29",
+          132.68,
+          136.7,
+          131.945,
+          136.39,
+          143.279,
+          153.147,
+          133.41
+        ],
+        [
+          "2026-10-30",
+          135.21,
+          135.4,
+          130.699,
+          131.59,
+          142.645,
+          153.73,
+          131.559
+        ],
+        [
+          "2026-11-02",
+          131.8,
+          139.95,
+          131.17,
+          135.27,
+          142.053,
+          153.385,
+          130.721
+        ],
+        [
+          "2026-11-03",
+          132.87,
+          135.8,
+          125.12,
+          128.0,
+          141.047,
+          153.555,
+          128.538
+        ],
+        [
+          "2026-11-04",
+          159.995,
+          175.56,
+          157.001,
+          161.27,
+          141.524,
+          156.172,
+          126.876
+        ],
+        [
+          "2026-11-05",
+          162.25,
+          167.81,
+          153.01,
+          157.02,
+          141.814,
+          157.417,
+          126.211
+        ],
+        [
+          "2026-11-06",
+          156.78,
+          161.48,
+          153.97,
+          160.42,
+          142.339,
+          159.615,
+          125.063
+        ],
+        [
+          "2026-11-09",
+          160.0,
+          166.89,
+          153.0,
+          154.25,
+          142.665,
+          160.569,
+          124.76
+        ],
+        [
+          "2026-11-10",
+          154.5,
+          158.264,
+          153.46,
+          156.67,
+          143.493,
+          162.354,
+          124.632
+        ],
+        [
+          "2026-11-11",
+          155.3,
+          165.88,
+          152.15,
+          164.12,
+          144.713,
+          165.498,
+          123.927
+        ],
+        [
+          "2026-11-12",
+          161.975,
+          162.73,
+          156.571,
+          157.42,
+          145.137,
+          166.586,
+          123.688
+        ],
+        [
+          "2026-11-13",
+          158.96,
+          166.65,
+          156.739,
+          165.31,
+          146.315,
+          169.415,
+          123.214
+        ],
+        [
+          "2026-11-16",
+          165.24,
+          173.065,
+          162.0,
+          168.75,
+          147.647,
+          172.62,
+          122.673
+        ],
+        [
+          "2026-11-17",
+          167.5,
+          167.52,
+          158.17,
+          160.08,
+          148.672,
+          173.918,
+          123.425
+        ],
+        [
+          "2026-11-18",
+          159.43,
+          164.2,
+          157.81,
+          160.29,
+          149.82,
+          174.986,
+          124.654
+        ],
+        [
+          "2026-11-19",
+          160.0,
+          162.81,
+          148.57,
+          149.38,
+          150.219,
+          175.089,
+          125.35
+        ],
+        [
+          "2026-11-20",
+          146.82,
+          149.15,
+          143.41,
+          145.02,
+          150.319,
+          175.089,
+          125.548
+        ],
+        [
+          "2026-11-23",
+          148.0,
+          151.94,
+          145.5,
+          147.1,
+          150.744,
+          174.981,
+          126.506
+        ],
+        [
+          "2026-11-24",
+          146.58,
+          152.26,
+          145.9,
+          146.92,
+          151.024,
+          174.946,
+          127.102
+        ],
+        [
+          "2026-11-25",
+          145.23,
+          156.28,
+          141.93,
+          153.45,
+          151.936,
+          174.742,
+          129.13
+        ],
+        [
+          "2026-11-27",
+          154.15,
+          157.34,
+          153.28,
+          155.34,
+          152.883,
+          174.574,
+          131.193
+        ],
+        [
+          "2026-11-30",
+          154.86,
+          155.07,
+          146.762,
+          151.73,
+          153.89,
+          173.281,
+          134.5
+        ],
+        [
+          "2026-12-01",
+          150.09,
+          159.91,
+          149.13,
+          158.54,
+          155.054,
+          172.535,
+          137.573
+        ],
+        [
+          "2026-12-02",
+          157.48,
+          158.1,
+          147.7,
+          151.66,
+          156.237,
+          168.723,
+          143.751
+        ],
+        [
+          "2026-12-03",
+          149.0,
+          157.14,
+          145.81,
+          155.98,
+          155.972,
+          168.243,
+          143.702
+        ],
+        [
+          "2026-12-04",
+          155.09,
+          168.08,
+          155.05,
+          161.3,
+          156.186,
+          168.67,
+          143.703
+        ],
+        [
+          "2026-12-07",
+          164.68,
+          171.45,
+          161.401,
+          162.92,
+          156.311,
+          169.01,
+          143.613
+        ],
+        [
+          "2026-12-08",
+          160.75,
+          167.065,
+          159.4,
+          165.65,
+          156.881,
+          170.169,
+          143.594
+        ],
+        [
+          "2026-12-09",
+          166.61,
+          173.48,
+          165.1,
+          167.4,
+          157.418,
+          171.472,
+          143.364
+        ],
+        [
+          "2026-12-10",
+          165.0,
+          167.5,
+          155.56,
+          157.59,
+          157.091,
+          170.807,
+          143.376
+        ],
+        [
+          "2026-12-11",
+          167.38,
+          170.99,
+          165.74,
+          166.57,
+          157.549,
+          171.875,
+          143.223
+        ]
+      ],
+      "trend_ok": true,
+      "rs_value": 17.58,
+      "vcp_tight": false,
+      "near_sma20": false,
+      "badge_text": "US趨勢+RS63 · RS +17.58%",
+      "raw_four_gate_score": 9.0,
+      "queried_at": "2026-12-11 22:35 HKT"
     }
   },
   "encrypted_friend_stats": {
     "v": 1,
     "alg": "AES-256-GCM-PBKDF2",
     "iter": 100000,
-    "salt": "Uify2WKcRU/+KCtdnsKPwQ==",
-    "iv": "jWEwVE47dtw7IMvM",
-    "ct": "3FnQ7wxxgtH5ud5F6Ahn8xUaWlmsWw+o8x0wXW5vqcckKph8MQDkBtc01XQo1X6cQy1BV2wqkMmcPnyc+JRTYiIGkZlKnHngvifOnngOQvUS6y+1X1KgVWvnBt2IZm+6+RUVaZ/3maHbYuJcfGHYsV3p0uDtjkuUlIdrJIdoLJDjK5/0CCqxfOgOqcY7lnPmZhFs89knv6mt9MocQXdKem9lHZWA9A1mELqKmkXetvNxSKqGwi8/ioh6Cmhfox1oRYWGdXWB1ve9H8Ka8lIFc3UQFmMQhkjFLV7wfFUfZOhg10rDeLDul1T5axv3s56uDDuCcY0dTWtIyoPH+P/0XuEj45/Q26rbPiSYG1g6/6tRajY8/EaxG9XqlUk2VKjSLeugrNzmVI7Be3tORrlbnTaDNhZeQ18IN2E5OI+WgpsnKjYXVr4+kJxTcI8qnX2OcrEMRaZ9PROQ0odkmEwFqcLW1WEOCHOqUgkRyNnrk0my2uly4ChVGmqQSlC7lQ1auvv1LuFuC4xJQmsnSjPk7Ii/8xTJ7r8PmpEf+N2WZzH/8hgjCIhw2aAjytI4+Hao4IZnhv+HbPZXDlwtUheXusAjfMeI4H0GaA6GD/mQEvGw/7BgDYnv1AHZnTXy+MeLPjAlbV9jPBscTQUX9UjBLm5fMSliV8gv6EbHMdPYQdGbi0ppFHT7OpsElKHhixE5Sg9EhajJy2Ls6zXItdC3ZoS6VBZX1lg0ESb4oTuUVTwdW3SXMGE+MmXwo+3Us5GPVdedkYz9OSa1S/gpMj+VxzzocJcOmngIOgBCVkZPXJ7hDBG+vnyy1J2VEQcgDkM8vpS3oBkb4wMyZ+WRdH4eZ1i9aY8dRmSHb5UkU3IwadcOeS+/g40K+spNfYViWKsSlIcFyt95FLxskY8ZQVjg"
+    "salt": "cKrERWg0cW3MSU0C180OZw==",
+    "iv": "isbVEy2wVcwiTL6S",
+    "ct": "EZzF4eX3QtMxDp2LDVuGIPJN1oDHW6jU51KCDZJGEIFaDsr8laLzuG8XCQ4JCBHSScpOs9IAj7rIDGNBiLESoEm7aCN5q7xInbvIhAHwFAZ2jIzH/lwcch1hP1udEwNEZJVXR2N6nwFuGYgCy4AHHvue8HTmzKz09tD5DC/8/i0zUyGenYsWvUom2p6R45xIybe5tX3q6dUfAQkgaaxwJwrqSXZAV86LiKJ9NDI5ynLeP+xpZQsn0GiHcavxmh4gn0bsYhomoNR2Rv+0tCQEly8+vEpRgiW67OtGBR+JVL3Y96/yeI2oGnNV11QSvQOTk+GQ+MbmQUbZzA7f7XYZMQD/Uqx6OOSGJLrXkEDnQKr6SqDO5wchN3LE8yeGd07mcqXPPXwTux+CiqJ12If/8DaVIVJ1AQxMwVloeM+H4VXYtz41o+AWizKyXj5llbEGnxL2Fvfdm+eN2no7acmW000OSBd00H4sHMSEz7iBChdig9oYG41brm6z8foSG9mnPtezOdFtSqI3zgqV7HMQX0jv+BwtZOFDSoOGZuF1Na0f/olKWyYGhv/mUAu0R/ZVLOFueUdFQZy1UZaPiYsLASWcaxqIRAIQsFonIJNlShe8Wwrmbmu+RLmKxhAVuZHXWfKuZQ0IwGZWfYd0kktkRLWD8keRNaBq4jaCQuc9qYABkIvv6XmQimAhGGnQr6ijmRhLZHc9NGPAxR88VgMZ7hCDfkxwyQxi/rFOPw95f9G9ewoypaNun6GYocXeh21q+9KlPCXU0n6ws6q5sjC3rAaqs4q1pUVPgbSHH/l7QQCl9s2JpjE7Nli13bjfr4BC7Lbp/ZWxDp8ogGbdGOjZknPADLOEi3hUeT8Ehc/DATGiNeA0+7JKnyjyzmtNuP+QYpu6o9z1Vb5/3FxO4vIJLJDPuWm2QHoeV8tqQOj5tKU6vwrnCvQXqY3ysdhHWzP+X0VRdvckxtmJwqYYVL3D3s3XFI7+C4hZ2G0rYeChOBKFwq0lVHf444gUUnw09/5eeJmQlAXB5McG6WuiJxTbfEKEoPavQubKtu0835PWTRaf83lYol9n0z7sHXoBqRc1rRcYdB08pZ4z/wthpC1uPPhonjCZBAqn+XiZ/u+FkSbTICWqGqI2sqmxhnlUS3tG"
   },
   "WEEKLY_US": {
     "updated_at": "2026-12-07 18:46 HKT",
@@ -70907,7 +71423,7 @@
     ]
   },
   "market_regime": {
-    "US": "SPY 703.14 [🔴深度偏弱(跌穿50日線 -6.1%｜暫停日線新倉留現金)]",
+    "US": "SPY 704.78 [🔴深度偏弱(跌穿50日線 -5.9%｜暫停日線新倉留現金)]",
     "HK": "02800.HK 22.40 [🔴深度偏弱(跌穿50日線 -5.5%｜暫停日線新倉留現金)]"
   }
 }
