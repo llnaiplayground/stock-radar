@@ -1132,7 +1132,9 @@ def main(argv: list[str] | None = None) -> int:
             now_hk = now_dt.strftime("%Y-%m-%d %H:%M HKT")
             try:
                 import importlib
+                from grok_bridge import poll_remote_grok_decisions
 
+                poll_remote_grok_decisions()
                 poll_remote_futu_sync_url()
                 poll_telegram_for_futu_sync()
                 # 熱重載 daily_scanner，確保長開黑框視窗即時生效最新持倉名單（不會再報已平倉舊股如 VRSK）

@@ -278,39 +278,45 @@ def infer_trade_decision_source(
     strategy: str = "",
     notes: str = "",
     explicit_source: str = "",
+    entry_date: str = "",
     decisions_history: list[dict] | None = None,
     digest_path: str | None = None,
     live_signals_path: str | None = None,
 ) -> str:
     """
     自動判定富途新成交屬於『🤖 AI 建議 (AI)』抑或『👤 私人自主決定 (PERSONAL)』：
-    1. 若明確標註 PERSONAL / 私人 / 自主 ➔ PERSONAL；明確標註 AI ➔ AI
-    2. 若策略名本身帶明確 AI 策略代號（如 US_First2H / US_RS63 / HK_4GATE）➔ AI
-    3. 核對 Grok 決策歸檔：曾判 BUY/SWITCH ➔ AI；曾判 VETO (逆 AI 否決自買) ➔ PERSONAL
+    1. 若明確標註 PERSONAL / 私人 / 自主 ➔ PERSONAL
+    2. 核對 Grok 決策歸檔（最高優先守門員）：若最新決策為 VETO（逆 Grok 一票否決自主買入，即使該股在雷達榜上或帶策略名）➔ PERSONAL；曾判 BUY/SWITCH ➔ AI
+    3. 若明確標註 AI 或策略名帶明確 AI 策略代號（且未被 Grok VETO）➔ AI
     4. 核對 ai_digest.txt 第 1~4 區候選榜與 live_signals.txt 候選區：有上榜 ➔ AI；完全無上榜（如自選心水股）➔ PERSONAL
     """
     tk = normalize_ticker_for_yf(ticker)
     exp = str(explicit_source or "").strip().upper()
-    if exp:
-        if any(k in exp for k in PERSONAL_SOURCE_KEYWORDS):
-            return "PERSONAL"
-        if "AI" in exp or "RADAR" in exp or "GROK" in exp:
-            return "AI"
+    if exp and any(k in exp for k in PERSONAL_SOURCE_KEYWORDS):
+        return "PERSONAL"
 
     combined = f"{strategy} {notes}".upper()
     if any(k in combined for k in PERSONAL_SOURCE_KEYWORDS):
         return "PERSONAL"
-    if any(k in combined for k in EXPLICIT_AI_STRAT_KEYWORDS):
-        return "AI"
 
     hist = decisions_history if decisions_history is not None else load_grok_decisions_history()
     matched_decisions = [r for r in hist if normalize_ticker_for_yf(str(r.get("ticker") or "")) == tk]
     if matched_decisions:
-        last_v = str(matched_decisions[-1].get("verdict") or "").upper()
+        last_rec = matched_decisions[-1]
+        last_v = str(last_rec.get("verdict") or "").upper()
+        last_d = str(last_rec.get("date") or str(last_rec.get("ts") or "")[:10]).strip()
+        # 凡逆 Grok VETO 自主買入（尤其同日 VETO），一律歸入 PERSONAL，不被雷達候選榜或策略代號誤歸為 AI
+        if last_v == "VETO" and (not exp or (entry_date and last_d == entry_date)):
+            return "PERSONAL"
+        if exp and ("AI" in exp or "RADAR" in exp or "GROK" in exp):
+            return "AI"
         if last_v in ("BUY", "SWITCH"):
             return "AI"
-        if last_v == "VETO":
-            return "PERSONAL"
+
+    if exp and ("AI" in exp or "RADAR" in exp or "GROK" in exp):
+        return "AI"
+    if any(k in combined for k in EXPLICIT_AI_STRAT_KEYWORDS):
+        return "AI"
 
     token_pat = re.compile(rf"(?<![A-Z0-9\.\-]){re.escape(tk)}(?![A-Z0-9])")
 
@@ -431,6 +437,7 @@ def parse_and_apply_futu_sync(
                     strategy=parts[4] or "波段",
                     notes=note_s,
                     explicit_source=explicit_src,
+                    entry_date=t_date,
                     decisions_history=decisions_history,
                     digest_path=digest_path,
                     live_signals_path=live_signals_path,
@@ -1307,9 +1314,10 @@ def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
     if quiet:
         return {"ok": True, "mode": "quiet_hours_skip"}
 
+    # 先拉取 Grok 決策紀錄歸檔，確保隨後同步 futu_sync 新成交時能精準識破「逆 Grok VETO 自買 ➔ PERSONAL」
+    decisions_sync = poll_remote_grok_decisions()
     tg_sync = poll_telegram_for_futu_sync()
     remote_sync = poll_remote_futu_sync_url()
-    decisions_sync = poll_remote_grok_decisions()
     macro_sync = poll_remote_macro_events()
     p_state = load_portfolio_state()
     eff_eq = float(p_state.get("equity_hkd") or 400_000.0)
@@ -1634,10 +1642,10 @@ def main(argv: list[str] | None = None) -> int:
         res = poll_telegram_for_futu_sync()
         print("[TG_POLL]", res or "暫無新增 FUTU_SYNC 訊息")
     if args.poll_remote:
-        res = poll_remote_futu_sync_url()
-        print("[REMOTE_SYNC]", res or "遠端 futu_sync.txt 暫無新變更（或尚未建立）")
         d_res = poll_remote_grok_decisions()
         print("[DECISIONS_SYNC]", d_res or "遠端 grok_decisions.jsonl 暫無新增評語")
+        res = poll_remote_futu_sync_url()
+        print("[REMOTE_SYNC]", res or "遠端 futu_sync.txt 暫無新變更（或尚未建立）")
         m_res = poll_remote_macro_events()
         print("[MACRO_SYNC]", m_res or "遠端 macro_events.md 暫無新變更")
     elif args.poll_decisions:

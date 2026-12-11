@@ -310,6 +310,57 @@ Events:
                 self.assertEqual(pushed2, [])
                 self.assertEqual(mock_push.call_count, 1)
 
+    def test_overruling_grok_veto_on_radar_candidate_is_classified_as_personal(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ledger_csv = os.path.join(tmpdir, "trades.csv")
+            state_json = os.path.join(tmpdir, "state.json")
+            scanner_py = os.path.join(tmpdir, "daily_scanner.py")
+            digest_txt = os.path.join(tmpdir, "ai_digest.txt")
+            signals_txt = os.path.join(tmpdir, "live_signals.txt")
+            with open(scanner_py, "w", encoding="utf-8") as f:
+                f.write('MY_HOLDINGS_US = ["COST"]\nMY_HOLDINGS_HK = ["02800.HK"]\n')
+            with open(digest_txt, "w", encoding="utf-8") as f:
+                f.write("[4. 港股日線]\n1. 6862.HK(海底撈) | 現價:10.05 | 🔥港股放量起爆初段\n[5. 我的現有持倉]\n1. 02800.HK\n")
+            with open(signals_txt, "w", encoding="utf-8") as f:
+                f.write("1. 6862.HK(海底撈) | 現價:10.05 | 🔥港股放量起爆初段\n")
+
+            decisions_hist = [
+                {
+                    "date": "2026-12-11",
+                    "ts": "2026-12-11 11:20 HKT",
+                    "event": "HK_Daily",
+                    "market": "HK",
+                    "ticker": "6862.HK",
+                    "price": 9.935,
+                    "verdict": "VETO",
+                    "reason_cat": "REGIME",
+                }
+            ]
+            # 即使該股在 ai_digest.txt 與 live_signals.txt 上榜、且策略欄寫 HK_4GATE，逆 Grok VETO 自主買入仍必須歸入 PERSONAL
+            sync_text = """
+[FUTU_SYNC_FOR_ANTIGRAVITY]
+Date: 2026-12-11
+Holdings_US: [COST]
+Holdings_HK: [02800.HK, 06862.HK]
+Trades_Today:
+- OPEN | HK | 06862.HK | 海底撈 | HK_4GATE | 2026-12-11 | 9.95 | 8.0% | 9.15 | 備註
+[/FUTU_SYNC_FOR_ANTIGRAVITY]
+"""
+            res = gb.parse_and_apply_futu_sync(
+                sync_text,
+                ledger_path=ledger_csv,
+                state_path=state_json,
+                scanner_path=scanner_py,
+                decisions_history=decisions_hist,
+                digest_path=digest_txt,
+                live_signals_path=signals_txt,
+            )
+            self.assertTrue(res["ok"])
+            saved_trades = gb.load_trades(ledger_csv)
+            self.assertEqual(len(saved_trades), 1)
+            self.assertEqual(saved_trades[0]["ticker"], "6862.HK")
+            self.assertEqual(saved_trades[0]["source"], "PERSONAL")
+
 
 if __name__ == "__main__":
     unittest.main()

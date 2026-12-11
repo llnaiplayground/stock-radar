@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 11:36 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 11:45 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-11 11:36 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-11 11:45 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **加固「逆 Grok 一票否決（`VETO`）自主買入 ➔ 100% 自動歸入 `👤 私人自主決定 (PERSONAL)`」雙軌分帳防線（`grok_bridge.py`、`local_advisor.py`）**：
+    - 實盤確認 `11:20 HKT` Grok 對 `6862.HK`（海底撈）之 `VETO` 評語已透過 Secret Gist `grok_decisions.jsonl` 自動歸檔入本機 `grok_decisions_history.jsonl`。
+    - 調整 `run_scheduled_tick`、`--poll-remote` 及 `local_advisor.py --watch` 執行次序為**先拉取 `poll_remote_grok_decisions()` 決策歸檔、後拉取 `futu_sync.txt` 新成交**；並將 `infer_trade_decision_source` 內的 Grok `VETO` 守門員判定優先級提至雷達候選榜（`ai_digest.txt` / `live_signals.txt`）與策略代號（如 `HK_4GATE`）之前——確保凡逆 Grok 否決自主買入之股票（如 `6862.HK`），收市同步時 100% 歸入 `PERSONAL` 私人帳，同時保留 `grok_decisions_history.jsonl` 5 日後自動審計 Grok 否決是否過度保守錯殺。
   - **打通港股日頭（`10:00–15:30 HKT`）新上榜波段潛力股自動直推 Grok Bot 最後閉環（`grok_bridge.py`、`local_advisor.py`）**：
     - `grok_bridge.py` 新增 `poll_and_push_hk_daytime_picks` 並接入每 30 分鐘背景巡檢（`StockRadar_Watch_30m`）與 `local_advisor.py --watch`：逢港股交易日 `10:00–15:30 HKT`（避開 `09:30` 開盤半小時洗盤），自動比對雲端每小時重掃的 `ai_digest.txt` 第 4 區——一旦出現當日未推過的新上榜港股波段股（`>=8.0` 分或 `🔥港股放量起爆初段`，每日上限 2 隻、跨視窗原子狀態鎖 `hk_daytime_grok_state.json` 去重），即刻自動透過 Webhook 喚醒 Grok 查港交所配股新聞、核對每手股數與富途現金出波段建議，毋須再等翌晨 `05:30` 早報。
   - **補齊港股新經濟大成交起爆股盲區（以 MiniMax `0100.HK` 復盤＋2 年港股扣稅回測實證落地 `🔥 港股放量起爆初段` 雙軌通道與 `MACD` 上穿零軸修補，`daily_scanner.py`、`analyzer.py`、`local_advisor.py`、`GROK_SYSTEM_PROMPT.md` `v2.6`）**：
