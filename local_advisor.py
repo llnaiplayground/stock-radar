@@ -233,23 +233,23 @@ def evaluate_holdings_traffic_light(cache_data: dict) -> list[dict]:
         if is_etf:
             if below_mid and total_score <= 4.0:
                 light, badge = "YELLOW", "🟡 ETF偏弱"
-                action = f"核心ETF跌穿中軌 ({total_score:.1f}/10)，留意大市倉位；防守1 {s1:.2f}"
+                action = f"【純知會・免操作】核心ETF跌穿中軌 ({total_score:.1f}/10)，留意大市倉位；防守1 {s1:.2f}"
             else:
                 light, badge = "GREEN", "🟢 正常續抱"
                 action = f"核心ETF不推主動止賺（防守1 {s1:.2f}）"
         elif (s1 > 0 and close_v < s1) or (stop_dist_pct <= 2.0) or (below_mid and not trend_ok and total_score <= 5.0):
             light, badge = "RED", "🔴 紅燈警戒"
             why = "已破防守1" if (s1 > 0 and close_v < s1) else (f"距止蝕位僅 {stop_dist_pct:.1f}%" if stop_dist_pct <= 2.0 else "跌穿中軌且評分轉弱")
-            action = f"{why}！即查 Stop-Limit 觸發 {stop_ref:.2f} / 限價 {stop_limit_ref:.2f}（{stop_session}）或考慮賣弱換強"
+            action = f"🚨 {why}！【已自動通知 Grok 查新聞定去留，請睇 Grok 建議】（富途 OCO 止損參考 {stop_ref:.2f}｜{stop_session}）"
         elif below_mid and trend_ok:
             light, badge = "YELLOW", "🟡 黃燈回踩觀察"
-            action = f"短線回踩20日線但 Trend+RS 仍在：暫唔使賣，只核對止蝕 Stop-Limit {stop_ref:.2f}（收復中軌 {r1:.2f} 再看｜{stop_session}）"
+            action = f"【純知會・已有富途 OCO 免操作】短線回踩20日線但 Trend+RS 仍在（未觸發 Grok；OCO 止損參考 {stop_ref:.2f}，收復 {r1:.2f} 轉強）"
         elif any(("阻力1" in t or "超買" in t or "頂背離" in t or "縮量" in t) for t in triggers):
             light, badge = "YELLOW", "🟡 黃燈止賺/上移"
-            action = f"接近阻力或超買：可掛 Limit {r1:.2f} 止賺 1/3–1/2（{tp_session}），或上移 Stop-Limit 至 {stop_ref:.2f}"
+            action = f"【純知會・已有富途 OCO 免操作】升近阻力 {r1:.2f} 或超買（未觸發 Grok；交由現有 OCO 止盈單自動處理，浮盈厚者可按需上移止損至 {stop_ref:.2f}）"
         elif triggers:
             light, badge = "YELLOW", "🟡 黃燈轉弱留意"
-            action = f"觸發 {'、'.join(triggers)}：核對 Stop-Limit {stop_ref:.2f}（{stop_session}）"
+            action = f"【純知會・已有富途 OCO 免操作】觸發 {'、'.join(triggers)}（未觸發 Grok；確認富途 OCO 止損 {stop_ref:.2f} 在位即可）"
         else:
             light, badge = "GREEN", "🟢 綠燈續抱"
             dist_txt = f"距防守1 {abs(sup1_pct):.1f}%" if s1 > 0 else "趨勢正常"
@@ -283,10 +283,17 @@ def format_holdings_traffic_light_telegram(cache_data: dict, rows: list[dict], n
     yellow_count = sum(1 for r in rows if r["light"] == "YELLOW")
     green_count = sum(1 for r in rows if r["light"] == "GREEN")
 
+    guidance_line = (
+        "📣 行動指引：🚨 有紅燈破位股【已自動轉交 Grok 查新聞審核】，請直接睇 Grok 對話框最終指令！"
+        if red_count > 0
+        else "📣 行動指引：🙌 純狀態知會（無紅燈・未觸發 Grok）—— 如已設妥富途 OCO 止盈止損單，無須任何操作！"
+    )
+
     lines = [
         f"🚦 【持倉紅黃綠燈巡檢】{now_hk}",
         f"大市：美股 {us_reg}｜港股 {hk_reg}",
         f"狀態：🔴 {red_count} 警戒｜🟡 {yellow_count} 留意｜🟢 {green_count} 正常",
+        guidance_line,
         "────────────────────",
     ]
     blocks = []
@@ -1124,8 +1131,12 @@ def main(argv: list[str] | None = None) -> int:
             now_dt = datetime.now(ZoneInfo("Asia/Hong_Kong"))
             now_hk = now_dt.strftime("%Y-%m-%d %H:%M HKT")
             try:
+                import importlib
+
                 poll_remote_futu_sync_url()
                 poll_telegram_for_futu_sync()
+                # 熱重載 daily_scanner，確保長開黑框視窗即時生效最新持倉名單（不會再報已平倉舊股如 VRSK）
+                importlib.reload(ds)
                 p_state = load_portfolio_state(default_equity_hkd=400_000.0, default_cash_hkd=220_000.0)
                 eff_equity = float(args.equity if args.equity is not None else (p_state.get("equity_hkd") or 400_000.0))
                 eff_cash = float(args.cash if args.cash is not None else (p_state.get("cash_hkd") or 220_000.0))

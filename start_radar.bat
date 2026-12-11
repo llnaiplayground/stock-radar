@@ -32,7 +32,9 @@ echo [3/4] Syncing changed files to GitHub...
 python grok_bridge.py --sync-repo --dispatch-if-changed
 
 echo.
-echo [4/4] Launching Monitor Windows (with cross-window dedup lock)...
+echo [4/4] Launching Monitor Windows (auto-closing stale windows and enabling dedup lock)...
+taskkill /FI "WINDOWTITLE eq Stock-Radar Holdings Monitor*" /F >nul 2>&1
+taskkill /FI "WINDOWTITLE eq Stock-Radar US Open Hunter*" /F >nul 2>&1
 start "Stock-Radar Holdings Monitor" cmd /k "chcp 65001 >nul && python local_advisor.py --watch --interval 1800"
 start "Stock-Radar US Open Hunter" cmd /k "chcp 65001 >nul && python us_open_hunter.py --loop --interval 120"
 echo.

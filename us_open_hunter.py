@@ -835,6 +835,13 @@ def run_local_loop(
 
     while max_cycles <= 0 or cycle < max_cycles:
         cycle += 1
+        if max_cycles <= 0:
+            try:
+                import importlib
+
+                importlib.reload(ds)
+            except Exception:
+                pass
         now_dt = datetime.now(HK_TZ)
         et_dt = now_dt.astimezone(US_TZ)
         et_day = et_dt.strftime("%Y-%m-%d")

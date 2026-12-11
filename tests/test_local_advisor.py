@@ -265,7 +265,10 @@ class TestLocalAdvisor(unittest.TestCase):
             self.assertIn("COST", mock_grok_red.call_args[0][1])
             msg_sent = mock_tg.call_args[0][0]
             self.assertIn("🔴 紅燈警戒 COST", msg_sent)
+            self.assertIn("已自動轉交 Grok 查新聞審核", msg_sent)
             self.assertIn("🟡 黃燈止賺/上移 LLY", msg_sent)
+            self.assertIn("純知會・已有富途 OCO 免操作", msg_sent)
+            self.assertNotIn("必選盤前盤後+夜盤", msg_sent)
             self.assertIn("🟢 綠燈續抱 6078.HK(海吉亞醫療) 現:10.40 (+2.00%) 分:7.5/10", msg_sent)
             self.assertIn("\n\n", msg_sent)
 

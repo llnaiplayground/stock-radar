@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 10:20 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 10:36 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-11 10:20 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-11 10:36 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **優化持倉紅黃綠燈 Telegram 行動指引（選項 2：保留黃燈推播但明確標示「純知會・已有富途 OCO 免操作（未觸發 Grok）」vs「🔴 紅燈已自動轉交 Grok 審核」）並加入長開監控黑框持倉熱重載**：
+    - `local_advisor.py` 紅黃綠燈快訊頂部新增 `📣 行動指引` 橫幅，每項 `🟡 黃燈` 統一改寫為 `【純知會・已有富途 OCO 免操作】...（未觸發 Grok）` 並徹底清除舊版「必選夜盤」字眼；唯獨 `🔴 紅燈警戒` 明確寫明 `🚨 【已自動通知 Grok 查新聞定去留，請睇 Grok 建議】`，一眼分清「純知會免郁」與「等 Grok 出行動卡」。
+    - `local_advisor.py --watch` 與 `us_open_hunter.py --loop` 加入每輪 `importlib.reload(ds)` 硬碟持倉熱重載，且 `start_radar.bat` 啟動前自動關閉舊有重複監控視窗，徹底杜絕隔夜未關舊視窗繼續推播已平倉舊股（如 `VRSK`）。
   - **全面落地「Grok 閒時預製提速 ＋ 未來 7 日宏觀大事件雷達 ＋ 現倉 X 暗雷巡邏 ＋ 富途十檔盤口微調 ＋ 本機美股首 2H 1 秒真價二次核實」五大協同升級（`us_open_hunter.py`、`grok_bridge.py`、`local_advisor.py`、`daily_scanner.py`、`radar_template.html`、`GROK_SYSTEM_PROMPT.md` `v2.5`）**：
     - **攔截 TradingView 15 分鐘延遲昨收假訊號**：`us_open_hunter.py` 新增 `verify_live_intraday_quote_yf`，於推播前以 `yfinance` 5 分鐘正規盤即時 K 線二次核實真現價與真實當日 `VWAP`（耗時 `<1` 秒），徹底攔截 `09:45:00 ET` 臨界秒 NYSE 延遲昨收假升股（如 `IAG`、`NOV`），幫 Grok 省去逾半無謂查證時間。
     - **`20:30 HKT` 閒時靜默預製 `today_prep.md` ＋ 現倉 X 暗雷巡邏**：Grok 於每日開市前閒時靜默預查富途現金／最低回報股、`ai_digest.txt` 潛力股 30 日配股財報地雷及 7 隻持倉在 X／權威媒體的突發基本面暗雷（無事 100% 靜音，有權威證實黑天鵝即時報警）；令 `22:45` 實戰出卡只需直讀快取並看一眼富途 OpenD 十檔買賣盤牆微調 Limit 價，出卡速度壓縮至 ~20–30 秒。
