@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 11:45 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 20:14 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-11 11:45 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-11 20:14 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **實戰驗收 Secret Gist 收市零人手同步閉環，並補齊「本機自動拉取 Gist 後直推 GitHub 刷新雲端網頁／摘要」最後一哩路（`grok_bridge.py`、`tests/test_daily_scanner.py`）**：
+    - 確認今日 `16:35 HKT` 港股收市後，本機排程已從私人 Secret Gist `futu_sync.txt` 全自動同步新持倉 `00293.HK`（國泰航空，`14.45` / 止蝕 `13.48`，`PERSONAL`）與 `06862.HK`（海底撈，`9.92` / 止蝕 `9.82`，`PERSONAL`）及最新現金比率 `32.6%` 至 `daily_scanner.py`、`trades_ledger.csv`（`T004`、`T005`）與 `portfolio_state.json`。
+    - 升級 `poll_remote_futu_sync_url` 與 `poll_telegram_for_futu_sync`：當本機從 Secret Gist 套用新持倉或成交後，即自動執行 `sync_repo_to_github_api` 並觸發雲端 `update_radar.yml (mode=daily)`，確保毋須開啟 Antigravity 或雙擊桌面 `.bat`，雲端網頁與 `ai_digest.txt` 第 5 區亦會自動更新；同時將 `test_holdings_synced_to_latest_portfolio` 改為動態格式斷言，避免自動增減持倉後卡住單元測試。
   - **加固「逆 Grok 一票否決（`VETO`）自主買入 ➔ 100% 自動歸入 `👤 私人自主決定 (PERSONAL)`」雙軌分帳防線（`grok_bridge.py`、`local_advisor.py`）**：
     - 實盤確認 `11:20 HKT` Grok 對 `6862.HK`（海底撈）之 `VETO` 評語已透過 Secret Gist `grok_decisions.jsonl` 自動歸檔入本機 `grok_decisions_history.jsonl`。
     - 調整 `run_scheduled_tick`、`--poll-remote` 及 `local_advisor.py --watch` 執行次序為**先拉取 `poll_remote_grok_decisions()` 決策歸檔、後拉取 `futu_sync.txt` 新成交**；並將 `infer_trade_decision_source` 內的 Grok `VETO` 守門員判定優先級提至雷達候選榜（`ai_digest.txt` / `live_signals.txt`）與策略代號（如 `HK_4GATE`）之前——確保凡逆 Grok 否決自主買入之股票（如 `6862.HK`），收市同步時 100% 歸入 `PERSONAL` 私人帳，同時保留 `grok_decisions_history.jsonl` 5 日後自動審計 Grok 否決是否過度保守錯殺。

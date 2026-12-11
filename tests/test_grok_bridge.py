@@ -266,6 +266,8 @@ Events:
 [5. 我的現有持倉技術防守位]
 1. 0300.HK
 """
+        import daily_scanner as ds
+
         with tempfile.TemporaryDirectory() as tmpdir:
             local_dig = os.path.join(tmpdir, "ai_digest.txt")
             st_path = os.path.join(tmpdir, "hk_daytime_state.json")
@@ -273,7 +275,9 @@ Events:
             with open(local_dig, "w", encoding="utf-8") as f:
                 f.write(sample_digest)
 
-            with patch.object(gb, "LIVE_SIGNALS_PATH", empty_ls), patch.object(
+            with patch.object(ds, "MY_HOLDINGS_HK", ["02800.HK"]), patch.object(
+                gb, "LIVE_SIGNALS_PATH", empty_ls
+            ), patch.object(
                 gb, "write_and_sync_live_signals"
             ) as mock_push:
                 # 1) 09:40 HKT 開市首半小時洗盤期不觸發

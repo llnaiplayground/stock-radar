@@ -533,6 +533,9 @@ def poll_telegram_for_futu_sync(state_path: str = PORTFOLIO_STATE_PATH) -> dict 
             res = parse_and_apply_futu_sync(txt, state_path=state_path)
             if res.get("ok"):
                 applied_result = res
+                if state_path == PORTFOLIO_STATE_PATH and _load_local_secret("GITHUB_PAT"):
+                    sync_repo_to_github_api(commit_msg=f"Auto-sync Futu holdings & trades ({res.get('date') or 'TG'})")
+                    trigger_github_workflow("update_radar.yml", mode="daily")
                 _post_telegram_message(
                     f"✅ 【本機已自動同步 FUTU_SYNC】\n"
                     f"日期：{res.get('date') or '最新'}｜美股持倉 {len(res.get('us_holdings') or [])} 隻｜港股持倉 {len(res.get('hk_holdings') or [])} 隻\n"
@@ -904,6 +907,11 @@ def poll_remote_futu_sync_url(
         updated_state = load_portfolio_state(state_path=state_path)
         updated_state["last_remote_sync_hash"] = content_hash
         save_portfolio_state(updated_state, state_path=state_path)
+        # 實盤模式（非測試暫存檔）且已設定 GITHUB_PAT 時，自動將更新後的持倉與實戰帳本推上 GitHub 並刷新雲端網頁/摘要
+        if scanner_path is None and ledger_path is None and _load_local_secret("GITHUB_PAT"):
+            sync_out = sync_repo_to_github_api(commit_msg=f"Auto-sync Futu Gist holdings & ledger ({res.get('date') or 'latest'})")
+            if int(sync_out.get("changed_count") or 0) > 0:
+                trigger_github_workflow("update_radar.yml", mode="daily")
         if notify_telegram:
             _post_telegram_message(
                 f"✅ 【路線B全自動同步完成】\n"
