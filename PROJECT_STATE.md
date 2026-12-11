@@ -1,9 +1,11 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 11:05 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 11:36 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-11 11:05 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-11 11:36 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **打通港股日頭（`10:00–15:30 HKT`）新上榜波段潛力股自動直推 Grok Bot 最後閉環（`grok_bridge.py`、`local_advisor.py`）**：
+    - `grok_bridge.py` 新增 `poll_and_push_hk_daytime_picks` 並接入每 30 分鐘背景巡檢（`StockRadar_Watch_30m`）與 `local_advisor.py --watch`：逢港股交易日 `10:00–15:30 HKT`（避開 `09:30` 開盤半小時洗盤），自動比對雲端每小時重掃的 `ai_digest.txt` 第 4 區——一旦出現當日未推過的新上榜港股波段股（`>=8.0` 分或 `🔥港股放量起爆初段`，每日上限 2 隻、跨視窗原子狀態鎖 `hk_daytime_grok_state.json` 去重），即刻自動透過 Webhook 喚醒 Grok 查港交所配股新聞、核對每手股數與富途現金出波段建議，毋須再等翌晨 `05:30` 早報。
   - **補齊港股新經濟大成交起爆股盲區（以 MiniMax `0100.HK` 復盤＋2 年港股扣稅回測實證落地 `🔥 港股放量起爆初段` 雙軌通道與 `MACD` 上穿零軸修補，`daily_scanner.py`、`analyzer.py`、`local_advisor.py`、`GROK_SYSTEM_PROMPT.md` `v2.6`）**：
     - **打開港股初篩大門**：`daily_scanner.py` `screen_candidates_tv("HK")` 新增「港股大成交動能領頭羊」查詢（市值 `>=100億 HKD` ＋ 當日成交額 `>=1.5億 HKD` ＋ 近週升幅 `>=+4%`，不設 `RSI<=68` 死限），徹底突破舊版只排市值 Top 25 傳統銀行/公用巨無霸的盲點，令 `0100.HK`（MiniMax）等大成交焦點股 100% 進入掃描池。
     - **修補 `analyzer.py` MACD 上穿零軸漏洞 ＋ 2 年回測驗證 `🔥 港股放量起爆初段`**：補回 `DIF > 0 >= DEA 且 DIF > DEA` 給 `2.5` 分（`DIF上穿零軸轉強`）；並依據 87 隻港股 2 年零未來函數回測（已扣 `0.35%` 雙邊印花稅：距 20 日線 `0%~+12%` 放量起爆組 21 日勝率 **`54.1%`**、淨賺 **`+0.87%/筆`**、**PF `1.22`**，優於純四關 `>=8.0` 的 PF `0.99`；而偏離 `>+20%` 且 `RSI>80` 尾段高追組勝率僅 **`29.9%`**、重蝕 `-4.82%`、PF `0.44`），將 `hk_early_breakout` 直接納入網頁港股榜頂與 `ai_digest.txt` 第 4 區，而將已連升過熱焦點股（如偏離 `+51%` 的今日 `0100.HK`）置於港股榜觀察區並標示 `⏳ 連升過熱勿追` 防接火棒。

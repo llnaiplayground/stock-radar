@@ -246,6 +246,70 @@ Events:
             loaded = gb.load_macro_events_cache(cache_file)
             self.assertEqual(loaded["events"], m_res["events"])
 
+    def test_poll_and_push_hk_daytime_picks_pushes_once_and_caps_daily(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        hk_tz = ZoneInfo("Asia/Hong_Kong")
+        sample_digest = """=== STOCK-RADAR AI DIGEST (2026-12-11 11:15 HKT) ===
+更新時間: 日線港股[2026-12-11 11:15 HKT]
+
+[4. 港股日線順勢精選 (1D >= 8.0分 或 🔥放量起爆初段<=12%距20MA)]
+1. 6862.HK(海底撈) | 現價:10.05 (+0.85%) | 總分:7.0/10 | 🔥港股放量起爆初段
+   BOLL中:9.82 | 阻力1:10.42 | 防守1:9.82
+   四關: BOLL(企穩中軌) / MACD(DIF上穿零軸轉強)
+2. 0100.HK(MiniMax) | 現價:132.6 (+12.0%) | 總分:6.5/10 | 🔥港股放量起爆初段
+   BOLL中:126.5 | 阻力1:152.0 | 防守1:126.5
+3. 0700.HK(騰訊控股) | 現價:415.0 (+2.1%) | 總分:8.5/10
+   BOLL中:402.0 | 阻力1:440.0 | 防守1:402.0
+
+[5. 我的現有持倉技術防守位]
+1. 0300.HK
+"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            local_dig = os.path.join(tmpdir, "ai_digest.txt")
+            st_path = os.path.join(tmpdir, "hk_daytime_state.json")
+            empty_ls = os.path.join(tmpdir, "live_signals.txt")
+            with open(local_dig, "w", encoding="utf-8") as f:
+                f.write(sample_digest)
+
+            with patch.object(gb, "LIVE_SIGNALS_PATH", empty_ls), patch.object(
+                gb, "write_and_sync_live_signals"
+            ) as mock_push:
+                # 1) 09:40 HKT 開市首半小時洗盤期不觸發
+                early_out = gb.poll_and_push_hk_daytime_picks(
+                    now_dt=datetime(2026, 12, 11, 9, 40, tzinfo=hk_tz),
+                    digest_url="",
+                    local_digest_path=local_dig,
+                    state_path=st_path,
+                    max_daily=2,
+                )
+                self.assertEqual(early_out, [])
+                self.assertEqual(mock_push.call_count, 0)
+
+                # 2) 11:20 HKT 推送前 2 隻（上限 2 隻）至 Grok
+                pushed1 = gb.poll_and_push_hk_daytime_picks(
+                    now_dt=datetime(2026, 12, 11, 11, 20, tzinfo=hk_tz),
+                    digest_url="",
+                    local_digest_path=local_dig,
+                    state_path=st_path,
+                    max_daily=2,
+                )
+                self.assertEqual(pushed1, ["6862.HK", "0100.HK"])
+                self.assertEqual(mock_push.call_count, 1)
+                self.assertIn("6862.HK", mock_push.call_args[0][1])
+
+                # 3) 同日 11:50 HKT 再次巡檢，已滿每日 2 隻上限且已去重，不再重複打擾
+                pushed2 = gb.poll_and_push_hk_daytime_picks(
+                    now_dt=datetime(2026, 12, 11, 11, 50, tzinfo=hk_tz),
+                    digest_url="",
+                    local_digest_path=local_dig,
+                    state_path=st_path,
+                    max_daily=2,
+                )
+                self.assertEqual(pushed2, [])
+                self.assertEqual(mock_push.call_count, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

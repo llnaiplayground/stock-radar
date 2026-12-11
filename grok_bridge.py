@@ -37,12 +37,15 @@ LOCAL_APPDATA_DIR = os.path.join(
 )
 PORTFOLIO_STATE_PATH = os.path.join(LOCAL_APPDATA_DIR, "portfolio_state.json")
 GROK_DECISIONS_HISTORY_PATH = os.path.join(LOCAL_APPDATA_DIR, "grok_decisions_history.jsonl")
+HK_DAYTIME_GROK_STATE_PATH = os.path.join(LOCAL_APPDATA_DIR, "hk_daytime_grok_state.json")
 MACRO_EVENTS_CACHE_PATH = os.path.join(PROJECT_DIR, "macro_events.json")
 LIVE_SIGNALS_PATH = os.path.join(PROJECT_DIR, "live_signals.txt")
 
 GITHUB_OWNER = "llnaiplayground"
 GITHUB_REPO = "stock-radar"
 DEFAULT_FUTU_SYNC_RAW_URL = f"https://raw.githubusercontent.com/{GITHUB_OWNER}/{GITHUB_REPO}/main/futu_sync.txt"
+DEFAULT_AI_DIGEST_RAW_URL = f"https://raw.githubusercontent.com/{GITHUB_OWNER}/{GITHUB_REPO}/main/ai_digest.txt"
+MAX_HK_DAYTIME_GROK_ALERTS = 2
 
 FUTU_SYNC_BLOCK_RE = re.compile(
     r"\[FUTU_SYNC_FOR_ANTIGRAVITY\](.*?)\[/FUTU_SYNC_FOR_ANTIGRAVITY\]",
@@ -1135,6 +1138,165 @@ def print_bridge_status() -> int:
     return 0
 
 
+def is_hk_daytime_swing_push_window(now_dt: datetime | None = None) -> bool:
+    """判斷是否處於港股交易日有效波段轉推窗口（週一至五 10:00–15:30 HKT，避開開市首半小時洗盤）"""
+    ref = (now_dt.astimezone(HK_TZ) if now_dt.tzinfo else now_dt.replace(tzinfo=HK_TZ)) if now_dt else datetime.now(HK_TZ)
+    if ref.weekday() >= 5:
+        return False
+    mins = ref.hour * 60 + ref.minute
+    return (10 * 60) <= mins <= (15 * 60 + 30)
+
+
+def extract_hk_section4_candidates(digest_text: str) -> list[dict]:
+    """從 ai_digest.txt 提取第 4 區港股日線達標候選（>=8.0分 或 🔥港股放量起爆初段）之代號與完整三行技術摘要"""
+    if "[4. 港股日線順勢" not in (digest_text or ""):
+        return []
+    sec4 = digest_text.split("[4. 港股日線順勢", 1)[1]
+    if "[5. 我的現有持倉" in sec4:
+        sec4 = sec4.split("[5. 我的現有持倉", 1)[0]
+
+    entries: list[dict] = []
+    current_tk = ""
+    current_lines: list[str] = []
+
+    for raw_ln in sec4.splitlines():
+        s = raw_ln.rstrip()
+        stripped = s.strip()
+        if not stripped or stripped.startswith("[") or stripped.startswith("暫無"):
+            continue
+        m = re.match(r"^(\d+)\.\s+([A-Z0-9\.\-]+?)(?:\(|\s|\|)", stripped)
+        if m:
+            if current_tk and current_lines:
+                entries.append({"ticker": current_tk, "block": "\n".join(current_lines)})
+            current_tk = normalize_ticker_for_yf(m.group(2))
+            current_lines = [stripped]
+        elif current_tk and raw_ln.startswith(" "):
+            current_lines.append("   " + stripped)
+
+    if current_tk and current_lines:
+        entries.append({"ticker": current_tk, "block": "\n".join(current_lines)})
+    return entries
+
+
+def poll_and_push_hk_daytime_picks(
+    now_dt: datetime | None = None,
+    digest_url: str | None = DEFAULT_AI_DIGEST_RAW_URL,
+    local_digest_path: str | None = None,
+    state_path: str = HK_DAYTIME_GROK_STATE_PATH,
+    max_daily: int = MAX_HK_DAYTIME_GROK_ALERTS,
+) -> list[str]:
+    """
+    於港股交易日 10:00–15:30 HKT 自動檢查雲端/本機最新 ai_digest.txt 第 4 區：
+    一旦出現當日尚未推過的新上榜港股波段潛力股（>=8.0分或🔥放量起爆初段，如 6862.HK / 起爆日 0100.HK），
+    即自動觸發 write_and_sync_live_signals 直推 Grok Bot 做新聞配股排雷與每手股數落單卡（每日上限 2 隻、跨視窗去重）。
+    """
+    import daily_scanner as ds
+
+    ref_dt = (now_dt.astimezone(HK_TZ) if now_dt.tzinfo else now_dt.replace(tzinfo=HK_TZ)) if now_dt else datetime.now(HK_TZ)
+    if not is_hk_daytime_swing_push_window(ref_dt):
+        return []
+
+    today_s = ref_dt.strftime("%Y-%m-%d")
+    pushed_today: set[str] = set()
+    if state_path and os.path.exists(state_path):
+        try:
+            with open(state_path, "r", encoding="utf-8") as f:
+                st = json.load(f)
+            if isinstance(st, dict) and st.get("date") == today_s:
+                pushed_today.update(normalize_ticker_for_yf(str(x)) for x in (st.get("pushed_tickers") or []) if str(x).strip())
+        except Exception:
+            pass
+
+    if len(pushed_today) >= max_daily:
+        return []
+
+    # 若今日 05:30 早報或剛發送的 live_signals.txt 已包含該代號，亦自動視為已推過免重複打擾
+    if os.path.exists(LIVE_SIGNALS_PATH):
+        try:
+            with open(LIVE_SIGNALS_PATH, "r", encoding="utf-8", errors="ignore") as f:
+                ls_txt = f.read()
+            if today_s in ls_txt[:120]:
+                for m_tk in re.findall(r"\b(\d{4}\.HK)\b", ls_txt):
+                    norm_m = normalize_ticker_for_yf(m_tk)
+                    if norm_m not in {normalize_ticker_for_yf(h) for h in ds.MY_HOLDINGS_HK}:
+                        pushed_today.add(norm_m)
+        except Exception:
+            pass
+
+    if len(pushed_today) >= max_daily:
+        return []
+
+    remote_txt = ""
+    if digest_url:
+        sep = "&" if "?" in digest_url else "?"
+        try:
+            r = requests.get(
+                f"{digest_url}{sep}t={int(ref_dt.timestamp())}",
+                headers={"Cache-Control": "no-cache", "User-Agent": "Stock-Radar-Local/1.0"},
+                timeout=10,
+            )
+            if r.status_code == 200:
+                remote_txt = r.text
+        except Exception:
+            remote_txt = ""
+
+    local_p = local_digest_path or os.path.join(PROJECT_DIR, "ai_digest.txt")
+    local_txt = ""
+    if os.path.exists(local_p):
+        try:
+            with open(local_p, "r", encoding="utf-8", errors="ignore") as f:
+                local_txt = f.read()
+        except Exception:
+            local_txt = ""
+
+    def _extract_ts(t: str) -> str:
+        m_ts = re.search(r"日線港股\[([^\]]+)\]", t or "")
+        return m_ts.group(1) if m_ts else ""
+
+    chosen_txt = local_txt if (_extract_ts(local_txt) > _extract_ts(remote_txt)) else (remote_txt or local_txt)
+    candidates = extract_hk_section4_candidates(chosen_txt)
+    if not candidates:
+        return []
+
+    held_hk = {normalize_ticker_for_yf(h) for h in ds.MY_HOLDINGS_HK}
+    remaining = max(0, max_daily - len(pushed_today))
+    new_entries = [
+        c for c in candidates
+        if c["ticker"] not in pushed_today and c["ticker"] not in held_hk
+    ][:remaining]
+
+    if not new_entries:
+        return []
+
+    body_lines = [
+        f"港股日線新上榜波段候選（{ref_dt.strftime('%Y-%m-%d %H:%M HKT')}｜過夜波段配 -8% 富途 OCO，非 15:45 即日短炒）：",
+        *(e["block"] for e in new_entries),
+    ]
+    write_and_sync_live_signals("港股日線順勢／放量起爆新訊號", "\n\n".join(body_lines))
+
+    newly_pushed = [e["ticker"] for e in new_entries]
+    pushed_today.update(newly_pushed)
+    if state_path:
+        try:
+            os.makedirs(os.path.dirname(state_path), exist_ok=True)
+            tmp_p = f"{state_path}.{os.getpid()}.tmp"
+            with open(tmp_p, "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "date": today_s,
+                        "pushed_tickers": sorted(pushed_today),
+                        "updated_at": ref_dt.strftime("%Y-%m-%d %H:%M:%S HKT"),
+                    },
+                    f,
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            os.replace(tmp_p, state_path)
+        except Exception:
+            pass
+    return newly_pushed
+
+
 def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
     """供 Windows 工作排程器每 30 分鐘背景單次執行：遵守 00:00–05:29 睡眠靜音，自動同步 FUTU_SYNC、Grok 決策紀錄及巡檢持倉紅黃綠燈"""
     import local_advisor as la
@@ -1171,6 +1333,7 @@ def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
             force_send=False,
             now_dt=ref_dt,
         )
+        hk_pushed = poll_and_push_hk_daytime_picks(now_dt=ref_dt)
         # 平日順帶靜默執行一次快速離線 QA 與保安體檢（無事靜音，僅 FAIL 嚴重斷鏈時去重告警）
         try:
             from radar_excellence import build_excellence_report, maybe_send_excellence_telegram
@@ -1179,6 +1342,17 @@ def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
             maybe_send_excellence_telegram(qa_rep, is_weekly_digest=False, force_send=False, now_dt=ref_dt)
         except Exception:
             pass
+        return {
+            "ok": True,
+            "mode": "active",
+            "tg_synced": bool(tg_sync),
+            "remote_synced": bool(remote_sync),
+            "decisions_added": int((decisions_sync or {}).get("added") or 0),
+            "macro_synced": bool(macro_sync),
+            "morning_sent": morning_sent,
+            "traffic_sent": traffic_sent,
+            "hk_grok_pushed": hk_pushed,
+        }
     return {
         "ok": True,
         "mode": "active",

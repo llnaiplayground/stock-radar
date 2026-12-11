@@ -1162,8 +1162,11 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"[{now_hk}] [WARN] 05:30 晨間早報異常：{exc}")
             elif _is_any_market_watch_window(now_dt):
                 try:
+                    from grok_bridge import poll_and_push_hk_daytime_picks
+
                     cache_data = refresh_holdings_only_cache()
                     send_holdings_traffic_light_telegram(cache_data, force_send=False, now_dt=now_dt)
+                    poll_and_push_hk_daytime_picks(now_dt=now_dt)
                 except Exception as exc:
                     print(f"[{now_hk}] [WARN] 持倉巡檢異常：{exc}")
             else:
