@@ -416,6 +416,104 @@ class TestLocalAdvisor(unittest.TestCase):
         self.assertIn("857日回測規律", msg)
         self.assertIn("石油能源", msg)
 
+    def test_dynamic_oco_step_up_and_market_specific_step_down(self):
+        hk_tz = ZoneInfo("Asia/Hong_Kong")
+        dt_now = datetime(2026, 12, 15, 15, 0, tzinfo=hk_tz)
+        cache_data = {
+            "market_regime": {"US": "SPY 730 [偏強]", "HK": "02800.HK 23.0 [偏強]"},
+            "US": {
+                "all_items": [
+                    {
+                        "ticker": "COST",
+                        "name": "Costco",
+                        "close": 1110.0,  # +11% above 1000 entry -> STEP_UP_L1
+                        "chg_pct": 2.0,
+                        "boll_mid": 1050.0,
+                        "sup1_price": 1040.0,
+                        "res1_price": 1150.0,
+                        "total_score": 8.0,
+                        "trend_ok": True,
+                        "rsi1": 64.0,
+                        "rvol": 1.3,
+                    },
+                    {
+                        "ticker": "LLY",
+                        "name": "Eli Lilly",
+                        "close": 985.0,  # -1.5% below 1000 entry, below 20MA 1005, held >=3d -> US_STEP_DOWN_WEAK
+                        "chg_pct": -0.8,
+                        "boll_mid": 1005.0,
+                        "sup1_price": 940.0,
+                        "res1_price": 1020.0,
+                        "total_score": 6.0,
+                        "trend_ok": True,
+                        "rsi1": 43.0,
+                        "rvol": 0.65,
+                    },
+                ]
+            },
+            "HK": {
+                "all_items": [
+                    {
+                        "ticker": "0300.HK",
+                        "name": "美的集團",
+                        "close": 98.5,  # HK slightly below 20MA 100.5 -> MUST NOT trigger technical step-down!
+                        "chg_pct": -0.8,
+                        "boll_mid": 100.5,
+                        "sup1_price": 93.0,
+                        "res1_price": 106.0,
+                        "total_score": 7.0,
+                        "trend_ok": True,
+                        "rsi1": 43.0,
+                        "rvol": 0.65,
+                    },
+                    {
+                        "ticker": "6078.HK",
+                        "name": "海吉亞醫療",
+                        "close": 12.0,  # +20% above 10.0 entry -> STEP_UP_L2 (+38%)
+                        "chg_pct": 3.5,
+                        "boll_mid": 10.8,
+                        "sup1_price": 10.5,
+                        "res1_price": 13.0,
+                        "total_score": 8.5,
+                        "trend_ok": True,
+                        "rsi1": 69.0,
+                        "rvol": 1.6,
+                    },
+                ]
+            },
+        }
+        open_trades = [
+            {"ticker": "COST", "status": "OPEN", "entry_price": 1000.0, "entry_date": "2026-12-10"},
+            {"ticker": "LLY", "status": "OPEN", "entry_price": 1000.0, "entry_date": "2026-12-10"},
+            {"ticker": "0300.HK", "status": "OPEN", "entry_price": 100.0, "entry_date": "2026-12-10"},
+            {"ticker": "6078.HK", "status": "OPEN", "entry_price": 10.0, "entry_date": "2026-12-10"},
+        ]
+
+        rows = {r["ticker"]: r for r in la.evaluate_holdings_traffic_light(cache_data, open_trades=open_trades, now_dt=dt_now)}
+        self.assertEqual(rows["COST"]["dynamic_oco"]["stage"], "STEP_UP_L1")
+        self.assertEqual(rows["COST"]["dynamic_oco"]["new_tp"], 1240.0)
+        self.assertEqual(rows["COST"]["dynamic_oco"]["new_sl"], 1010.0)
+        self.assertEqual(rows["LLY"]["dynamic_oco"]["stage"], "US_STEP_DOWN_WEAK")
+        self.assertEqual(rows["6078.HK"]["dynamic_oco"]["stage"], "STEP_UP_L2")
+        self.assertEqual(rows["6078.HK"]["dynamic_oco"]["new_tp"], 13.8)
+        # 港股絕不因普通技術陰線觸發 US_STEP_DOWN_WEAK
+        self.assertIsNone(rows["0300.HK"]["dynamic_oco"])
+        self.assertFalse(rows["0300.HK"]["needs_grok_oco"])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            st_p = os.path.join(tmpdir, "oco_state.json")
+            with patch.object(la, "_post_telegram_message", return_value=True), patch(
+                "grok_bridge.write_and_sync_live_signals"
+            ) as mock_grok:
+                la.send_holdings_traffic_light_telegram(cache_data, state_path=st_p, now_dt=dt_now, open_trades=open_trades)
+                # 次日若仍在同一階梯 STEP_UP_L1，不會重複打擾 Grok
+                dt_next = datetime(2026, 12, 16, 15, 0, tzinfo=hk_tz)
+                la.send_holdings_traffic_light_telegram(cache_data, state_path=st_p, now_dt=dt_next, open_trades=open_trades)
+
+            self.assertEqual(mock_grok.call_count, 1)
+            self.assertIn("持倉動態OCO止賺止損調整審核", mock_grok.call_args[0][0])
+            self.assertIn("1240.00", mock_grok.call_args[0][1])
+
 
 if __name__ == "__main__":
     unittest.main()

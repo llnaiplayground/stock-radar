@@ -183,8 +183,108 @@ def compute_position_plan(
     }
 
 
-def evaluate_holdings_traffic_light(cache_data: dict) -> list[dict]:
-    """對現有港美股持倉進行紅黃綠燈主動巡檢，直接產出操作提示與富途止蝕/止賺參考價"""
+def evaluate_dynamic_oco_signal(
+    item: dict,
+    mkt: str,
+    open_trade: dict | None,
+    ref_dt: datetime | None = None,
+) -> dict | None:
+    """
+    依 2 年零未來函數回測實證（dynamic_tp_backtest.py）評估富途 OCO 動態上調／下調訊號：
+    - 港美共通強勢階梯上調：
+      ① 浮盈 >= +8% 且企穩 20MA ➔ 一階上調 OCO 止賺至 +24%，止損推至成本 +1.0%（零輸錢保本博大浪）
+      ② 浮盈 >= +18% 且企穩 20MA ➔ 二階上調 OCO 止賺至 +38%，止損鎖定至少 +8%（或貼近中軌/現價-4%）
+    - 港美分流轉弱下調：
+      - 美股 (US)：持倉滿 >=3 日、未達 +8%，若跌穿 20MA 或縮量陰線轉弱 (RVOL<0.75 & RSI<48 & chg<0) ➔ 下調止賺至 max(成本+1.5%, 現價+2.5%) 趁反彈脫身，止損收緊至 -4.8%
+      - 港股 (HK)：回測證實港股多洗盤假破線，嚴禁因普通技術陰線下調止賺（港股下調止賺僅由 Grok 查獲實質不利消息時觸發）
+    """
+    if not open_trade or open_trade.get("status") != "OPEN":
+        return None
+    try:
+        entry_px = float(open_trade.get("entry_price") or 0.0)
+    except (TypeError, ValueError):
+        return None
+    close_v = float(item.get("close") or 0.0)
+    if entry_px <= 0 or close_v <= 0:
+        return None
+
+    boll_mid = float(item.get("boll_mid") or 0.0)
+    rvol = float(item.get("rvol") or 1.0)
+    rsi1 = float(item.get("rsi1") or 55.0)
+    chg_pct = float(item.get("chg_pct") or 0.0)
+    gain_pct = (close_v - entry_px) / entry_px * 100.0
+    above_20 = (boll_mid <= 0) or (close_v >= boll_mid)
+
+    if gain_pct >= 18.0 and above_20:
+        new_tp = round(entry_px * 1.38, 2)
+        mid_floor = boll_mid * 1.01 if boll_mid > 0 else entry_px * 1.08
+        new_sl = round(max(entry_px * 1.08, min(close_v * 0.96, mid_floor)), 2)
+        return {
+            "stage": "STEP_UP_L2",
+            "direction": "UP",
+            "badge": "🚀 二階上調OCO(+38%)",
+            "gain_pct": round(gain_pct, 2),
+            "entry_px": round(entry_px, 2),
+            "new_tp": new_tp,
+            "new_sl": new_sl,
+        }
+
+    if gain_pct >= 8.0 and above_20:
+        new_tp = round(entry_px * 1.24, 2)
+        new_sl = round(entry_px * 1.01, 2)
+        return {
+            "stage": "STEP_UP_L1",
+            "direction": "UP",
+            "badge": "🚀 一階上調OCO(+24%+保本)",
+            "gain_pct": round(gain_pct, 2),
+            "entry_px": round(entry_px, 2),
+            "new_tp": new_tp,
+            "new_sl": new_sl,
+        }
+
+    if mkt.upper() == "US" and (-5.5 < gain_pct < 8.0):
+        now_d = (ref_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))).date()
+        ed_str = str(open_trade.get("entry_date") or "")[:10]
+        days_held = 0
+        if ed_str:
+            try:
+                days_held = (now_d - datetime.strptime(ed_str, "%Y-%m-%d").date()).days
+            except ValueError:
+                days_held = 0
+        if days_held >= 3:
+            weak_break = (boll_mid > 0 and close_v < boll_mid * 0.992)
+            stalled_fade = (chg_pct < 0 and 0 < rvol < 0.75 and 0 < rsi1 < 48.0)
+            if weak_break or stalled_fade:
+                new_tp = round(max(entry_px * 1.015, close_v * 1.025), 2)
+                new_sl = round(entry_px * 0.952, 2)
+                if new_sl < close_v * 0.992 and new_tp > close_v * 1.003:
+                    return {
+                        "stage": "US_STEP_DOWN_WEAK",
+                        "direction": "DOWN",
+                        "badge": "⚠️ 美股轉弱下調OCO快閃",
+                        "gain_pct": round(gain_pct, 2),
+                        "entry_px": round(entry_px, 2),
+                        "new_tp": new_tp,
+                        "new_sl": new_sl,
+                    }
+    return None
+
+
+def evaluate_holdings_traffic_light(
+    cache_data: dict,
+    open_trades: list[dict] | None = None,
+    now_dt: datetime | None = None,
+) -> list[dict]:
+    """對現有港美股持倉進行紅黃綠燈＋富途動態 OCO 上調/下調主動巡檢"""
+    from trade_ledger import load_trades
+
+    ref_dt = now_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))
+    if open_trades is None:
+        ledger_p = os.path.join(PROJECT_DIR, "trades_ledger.csv")
+        all_tr = load_trades(ledger_p) if os.path.exists(ledger_p) else []
+        open_trades = [t for t in all_tr if t.get("status") == "OPEN"]
+    open_by_tk = {normalize_ticker_for_yf(str(t.get("ticker") or "")): t for t in (open_trades or []) if t.get("ticker")}
+
     held_set = {
         normalize_ticker_for_yf(s)
         for s in (ds.MY_HOLDINGS_US + ds.MY_HOLDINGS_HK)
@@ -230,6 +330,11 @@ def evaluate_holdings_traffic_light(cache_data: dict) -> list[dict]:
         stop_session = "GTC【嚴禁夜盤】" if mkt == "US" else "GTC正規盤"
         tp_session = "GTC【必選盤前盤後+夜盤】" if mkt == "US" else "GTC正規盤"
 
+        dyn_oco = None
+        needs_grok_oco = False
+        if not is_etf:
+            dyn_oco = evaluate_dynamic_oco_signal(it, mkt, open_by_tk.get(sym), ref_dt=ref_dt)
+
         if is_etf:
             if below_mid and total_score <= 4.0:
                 light, badge = "YELLOW", "🟡 ETF偏弱"
@@ -241,6 +346,20 @@ def evaluate_holdings_traffic_light(cache_data: dict) -> list[dict]:
             light, badge = "RED", "🔴 紅燈警戒"
             why = "已破防守1" if (s1 > 0 and close_v < s1) else (f"距止蝕位僅 {stop_dist_pct:.1f}%" if stop_dist_pct <= 2.0 else "跌穿中軌且評分轉弱")
             action = f"🚨 {why}！【已自動通知 Grok 查新聞定去留，請睇 Grok 建議】（富途 OCO 止損參考 {stop_ref:.2f}｜{stop_session}）"
+        elif dyn_oco is not None:
+            light, badge = "YELLOW", dyn_oco["badge"]
+            needs_grok_oco = True
+            triggers = list(triggers) + [dyn_oco["stage"]]
+            if dyn_oco["direction"] == "UP":
+                action = (
+                    f"🚀 浮盈已達 {dyn_oco['gain_pct']:+.1f}% 企穩均線！【已自動通知 Grok 查新聞並出改單卡】"
+                    f"建議將富途 OCO 止賺上調至 {dyn_oco['new_tp']:.2f}、止損上移至 {dyn_oco['new_sl']:.2f} 保本鎖勝"
+                )
+            else:
+                action = (
+                    f"⚠️ 美股持倉滿3日破位/縮量轉弱（帳面 {dyn_oco['gain_pct']:+.1f}%）！【已自動通知 Grok 核對並出改單卡】"
+                    f"建議下調富途 OCO 止賺至 {dyn_oco['new_tp']:.2f} 趁反彈快閃脫身、止損收緊至 {dyn_oco['new_sl']:.2f}"
+                )
         elif below_mid and trend_ok:
             light, badge = "YELLOW", "🟡 黃燈回踩觀察"
             action = f"【純知會・已有富途 OCO 免操作】短線回踩20日線但 Trend+RS 仍在（未觸發 Grok；OCO 止損參考 {stop_ref:.2f}，收復 {r1:.2f} 轉強）"
@@ -267,6 +386,8 @@ def evaluate_holdings_traffic_light(cache_data: dict) -> list[dict]:
             "triggers": triggers,
             "action": action,
             "is_etf": is_etf,
+            "needs_grok_oco": needs_grok_oco,
+            "dynamic_oco": dyn_oco,
         })
 
     order = {"RED": 0, "YELLOW": 1, "GRAY": 2, "GREEN": 3}
@@ -280,14 +401,16 @@ def format_holdings_traffic_light_telegram(cache_data: dict, rows: list[dict], n
     us_reg = regime.get("US", "SPY [暫無數據]")
     hk_reg = regime.get("HK", "02800.HK [暫無數據]")
     red_count = sum(1 for r in rows if r["light"] == "RED")
+    oco_count = sum(1 for r in rows if r.get("needs_grok_oco"))
     yellow_count = sum(1 for r in rows if r["light"] == "YELLOW")
     green_count = sum(1 for r in rows if r["light"] == "GREEN")
 
-    guidance_line = (
-        "📣 行動指引：🚨 有紅燈破位股【已自動轉交 Grok 查新聞審核】，請直接睇 Grok 對話框最終指令！"
-        if red_count > 0
-        else "📣 行動指引：🙌 純狀態知會（無紅燈・未觸發 Grok）—— 如已設妥富途 OCO 止盈止損單，無須任何操作！"
-    )
+    if red_count > 0:
+        guidance_line = "📣 行動指引：🚨 有紅燈破位股【已自動轉交 Grok 查新聞審核】，請直接睇 Grok 對話框最終指令！"
+    elif oco_count > 0:
+        guidance_line = "📣 行動指引：🚀 有持倉觸發【動態 OCO 止賺上調／下調】，已自動轉交 Grok 核對新聞與富途掛單出改單卡！"
+    else:
+        guidance_line = "📣 行動指引：🙌 純狀態知會（無紅燈・未觸發 Grok）—— 如已設妥富途 OCO 止盈止損單，無須任何操作！"
 
     lines = [
         f"🚦 【持倉紅黃綠燈巡檢】{now_hk}",
@@ -326,13 +449,14 @@ def send_holdings_traffic_light_telegram(
     force_send: bool = False,
     state_path: str = HOLDINGS_STATE_PATH,
     now_dt: datetime | None = None,
+    open_trades: list[dict] | None = None,
 ) -> bool:
     """僅在出現紅/黃燈且狀態與今日上次通知不同（或 force_send=True）時發送 Telegram"""
     ref_dt = now_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))
     now_hk = ref_dt.strftime("%Y-%m-%d %H:%M HKT")
     today_str = ref_dt.strftime("%Y-%m-%d")
 
-    rows = evaluate_holdings_traffic_light(cache_data)
+    rows = evaluate_holdings_traffic_light(cache_data, open_trades=open_trades, now_dt=ref_dt)
     has_alert = any(r["light"] in ("RED", "YELLOW") for r in rows)
     if not has_alert and not force_send:
         print("[INFO] 全部持倉為 🟢 綠燈正常狀態，無須發送 Telegram 打擾。")
@@ -376,7 +500,31 @@ def send_holdings_traffic_light_telegram(
             write_and_sync_live_signals("持倉紅燈緊急去留審核", red_body)
             grok_pushed = True
 
-    if (ok or grok_pushed) and state_path:
+    # 動態 OCO 止賺上調／下調自動轉交 Grok（按「股票代號 -> 已通知階段」跨日去重，避免同一階梯重複推播）
+    prev_oco_stages = dict(last_state.get("oco_grok_stages") or {})
+    new_oco_rows = []
+    for r in rows:
+        if r.get("needs_grok_oco") and isinstance(r.get("dynamic_oco"), dict):
+            stg = str(r["dynamic_oco"].get("stage") or "")
+            if force_send or prev_oco_stages.get(r["ticker"]) != stg:
+                new_oco_rows.append(r)
+
+    oco_pushed = False
+    if new_oco_rows:
+        from grok_bridge import write_and_sync_live_signals
+
+        oco_body = "\n\n".join(
+            f"{r['badge']} {r['ticker']}({r['name']}) 現:{r['close']:.2f} (帳面 {r['dynamic_oco']['gain_pct']:+.2f}%)\n"
+            f"  👉 建議新富途 OCO 止賺：{r['dynamic_oco']['new_tp']:.2f} ｜ 建議新 OCO 止損：{r['dynamic_oco']['new_sl']:.2f}\n"
+            f"  👉 觸發原因：{r['action']}"
+            for r in new_oco_rows
+        )
+        write_and_sync_live_signals("持倉動態OCO止賺止損調整審核", oco_body)
+        for r in new_oco_rows:
+            prev_oco_stages[r["ticker"]] = str(r["dynamic_oco"].get("stage") or "")
+        oco_pushed = True
+
+    if (ok or grok_pushed or oco_pushed) and state_path:
         try:
             os.makedirs(os.path.dirname(state_path), exist_ok=True)
             merged = dict(last_state)
@@ -384,6 +532,8 @@ def send_holdings_traffic_light_telegram(
                 merged.update({"date": today_str, "signature": sig, "updated_at": now_hk})
             if grok_pushed and red_sig:
                 merged.update({"red_grok_date": today_str, "red_grok_sig": red_sig})
+            if oco_pushed:
+                merged["oco_grok_stages"] = prev_oco_stages
             with open(state_path, "w", encoding="utf-8") as f:
                 json.dump(merged, f, ensure_ascii=False, indent=2)
         except Exception as exc:

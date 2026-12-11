@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 20:44 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 21:05 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-11 20:44 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-11 21:05 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地「港美差異化動態 OCO 止賺上調／下調引擎」並直通 Grok 自動改單卡（`local_advisor.py`、`grok_bridge.py`、`GROK_SYSTEM_PROMPT.md` `v2.8`）**：
+    - `local_advisor.py` 新增 `evaluate_dynamic_oco_signal` 對照 `trades_ledger.csv` 開倉成本逐輪巡檢：① **港美共通強勢階梯上調**：浮盈 `>=+8%` 企穩 20MA 觸發 `STEP_UP_L1`（止賺上調至 `+24%`、止損推至 `成本+1%` 保本鎖勝）；浮盈 `>=+18%` 企穩 20MA 觸發 `STEP_UP_L2`（止賺再上調至 `+38%`、止損鎖定 `>=+8%`）；② **港美分流轉弱下調**：美股持倉滿 `>=3` 日未達 `+8%` 若跌穿 20MA 或縮量陰線轉弱，觸發 `US_STEP_DOWN_WEAK`（下調止賺至 `max(成本+1.5%, 現價+2.5%)` 趁反彈脫身、止損收緊至 `-4.8%`）；港股則豁免普通技術陰線下調防被洗走，交由 Grok `20:30` 暗雷巡邏在查獲實質不利消息（配股／減持／盈警／行業逆風）時主動提出下調止賺。
+    - 支援跨日階梯去重（`oco_grok_stages`），首次觸發新階梯時自動經 `grok_bridge.py` Webhook 通知 Grok 核對富途現有 OCO 掛單與最新新聞，直接輸出 `【👉 需修改富途 OCO 掛單：止賺舊價➔新價 ｜ 止損舊價➔新價】` 行動卡。
   - **落地方案 B「每日 `17:15 HKT` 閒時自動復盤・漏網大牛股四關死因解剖 ＋ Grok `20:30` 閒時查新聞題材與同板塊接力」雙劍合璧閉環（`daily_review.py`、`grok_bridge.py`、`daily_scanner.py`、`radar_template.html`、`local_advisor.py`、`GROK_SYSTEM_PROMPT.md` `v2.7`）**：
     - **漏網大牛股四關死因解剖（T-1 零未來函數，0 Token）**：新增 `daily_review.py` 並註冊 Windows 背景排程 `StockRadar_DailyReview_1715`（逢週一至五 `17:15 HKT` 靜默執行，0 日間 Telegram 騷擾），自動掃描當日港美高流動性大升股（港股 `>=+6%`、美股 `>=+8%`，剔除毫子仙股及 ETF），精準歸類至 `① 初篩池盲區（次新股/T-1冷清）`、`② 技術濾網攔截（偏離20MA延伸/越過首2H +6.5%上限）`、`③ 雷達已捉到但被大市紅燈或 Grok VETO 攔截`、`④ 純突發跳空事件（免自責・勿亂改濾網）`，並滾動統計近 10 日死因自動產出 `【🧪 待 Antigravity 回測賺錢提案】`。
     - **已做決定（`BUY / VETO` 與 `AI vs 私人持倉`）每日正反面歸因 ＋ Grok `20:30` 題材接力回收**：每日即時檢討近 10 日建議正反面效果並輸出 `daily_review.md` 上 GitHub Raw；`GROK_SYSTEM_PROMPT.md` 升級至 `v2.7`，由 Grok 於 `20:30 HKT` 閒時查明非跳空漏網牛股爆升催化劑與同板塊貼 20MA 未升接力龍頭，寫回 Secret Gist `macro_events.md`（`[MISSED_CATALYSTS]`），自動整合至網頁 `⚙️ 更多 ➔ 🧠 每日復盤與漏網牛股檢討` 面板及翌晨 `05:30` 早報。
