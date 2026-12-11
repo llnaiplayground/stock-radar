@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 09:10 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 09:53 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-11 09:10 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-11 09:53 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **升級網頁「📊 實戰成績」為「🤖 AI 建議 vs 👤 私人決定 雙軌分帳與並排 PK 比較（方案 A）」（`trade_ledger.py`、`radar_template.html`、`grok_bridge.py`、`GROK_SYSTEM_PROMPT.md` `v2.4`）**：
+    - `trades_ledger.csv` 與 `trade_ledger.py` 新增 `source`（`AI` / `PERSONAL`）分類欄位與 `trade_ledger.py tag --id T00X --source PERSONAL|AI` 快速改標指令；目前 `0165.HK`、`GMAB` 歸入 `🤖 AI 建議實戰`，自主買入之 `SHAZ` 歸入 `👤 私人自主決定`。
+    - 網頁「📊 實戰成績」預設首屏**純淨只顯示 `🤖 AI 建議實戰` 股票與勝率**（不被私人自主買賣溝淡），頂部提供 `[🤖 AI 建議實戰]`、`[👤 私人自主決定]`、`[⚖️ AI vs 私人 PK 比較]` 三分頁一鍵切換，直接並排比較兩邊出手筆數、組合回報貢獻%、單筆均回報%與勝率%。
+    - `grok_bridge.py` 新增 `infer_trade_decision_source` 全自動分流：收市同步新開倉時，自動交叉核對 Grok 標註、`grok_decisions_history.jsonl`、`ai_digest.txt` 第 1–4 區與 `live_signals.txt` 候選榜——凡跟隨雷達／Grok 推薦自動入 `AI` 帳，凡未上榜心水股或逆 AI 否決自買股自動入 `PERSONAL` 帳。
   - **落地「方案 1：私人 Secret Gist 雙檔同步（`futu_sync.txt` + 輕量滾動 `grok_decisions.jsonl`）➔ 本機永久歸檔 ＋ Grok 勝率與一票否決避雷率自動審計面板」，並同步新持倉 `SHAZ` 及升級 `GROK_SYSTEM_PROMPT.md`（`v2.3`）**：
     - `grok_bridge.py` 新增 `--setup-gist` 一鍵精靈（只需貼入僅勾選 `gist` 權限的 Token，自動透過 GitHub REST API 建立私人雙檔 Secret Gist、寫入本機 `secrets.json` 並印出 Grok 綁定指令）；每 30 分鐘背景巡檢（`StockRadar_Watch_30m`）透過 `GET /gists/<GIST_ID>` 免 CDN 快取即時拉取 `futu_sync.txt` 與 `grok_decisions.jsonl`，去重永久歸檔入本機 `%LOCALAPPDATA%/stock-radar/grok_decisions_history.jsonl`（雲端僅留最新 `<=20` 行防爆 Token）。
     - `radar_excellence.py` 新增 `evaluate_grok_decision_scorecard`（5 個交易日零未來函數驗證），自動計算 Grok `✅ 建議買入／換馬` 真實勝率、平均回報與 PF，以及 `❌ 一票否決` 嘅「真避雷率 vs 疑似過度保守錯殺牛股清單（`>= +5%`）」，同步嵌入網頁 `🔭 系統 QA ＆ 開源雷達` 面板、`excellence_report.md` 及每週六 `09:05` Telegram 週報。

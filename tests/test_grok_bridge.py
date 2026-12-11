@@ -184,6 +184,46 @@ Trades_Today:
             self.assertEqual(p_res["added"], 1)
             self.assertEqual(len(gb.load_grok_decisions_history(hist_file)), 3)
 
+    def test_futu_sync_auto_separates_ai_vs_personal_trades(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ledger_csv = os.path.join(tmpdir, "trades.csv")
+            state_json = os.path.join(tmpdir, "state.json")
+            scanner_py = os.path.join(tmpdir, "daily_scanner.py")
+            digest_txt = os.path.join(tmpdir, "ai_digest.txt")
+            signals_txt = os.path.join(tmpdir, "live_signals.txt")
+            with open(scanner_py, "w", encoding="utf-8") as f:
+                f.write('MY_HOLDINGS_US = ["COST"]\nMY_HOLDINGS_HK = ["02800.HK"]\n')
+            with open(digest_txt, "w", encoding="utf-8") as f:
+                f.write("[3. 美股日線]\n1. PCOR(Procore) | 現價:79.29\n[5. 我的現有持倉]\n1. COST\n")
+            with open(signals_txt, "w", encoding="utf-8") as f:
+                f.write("1. [Tier A 10%倉] MWH (SOLV Energy) | 現價 $28.40\n")
+
+            sync_text = """
+[FUTU_SYNC_FOR_ANTIGRAVITY]
+Date: 2026-12-11
+Holdings_US: [COST, MWH, SHAZ]
+Holdings_HK: [02800.HK]
+Trades_Today:
+- OPEN | US | MWH | SOLV Energy | 波段 | 2026-12-10 | 28.40 | 10.0% | 26.41 | 跟首2H訊號
+- OPEN | US | SHAZ | SharonAI | 波段 | 2026-12-10 | 25.04 | 8.0% | 22.00 | 自己買入
+[/FUTU_SYNC_FOR_ANTIGRAVITY]
+"""
+            res = gb.parse_and_apply_futu_sync(
+                sync_text,
+                ledger_path=ledger_csv,
+                state_path=state_json,
+                scanner_path=scanner_py,
+                decisions_history=[],
+                digest_path=digest_txt,
+                live_signals_path=signals_txt,
+            )
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["trades_opened"], 2)
+            saved_trades = gb.load_trades(ledger_csv)
+            by_tk = {t["ticker"]: t["source"] for t in saved_trades}
+            self.assertEqual(by_tk["MWH"], "AI")
+            self.assertEqual(by_tk["SHAZ"], "PERSONAL")
+
 
 if __name__ == "__main__":
     unittest.main()

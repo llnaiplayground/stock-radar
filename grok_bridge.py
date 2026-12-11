@@ -28,7 +28,7 @@ if PROJECT_DIR not in sys.path:
 
 from analyzer import normalize_ticker_for_yf  # noqa: E402
 from hk_intraday_radar import TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, _load_local_secret, _post_telegram_message  # noqa: E402
-from trade_ledger import close_trade, load_trades, record_trade  # noqa: E402
+from trade_ledger import PERSONAL_SOURCE_KEYWORDS, close_trade, load_trades, normalize_trade_source, record_trade  # noqa: E402
 
 HK_TZ = ZoneInfo("Asia/Hong_Kong")
 LOCAL_APPDATA_DIR = os.path.join(
@@ -266,11 +266,87 @@ def update_daily_scanner_holdings_in_file(
     return False
 
 
+EXPLICIT_AI_STRAT_KEYWORDS = ("US_FIRST2H", "US_RS63", "VCP", "HK_4GATE", "四關", "雷達", "GROK", "AI", "盤中")
+
+
+def infer_trade_decision_source(
+    ticker: str,
+    strategy: str = "",
+    notes: str = "",
+    explicit_source: str = "",
+    decisions_history: list[dict] | None = None,
+    digest_path: str | None = None,
+    live_signals_path: str | None = None,
+) -> str:
+    """
+    自動判定富途新成交屬於『🤖 AI 建議 (AI)』抑或『👤 私人自主決定 (PERSONAL)』：
+    1. 若明確標註 PERSONAL / 私人 / 自主 ➔ PERSONAL；明確標註 AI ➔ AI
+    2. 若策略名本身帶明確 AI 策略代號（如 US_First2H / US_RS63 / HK_4GATE）➔ AI
+    3. 核對 Grok 決策歸檔：曾判 BUY/SWITCH ➔ AI；曾判 VETO (逆 AI 否決自買) ➔ PERSONAL
+    4. 核對 ai_digest.txt 第 1~4 區候選榜與 live_signals.txt 候選區：有上榜 ➔ AI；完全無上榜（如自選心水股）➔ PERSONAL
+    """
+    tk = normalize_ticker_for_yf(ticker)
+    exp = str(explicit_source or "").strip().upper()
+    if exp:
+        if any(k in exp for k in PERSONAL_SOURCE_KEYWORDS):
+            return "PERSONAL"
+        if "AI" in exp or "RADAR" in exp or "GROK" in exp:
+            return "AI"
+
+    combined = f"{strategy} {notes}".upper()
+    if any(k in combined for k in PERSONAL_SOURCE_KEYWORDS):
+        return "PERSONAL"
+    if any(k in combined for k in EXPLICIT_AI_STRAT_KEYWORDS):
+        return "AI"
+
+    hist = decisions_history if decisions_history is not None else load_grok_decisions_history()
+    matched_decisions = [r for r in hist if normalize_ticker_for_yf(str(r.get("ticker") or "")) == tk]
+    if matched_decisions:
+        last_v = str(matched_decisions[-1].get("verdict") or "").upper()
+        if last_v in ("BUY", "SWITCH"):
+            return "AI"
+        if last_v == "VETO":
+            return "PERSONAL"
+
+    token_pat = re.compile(rf"(?<![A-Z0-9\.\-]){re.escape(tk)}(?![A-Z0-9])")
+
+    d_path = digest_path or os.path.join(PROJECT_DIR, "ai_digest.txt")
+    if os.path.exists(d_path):
+        try:
+            with open(d_path, "r", encoding="utf-8", errors="ignore") as f:
+                d_txt = f.read()
+            cand_part = d_txt.split("[5. 我的現有持倉", 1)[0]
+            if token_pat.search(cand_part):
+                return "AI"
+        except Exception:
+            pass
+
+    ls_path = live_signals_path or LIVE_SIGNALS_PATH
+    if os.path.exists(ls_path):
+        try:
+            with open(ls_path, "r", encoding="utf-8", errors="ignore") as f:
+                ls_txt = f.read()
+            # 排除早報第 2 區現有持倉列表，只看候選池
+            if "🎯 【3. 今日港美候選池" in ls_txt:
+                ls_cand = ls_txt.split("🎯 【3. 今日港美候選池", 1)[1]
+            else:
+                ls_cand = ls_txt
+            if token_pat.search(ls_cand):
+                return "AI"
+        except Exception:
+            pass
+
+    return "PERSONAL"
+
+
 def parse_and_apply_futu_sync(
     raw_text: str,
     ledger_path: str | None = None,
     state_path: str = PORTFOLIO_STATE_PATH,
     scanner_path: str | None = None,
+    decisions_history: list[dict] | None = None,
+    digest_path: str | None = None,
+    live_signals_path: str | None = None,
 ) -> dict:
     """解析 [FUTU_SYNC_FOR_ANTIGRAVITY] 文字區塊，自動更新本機資產狀態、持倉清單與實戰成績 CSV"""
     m = FUTU_SYNC_BLOCK_RE.search(raw_text or "")
@@ -335,7 +411,26 @@ def parse_and_apply_futu_sync(
                         s_px = float(parts[8])
                     except ValueError:
                         s_px = None
-                note_s = parts[9] if len(parts) > 9 else ""
+                # 兼容 10 欄（第 10 欄為備註）與 11 欄（第 10 欄為 AI/PERSONAL，第 11 欄為備註）
+                explicit_src = ""
+                if len(parts) >= 11 and parts[9].upper() in ("AI", "PERSONAL", "私人", "自主"):
+                    explicit_src = parts[9]
+                    note_s = parts[10]
+                elif len(parts) == 10 and parts[9].upper() in ("AI", "PERSONAL"):
+                    explicit_src = parts[9]
+                    note_s = ""
+                else:
+                    note_s = parts[9] if len(parts) > 9 else ""
+
+                inferred_src = infer_trade_decision_source(
+                    ticker=tk_norm,
+                    strategy=parts[4] or "波段",
+                    notes=note_s,
+                    explicit_source=explicit_src,
+                    decisions_history=decisions_history,
+                    digest_path=digest_path,
+                    live_signals_path=live_signals_path,
+                )
                 already = any(
                     r["ticker"] == tk_norm and r["entry_date"] == t_date and abs(float(r["entry_price"]) - e_px) < 1e-3
                     for r in existing_trades
@@ -350,6 +445,7 @@ def parse_and_apply_futu_sync(
                         name=parts[3] or tk_norm,
                         entry_date=t_date,
                         notes=note_s,
+                        source=inferred_src,
                         csv_path=csv_target,
                     )
                     existing_trades.append(rec)

@@ -1331,6 +1331,16 @@ function renderUnifiedWatchlistView() {
 }
 
 /* 主分頁與篩選切換 */
+function switchShowcaseView(mode) {
+    const valid = ["AI", "PERSONAL", "COMPARE"].includes(mode) ? mode : "AI";
+    ["AI", "PERSONAL", "COMPARE"].forEach(m => {
+        const pane = document.getElementById("sc-pane-" + m);
+        const btn = document.getElementById("sc-btn-" + m);
+        if (pane) pane.style.display = (m === valid) ? "" : "none";
+        if (btn) btn.classList.toggle("active", m === valid);
+    });
+}
+
 function switchTab(tabName) {
     currentTab = ["US", "HK", "WATCHLIST", "SHOWCASE", "CUSTOM"].includes(tabName) ? tabName : "US";
     localStorage.setItem(TAB_PREF_KEY, currentTab);
