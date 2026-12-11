@@ -61,9 +61,9 @@ class TestUsOpenHunter(unittest.TestCase):
         dt_hk = datetime(2026, 12, 9, 22, 45, tzinfo=HK_TZ)
         msg = uoh.build_us_swing_telegram_message(picked, now_dt=dt_hk, equity_hkd=400_000.0)
         self.assertIn("5日短波段買入訊號（非即日平倉）", msg)
-        self.assertIn("🛡️ 止蝕：Stop-Limit 觸發 $130.20 / 限價 $129.50 (-7%)", msg)
+        self.assertIn("🏆 【Tier A 主力推介（10%倉｜強量比 2.5x–5.5x）】", msg)
+        self.assertIn("🛡️ 富途 OCO 止損：$130.20 (-7%)｜止盈：$154.00 (+10%) ~ $161.00 (+15%)", msg)
         self.assertIn("【嚴禁夜盤】", msg)
-        self.assertIn("【必選盤前盤後+夜盤】", msg)
 
         mock_resp = MagicMock(status_code=200)
         mock_resp.json.return_value = {"ok": True}
@@ -187,6 +187,28 @@ class TestUsOpenHunter(unittest.TestCase):
                 uoh.run_premarket_once(send_telegram=True, state_path=st_path)
                 uoh.run_premarket_once(send_telegram=True, state_path=st_path)
             self.assertEqual(mock_pre_tg.call_count, 1)
+
+    def test_tier_a_is_always_pinned_above_tier_b_and_grouped_with_headers(self):
+        # 還原 2026-12-10 22:45 實戰場景：IAG (Tier B, VWAP +0.72%), MWH (Tier A, VWAP +0.96%), NOV (Tier B, VWAP +1.12%)
+        mixed_picks = [
+            {"Ticker": "IAG", "Name": "IAMGOLD", "Close": 18.73, "Chg_Pct": 2.74, "RVOL": 2.02, "VWAP_Diff_Pct": 0.72, "Signal_Tier": "Tier B", "Alloc": 0.05, "Sector_Resonant": True, "Earnings_Days": 69},
+            {"Ticker": "MWH", "Name": "SOLV Energy Inc", "Close": 28.40, "Chg_Pct": 4.22, "RVOL": 4.22, "VWAP_Diff_Pct": 0.96, "Signal_Tier": "Tier A", "Alloc": 0.10, "Sector_Resonant": True, "Earnings_Days": 98},
+            {"Ticker": "NOV", "Name": "NOV", "Close": 18.58, "Chg_Pct": 3.11, "RVOL": 2.48, "VWAP_Diff_Pct": 1.12, "Signal_Tier": "Tier B", "Alloc": 0.05, "Sector_Resonant": True, "Earnings_Days": 56},
+        ]
+        picked, _ = uoh.filter_candidates_with_earnings(mixed_picks, check_earnings=False, max_pick=3)
+        self.assertEqual([p["Ticker"] for p in picked], ["MWH", "IAG", "NOV"])
+
+        dt_hk = datetime(2026, 12, 10, 22, 45, tzinfo=HK_TZ)
+        msg = uoh.build_us_swing_telegram_message(mixed_picks, now_dt=dt_hk, equity_hkd=400_000.0)
+        idx_tier_a = msg.index("🏆 【Tier A 主力推介（10%倉｜強量比 2.5x–5.5x）】")
+        idx_mwh = msg.index("1️⃣ MWH")
+        idx_tier_b = msg.index("🥈 【Tier B 半注推介（5%倉｜溫和放量 2.0x–2.49x）】")
+        idx_iag = msg.index("2️⃣ IAG")
+        idx_nov = msg.index("3️⃣ NOV")
+        self.assertLess(idx_tier_a, idx_mwh)
+        self.assertLess(idx_mwh, idx_tier_b)
+        self.assertLess(idx_tier_b, idx_iag)
+        self.assertLess(idx_iag, idx_nov)
 
 
 if __name__ == "__main__":

@@ -492,9 +492,29 @@ def fetch_us_open_movers(
             "Sector_Tag": sector_tag,
         })
 
-    # 方案 2A 核心排序：板塊／行業共振股優先排前，再取最緊貼 VWAP（防守成本最低）標的
-    out.sort(key=lambda x: (0 if x["Sector_Resonant"] else 1, x["VWAP_Diff_Pct"], -x["Sector_Peers"], -x["RVOL"]))
+    # 方案 2A 核心排序：板塊／行業共振優先，同層內必將 Tier A (10%主攻倉) 置頂於 Tier B (5%半倉) 之上，再取最緊貼 VWAP 標的
+    out.sort(
+        key=lambda x: (
+            0 if x["Sector_Resonant"] else 1,
+            0 if x.get("Signal_Tier") == "Tier A" else 1,
+            x["VWAP_Diff_Pct"],
+            -x["Sector_Peers"],
+            -x["RVOL"],
+        )
+    )
     return out
+
+
+def _tier_display_sort_key(item: dict) -> tuple:
+    """輸出與推播顯示排序：強制將所有 Tier A (10%倉) 置頂集中顯示，再列 Tier B (5%倉)，杜絕 B->A->B 梅花間竹"""
+    tier_rank = 0 if item.get("Signal_Tier") == "Tier A" else (1 if item.get("Signal_Tier") == "Tier B" else 2)
+    res_rank = 0 if item.get("Sector_Resonant", True) else 1
+    return (
+        tier_rank,
+        res_rank,
+        float(item.get("VWAP_Diff_Pct") or 0.0),
+        -float(item.get("RVOL") or 0.0),
+    )
 
 
 def filter_candidates_with_earnings(
@@ -503,7 +523,7 @@ def filter_candidates_with_earnings(
     now_dt: datetime | None = None,
     max_pick: int = DEFAULT_MAX_DAILY_ALERTS,
 ) -> tuple[list[dict], list[str]]:
-    """過濾 7 日內財報股，並保留最強前 max_pick 隻"""
+    """過濾 7 日內財報股，保留最強前 max_pick 隻並強制將 Tier A 置頂排列"""
     picked: list[dict] = []
     skipped_reasons: list[str] = []
 
@@ -519,6 +539,7 @@ def filter_candidates_with_earnings(
         item_copy["Earnings_Days"] = days_to_er
         picked.append(item_copy)
 
+    picked.sort(key=_tier_display_sort_key)
     return picked, skipped_reasons
 
 
@@ -535,18 +556,21 @@ def _clean_company_name(raw_name: str, max_len: int = 20) -> str:
 
 
 def _build_public_safe_signal_summary(picked: list[dict], now_dt: datetime) -> str:
-    """組裝不含個人資產股數之純技術訊號摘要，供寫入 live_signals.txt 及 GitHub Raw URL"""
+    """組裝不含個人資產股數之純技術訊號摘要（按 Tier A 置頂分組），供寫入 live_signals.txt 及 GitHub Raw URL"""
     hk_dt = now_dt.astimezone(HK_TZ) if now_dt.tzinfo else now_dt.replace(tzinfo=HK_TZ)
-    lines = [f"美股開市初段 5 日波段候選（{hk_dt.strftime('%Y-%m-%d %H:%M HKT')}）"]
-    for idx, row in enumerate(picked, start=1):
+    ordered = sorted(picked, key=_tier_display_sort_key)
+    lines = [f"美股開市初段 5 日波段候選（{hk_dt.strftime('%Y-%m-%d %H:%M HKT')}｜Tier A 置頂，Tier C 弱量/追高已剔除）"]
+    for idx, row in enumerate(ordered, start=1):
         px = float(row["Close"])
         sl_trig = round(px * (1.0 - STOP_LOSS_PCT / 100.0), 2)
         tp1 = round(px * (1.0 + TP1_PCT / 100.0), 2)
         tp2 = round(px * (1.0 + TP2_PCT / 100.0), 2)
+        tier_s = row.get("Signal_Tier") or "Tier B"
+        alloc_pct = int(round(float(row.get("Alloc") or (0.10 if tier_s == "Tier A" else 0.05)) * 100))
         lines.append(
-            f"{idx}. {row['Ticker']} ({_clean_company_name(row['Name'])}) | 現價 ${px:.2f} ({row['Chg_Pct']:+.2f}%) | "
-            f"{row.get('Signal_Tier')} | 時段量比 {row['RVOL']:.2f}x | VWAP乖離 {row['VWAP_Diff_Pct']:+.2f}% | "
-            f"止蝕 ${sl_trig:.2f} (-7%) | 目標 ${tp1:.2f} / ${tp2:.2f} | {row.get('Sector_Tag', '')}"
+            f"{idx}. [{tier_s} {alloc_pct}%倉] {row['Ticker']} ({_clean_company_name(row['Name'])}) | 現價 ${px:.2f} ({row['Chg_Pct']:+.2f}%) | "
+            f"時段量比 {row['RVOL']:.2f}x | VWAP乖離 {row['VWAP_Diff_Pct']:+.2f}% | "
+            f"富途OCO止損 ${sl_trig:.2f} (-7%) / 止盈 ${tp1:.2f}~${tp2:.2f} | {row.get('Sector_Tag', '')}"
         )
     return "\n".join(lines)
 
@@ -556,7 +580,7 @@ def build_us_swing_telegram_message(
     now_dt: datetime,
     equity_hkd: float = DEFAULT_EQUITY_HKD,
 ) -> str:
-    """組裝美股開市首兩小時 5 日短波段 Telegram 行動卡（手機隔行＋分隔線清爽版）"""
+    """組裝美股開市首兩小時 5 日短波段 Telegram 行動卡（Tier A 置頂分組標題＋手機隔行清爽版）"""
     hk_dt = now_dt.astimezone(HK_TZ) if now_dt.tzinfo else now_dt.replace(tzinfo=HK_TZ)
     et_dt = hk_dt.astimezone(US_TZ)
     if et_dt.time() < dt_time(9, 30):
@@ -565,42 +589,65 @@ def build_us_swing_telegram_message(
         mins_left = _minutes_left_in_first2h(hk_dt)
         win_note = f"首2H窗口餘 {mins_left} 分鐘（23:45 HKT 睡前截龍）" if mins_left > 0 else "已過首2H窗口"
 
+    ordered = sorted(picked, key=_tier_display_sort_key)
+    tier_a_list = [r for r in ordered if r.get("Signal_Tier") == "Tier A"]
+    tier_b_list = [r for r in ordered if r.get("Signal_Tier") != "Tier A"]
+
     header = "\n".join([
         "【🦅 美股開市首2H｜5日短波段買入訊號（非即日平倉）】",
         f"⚡ {hk_dt.strftime('%Y-%m-%d %H:%M HKT')}（美東 {et_dt.strftime('%H:%M ET')}）",
         f"⏱️ {win_note}",
+        f"📌 分級總覽：Tier A 主攻 {len(tier_a_list)} 隻 ｜ Tier B 半注 {len(tier_b_list)} 隻（Tier C 弱量/追高已剔除）",
         "━━━━━━━━━━━━━━",
     ])
 
     num_icons = ("1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣")
-    stock_blocks: list[str] = []
+    running_idx = 0
+    tier_sections: list[str] = []
 
-    for idx, row in enumerate(picked):
-        icon = num_icons[idx] if idx < len(num_icons) else f"#{idx + 1}"
+    def _render_card(row: dict, icon: str) -> str:
         short_nm = _clean_company_name(row.get("Name", row["Ticker"]))
         px = float(row["Close"])
-        alloc = float(row.get("Alloc") or 0.05)
+        alloc = float(row.get("Alloc") or (0.10 if row.get("Signal_Tier") == "Tier A" else 0.05))
         pos_usd = (equity_hkd * alloc) / USD_TO_HKD
         shares = max(1, int(pos_usd // px))
         actual_usd = shares * px
         sl_trig = round(px * (1.0 - STOP_LOSS_PCT / 100.0), 2)
-        sl_lim = round(px * (1.0 - (STOP_LOSS_PCT + STOP_LIMIT_BUFFER_PCT) / 100.0), 2)
         tp1 = round(px * (1.0 + TP1_PCT / 100.0), 2)
         tp2 = round(px * (1.0 + TP2_PCT / 100.0), 2)
         er_days = row.get("Earnings_Days")
         er_text = f"財報{er_days}日後" if er_days is not None else "無近期財報"
         sec_tag = row.get("Sector_Tag") or "⚪ 板塊狀態未標註"
-
-        stock_blocks.append(
+        tier_badge = "🏆 Tier A (10%倉)" if row.get("Signal_Tier") == "Tier A" else "🥈 Tier B (5%倉)"
+        return (
             f"{icon} {row['Ticker']} ({short_nm})｜現 ${px:.2f} ({row['Chg_Pct']:+.2f}%)\n"
             f"{sec_tag}\n"
-            f"📊 {row['Signal_Tier']} ({int(alloc*100)}%倉)｜量比 {row['RVOL']:.2f}x｜VWAP {row['VWAP_Diff_Pct']:+.2f}%｜{er_text}\n"
-            f"🛒 買入：{shares} 股 (約US${actual_usd:,.0f})｜Limit ${px:.2f} GTC (可選盤前盤後)\n"
-            f"🛡️ 止蝕：Stop-Limit 觸發 ${sl_trig:.2f} / 限價 ${sl_lim:.2f} (-{STOP_LOSS_PCT:.0f}%)｜GTC【嚴禁夜盤】\n"
-            f"🎯 止賺：Limit ${tp1:.2f} (+{TP1_PCT:.0f}%) / ${tp2:.2f} (+{TP2_PCT:.0f}%)｜GTC【必選盤前盤後+夜盤】"
+            f"📊 {tier_badge}｜量比 {row['RVOL']:.2f}x｜VWAP {row['VWAP_Diff_Pct']:+.2f}%｜{er_text}\n"
+            f"🛒 買入：{shares} 股 (約US${actual_usd:,.0f})｜Limit ${px:.2f} GTC (允許盤前盤後)\n"
+            f"🛡️ 富途 OCO 止損：${sl_trig:.2f} (-{STOP_LOSS_PCT:.0f}%)｜止盈：${tp1:.2f} (+{TP1_PCT:.0f}%) ~ ${tp2:.2f} (+{TP2_PCT:.0f}%)｜GTC 盤前盤後【嚴禁夜盤】"
         )
 
-    body = "\n\n━━━━━━━━━━━━━━\n\n".join(stock_blocks)
+    if tier_a_list:
+        a_cards = []
+        for row in tier_a_list:
+            icon = num_icons[running_idx] if running_idx < len(num_icons) else f"#{running_idx + 1}"
+            running_idx += 1
+            a_cards.append(_render_card(row, icon))
+        tier_sections.append(
+            "🏆 【Tier A 主力推介（10%倉｜強量比 2.5x–5.5x）】\n\n" + "\n\n──────────────\n\n".join(a_cards)
+        )
+
+    if tier_b_list:
+        b_cards = []
+        for row in tier_b_list:
+            icon = num_icons[running_idx] if running_idx < len(num_icons) else f"#{running_idx + 1}"
+            running_idx += 1
+            b_cards.append(_render_card(row, icon))
+        tier_sections.append(
+            "🥈 【Tier B 半注推介（5%倉｜溫和放量 2.0x–2.49x）】\n\n" + "\n\n──────────────\n\n".join(b_cards)
+        )
+
+    body = "\n\n━━━━━━━━━━━━━━\n\n".join(tier_sections)
     footer = (
         "\n━━━━━━━━━━━━━━\n"
         f"💡 波段紀律：首日跌穿VWAP勿急斬，給予 {HOLD_TRADING_DAYS} 個交易日行出波段；第5日收市前平倉。"

@@ -102,6 +102,19 @@ def build_grok_decision_prompt(event_type: str, summary_text: str, now_hk: str) 
     )
 
 
+def _append_webhook_delivery_log(event_type: str, status_str: str, resp_preview: str = "") -> None:
+    """於倉庫外 %LOCALAPPDATA%/stock-radar/webhook_delivery.log 記錄無密碼 Webhook 投遞黑盒日誌，方便追查背景排程"""
+    log_path = os.path.join(LOCAL_APPDATA_DIR, "webhook_delivery.log")
+    now_s = datetime.now(HK_TZ).strftime("%Y-%m-%d %H:%M:%S HKT")
+    clean_prev = (resp_preview or "").replace("\n", " ").replace("\r", " ")[:180]
+    try:
+        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+        with open(log_path, "a", encoding="utf-8") as f:
+            f.write(f"{now_s} | {event_type} | {status_str} | {clean_prev}\n")
+    except Exception:
+        pass
+
+
 def push_to_grok_webhook(
     event_type: str,
     summary_text: str,
@@ -129,6 +142,7 @@ def push_to_grok_webhook(
     payload = {
         "event": event_type,
         "timestamp": now_hk,
+        "prompt": prompt_for_grok,
         "text": prompt_for_grok,
         "message": prompt_for_grok,
         "content": prompt_for_grok,
@@ -138,10 +152,13 @@ def push_to_grok_webhook(
         resp = requests.post(url, json=payload, headers=headers, timeout=15)
         if 200 <= resp.status_code < 300:
             print(f"[OK] 已自動推送訊號至 Grok Bot Webhook ({event_type})")
+            _append_webhook_delivery_log(event_type, f"HTTP {resp.status_code}", resp.text)
             return True
         print(f"[WARN] Grok Webhook 回應狀態碼 HTTP {resp.status_code}：{resp.text[:160]}")
+        _append_webhook_delivery_log(event_type, f"HTTP {resp.status_code}", resp.text)
     except Exception as exc:
         print(f"[WARN] 推送 Grok Webhook 失敗：{exc}")
+        _append_webhook_delivery_log(event_type, "EXC", str(exc))
     return False
 
 
@@ -191,7 +208,7 @@ def upload_file_to_github_api(
 
 
 def write_and_sync_live_signals(signal_title: str, signal_body: str, candidates: list[dict] | None = None) -> None:
-    """寫入最新即時訊號至 live_signals.txt，並自動嘗試推送至 Grok Webhook 及 GitHub Raw"""
+    """寫入最新即時訊號至 live_signals.txt，先上傳至 GitHub Raw 確保雲端就緒，再觸發 Grok Webhook 避免讀到舊快取"""
     now_hk = datetime.now(HK_TZ).strftime("%Y-%m-%d %H:%M HKT")
     content = f"=== STOCK-RADAR LIVE SIGNALS ({now_hk}) ===\n[{signal_title}]\n{signal_body}\n"
     try:
@@ -200,8 +217,8 @@ def write_and_sync_live_signals(signal_title: str, signal_body: str, candidates:
     except Exception as exc:
         print(f"[WARN] 寫入 live_signals.txt 失敗：{exc}")
 
-    push_to_grok_webhook(signal_title, signal_body, candidates=candidates)
     upload_file_to_github_api(LIVE_SIGNALS_PATH, "live_signals.txt", f"chore: update live_signals ({signal_title}) [skip ci]")
+    push_to_grok_webhook(signal_title, signal_body, candidates=candidates)
 
 
 def _parse_bracket_list(raw: str, is_hk: bool = False) -> list[str]:

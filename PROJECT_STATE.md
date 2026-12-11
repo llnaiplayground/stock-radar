@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-10 22:25 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 08:45 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-10 22:25 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-11 08:45 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **優化美股開市首 2H 獵手（`us_open_hunter.py`）為「`🏆 Tier A (10%倉)` 強制置頂分組排版 ＋ 富途 OCO 參數對齊」，並修正 `grok_bridge.py` 先上傳 `live_signals.txt` 再觸發 Webhook 時序與黑盒投遞日誌**：
+    - `us_open_hunter.py` 排序與 Telegram 卡片改為強制置頂 `🏆 【Tier A 主力推介（10%倉｜強量比 2.5x–5.5x）】`，再列 `🥈 【Tier B 半注推介（5%倉｜溫和放量 2.0x–2.49x）】`（並標明 `Tier C 弱量/追高已剔除`），徹底消除 `Tier B -> A -> B` 梅花間竹混排，同時將止蝕止賺文字統一對齊富途 OCO 二選一單（免除夜盤矛盾字眼）。
+    - `grok_bridge.py` `write_and_sync_live_signals` 修正為**先上傳 `live_signals.txt` 至 GitHub API，成功後才 POST Grok Webhook**（補齊 `prompt` 欄位並於倉庫外 `%LOCALAPPDATA%/stock-radar/webhook_delivery.log` 寫入無密碼 HTTP 狀態＋`runUuid` 日誌），避免 Grok Webhook Routine 被喚醒瞬間讀到舊版 `live_signals.txt` 快取。
   - **落地 `v2.2` 四大實戰體驗升級（富途 App 原生 OCO 適配 ＋ 2 年回測驗證 `S2` 雙均線三級市況注碼與隱藏美股四關誤導分 ＋ 黑白分明「你需親手執行」落單卡）並同步移除已平倉 `VRSK`**：
     - **完成 2 年零未來函數「美股偏弱市況 × 四關評分」實證回測（`backtest/us_weak_regime_backtest.py` -> `backtest/results/us_weak_regime_buckets_20261210.csv` & `us_weak_regime_sizing_20261210.csv`）**：
       - 拆解 `SPY` 三級位置發現：`SPY < 20MA` 但**守穩 `50MA`（`20~50MA` 震盪回踩區，且無單日 `>=2%` 急瀉）**反而是買入貼 20 日線強勢股的黃金甜區（21 日勝率 **`70.00%`**、**PF `3.69`**、平均 **`+5.68%`**；OCO PF **`1.66`**，`+2.09%`），一旦一刀切罷買會白白錯失高勝率低吸機會；惟當 **`SPY < 50MA`（深度偏弱）** 或單日急挫 `<= -2.0%` 時，OCO PF 跌至 **`0.57`**（平均 `-1.63%`），確實應暫停日線新開倉保留現金。對比 4 套倉位方案（`S1`~`S4`），**`S2`（`>=20MA` 標準倉 1% ｜ `20~50MA` 半注 0.5% ｜ `<50MA` 停手留現金）** 以 **`+19.75%`** 總回報配 **`-11.68%`** 最低最大回撤（回報/回撤比 **`1.69`**，遠勝無腦全買 `S4` 的 `-16.95%` 回撤）勝出。
