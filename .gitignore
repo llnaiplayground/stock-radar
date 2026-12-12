@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 backtest/data_cache/
 local_brief.txt
+*.enc

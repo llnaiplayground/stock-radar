@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-12 11:20 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-12 11:36 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-12 11:20 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-12 11:36 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **確立「反個別觀點干擾大局」協作鐵律 ＋ 新增「私人電腦零依賴認證加密遷移 ＆ `CONFIRM` 鎖定公司機安全離場清理」工具組（`GEMINI.md`、`migrate_tool.py`、`MIGRATION_GUIDE.md`、`offboard_cleanup.bat`）**：
+    - `GEMINI.md` 永久寫入守則：網上發掘之新策略／風向必先經 `backtest/` 零未來函數回測驗證，嚴禁因單一觀點或短期噪音更動核心參數而拉低整體勝率或 PF；重要決策與更新必同步寫入 `PROJECT_STATE.md`。
+    - 新增 `migrate_tool.py`（`.gitignore` 同步封鎖 `*.enc` 防誤推）：支援 `--export` / `--import-file`（`PBKDF2-SHA256 + HMAC-SHA256` 零外部套件依賴認證加密打包與還原 `%LOCALAPPDATA%/stock-radar/` 憑證、資產狀態與歷史歸檔並自動註冊 6 項排程）及 `--offboard`（`--dry-run` 預覽＋必須親手輸入 `CONFIRM` 方覆寫刪除私密目錄、移除 6 項 Windows 排程與監控視窗，並印出遠端 Token 吊銷核對表）；配合收埋於倉庫內的 `offboard_cleanup.bat` 與 `MIGRATION_GUIDE.md`，避免桌面放置裸刪按鈕引致誤觸。
   - **落地方案 1：補齊美股「Cloud 9 低波大型避風港龍頭（`PG`、`MA`、`V`、`WMT`、`BRK-B`、`LLY`）」入 `CUSTOM_US_WATCHLIST` 固定必掃池（`daily_scanner.py`）**：
     - 實盤驗算 `2026-10-01` 至 `2026-12-11` 美股輪動數據：確認「Cloud 9」等權平均 **`+18.60%`** 大幅跑贏「Mag 7」**`-12.48%`**（差距 **`+31.08%`**，同期 `SPY -7.92%`）；並以 502 隻標普成份股 2 年零未來函數回測證實低 Beta 避風港濾網（`Beta<=0.75 + ATR<=2.3% + Stage2 + RS63 + VCP + 貼20MA`）於 `SPY 20~50MA` 回踩期勝率達 **`66.7%` / PF `2.01`**、於 `SPY < 50MA` 弱市仍守正期望值（PF `1.16`），惟於 `SPY >= 20MA` 牛市期僅 PF `1.04`（不宜死鎖避險股）。
     - 將 `PG`、`MA`、`V`、`WMT`、`BRK-B`、`LLY` 加入 `CUSTOM_US_WATCHLIST` 必掃名單，消除以往固定名單僅偏重科技股的盲區，同時維持現有 `S2` 大市風控紀律。

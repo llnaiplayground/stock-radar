@@ -1,14 +1,14 @@
 {
-  "checked_at": "2026-12-12 11:23 HKT",
-  "overall_status": "PASS",
+  "checked_at": "2026-12-12 09:05 HKT",
+  "overall_status": "WARN",
   "static_security_status": "PASS",
   "static_security_findings": 0,
   "qa_checks": [
     {
       "id": "holdings_sync",
       "label": "三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)",
-      "status": "PASS",
-      "detail": "全數 10 隻港美持倉於本機與雲端完全對齊"
+      "status": "WARN",
+      "detail": "本機 ai_digest 差異(缺:['0293.HK', '6862.HK', 'DAL', 'DUOL']/多:['LLY'])；雲端 Raw 尚未同步最新持倉(差:['DAL', 'DUOL'])"
     },
     {
       "id": "data_freshness",
@@ -26,13 +26,13 @@
       "id": "cloud_actions",
       "label": "雲端 GitHub Actions 自動掃描健康度",
       "status": "PASS",
-      "detail": "離線快速檢查模式（已略過雲端查詢）"
+      "detail": "最近一次 Update Stock Radar 狀態正常 (success)"
     },
     {
       "id": "local_bridge_sched",
-      "label": "本機橋樑與排程環境檢查",
+      "label": "本機 5 大橋樑金鑰與 Windows 背景排程",
       "status": "PASS",
-      "detail": "雲端／非 Windows 執行環境（由 GitHub Secrets 託管）"
+      "detail": "5 項金鑰與 6 項排程全綠燈（富途最後同步：2026-12-12）"
     },
     {
       "id": "ledger_health",
@@ -41,21 +41,34 @@
       "detail": "帳本結構正常（記錄在案：持倉中 6 筆｜已結算 1 筆）"
     }
   ],
-  "hygiene_checks": [],
+  "hygiene_checks": [
+    {
+      "id": "remote_raw_privacy",
+      "label": "雲端公開 Raw 檔案私隱零洩漏覆核",
+      "status": "PASS",
+      "detail": "線上 ai_digest.txt 與 live_signals.txt 均無金鑰、路徑或成本外洩"
+    },
+    {
+      "id": "token_hygiene",
+      "label": "GitHub Token 有效性與輪換衛生",
+      "status": "PASS",
+      "detail": "Token 有效（已啟用 2 日，下次建議輪換：58 日後，API 剩餘額度 4995/5000）"
+    }
+  ],
   "grok_scorecard": {
-    "total_logged": 0,
-    "pending_count": 0,
-    "buy_total": 0,
+    "total_logged": 9,
+    "pending_count": 9,
+    "buy_total": 2,
     "buy_matured": 0,
     "buy_win_rate_pct": null,
     "buy_avg_ret_pct": null,
     "buy_pf": null,
-    "veto_total": 0,
+    "veto_total": 7,
     "veto_matured": 0,
     "veto_save_rate_pct": null,
     "veto_avg_post_ret_pct": null,
     "missed_winners": [],
-    "summary_line": "尚無 Grok 歸檔評語（完成 --setup-gist 綁定後，每次選股與否決將自動累積覆盤）"
+    "summary_line": "累計歸檔 9 筆（待滿5日驗證 9 筆）"
   },
   "discoveries": [
     {
