@@ -58,12 +58,15 @@ GITHUB_WORKFLOW_FILE = "update_radar.yml"
 MIN_PUBLIC_SCORE = 5.5
 
 # 現有持倉清單（每次買入新股或清倉舊股後更新此處，網頁會以 RADAR_ADMIN_KEY 加密跨裝置同步，ai_digest.txt 第 5 區亦會同步更新）
-MY_HOLDINGS_US = ["COST", "LLY", "GMAB", "SHAZ"]
+MY_HOLDINGS_US = ["COST", "GMAB", "SHAZ", "DUOL", "DAL"]
 MY_HOLDINGS_HK = ["00300.HK", "02800.HK", "06078.HK", "00293.HK", "06862.HK"]
 
-# 強制納入掃描的觀察名單（已自動包含現有持倉，確保不被大市初篩遺漏）
+# 強制納入掃描的觀察名單（已自動包含現有持倉，並納入科技巨頭及 Cloud 9 低波大型避風港龍頭，確保弱市輪動不被遺漏）
 CUSTOM_US_WATCHLIST = list(dict.fromkeys(
-    MY_HOLDINGS_US + ["NVDA", "AAPL", "MSFT", "META", "AMZN", "MELI", "APP", "FIGS"]
+    MY_HOLDINGS_US + [
+        "NVDA", "AAPL", "MSFT", "META", "AMZN", "MELI", "APP", "FIGS",
+        "PG", "MA", "V", "WMT", "BRK-B", "LLY",
+    ]
 ))
 CUSTOM_HK_WATCHLIST = list(dict.fromkeys(
     MY_HOLDINGS_HK + ["0700.HK", "9988.HK", "3690.HK", "1211.HK", "0388.HK", "6869.HK"]

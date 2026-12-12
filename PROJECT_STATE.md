@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-11 21:05 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-12 11:20 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-11 21:05 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-12 11:20 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **落地方案 1：補齊美股「Cloud 9 低波大型避風港龍頭（`PG`、`MA`、`V`、`WMT`、`BRK-B`、`LLY`）」入 `CUSTOM_US_WATCHLIST` 固定必掃池（`daily_scanner.py`）**：
+    - 實盤驗算 `2026-10-01` 至 `2026-12-11` 美股輪動數據：確認「Cloud 9」等權平均 **`+18.60%`** 大幅跑贏「Mag 7」**`-12.48%`**（差距 **`+31.08%`**，同期 `SPY -7.92%`）；並以 502 隻標普成份股 2 年零未來函數回測證實低 Beta 避風港濾網（`Beta<=0.75 + ATR<=2.3% + Stage2 + RS63 + VCP + 貼20MA`）於 `SPY 20~50MA` 回踩期勝率達 **`66.7%` / PF `2.01`**、於 `SPY < 50MA` 弱市仍守正期望值（PF `1.16`），惟於 `SPY >= 20MA` 牛市期僅 PF `1.04`（不宜死鎖避險股）。
+    - 將 `PG`、`MA`、`V`、`WMT`、`BRK-B`、`LLY` 加入 `CUSTOM_US_WATCHLIST` 必掃名單，消除以往固定名單僅偏重科技股的盲區，同時維持現有 `S2` 大市風控紀律。
   - **正式落地「港美差異化動態 OCO 止賺上調／下調引擎」並直通 Grok 自動改單卡（`local_advisor.py`、`grok_bridge.py`、`GROK_SYSTEM_PROMPT.md` `v2.8`）**：
     - `local_advisor.py` 新增 `evaluate_dynamic_oco_signal` 對照 `trades_ledger.csv` 開倉成本逐輪巡檢：① **港美共通強勢階梯上調**：浮盈 `>=+8%` 企穩 20MA 觸發 `STEP_UP_L1`（止賺上調至 `+24%`、止損推至 `成本+1%` 保本鎖勝）；浮盈 `>=+18%` 企穩 20MA 觸發 `STEP_UP_L2`（止賺再上調至 `+38%`、止損鎖定 `>=+8%`）；② **港美分流轉弱下調**：美股持倉滿 `>=3` 日未達 `+8%` 若跌穿 20MA 或縮量陰線轉弱，觸發 `US_STEP_DOWN_WEAK`（下調止賺至 `max(成本+1.5%, 現價+2.5%)` 趁反彈脫身、止損收緊至 `-4.8%`）；港股則豁免普通技術陰線下調防被洗走，交由 Grok `20:30` 暗雷巡邏在查獲實質不利消息（配股／減持／盈警／行業逆風）時主動提出下調止賺。
     - 支援跨日階梯去重（`oco_grok_stages`），首次觸發新階梯時自動經 `grok_bridge.py` Webhook 通知 Grok 核對富途現有 OCO 掛單與最新新聞，直接輸出 `【👉 需修改富途 OCO 掛單：止賺舊價➔新價 ｜ 止損舊價➔新價】` 行動卡。
