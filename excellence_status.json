@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-11 22:35 HKT",
+  "checked_at": "2026-12-12 10:43 HKT",
   "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -26,7 +26,7 @@
       "id": "cloud_actions",
       "label": "雲端 GitHub Actions 自動掃描健康度",
       "status": "PASS",
-      "detail": "離線快速檢查模式（已略過雲端查詢）"
+      "detail": "最近一次 Update Stock Radar 狀態正常 (in_progress)"
     },
     {
       "id": "local_bridge_sched",
@@ -41,7 +41,14 @@
       "detail": "帳本結構正常（記錄在案：持倉中 4 筆｜已結算 1 筆）"
     }
   ],
-  "hygiene_checks": [],
+  "hygiene_checks": [
+    {
+      "id": "remote_raw_privacy",
+      "label": "雲端公開 Raw 檔案私隱零洩漏覆核",
+      "status": "PASS",
+      "detail": "線上 ai_digest.txt 與 live_signals.txt 均無金鑰、路徑或成本外洩"
+    }
+  ],
   "grok_scorecard": {
     "total_logged": 0,
     "pending_count": 0,
@@ -63,10 +70,10 @@
       "theme_title": "🕵️ 內部人與機構聰明錢",
       "full_name": "dgunning/edgartools",
       "html_url": "https://github.com/dgunning/edgartools",
-      "stars": 2940,
-      "pushed_at": "2026-12-10",
+      "stars": 2954,
+      "pushed_at": "2026-12-11",
       "description": "Read and analyze SEC EDGAR filings in Python. 10-K, 8-K, XBRL financials, Form 3/4/5, 13F, ADV — clean API, well-typed, MIT-licensed.",
-      "quality_score": 51.68,
+      "quality_score": 51.7,
       "complement": "於美股 VCP 突破前疊加 SEC Form 4 管理層真金白銀增持、13F 機構建倉或 8-K 公告訊號，過濾純技術假突破。",
       "backtest_idea": "可利用免 Key 官方 SEC EDGAR Form 4 內部人淨買入日期，疊加於 backtest/ 美股 RS63+VCP 訊號對比勝率與 PF 提升幅度。"
     },
@@ -76,7 +83,7 @@
       "full_name": "raeidsaqur/fast-vollib",
       "html_url": "https://github.com/raeidsaqur/fast-vollib",
       "stars": 38,
-      "pushed_at": "2026-12-08",
+      "pushed_at": "2026-12-11",
       "description": "Fast-Vollib: Super Fast Kernel-Fused and Optimised Black-Scholes Implied Volatility Calculator for Options. Demo: https://people.maths.ox.ac.uk/saqur/research/fast-vollib-demo",
       "quality_score": 32.8,
       "complement": "提取美股期權鏈隱含波動率偏度（IV Skew）與異常成交，輔助 22:45 開市首 2H 波段選股與財報前避險。",

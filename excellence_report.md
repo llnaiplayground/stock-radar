@@ -1,17 +1,18 @@
 # 🛡️ Stock-Radar 系統 QA 協調・保安衛生 ＆ 開源投資新角度報告
-- **檢查時間：** `2026-12-11 22:35 HKT`
+- **檢查時間：** `2026-12-12 10:43 HKT`
 - **整體健康度：** `✅ PASS`（公開倉庫靜態私隱審查：`PASS` / `0` Findings）
 
 ## 一、AI 工具跨系統溝通與協調 QA
 - ✅ **三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)**：全數 9 隻港美持倉於本機與雲端完全對齊
 - ✅ **行情快取與 AI 摘要時效性**：港美日線快取處於有效期內（門檻 <= 32h）
 - ✅ **Python ⇄ Grok 決策契約與策略紀律對齊**：即食位標籤、新聞一票否決、最低回報換馬、FUTU_SYNC 及停用港股短炒 TG 全數對齊
-- ✅ **雲端 GitHub Actions 自動掃描健康度**：離線快速檢查模式（已略過雲端查詢）
+- ✅ **雲端 GitHub Actions 自動掃描健康度**：最近一次 Update Stock Radar 狀態正常 (in_progress)
 - ✅ **本機橋樑與排程環境檢查**：雲端／非 Windows 執行環境（由 GitHub Secrets 託管）
 - ✅ **實戰帳本與策略表現追蹤**：帳本結構正常（記錄在案：持倉中 4 筆｜已結算 1 筆）
 
 ## 二、動態保安與憑證衛生巡檢
 - ✅ **靜態 6 大安全維度掃描 (`security_audit.py`)**：0 項風險
+- ✅ **雲端公開 Raw 檔案私隱零洩漏覆核**：線上 ai_digest.txt 與 live_signals.txt 均無金鑰、路徑或成本外洩
 
 ## 三、🎯 Grok 選股勝率 ＆ 一票否決避雷準確率審計（5 日零未來函數驗證）
 - **總覽**：尚無 Grok 歸檔評語（完成 --setup-gist 綁定後，每次選股與否決將自動累積覆盤）
@@ -19,12 +20,12 @@
 ## 四、🔭 GitHub 開源投資新角度精選（互補現有量價盲點）
 > **精益求精原則**：以下開源專案僅作「新因子／新風控假設來源」，切勿未經回測直接套用實盤；睇中任何一項可交由 Antigravity 於本地 `backtest/` 做零未來函數實證。
 
-### 1. 🕵️ 內部人與機構聰明錢：[`dgunning/edgartools`](https://github.com/dgunning/edgartools)（⭐ 2,940｜最近更新 `2026-12-10`）
+### 1. 🕵️ 內部人與機構聰明錢：[`dgunning/edgartools`](https://github.com/dgunning/edgartools)（⭐ 2,954｜最近更新 `2026-12-11`）
 - **專案簡介**：Read and analyze SEC EDGAR filings in Python. 10-K, 8-K, XBRL financials, Form 3/4/5, 13F, ADV — clean API, well-typed, MIT-licensed.
 - **互補現有盲點**：於美股 VCP 突破前疊加 SEC Form 4 管理層真金白銀增持、13F 機構建倉或 8-K 公告訊號，過濾純技術假突破。
 - **本機回測驗證方案**：可利用免 Key 官方 SEC EDGAR Form 4 內部人淨買入日期，疊加於 backtest/ 美股 RS63+VCP 訊號對比勝率與 PF 提升幅度。
 
-### 2. ⚡ 期權異動與隱含波動率催化：[`raeidsaqur/fast-vollib`](https://github.com/raeidsaqur/fast-vollib)（⭐ 38｜最近更新 `2026-12-08`）
+### 2. ⚡ 期權異動與隱含波動率催化：[`raeidsaqur/fast-vollib`](https://github.com/raeidsaqur/fast-vollib)（⭐ 38｜最近更新 `2026-12-11`）
 - **專案簡介**：Fast-Vollib: Super Fast Kernel-Fused and Optimised Black-Scholes Implied Volatility Calculator for Options. Demo: https://people.maths.ox.ac.uk/saqur/research/fast-vollib-demo
 - **互補現有盲點**：提取美股期權鏈隱含波動率偏度（IV Skew）與異常成交，輔助 22:45 開市首 2H 波段選股與財報前避險。
 - **本機回測驗證方案**：可結合期權 Put/Call IV 偏度或成交量比，於本地 501 隻美股快取回測 5 日短波段期望值。
