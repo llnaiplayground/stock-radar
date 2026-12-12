@@ -24,30 +24,27 @@
    ```
    *(若沿用原有 Secret Gist `GIST_ID`，只需於 `%LOCALAPPDATA%\stock-radar\secrets.json` 填入原有 `GIST_ID` 與新簽發嘅 `GIST_PAT` 即可無縫接回過往 Grok 紀錄。)*
 
-### 方案 B（零依賴認證加密包・5 分鐘原樣完整搬遷）
-適合想將公司電腦內的 `secrets.json`、Telegram/Grok 去重狀態及歷來 `grok_decisions_history.jsonl` / `daily_review_history.jsonl` 一鍵完整搬過去：
-1. **在公司電腦加密打包**：
-   ```cmd
-   cd /d "<公司電腦專案資料夾>"
-   "%LOCALAPPDATA%\Python\bin\python.exe" migrate_tool.py --export
-   ```
-   系統會提示輸入兩次自設密碼（最少 8 位），使用 Python 原生 `PBKDF2 + HMAC-SHA256` 認證加密（**零額外套件依賴，原生 Python 3.14 直接解壓**）輸出為 `%LOCALAPPDATA%\stock_radar_backup.enc`（純亂碼密文，絕不會放進 OneDrive 專案內）。
-2. **將 `.enc` 加密檔帶到私人電腦並還原**：
-   在私人電腦下載專案並裝好 Python 套件後，執行：
-   ```cmd
-   cd /d "<私人電腦專案資料夾>"
-   "%LOCALAPPDATA%\Python\bin\python.exe" migrate_tool.py --import-file "%LOCALAPPDATA%\stock_radar_backup.enc"
-   ```
-   輸入密碼後會自動還原全部私密設定檔、註冊 6 項 Windows 背景排程，並顯示 `--status` 綠燈檢查結果（**用完即刪去該 `.enc` 檔**）。
+### 方案 B（零依賴認證加密包・一按即搬 5 分鐘原樣復活｜最簡單）
+適合想將公司電腦內的 `secrets.json`、Telegram/Grok 去重狀態及歷來 `grok_decisions_history.jsonl` / `daily_review_history.jsonl` 全自動搬去私人電腦：
+1. **在公司電腦一按打包**：
+   - 直接雙擊桌面 **`Export_Stock_Radar_Backup.bat`**（或專案內 `export_backup.bat`）。
+   - 視窗會彈出資料夾選擇框俾你揀 `stock_radar_backup.enc` 放邊（例如 USB 手指、自設雲端或桌面；按取消則放預設 `%LOCALAPPDATA%`）。
+   - 輸入兩次自設密碼（最少 8 位），即透過 Python 原生 `PBKDF2 + HMAC-SHA256` 認證加密輸出純亂碼密文（0 外部套件依賴），完成後自動打開檔案總管指住該 `.enc` 檔。
+2. **在私人電腦雙擊自動還原並裝好 6 項排程**：
+   - 先在私人電腦安裝 **Python 3.14**，從 GitHub 下載 `llnaiplayground/stock-radar`（並將 `.enc` 加密檔帶到私人電腦）。
+   - 雙擊專案資料夾內的 **`restore_on_new_pc.bat`**（即使單獨將佢放去私人電腦桌面亦得，佢會彈窗叫你揀返專案資料夾）：
+     ① 自動彈窗叫你揀 **`stock_radar_backup.enc`** 檔案；
+     ② 自動檢查並補裝所需 Python 套件（`requests` / `pandas` / `yfinance` / `plotly`）；
+     ③ 輸入密碼即還原全部私密設定、自動註冊 **6 項 Windows 背景排程**，並自動喺新電腦桌面建立 **`Start_Stock_Radar.bat`**，最後顯示全綠燈檢查結果（**用完記得刪除過渡 `.enc` 檔**）。
 
 ---
 
-## 第二部分：公司電腦徹底離場清理（必須輸入 `CONFIRM`）
+## 第二部分：公司電腦徹底離場清理（桌面一按・必須輸入 `CONFIRM`）
 
 確認私人電腦運作正常（或決定停用公司機）後：
-1. **執行本機安全清理腳本**：直接雙擊專案資料夾內的 `offboard_cleanup.bat`（或在 CMD 執行 `python migrate_tool.py --offboard`）。
-   - 腳本會先預覽列出所有將被清理的項目；
-   - **必須親手輸入全大寫 `CONFIRM`** 先會動手：停止背景監控視窗 ➔ 移除全部 6 條 `StockRadar_*` Windows 排程 ➔ 以隨機位元組及零覆寫並永久刪除 `%LOCALAPPDATA%\stock-radar\` 內所有憑證、狀態與歷史紀錄 ➔ 清走本機 `local_brief.txt`、`scan_cache.json` 及桌面 `start_stock_radar.bat`。
+1. **桌面一按安全清理**：直接雙擊桌面 **`Offboard_Stock_Radar_Cleanup.bat`**（或專案內 `offboard_cleanup.bat`）。
+   - 腳本會先自動做 `--dry-run` 預覽列出所有將被清理的項目（不會刪任何嘢）；
+   - **必須親手輸入全大寫 `CONFIRM`** 先會真正動手：停止背景監控視窗 ➔ 移除全部 6 條 `StockRadar_*` Windows 排程 ➔ 以隨機位元組及零覆寫並永久刪除 `%LOCALAPPDATA%\stock-radar\` 內所有憑證、狀態與歷史紀錄 ➔ 清走本機 `local_brief.txt`、`scan_cache.json` 及桌面 `Start_Stock_Radar.bat` / `Export_Stock_Radar_Backup.bat`。
 2. **清除桌面／OneDrive 專案資料夾**：手動刪除桌面或 OneDrive 內的 `stock-radar-main` 資料夾（並清空 OneDrive 資源回收桶）。
 3. **30 秒遠端吊銷舊 Token（終極斷絕後患）**：
    - 到 GitHub Settings ➔ Developer settings ➔ Personal access tokens **Revoke（吊銷）** 舊公司機用過的 `GITHUB_PAT` 與 `GIST_PAT`；

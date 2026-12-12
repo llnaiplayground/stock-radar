@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-12 11:36 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-12 15:48 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-12 11:36 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-12 15:48 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **新增桌面一按式搬遷與離場快捷腳本＋原生 GUI 選取精靈（`migrate_tool.py`、`export_backup.bat`、`restore_on_new_pc.bat`、`offboard_cleanup.bat`、`MIGRATION_GUIDE.md`）**：
+    - `migrate_tool.py` 新增原生 `tkinter` Windows 資料夾與 `.enc` 檔案挑選視窗（`--export --pick-dir` 與 `--import-gui`）、自動補裝私人電腦缺失套件（`ensure_runtime_packages`）及自動於新電腦桌面建立 `Start_Stock_Radar.bat`（`create_desktop_start_launcher`）；同步更新 `offboard_this_pc` 自動清除 OneDrive/標準桌面上的 `Start_Stock_Radar.bat` 及 `Export_Stock_Radar_Backup.bat`。
+    - 已於公司機桌面建立 **`Export_Stock_Radar_Backup.bat`**（一按彈窗選存放位置加密打包 `.enc`）與 **`Offboard_Stock_Radar_Cleanup.bat`**（先預覽再強制輸入全大寫 `CONFIRM` 方永久清理）；倉庫內另備 **`restore_on_new_pc.bat`**（私人電腦雙擊即可選專案資料夾與 `.enc` 檔全自動還原並裝好 6 項排程）。
   - **確立「反個別觀點干擾大局」協作鐵律 ＋ 新增「私人電腦零依賴認證加密遷移 ＆ `CONFIRM` 鎖定公司機安全離場清理」工具組（`GEMINI.md`、`migrate_tool.py`、`MIGRATION_GUIDE.md`、`offboard_cleanup.bat`）**：
     - `GEMINI.md` 永久寫入守則：網上發掘之新策略／風向必先經 `backtest/` 零未來函數回測驗證，嚴禁因單一觀點或短期噪音更動核心參數而拉低整體勝率或 PF；重要決策與更新必同步寫入 `PROJECT_STATE.md`。
     - 新增 `migrate_tool.py`（`.gitignore` 同步封鎖 `*.enc` 防誤推）：支援 `--export` / `--import-file`（`PBKDF2-SHA256 + HMAC-SHA256` 零外部套件依賴認證加密打包與還原 `%LOCALAPPDATA%/stock-radar/` 憑證、資產狀態與歷史歸檔並自動註冊 6 項排程）及 `--offboard`（`--dry-run` 預覽＋必須親手輸入 `CONFIRM` 方覆寫刪除私密目錄、移除 6 項 Windows 排程與監控視窗，並印出遠端 Token 吊銷核對表）；配合收埋於倉庫內的 `offboard_cleanup.bat` 與 `MIGRATION_GUIDE.md`，避免桌面放置裸刪按鈕引致誤觸。

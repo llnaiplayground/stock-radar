@@ -129,6 +129,56 @@ class TestMigrateTool(unittest.TestCase):
         self.assertEqual(rc2, 0)
         mock_off2.assert_called_once_with(dry_run=False)
 
+    def test_find_desktop_dir_and_create_desktop_start_launcher(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            desk = os.path.join(tmpdir, "OneDrive", "Desktop")
+            ws = os.path.join(desk, "Antigravity", "stock-radar")
+            os.makedirs(ws, exist_ok=True)
+            self.assertEqual(os.path.normpath(mt.find_desktop_dir(ws)), os.path.normpath(desk))
+
+            created_bat = mt.create_desktop_start_launcher(workspace_dir=ws, desktop_dir=desk)
+            self.assertTrue(os.path.isfile(created_bat))
+            with open(created_bat, "r", encoding="ascii") as f:
+                bat_txt = f.read()
+            self.assertIn("%~dp0", bat_txt)
+            self.assertIn("start_radar.bat", bat_txt)
+
+            # 即使倉庫放於桌面以外位置，find_desktop_launchers 亦能於指定桌面找到 Start + Export 捷徑
+            exp_bat = os.path.join(desk, "Export_Stock_Radar_Backup.bat")
+            with open(exp_bat, "w", encoding="ascii") as f:
+                f.write("@echo off\n")
+            found = mt.find_desktop_launchers(ws)
+            self.assertEqual({os.path.basename(p) for p in found}, {"Start_Stock_Radar.bat", "Export_Stock_Radar_Backup.bat"})
+
+    def test_export_pick_dir_and_import_gui_cli_flows(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src_app = os.path.join(tmpdir, "src_app")
+            dst_app = os.path.join(tmpdir, "dst_app")
+            pick_out_dir = os.path.join(tmpdir, "picked_out")
+            os.makedirs(src_app, exist_ok=True)
+            os.makedirs(pick_out_dir, exist_ok=True)
+            with open(os.path.join(src_app, "secrets.json"), "w", encoding="utf-8") as f:
+                f.write('{"GITHUB_PAT":"dummy"}')
+
+            with patch.object(mt, "LOCAL_APPDATA_DIR", src_app), patch.object(
+                mt, "pick_directory_gui", return_value=pick_out_dir
+            ):
+                rc_exp = mt.main(["--export", "--pick-dir", "--no-open", "--password", "PassWord123!"])
+            self.assertEqual(rc_exp, 0)
+            expected_enc = os.path.join(pick_out_dir, "stock_radar_backup.enc")
+            self.assertTrue(os.path.isfile(expected_enc))
+
+            fake_desk = os.path.join(tmpdir, "NewDesktop")
+            with patch.object(mt, "LOCAL_APPDATA_DIR", dst_app), patch.object(
+                mt, "pick_backup_file_gui", return_value=expected_enc
+            ), patch.object(mt, "ensure_runtime_packages", return_value=[]), patch.object(
+                mt, "create_desktop_start_launcher", return_value=os.path.join(fake_desk, "Start_Stock_Radar.bat")
+            ) as mock_desk, patch.object(mt, "print_bridge_status", return_value=0):
+                rc_imp = mt.main(["--import-gui", "--no-schedule", "--password", "PassWord123!"])
+            self.assertEqual(rc_imp, 0)
+            mock_desk.assert_called_once()
+            self.assertTrue(os.path.isfile(os.path.join(dst_app, "secrets.json")))
+
 
 if __name__ == "__main__":
     unittest.main()
