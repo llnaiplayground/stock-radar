@@ -618,6 +618,42 @@
         }
         .ruler-foot {
             display: flex;
+        }
+        .options-intel-card {
+            background: rgba(163,113,247,0.06);
+            border: 1px solid rgba(163,113,247,0.38);
+            border-radius: 10px;
+            padding: 10px 13px;
+            margin-bottom: 12px;
+        }
+        .options-intel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 0.78rem;
+            color: #d2a8ff;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .options-intel-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .options-intel-cell {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 7px 9px;
+        }
+        .options-intel-lbl { font-size: 0.71rem; color: #8b949e; margin-bottom: 2px; }
+        .options-intel-val { font-size: 0.92rem; font-weight: 700; color: #f0f6fc; }
+        .options-intel-sub { font-size: 0.7rem; color: #8b949e; margin-top: 1px; }
+        @media (max-width: 640px) {
+            .options-intel-grid { grid-template-columns: 1fr; }
+        }
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
@@ -1564,6 +1600,45 @@ function renderDetailPane(d) {
     const holdingHtml = isHolding ? `<span class="holding-pill">💼 現有持倉</span>` : "";
     const volCls = d.fakeout_cls === "vol-ok" ? "pill-good" : (d.fakeout_cls === "vol-warn" ? "pill-warn" : "pill-neutral");
 
+    let optionsCardHtml = "";
+    const opt = (d.market === "US" && d.options_intel && typeof d.options_intel === "object") ? d.options_intel : null;
+    if (opt && d.options_summary) {
+        const expLabel = opt.expiry ? ` (${escapeHtml(String(opt.expiry).slice(5))} 到期)` : "";
+        const cwMain = opt.call_wall != null ? `$${opt.call_wall} (${Number(opt.call_wall_pct) >= 0 ? "+" : ""}${opt.call_wall_pct}%)` : "未達門檻";
+        const cwSub = opt.call_wall_oi != null ? `OI ${Number(opt.call_wall_oi).toLocaleString()} (OCO止賺天花板參考)` : "近價 ±20% OI < 500";
+        const pwMain = opt.put_wall != null ? `$${opt.put_wall} (${Number(opt.put_wall_pct) >= 0 ? "+" : ""}${opt.put_wall_pct}%)` : "未達門檻";
+        const pwSub = opt.put_wall_oi != null ? `OI ${Number(opt.put_wall_oi).toLocaleString()} (下方期權防守參考)` : "近價 ±20% OI < 500";
+        const ivMain = opt.expected_move_1w_pct != null ? `1W ±${opt.expected_move_1w_pct}%` : "暫無 IV";
+        const ivSub = opt.atm_iv_pct != null ? `ATM IV ${opt.atm_iv_pct}%` + (opt.near_pc_oi_ratio != null ? ` ｜ P/C ${opt.near_pc_oi_ratio}` : "") : "無效盤後 IV";
+        const warnPills = [opt.cw_tight_tag, opt.iv_risk_tag].filter(Boolean)
+            .map(t => `<span class="mini-pill pill-wait">${escapeHtml(t)}</span>`).join(" ");
+        optionsCardHtml = `
+            <div class="options-intel-card">
+                <div class="options-intel-head">
+                    <span>🎯 美股期權唯讀參考${expLabel} <small style="font-weight:400; color:#8b949e;">（僅供校準 OCO 止賺與波幅風險，不影響選股排序）</small></span>
+                    <span>${warnPills}</span>
+                </div>
+                <div class="options-intel-grid">
+                    <div class="options-intel-cell">
+                        <div class="options-intel-lbl">🧱 近價 Call Wall</div>
+                        <div class="options-intel-val">${escapeHtml(cwMain)}</div>
+                        <div class="options-intel-sub">${escapeHtml(cwSub)}</div>
+                    </div>
+                    <div class="options-intel-cell">
+                        <div class="options-intel-lbl">🛡️ 近價 Put Wall</div>
+                        <div class="options-intel-val">${escapeHtml(pwMain)}</div>
+                        <div class="options-intel-sub">${escapeHtml(pwSub)}</div>
+                    </div>
+                    <div class="options-intel-cell">
+                        <div class="options-intel-lbl">⚡ 隱含預期波幅</div>
+                        <div class="options-intel-val">${escapeHtml(ivMain)}</div>
+                        <div class="options-intel-sub">${escapeHtml(ivSub)}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
     let signalsHtml = "";
     if (d.is_us_daily) {
         signalsHtml = `
@@ -1652,6 +1727,8 @@ function renderDetailPane(d) {
                 <span class="rr-result-pill ${rrEval.cls}" id="ruler-rr-summary">${escapeHtml(rrEval.text)}</span>
             </div>
         </div>
+
+        ${optionsCardHtml}
 
         <!-- 近 45 日 K 線 + BOLL 通道 + 止蝕/目標線互動圖 -->
         <div class="chart-card">

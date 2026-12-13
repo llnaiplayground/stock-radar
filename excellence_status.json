@@ -1,20 +1,20 @@
 {
-  "checked_at": "2026-12-12 09:05 HKT",
-  "overall_status": "WARN",
+  "checked_at": "2026-12-14 07:12 HKT",
+  "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
   "qa_checks": [
     {
       "id": "holdings_sync",
       "label": "三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)",
-      "status": "WARN",
-      "detail": "本機 ai_digest 差異(缺:['0293.HK', '6862.HK', 'DAL', 'DUOL']/多:['LLY'])；雲端 Raw 尚未同步最新持倉(差:['DAL', 'DUOL'])"
+      "status": "PASS",
+      "detail": "全數 10 隻港美持倉於本機與雲端完全對齊"
     },
     {
       "id": "data_freshness",
       "label": "行情快取與 AI 摘要時效性",
       "status": "PASS",
-      "detail": "港美日線快取處於有效期內（門檻 <= 32h）"
+      "detail": "港美日線快取處於有效期內（門檻 <= 72h）"
     },
     {
       "id": "grok_contract",
@@ -26,7 +26,7 @@
       "id": "cloud_actions",
       "label": "雲端 GitHub Actions 自動掃描健康度",
       "status": "PASS",
-      "detail": "最近一次 Update Stock Radar 狀態正常 (success)"
+      "detail": "離線快速檢查模式（已略過雲端查詢）"
     },
     {
       "id": "local_bridge_sched",
@@ -43,16 +43,10 @@
   ],
   "hygiene_checks": [
     {
-      "id": "remote_raw_privacy",
-      "label": "雲端公開 Raw 檔案私隱零洩漏覆核",
-      "status": "PASS",
-      "detail": "線上 ai_digest.txt 與 live_signals.txt 均無金鑰、路徑或成本外洩"
-    },
-    {
       "id": "token_hygiene",
       "label": "GitHub Token 有效性與輪換衛生",
       "status": "PASS",
-      "detail": "Token 有效（已啟用 2 日，下次建議輪換：58 日後，API 剩餘額度 4995/5000）"
+      "detail": "Token 有效（已啟用 4 日，下次建議輪換：56 日後）"
     }
   ],
   "grok_scorecard": {

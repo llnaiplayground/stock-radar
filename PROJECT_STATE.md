@@ -1,9 +1,15 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-12 15:48 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-14 07:13 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-12 15:48 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-14 07:13 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **同時完成選項 A（`^VIX / ^VIX3M` 期權隱含波動率政權 2 年零未來函數回測）＋ 選項 B（美股期權唯讀情報標籤與每日快照記錄，`backtest/vix_regime_backtest.py`、`radar_signals/us_options.py`、`daily_scanner.py`、`radar_template.html`）**：
+    - **選項 A 回測結論（502 隻美股 2 年無前瞻，`backtest/results/us_vix_regime_buckets_20261213.csv` ＆ `us_vix_regime_sizing_20261213.csv`，暫未改動主系統 `S2` 待用戶拍板）**：
+      - **分段實證**：順風區 `VIX/VIX3M < 0.90`（`145` 筆）OCO 勝率 `47.59%`、PF **`1.32`**（`+1.08%/筆`）；偏高警戒震盪區 `VIX 20~25`／`Ratio 0.90~1.00` OCO PF 跌至 **`0.67–0.71`**（最易被洗盤）；極端恐慌區 `VIX >= 25` 或 `Ratio >= 1.00` 雖 21 日持有 PF 高達 `4.06–4.63`（反彈急勁），但因負 Gamma 劇烈洗盤，`-7%/+15%` OCO PF 僅 `0.97–1.05`（且與 `SPY < 50MA` 高度重疊）。
+      - **組合對比**：在現行 `S2`（`>=20MA` 滿倉 ｜ `20~50MA` 半注 ｜ `<50MA` 停買：`19.75%` 回報、PF `1.68`、最大回撤 `-11.68%`、回報/回撤比 `1.69`）之上疊加 **`S2_V4_CapHalfVix22`（凡 `VIX >= 22.0` 上限壓至半注 `<=0.5x`）**，表現全面提升至 **`+21.70%` 回報、PF `1.77`、最大回撤收窄至 `-10.33%`、回報/回撤比 `2.10`**；而反證組 `S2_V6_ContrarianCheck`（在 `<50MA` 恐慌接飛刀）令回撤惡化至 `-13.21%`、勝率跌至 `52.38%`。待用戶評估 Pros & Cons 後決定是否升級 `S2`。
+    - **選項 B 嚴格唯讀上線**：新增 `radar_signals/us_options.py`，僅統計現價 **`±20%` 範圍內**且 **`OI >= 500`** 的近週/近月（`5–35 DTE`）期權鏈，過濾遠價 LEAPS 雜訊並攔截盤後無效 IV；在 `ai_digest.txt` 第 3/5 區與網頁 `radar_template.html` 右側詳情卡（`.options-intel-card`）展示「近價 Call Wall / Put Wall / 1 週預期波幅（ATM IV）」及 `🧱近Call牆`、`⚠️高波幅` 提示，**完全不干預選股排序與一票否決門檻**。
+    - **同步啟動每日真實快照庫**：已於美股日線實時掃描寫入 `backtest/results/us_options_snapshots.csv` 首日 `22` 隻標的真實快照（含 `SPY`、美股現倉及領頭羊），供日後累積歷史作回測驗證（`SHAZ` 實測 1W 預期波幅達 `±22.3%` / `IV 158%`，已自動標示高波幅提示）。
   - **新增桌面一按式搬遷與離場快捷腳本＋原生 GUI 選取精靈（`migrate_tool.py`、`export_backup.bat`、`restore_on_new_pc.bat`、`offboard_cleanup.bat`、`MIGRATION_GUIDE.md`）**：
     - `migrate_tool.py` 新增原生 `tkinter` Windows 資料夾與 `.enc` 檔案挑選視窗（`--export --pick-dir` 與 `--import-gui`）、自動補裝私人電腦缺失套件（`ensure_runtime_packages`）及自動於新電腦桌面建立 `Start_Stock_Radar.bat`（`create_desktop_start_launcher`）；同步更新 `offboard_this_pc` 自動清除 OneDrive/標準桌面上的 `Start_Stock_Radar.bat` 及 `Export_Stock_Radar_Backup.bat`。
     - 已於公司機桌面建立 **`Export_Stock_Radar_Backup.bat`**（一按彈窗選存放位置加密打包 `.enc`）與 **`Offboard_Stock_Radar_Cleanup.bat`**（先預覽再強制輸入全大寫 `CONFIRM` 方永久清理）；倉庫內另備 **`restore_on_new_pc.bat`**（私人電腦雙擊即可選專案資料夾與 `.enc` 檔全自動還原並裝好 6 項排程）。
@@ -185,11 +191,11 @@
   - 美股止蝕嚴禁勾選夜盤，美股止賺必須勾選盤前盤後 + 夜盤。
   - 常規輸出限 550 字以內。
 
-## 目前持倉清單（Synced at 2026-12-11 09:10 HKT）
-- **美股 (`MY_HOLDINGS_US`):** `["COST", "LLY", "GMAB", "SHAZ"]`（`SHAZ` `$25.04` 新開倉已納入；`VRSK` 已平倉移除）
-- **港股 (`MY_HOLDINGS_HK`):** `["00300.HK", "02800.HK", "06078.HK"]`
+## 目前持倉清單（Synced at 2026-12-14 07:13 HKT）
+- **美股 (`MY_HOLDINGS_US`):** `["COST", "GMAB", "SHAZ", "DUOL", "DAL"]`
+- **港股 (`MY_HOLDINGS_HK`):** `["00300.HK", "02800.HK", "06078.HK", "00293.HK", "06862.HK"]`
 - **風控與同步備註:**
-  - `daily_scanner.py`、`index.html`、`trades_ledger.csv` 與 `ai_digest.txt` 已與上述 7 隻港美持倉全面同步。
+  - `daily_scanner.py`、`index.html`、`trades_ledger.csv` 與 `ai_digest.txt` 已與上述 10 隻港美持倉全面同步（AI 與私人自主買入已於 `trades_ledger.csv` 分帳追蹤）。
 
 ## 後續優先開發路線圖（P0 → P3，依「搵到合適投資機會＋降低 Grok Token 消耗」排序）
 

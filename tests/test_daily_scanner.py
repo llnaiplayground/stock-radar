@@ -375,6 +375,59 @@ class TestDailyScannerDigest(unittest.TestCase):
         self.assertIn("0100.HK(MiniMax)", txt)
         self.assertIn("🔥港股放量起爆初段", txt)
 
+    def test_us_options_readonly_intel_in_digest_html_and_sort_invariant(self):
+        pcor = _make_item("PCOR", "Procore", 79.29, 7.5, 82.21, 76.82, 76.82, trend_ok=True, rs_value=51.5, vcp_tight=True)
+        dal = _make_item("DAL", "Delta Air Lines", 85.58, 7.0, 92.0, 81.0, 84.0, trend_ok=True, rs_value=30.0, vcp_tight=False)
+        dal["options_intel"] = {
+            "expiry": "2026-12-18",
+            "call_wall": 95.0,
+            "call_wall_oi": 145912,
+            "call_wall_pct": 11.0,
+            "put_wall": 80.0,
+            "put_wall_oi": 14885,
+            "put_wall_pct": -6.5,
+            "atm_iv_pct": 49.1,
+            "expected_move_1w_pct": 6.9,
+            "near_pc_oi_ratio": 0.20,
+            "cw_tight_tag": "",
+            "iv_risk_tag": "",
+        }
+        dal["options_summary"] = "期權(12-18): Call牆$95(+11.0%,OI146k) | Put牆$80(-6.5%,OI15k) | 1W預期±6.9%(IV49%)"
+        pcor_with_opt = dict(pcor)
+        pcor_with_opt["options_intel"] = dal["options_intel"]
+        pcor_with_opt["options_summary"] = dal["options_summary"]
+
+        # 期權資訊只作唯讀參考，絕不改動美股排序鍵
+        self.assertEqual(ds._us_investability_sort_key(pcor), ds._us_investability_sort_key(pcor_with_opt))
+        self.assertGreater(ds._us_investability_sort_key(pcor_with_opt), ds._us_investability_sort_key(dal))
+
+        cache_data = {
+            "market_regime": {"US": "SPY 705.29 [🟢偏強]", "HK": "02800.HK 22.8 [🟢偏強]"},
+            "WEEKLY_US": {"all_items": []},
+            "WEEKLY_HK": {"all_items": []},
+            "US": {"updated_at": "2026-12-13 23:10 HKT", "all_items": [dal, pcor_with_opt]},
+            "HK": {"all_items": []},
+            "CUSTOM": {},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            digest_p = os.path.join(tmpdir, "ai_digest.txt")
+            html_p = os.path.join(tmpdir, "index.html")
+            with patch.object(ds, "AI_DIGEST_PATH", digest_p), patch.object(
+                ds, "OUTPUT_HTML_PATH", html_p
+            ), patch.object(ds, "load_trades", return_value=[]):
+                ds.generate_ai_digest(cache_data)
+                ds.generate_html_report(cache_data, {"overall_status": "PASS", "total_findings": 0, "checks": []})
+            with open(digest_p, "r", encoding="utf-8") as f:
+                digest_txt = f.read()
+            with open(html_p, "r", encoding="utf-8") as f:
+                html_txt = f.read()
+
+        self.assertIn("[期權唯讀參考] 期權(12-18): Call牆$95(+11.0%,OI146k)", digest_txt)
+        sec5 = digest_txt.split("[5. 我的現有持倉技術防守位", 1)[1]
+        self.assertIn("DAL(Delta Air Lines)", sec5)
+        self.assertIn("期權:Call牆$95(+11.0%)", sec5)
+        self.assertIn("options-intel-card", html_txt)
+
 
 if __name__ == "__main__":
     unittest.main()

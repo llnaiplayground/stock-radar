@@ -27,6 +27,11 @@ from analyzer import (
 )
 from radar_signals.trend_rs_vcp import evaluate_trend_rs_vcp
 from radar_signals.sec_form4 import fetch_us_insider_buy_signals, format_insider_buy_badge
+from radar_signals.us_options import (
+    fetch_us_options_intel,
+    format_options_brief_tag,
+    format_options_intel_summary,
+)
 from security_audit import run_security_audit
 from trade_ledger import build_price_map_from_cache, evaluate_showcase, load_trades, render_showcase_html
 
@@ -820,6 +825,8 @@ def _render_single_row_and_card(
         "engine_badge": engine_badge_txt,
         "verdict_cls": verdict_cls,
         "verdict_text": verdict_text,
+        "options_intel": item.get("options_intel") or {},
+        "options_summary": item.get("options_summary") or "",
         "chart_bars": item.get("chart_bars") or [],
     }
     ai_data_attr = base64.b64encode(json.dumps(ai_payload, ensure_ascii=False).encode("utf-8")).decode("ascii")
@@ -1463,6 +1470,41 @@ def _attach_us_leader_earnings_days(items: list[dict], max_lookups: int = 18) ->
         except Exception as exc:
             print(f"[WARN] SEC Form 4 即時增持查詢略過：{exc}")
 
+    # 附加唯讀美股期權情報（Top 領頭羊 ＋ 現倉美股 ＋ SPY 大市快照；嚴格不影響排序或評分）
+    held_us_set = {
+        normalize_ticker_for_yf(s) for s in MY_HOLDINGS_US if str(s).strip()
+    }
+    opt_items_map: dict[str, dict] = {}
+    for it in target_items:
+        sym = normalize_ticker_for_yf(it.get("ticker", ""))
+        if sym and not sym.endswith(".HK"):
+            opt_items_map[sym] = it
+    for it in items:
+        sym = normalize_ticker_for_yf(it.get("ticker", ""))
+        if sym in held_us_set and sym not in opt_items_map:
+            opt_items_map[sym] = it
+
+    opt_query_syms = list(opt_items_map.keys())
+    if "SPY" not in opt_query_syms:
+        opt_query_syms.append("SPY")
+    if opt_query_syms:
+        try:
+            spot_map = {
+                sym: float(it.get("close") or 0.0)
+                for sym, it in opt_items_map.items()
+                if float(it.get("close") or 0.0) > 0
+            }
+            opt_map = fetch_us_options_intel(opt_query_syms, spot_map=spot_map)
+            for sym, it in opt_items_map.items():
+                opt = opt_map.get(sym)
+                if opt:
+                    it["options_intel"] = opt
+                    summary_txt = format_options_intel_summary(opt)
+                    if summary_txt:
+                        it["options_summary"] = summary_txt
+        except Exception as exc:
+            print(f"[WARN] 美股期權唯讀情報查詢略過：{exc}")
+
 
 def _compute_entry_hint(item: dict, src_hint: str = "日線 1D") -> str:
     """預先計算距離 BOLL 中軌與低吸掛單參考價，明確區分即食位與遠價觀察單"""
@@ -1560,15 +1602,22 @@ def _format_digest_item_full(
         insider_s = f" | {b_txt}(回測PF3.4共振)"
     note_s = f" | {prefix_note}" if prefix_note else ""
     entry_s = f" | {entry_hint}" if entry_hint else ""
+    opt_line = ""
+    if mkt_hint == "US":
+        opt_sum = str(it.get("options_summary") or "").strip()
+        if not opt_sum and isinstance(it.get("options_intel"), dict):
+            opt_sum = format_options_intel_summary(it.get("options_intel"))
+        if opt_sum:
+            opt_line = f"\n   [期權唯讀參考] {opt_sum}"
     if hide_four_gates:
         return (
             f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{insider_s}{earn_warn}{flat_warn}\n"
-            f"   20日線(BOLL中):{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} ({r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%) | 動能標籤:{tag_s}"
+            f"   20日線(BOLL中):{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} ({r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%) | 動能標籤:{tag_s}{opt_line}"
         )
     return (
         f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | 總分:{it.get('total_score')}/10 (前:{it.get('prev_score', it.get('total_score'))}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{insider_s}{earn_warn}{flat_warn}\n"
         f"   BOLL中:{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} (距阻力1:{r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%)\n"
-        f"   四關: BOLL({it.get('boll_tag')}) / MACD({it.get('macd_tag')}) / KDJ({it.get('kdj_tag')}) / RSI({it.get('rsi1')},{it.get('divergence')}) | 標籤:{tag_s}"
+        f"   四關: BOLL({it.get('boll_tag')}) / MACD({it.get('macd_tag')}) / KDJ({it.get('kdj_tag')}) / RSI({it.get('rsi1')},{it.get('divergence')}) | 標籤:{tag_s}{opt_line}"
     )
 
 
@@ -1756,8 +1805,13 @@ def generate_ai_digest(cache_data: dict):
             close_v = float(it.get("close") or 0.0)
             s1_v = float(it.get("sup1_price") or 0.0)
             s1_pct = it.get("sup1_pct") if it.get("sup1_pct") is not None else _calc_pct_diff(s1_v, close_v)
+            opt_brief = ""
+            if item_mkt == "US":
+                brief = format_options_brief_tag(it.get("options_intel"))
+                if brief:
+                    opt_brief = f" | 期權:{brief}"
             holding_lines.append(
-                f"{idx}. {sym}{name_str} | 現:{close_v} ({chg_s}) | 分:{it.get('total_score')}/10 | 防守1:{s1_v} ({s1_pct:+.1f}%) | [✅趨勢正常]"
+                f"{idx}. {sym}{name_str} | 現:{close_v} ({chg_s}) | 分:{it.get('total_score')}/10 | 防守1:{s1_v} ({s1_pct:+.1f}%) | [✅趨勢正常]{opt_brief}"
             )
     for m_tk in missing_holdings:
         holding_lines.append(f"- {m_tk} | 尚未取得快取數據（待下次掃描補齊）")

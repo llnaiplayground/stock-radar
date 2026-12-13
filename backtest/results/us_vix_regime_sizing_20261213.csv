@@ -1,0 +1,8 @@
+﻿Strategy,Label,Active_Periods,Period_WinRate_Pct,Period_PF,Cum_Return_Pct,Max_Drawdown_Pct,Return_to_DD_Ratio
+Baseline_S2,現行 S2：>=20MA滿倉 | 20~50MA半注 | <50MA停買,18/24,55.56,1.68,19.75,-11.68,1.69
+S2_V1_StopInv,S2 + 凡 VIX/VIX3M >= 1.0 停買 (0.0x),18/24,55.56,1.68,19.75,-11.68,1.69
+S2_V2_HalfInv,S2 + 凡 VIX/VIX3M >= 1.0 注碼減半 (*0.5),18/24,55.56,1.68,19.75,-11.68,1.69
+S2_V3_StopVix25,S2 + 凡 VIX >= 25 停買 (0.0x),18/24,55.56,1.68,19.75,-11.68,1.69
+S2_V4_CapHalfVix22,S2 + 凡 VIX >= 22 上限壓至半注 (<=0.5x),18/24,55.56,1.77,21.7,-10.33,2.1
+S2_V5_StopInvOrVix28,S2 + (VIX/VIX3M>=1.0 或 VIX>=28) 停買 (0.0x),18/24,55.56,1.68,19.75,-11.68,1.69
+S2_V6_ContrarianCheck,反證：20~50MA倒掛維持1.0x 且 <50MA高恐慌VIX>=25試半注0.5x,21/24,52.38,1.6,19.63,-13.21,1.49
