@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-14 08:25 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-14 10:20 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-14 08:25 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-14 10:20 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成新興 6 大賽道 17 隻代表股 2 年實證驗證，並僅將有實業收入龍頭納入固定觀察池（`daily_scanner.py`、`tests/test_daily_scanner.py`）**：
+    - 以過去 2 年真實數據＋零未來函數 `-7% / +15%` OCO 回測拆解 6 大未來賽道（太空／量子／機械人／加密／基因編輯／核能）：未盈利高波概念股（`RKLB`、`ASTS`、`IONQ`、`QBTS`、`RGTI`、`BMNR`、`CRSP`、`OKLO`、`UUUU`、`9880.HK`）2 年最大回撤達 `-49% 至 -92%`，納入波段系統勝率 **`0.0%`（100% 被掃止蝕，平均 `-7.05%`）**，依鐵律**拒絕納入**；相對地有實業收入龍頭（`TSLA`、`COIN`、`CRCL`、`ILMN`、`LEU`、`GEV`）回測勝率達 **`57.1%` / PF `2.91`（平均 `+4.82%/筆`）**。
+    - 不改任何核心評分、濾網或 Grok 指令，僅將 `GEV`、`ILMN`、`COIN` 加入 `CUSTOM_US_WATCHLIST` 及 `1810.HK`（小米）加入 `CUSTOM_HK_WATCHLIST` 觀察池（現全數處於弱勢未會亂叫買，待日後轉牛即自動捕捉）。
   - **正式落地 Option 1（`S2 + VIX >= 22 上限半注` 大市防洗盤開關 ＋ `GROK_SYSTEM_PROMPT.md` 升級 `v2.9` 納入 VIX22 半注與美股期權天花板／高波幅校準，`daily_scanner.py`、`GROK_SYSTEM_PROMPT.md`、`tests/test_daily_scanner.py`）**：
     - `daily_scanner.py` `_get_benchmark_close_map` 新增容錯讀取 `^VIX` 收市價，`_update_market_regime_cache` 實作 `S2_V4_CapHalfVix22` 規則：當 `SPY >= 20MA` 但 `VIX >= 22.0` 時自動標註 `🟡偏強但高波(...｜VIX X>=22 轉半注0.5%防洗盤)`，網頁頂部美股天氣徽章同步改用琥珀色警示 `weather-warn`，`ai_digest.txt` 第 3 區印出 `🟡 [S2+VIX高波半注指令]` 提示（2 年 502 股零未來函數回測證實總回報 `+21.70%` vs `+19.75%`、PF `1.77` vs `1.68`、最大回撤 `-10.33%` vs `-11.68%`）。
     - `GROK_SYSTEM_PROMPT.md` 升級至 `v2.9`：將第 5.1 節大市開關對齊 `S2 + VIX22` 規則，並在第 4.2 節新增「美股期權唯讀參考校準」——利用 `[期權唯讀參考]` 之近價 `Call牆` 微調首段 OCO 止賺落袋價（避免掛高於大戶阻力牆），以及對 `⚠️高波幅(1W±10%+)` 標的自動上限壓至半注（0.5% 風險）或審慎避險。

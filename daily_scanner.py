@@ -66,15 +66,16 @@ MIN_PUBLIC_SCORE = 5.5
 MY_HOLDINGS_US = ["COST", "GMAB", "SHAZ", "DUOL", "DAL"]
 MY_HOLDINGS_HK = ["00300.HK", "02800.HK", "06078.HK", "00293.HK", "06862.HK"]
 
-# 強制納入掃描的觀察名單（已自動包含現有持倉，並納入科技巨頭及 Cloud 9 低波大型避風港龍頭，確保弱市輪動不被遺漏）
+# 強制納入掃描的觀察名單（已自動包含現有持倉，並納入科技巨頭、Cloud 9 低波大型避風港龍頭及經回測篩選之新興賽道有實業龍頭）
 CUSTOM_US_WATCHLIST = list(dict.fromkeys(
     MY_HOLDINGS_US + [
         "NVDA", "AAPL", "MSFT", "META", "AMZN", "MELI", "APP", "FIGS",
         "PG", "MA", "V", "WMT", "BRK-B", "LLY",
+        "GEV", "ILMN", "COIN",
     ]
 ))
 CUSTOM_HK_WATCHLIST = list(dict.fromkeys(
-    MY_HOLDINGS_HK + ["0700.HK", "9988.HK", "3690.HK", "1211.HK", "0388.HK", "6869.HK"]
+    MY_HOLDINGS_HK + ["0700.HK", "9988.HK", "3690.HK", "1211.HK", "0388.HK", "6869.HK", "1810.HK"]
 ))
 
 MAX_CANDIDATES_PER_MARKET = 25
