@@ -85,6 +85,7 @@ MAX_CUSTOM_CACHE_ITEMS = 60
 AUTO_GIT_PUSH = os.environ.get("AUTO_GIT_PUSH", "false").strip().lower() in ("1", "true", "yes")
 RETRY_DELAY_SECONDS = 2
 PBKDF2_ITERATIONS = 100_000
+US_VIX_HALF_CAP_THRESHOLD = 22.0
 
 
 def _load_html_template() -> str:
@@ -441,8 +442,8 @@ def _fetch_stooq_close_series(symbol: str) -> "object | None":
 
 
 def _get_benchmark_close_map(name_cache: dict) -> dict:
-    """取得美股 SPY（至少 1 年日線供 225+ 根與 63 日 RS 計算）與港股 02800.HK 日線收市價序列。"""
-    bench_map = {"US": None, "HK": None}
+    """取得美股 SPY（至少 1 年日線供 225+ 根與 63 日 RS 計算）、^VIX 近期收市與港股 02800.HK 日線收市價序列。"""
+    bench_map = {"US": None, "HK": None, "VIX": None}
     configs = [
         ("US", "SPY", "spy.us", "1y", 225),
         ("HK", "02800.HK", "2800.hk", "1y", 65),
@@ -498,6 +499,19 @@ def _get_benchmark_close_map(name_cache: dict) -> dict:
                     print(f"[WARN] 基準 {sym} ({mkt}) 所有來源均未達 {min_bars} 根日線")
             except Exception as e3:
                 print(f"[WARN] Stooq 後備取得基準 {sym} ({mkt}) 失敗：{e3}")
+
+    # 容錯讀取近期 ^VIX 收市價供 S2+VIX22 大市半注保護使用
+    try:
+        vix_df = yf.download("^VIX", period="1mo", interval="1d", progress=False, auto_adjust=False)
+        s_vix = _extract_close_from_df(vix_df)
+        if s_vix is None or len(s_vix) == 0:
+            vix_hist = yf.Ticker("^VIX").history(period="1mo", interval="1d", auto_adjust=False)
+            s_vix = _extract_close_from_df(vix_hist)
+        if s_vix is not None and len(s_vix) > 0:
+            bench_map["VIX"] = s_vix
+            print(f"[BENCH] VIX (^VIX) 最新收市 {float(s_vix.iloc[-1]):.2f}")
+    except Exception as exc_vix:
+        print(f"[WARN] 讀取 ^VIX 波動率指數略過：{exc_vix}")
 
     return bench_map
 
@@ -1142,7 +1156,11 @@ def generate_html_report(cache_data: dict, security_report: dict, excellence_rep
     regime = cache_data.get("market_regime", {})
     us_reg_txt = regime.get("US", "SPY 暫無基準數據")
     hk_reg_txt = regime.get("HK", "02800.HK 暫無基準數據")
-    us_reg_cls = "weather-good" if "偏強" in us_reg_txt else ("weather-warn" if "偏弱" in us_reg_txt else "weather-neutral")
+    us_reg_cls = (
+        "weather-warn"
+        if any(k in us_reg_txt for k in ("偏弱", "偏強但高波", "轉半注", "震盪回踩", "🟡", "🔴"))
+        else ("weather-good" if "偏強" in us_reg_txt else "weather-neutral")
+    )
     hk_reg_cls = "weather-good" if "偏強" in hk_reg_txt else ("weather-warn" if "偏弱" in hk_reg_txt else "weather-neutral")
 
     import html as html_lib
@@ -1245,9 +1263,30 @@ def generate_html_report(cache_data: dict, security_report: dict, excellence_rep
     print(f"[OK] 已成功生成網頁報告：{OUTPUT_HTML_PATH}")
 
 
+def _extract_last_float(raw_obj) -> float | None:
+    """安全抽取單一最新浮點數（支援 float/int 或 pandas Series）"""
+    if raw_obj is None:
+        return None
+    if isinstance(raw_obj, (int, float)):
+        v = float(raw_obj)
+        return v if v == v else None
+    try:
+        s_clean = raw_obj.dropna()
+        if len(s_clean) > 0:
+            v = float(s_clean.iloc[-1])
+            return v if v == v else None
+    except Exception:
+        pass
+    return None
+
+
 def _update_market_regime_cache(cache_data: dict, bench_close_map: dict):
-    """依 S2 實證結論計算三級大市政權（>=20MA 偏強標準倉 ｜ 20~50MA 黃金回踩半注 ｜ <50MA 深度偏弱留現金）"""
+    """依 S2 + VIX22 實證結論計算三級大市政權（>=20MA且VIX<22 標準倉 ｜ 20~50MA回踩或VIX>=22 半注 ｜ <50MA 留現金）"""
     regime = cache_data.setdefault("market_regime", {})
+    vix_last = _extract_last_float((bench_close_map or {}).get("VIX"))
+    if vix_last is not None:
+        regime["US_VIX"] = round(vix_last, 2)
+
     configs = [("US", "SPY"), ("HK", "02800.HK")]
     for mkt, label in configs:
         s = (bench_close_map or {}).get(mkt)
@@ -1256,18 +1295,22 @@ def _update_market_regime_cache(cache_data: dict, bench_close_map: dict):
             sma20 = float(s.iloc[-20:].mean())
             diff20 = ((last_c - sma20) / sma20) * 100.0 if sma20 > 0 else 0.0
             chg1d = ((last_c - float(s.iloc[-2])) / float(s.iloc[-2]) * 100.0) if len(s) >= 2 and float(s.iloc[-2]) > 0 else 0.0
+            vix_suffix = f"｜VIX {vix_last:.1f}" if (mkt == "US" and vix_last is not None) else ""
 
             if len(s) >= 50:
                 sma50 = float(s.iloc[-50:].mean())
                 diff50 = ((last_c - sma50) / sma50) * 100.0 if sma50 > 0 else 0.0
                 if last_c >= sma20:
-                    status = f"🟢偏強(企穩20日線 {diff20:+.1f}%｜標準倉1%)"
+                    if mkt == "US" and vix_last is not None and vix_last >= US_VIX_HALF_CAP_THRESHOLD:
+                        status = f"🟡偏強但高波(企穩20日線 {diff20:+.1f}%｜VIX {vix_last:.1f}>=22 轉半注0.5%防洗盤)"
+                    else:
+                        status = f"🟢偏強(企穩20日線 {diff20:+.1f}%{vix_suffix}｜標準倉1%)"
                 elif last_c >= sma50 and chg1d > -2.0:
-                    status = f"🟡震盪回踩(守穩50日線 {diff50:+.1f}%/距20MA {diff20:+.1f}%｜半注0.5%低吸)"
+                    status = f"🟡震盪回踩(守穩50日線 {diff50:+.1f}%/距20MA {diff20:+.1f}%{vix_suffix}｜半注0.5%低吸)"
                 elif last_c < sma50:
-                    status = f"🔴深度偏弱(跌穿50日線 {diff50:+.1f}%｜暫停日線新倉留現金)"
+                    status = f"🔴深度偏弱(跌穿50日線 {diff50:+.1f}%{vix_suffix}｜暫停日線新倉留現金)"
                 else:
-                    status = f"🔴深度偏弱(單日急挫 {chg1d:+.1f}%｜暫停日線新倉留現金)"
+                    status = f"🔴深度偏弱(單日急挫 {chg1d:+.1f}%{vix_suffix}｜暫停日線新倉留現金)"
                 regime[mkt] = f"{label} {last_c:.2f} [{status}]"
             else:
                 status = "偏強(企穩20日線)" if last_c >= sma20 else "偏弱(跌穿20日線)"
@@ -1667,6 +1710,7 @@ def generate_ai_digest(cache_data: dict):
             has_actionable = any(_is_actionable_us_leader(x) for x in leaders)
             is_deep_weak = ("深度偏弱" in us_regime_text) or ("跌穿50日線" in us_regime_text)
             is_mild_pullback = "震盪回踩" in us_regime_text
+            is_vix_half_cap = ("偏強但高波" in us_regime_text) or ("轉半注" in us_regime_text)
             if is_deep_weak:
                 out_lines.append(
                     "🛑 [S2大市風控指令] 目前 SPY 跌穿 50 日線處於深度偏弱期（回測 OCO PF 僅 0.57），日線波段請建議「現金留力，今日不勉強開倉」（以下候選僅供收復 50 日線後觀察）："
@@ -1674,6 +1718,10 @@ def generate_ai_digest(cache_data: dict):
             elif is_mild_pullback and has_actionable:
                 out_lines.append(
                     "🟡 [S2大市倉位指令] 目前 SPY 處於 20~50 日線黃金回踩區（回測勝率 70% / PF 3.69），嚴禁單因 SPY 低於 20 日線否決！對通過新聞排雷之 🎯即食優先 標的請用「半注(0.5%風險)試倉買入」："
+                )
+            elif is_vix_half_cap and has_actionable:
+                out_lines.append(
+                    "🟡 [S2+VIX高波半注指令] 目前 SPY 雖企穩 20 日線但 VIX >= 22 處於高波震盪區（2年回測 PF 1.77 / 回撤降至 -10.3%），對通過新聞排雷之 🎯即食優先 標的請自動上限壓至「半注(0.5%風險)買入」，並參考 [期權唯讀參考] 之 Call 牆校準止賺與高波幅風險："
                 )
             elif not has_actionable:
                 if "偏弱" in us_regime_text:
@@ -1772,7 +1820,7 @@ def generate_ai_digest(cache_data: dict):
         f"更新時間: 週線美股[{cache_data.get('WEEKLY_US', {}).get('updated_at', '-')}] | 週線港股[{cache_data.get('WEEKLY_HK', {}).get('updated_at', '-')}] | 日線美股[{cache_data.get('US', {}).get('updated_at', '-')}] | 日線港股[{cache_data.get('HK', {}).get('updated_at', '-')}]",
         f"大市基準狀態: 美股 {us_regime_s} | 港股 {hk_regime_s}",
         "預篩規則: 已排除現有持倉及傳統高息銀行/公用股；美股日線按「貼近20日線(<=+5%)＋無14日財報雷區＋非併購鎖價 ➔ Trend+RS63+VCP」排序，港股按更新版四關雙軌排序。",
-        "Grok選股位階優先序: 美股新開倉必須優先檢查[第3區]標註「🎯即食優先」標的（嚴禁用四關總分否決美股領頭羊）；按S2三級市況定注碼（🟢偏強標準倉1% ｜ 🟡震盪回踩守50日線積極半注0.5%買入，嚴禁因跌穿20日線拒買 ｜ 🔴深度偏弱跌穿50日線暫停日線新倉留現金）；[第1區]週線遠價單僅供長線觀察。",
+        "Grok選股位階優先序: 美股新開倉必須優先檢查[第3區]標註「🎯即食優先」標的（嚴禁用四關總分否決美股領頭羊）；按S2+VIX22三級市況定注碼（🟢偏強且VIX<22標準倉1% ｜ 🟡震盪回踩守50日線或企穩20MA但VIX>=22統一半注0.5%防洗盤 ｜ 🔴深度偏弱跌穿50日線暫停日線新倉留現金），並參考[期權唯讀參考]Call牆校準OCO止賺上限與高波幅減注；[第1區]週線遠價單僅供長線觀察。",
         "",
         "[1. 美股週線長線頂級精選 (1W >= 9.0分｜長線觀察池，遠價預埋單勿當今日主力即食建議)]",
     ]

@@ -428,6 +428,60 @@ class TestDailyScannerDigest(unittest.TestCase):
         self.assertIn("期權:Call牆$95(+11.0%)", sec5)
         self.assertIn("options-intel-card", html_txt)
 
+    def test_s2_vix22_cap_half_regime_and_digest_directive(self):
+        import pandas as pd
+
+        s_bull = pd.Series([100.0] * 30 + [105.0] * 19 + [112.0])
+        s_deep_weak = pd.Series([110.0] * 30 + [101.0] * 19 + [90.0])
+
+        # 1) 企穩20日線 + VIX < 22 -> 正常綠燈標準倉 1%
+        c_calm = {}
+        ds._update_market_regime_cache(c_calm, {"US": s_bull, "HK": s_bull, "VIX": 17.5})
+        self.assertIn("🟢偏強", c_calm["market_regime"]["US"])
+        self.assertIn("VIX 17.5", c_calm["market_regime"]["US"])
+        self.assertIn("標準倉1%", c_calm["market_regime"]["US"])
+
+        # 2) 企穩20日線 + VIX >= 22 -> 黃燈高波半注 0.5%
+        c_vix22 = {}
+        ds._update_market_regime_cache(c_vix22, {"US": s_bull, "HK": s_deep_weak, "VIX": 23.4})
+        self.assertEqual(c_vix22["market_regime"]["US_VIX"], 23.4)
+        self.assertIn("🟡偏強但高波", c_vix22["market_regime"]["US"])
+        self.assertIn("VIX 23.4>=22 轉半注0.5%", c_vix22["market_regime"]["US"])
+
+        pcor = _make_item("PCOR", "Procore", 79.29, 7.5, 82.21, 76.82, 76.82, trend_ok=True, rs_value=51.5, vcp_tight=True)
+        cache_full = {
+            "market_regime": c_vix22["market_regime"],
+            "WEEKLY_US": {"all_items": []},
+            "WEEKLY_HK": {"all_items": []},
+            "US": {"updated_at": "2026-12-14 08:25 HKT", "all_items": [pcor]},
+            "HK": {"all_items": []},
+            "CUSTOM": {},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            digest_p = os.path.join(tmpdir, "ai_digest.txt")
+            html_p = os.path.join(tmpdir, "index.html")
+            with patch.object(ds, "AI_DIGEST_PATH", digest_p), patch.object(
+                ds, "OUTPUT_HTML_PATH", html_p
+            ), patch.object(ds, "load_trades", return_value=[]):
+                ds.generate_ai_digest(cache_full)
+                ds.generate_html_report(cache_full, {"overall_status": "PASS", "total_findings": 0, "checks": []})
+            with open(digest_p, "r", encoding="utf-8") as f:
+                d_txt = f.read()
+            with open(html_p, "r", encoding="utf-8") as f:
+                h_txt = f.read()
+
+        sec3 = d_txt.split("[3. 美股日線動能領頭羊精選", 1)[1].split("[4. 港股日線順勢精選", 1)[0]
+        self.assertIn("S2+VIX高波半注指令", sec3)
+        self.assertIn("半注(0.5%風險)買入", sec3)
+        self.assertIn('class="weather-pill weather-warn">🇺🇸 SPY 112.00 [🟡偏強但高波', h_txt)
+
+        # 3) 跌穿50日線 + VIX >= 22 -> 維持🔴深度偏弱留現金
+        c_deep = {}
+        ds._update_market_regime_cache(c_deep, {"US": s_deep_weak, "HK": s_deep_weak, "VIX": 23.4})
+        self.assertIn("🔴深度偏弱", c_deep["market_regime"]["US"])
+        self.assertIn("VIX 23.4", c_deep["market_regime"]["US"])
+        self.assertIn("暫停日線新倉留現金", c_deep["market_regime"]["US"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-14 07:13 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-14 08:25 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-14 07:13 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-14 08:25 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地 Option 1（`S2 + VIX >= 22 上限半注` 大市防洗盤開關 ＋ `GROK_SYSTEM_PROMPT.md` 升級 `v2.9` 納入 VIX22 半注與美股期權天花板／高波幅校準，`daily_scanner.py`、`GROK_SYSTEM_PROMPT.md`、`tests/test_daily_scanner.py`）**：
+    - `daily_scanner.py` `_get_benchmark_close_map` 新增容錯讀取 `^VIX` 收市價，`_update_market_regime_cache` 實作 `S2_V4_CapHalfVix22` 規則：當 `SPY >= 20MA` 但 `VIX >= 22.0` 時自動標註 `🟡偏強但高波(...｜VIX X>=22 轉半注0.5%防洗盤)`，網頁頂部美股天氣徽章同步改用琥珀色警示 `weather-warn`，`ai_digest.txt` 第 3 區印出 `🟡 [S2+VIX高波半注指令]` 提示（2 年 502 股零未來函數回測證實總回報 `+21.70%` vs `+19.75%`、PF `1.77` vs `1.68`、最大回撤 `-10.33%` vs `-11.68%`）。
+    - `GROK_SYSTEM_PROMPT.md` 升級至 `v2.9`：將第 5.1 節大市開關對齊 `S2 + VIX22` 規則，並在第 4.2 節新增「美股期權唯讀參考校準」——利用 `[期權唯讀參考]` 之近價 `Call牆` 微調首段 OCO 止賺落袋價（避免掛高於大戶阻力牆），以及對 `⚠️高波幅(1W±10%+)` 標的自動上限壓至半注（0.5% 風險）或審慎避險。
   - **同時完成選項 A（`^VIX / ^VIX3M` 期權隱含波動率政權 2 年零未來函數回測）＋ 選項 B（美股期權唯讀情報標籤與每日快照記錄，`backtest/vix_regime_backtest.py`、`radar_signals/us_options.py`、`daily_scanner.py`、`radar_template.html`）**：
     - **選項 A 回測結論（502 隻美股 2 年無前瞻，`backtest/results/us_vix_regime_buckets_20261213.csv` ＆ `us_vix_regime_sizing_20261213.csv`，暫未改動主系統 `S2` 待用戶拍板）**：
       - **分段實證**：順風區 `VIX/VIX3M < 0.90`（`145` 筆）OCO 勝率 `47.59%`、PF **`1.32`**（`+1.08%/筆`）；偏高警戒震盪區 `VIX 20~25`／`Ratio 0.90~1.00` OCO PF 跌至 **`0.67–0.71`**（最易被洗盤）；極端恐慌區 `VIX >= 25` 或 `Ratio >= 1.00` 雖 21 日持有 PF 高達 `4.06–4.63`（反彈急勁），但因負 Gamma 劇烈洗盤，`-7%/+15%` OCO PF 僅 `0.97–1.05`（且與 `SPY < 50MA` 高度重疊）。
