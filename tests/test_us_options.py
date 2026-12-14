@@ -79,6 +79,13 @@ class TestUsOptionsIntel(unittest.TestCase):
         self.assertIn("Call牆$25.5(+2.0%)", brief)
         self.assertIn("⚠️高IV", brief)
 
+    def test_compute_options_intel_filters_premarket_low_iv_artifacts(self):
+        calls_df = pd.DataFrame([{"strike": 100.0, "openInterest": 2000, "impliedVolatility": 0.02}])
+        puts_df = pd.DataFrame([{"strike": 100.0, "openInterest": 1800, "impliedVolatility": 0.015}])
+        opt = compute_options_intel_from_chain(100.0, calls_df, puts_df, "2026-12-24", dte_days=10)
+        self.assertIsNone(opt["atm_iv_pct"])
+        self.assertIsNone(opt["expected_move_1w_pct"])
+
     def test_append_snapshots_dedups_and_fetch_skips_hk(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             snap_csv = os.path.join(tmpdir, "us_options_snapshots.csv")

@@ -60,7 +60,10 @@ class TestDailyScannerDigest(unittest.TestCase):
             self.assertFalse(tk.endswith(".HK"))
         for tk in ds.MY_HOLDINGS_HK:
             self.assertTrue(tk.endswith(".HK"))
-        for refuge_tk in ("PG", "MA", "V", "WMT", "BRK-B", "LLY", "GEV", "ILMN", "COIN"):
+        for refuge_tk in (
+            "PG", "MA", "V", "WMT", "BRK-B", "LLY", "GEV", "ILMN", "COIN",
+            "RPRX", "KNSA", "WAT", "ROIV", "WM", "ANET", "SHOP",
+        ):
             self.assertIn(refuge_tk, ds.CUSTOM_US_WATCHLIST)
         self.assertIn("1810.HK", ds.CUSTOM_HK_WATCHLIST)
 

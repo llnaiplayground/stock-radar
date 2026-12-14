@@ -72,6 +72,7 @@ CUSTOM_US_WATCHLIST = list(dict.fromkeys(
         "NVDA", "AAPL", "MSFT", "META", "AMZN", "MELI", "APP", "FIGS",
         "PG", "MA", "V", "WMT", "BRK-B", "LLY",
         "GEV", "ILMN", "COIN",
+        "RPRX", "KNSA", "WAT", "ROIV", "WM", "ANET", "SHOP",
     ]
 ))
 CUSTOM_HK_WATCHLIST = list(dict.fromkeys(

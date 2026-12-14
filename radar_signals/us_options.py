@@ -110,8 +110,8 @@ def _extract_atm_iv_pct(spot_price: float, df) -> float | None:
     tmp["strike_f"] = tmp["strike"].apply(lambda x: _safe_float(x, None))
     tmp["iv_f"] = tmp["impliedVolatility"].apply(lambda x: _safe_float(x, None))
     tmp = tmp[tmp["strike_f"].notna() & tmp["iv_f"].notna()]
-    # 過濾盤後 Yahoo 壞值 (如 0.00001) 與極端壞值 (> 500%)
-    tmp = tmp[(tmp["iv_f"] >= 0.01) & (tmp["iv_f"] <= 5.0)]
+    # 過濾盤後／盤前 Yahoo 假低 IV 壞值 (如 0.00001 或 0.015~0.03) 與極端壞值 (> 500%)
+    tmp = tmp[(tmp["iv_f"] >= 0.05) & (tmp["iv_f"] <= 5.0)]
     if tmp.empty:
         return None
 

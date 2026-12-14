@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-14 10:20 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-14 20:48 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-14 10:20 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-14 20:48 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成用戶 24 隻美股自選截圖 2 年零未來函數實證評測，新增 7 隻雷達盲區龍頭入 `CUSTOM_US_WATCHLIST` ＋ 修正盤前假低 IV 過濾（`daily_scanner.py`、`radar_signals/us_options.py`、`tests/`）**：
+    - 2 年零未來函數 `-7% / +15%` OCO 回測實證用戶自選 24 隻潛力股池合計 **`106` 筆交易、勝率 `57.5%`、PF `1.53`、單筆平均 `+1.28%`**（顯著勝過全市場基準 `46.7%` / PF `1.10`）；其中 `RPRX`（`18` 筆勝率 `89%` / 回撤 `-12%`）、`KNSA`（2 年 `+412%` / `-22%`）表現最為突出。
+    - 不改動任何核心買賣規則與 Grok 指令，僅將系統原本掃漏之 **`RPRX`、`KNSA`、`WAT`、`ROIV`、`WM`、`ANET`、`SHOP`** 納入 `CUSTOM_US_WATCHLIST`；同時將 `radar_signals/us_options.py` `_extract_atm_iv_pct` 有效下限由 `0.01`（1%）調高至 `0.05`（5%），徹底攔截 Yahoo 美股盤前 `0.015–0.03` 壞值導致誤顯示 `1W ±0.2%` 問題。
   - **完成新興 6 大賽道 17 隻代表股 2 年實證驗證，並僅將有實業收入龍頭納入固定觀察池（`daily_scanner.py`、`tests/test_daily_scanner.py`）**：
     - 以過去 2 年真實數據＋零未來函數 `-7% / +15%` OCO 回測拆解 6 大未來賽道（太空／量子／機械人／加密／基因編輯／核能）：未盈利高波概念股（`RKLB`、`ASTS`、`IONQ`、`QBTS`、`RGTI`、`BMNR`、`CRSP`、`OKLO`、`UUUU`、`9880.HK`）2 年最大回撤達 `-49% 至 -92%`，納入波段系統勝率 **`0.0%`（100% 被掃止蝕，平均 `-7.05%`）**，依鐵律**拒絕納入**；相對地有實業收入龍頭（`TSLA`、`COIN`、`CRCL`、`ILMN`、`LEU`、`GEV`）回測勝率達 **`57.1%` / PF `2.91`（平均 `+4.82%/筆`）**。
     - 不改任何核心評分、濾網或 Grok 指令，僅將 `GEV`、`ILMN`、`COIN` 加入 `CUSTOM_US_WATCHLIST` 及 `1810.HK`（小米）加入 `CUSTOM_HK_WATCHLIST` 觀察池（現全數處於弱勢未會亂叫買，待日後轉牛即自動捕捉）。
