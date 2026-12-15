@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-15 14:00 HKT",
+  "checked_at": "2026-12-15 16:11 HKT",
   "overall_status": "WARN",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -7,14 +7,14 @@
     {
       "id": "holdings_sync",
       "label": "三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)",
-      "status": "WARN",
-      "detail": "本機 ai_digest 差異(缺:['GEV']/多:['COST', 'GMAB'])"
+      "status": "PASS",
+      "detail": "全數 9 隻港美持倉於本機與雲端完全對齊"
     },
     {
       "id": "data_freshness",
       "label": "行情快取與 AI 摘要時效性",
-      "status": "PASS",
-      "detail": "港美日線快取處於有效期內（門檻 <= 32h）"
+      "status": "WARN",
+      "detail": "美股日線已逾 77 小時未更新"
     },
     {
       "id": "grok_contract",
@@ -30,9 +30,9 @@
     },
     {
       "id": "local_bridge_sched",
-      "label": "本機 5 大橋樑金鑰與 Windows 背景排程",
-      "status": "WARN",
-      "detail": "未設金鑰:5項；未註冊排程:['StockRadar_Morning_0530', 'StockRadar_DailyReview_1715', 'StockRadar_Premarket_2200', 'StockRadar_USOpen_2245', 'StockRadar_Watch_30m', 'StockRadar_Excellence_Sat0905']"
+      "label": "本機橋樑與排程環境檢查",
+      "status": "PASS",
+      "detail": "雲端／非 Windows 執行環境（由 GitHub Secrets 託管）"
     },
     {
       "id": "ledger_health",

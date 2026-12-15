@@ -1,13 +1,13 @@
 # 🛡️ Stock-Radar 系統 QA 協調・保安衛生 ＆ 開源投資新角度報告
-- **檢查時間：** `2026-12-15 14:00 HKT`
+- **檢查時間：** `2026-12-15 16:11 HKT`
 - **整體健康度：** `⚠️ WARN`（公開倉庫靜態私隱審查：`PASS` / `0` Findings）
 
 ## 一、AI 工具跨系統溝通與協調 QA
-- ⚠️ **三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)**：本機 ai_digest 差異(缺:['GEV']/多:['COST', 'GMAB'])
-- ✅ **行情快取與 AI 摘要時效性**：港美日線快取處於有效期內（門檻 <= 32h）
+- ✅ **三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)**：全數 9 隻港美持倉於本機與雲端完全對齊
+- ⚠️ **行情快取與 AI 摘要時效性**：美股日線已逾 77 小時未更新
 - ✅ **Python ⇄ Grok 決策契約與策略紀律對齊**：即食位標籤、新聞一票否決、最低回報換馬、FUTU_SYNC 及停用港股短炒 TG 全數對齊
 - ✅ **雲端 GitHub Actions 自動掃描健康度**：離線快速檢查模式（已略過雲端查詢）
-- ⚠️ **本機 5 大橋樑金鑰與 Windows 背景排程**：未設金鑰:5項；未註冊排程:['StockRadar_Morning_0530', 'StockRadar_DailyReview_1715', 'StockRadar_Premarket_2200', 'StockRadar_USOpen_2245', 'StockRadar_Watch_30m', 'StockRadar_Excellence_Sat0905']
+- ✅ **本機橋樑與排程環境檢查**：雲端／非 Windows 執行環境（由 GitHub Secrets 託管）
 - ✅ **實戰帳本與策略表現追蹤**：帳本結構正常（記錄在案：持倉中 6 筆｜已結算 2 筆）
 
 ## 二、動態保安與憑證衛生巡檢
