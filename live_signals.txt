@@ -1,7 +1,7 @@
-=== STOCK-RADAR LIVE SIGNALS (2026-12-15 12:16 HKT) ===
+=== STOCK-RADAR LIVE SIGNALS (2026-12-15 12:20 HKT) ===
 [持倉紅燈緊急去留審核]
-🔴 DAL(Delta Air Lines, Inc.) 現:81.72 (-4.51%) 分:4.0/10
-  👉 🚨 跌穿中軌且評分轉弱！【已自動通知 Grok 查新聞定去留，請睇 Grok 建議】（富途 OCO 止損參考 76.95｜GTC【嚴禁夜盤】）
+🔴 COST(Costco Wholesale Corporation) 現:1036.56 (-1.17%) 分:1.5/10
+  👉 已破防守1！即查 Stop-Limit 觸發 1018.82 / 限價 1010.67（GTC【嚴禁夜盤】）或考慮賣弱換強
 
-🔴 GEV(GE Vernova Inc.) 現:703.58 (+2.72%) 分:3.5/10
-  👉 🚨 跌穿中軌且評分轉弱！【已自動通知 Grok 查新聞定去留，請睇 Grok 建議】（富途 OCO 止損參考 647.52｜GTC【嚴禁夜盤】）
+🔴 DAL(Delta Air Lines, Inc.) 現:81.72 (-4.51%) 分:4.0/10
+  👉 跌穿中軌且評分轉弱！即查 Stop-Limit 觸發 76.95 / 限價 76.33（GTC【嚴禁夜盤】）或考慮賣弱換強
