@@ -122,7 +122,9 @@ class TestDailyScannerDigest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmpdir:
             out_path = os.path.join(tmpdir, "ai_digest.txt")
-            with patch.object(ds, "AI_DIGEST_PATH", out_path):
+            with patch.object(ds, "AI_DIGEST_PATH", out_path), patch.object(
+                ds, "MY_HOLDINGS_US", ["COST"]
+            ), patch.object(ds, "MY_HOLDINGS_HK", ["0300.HK", "6078.HK"]):
                 ds.generate_ai_digest(cache_data)
             with open(out_path, "r", encoding="utf-8") as f:
                 text = f.read()
@@ -232,7 +234,9 @@ class TestDailyScannerDigest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmpdir:
             out_path = os.path.join(tmpdir, "ai_digest.txt")
-            with patch.object(ds, "AI_DIGEST_PATH", out_path):
+            with patch.object(ds, "AI_DIGEST_PATH", out_path), patch.object(
+                ds, "MY_HOLDINGS_US", ["COST"]
+            ), patch.object(ds, "MY_HOLDINGS_HK", ["0300.HK", "6078.HK"]):
                 ds.generate_ai_digest(cache_data)
             with open(out_path, "r", encoding="utf-8") as f:
                 text = f.read()
@@ -260,7 +264,9 @@ class TestDailyScannerDigest(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as tmpdir:
             out_path = os.path.join(tmpdir, "ai_digest.txt")
-            with patch.object(ds, "AI_DIGEST_PATH", out_path):
+            with patch.object(ds, "AI_DIGEST_PATH", out_path), patch.object(
+                ds, "MY_HOLDINGS_US", ["COST"]
+            ), patch.object(ds, "MY_HOLDINGS_HK", ["0300.HK", "6078.HK"]):
                 ds.generate_ai_digest(cache_data)
             with open(out_path, "r", encoding="utf-8") as f:
                 text = f.read()

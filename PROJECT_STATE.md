@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-14 20:48 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-15 13:50 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-14 20:48 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-15 13:50 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **徹底解決港股日頭重複喚醒 Grok 核查紅燈持倉問題（終止殘留進程 ＋ 實作港美分時段喚醒 ＋ 逐隻股票每日去重鎖，`local_advisor.py`、`tests/test_local_advisor.py`、`tests/test_daily_scanner.py`）**：
+    - 排查並終止了自 `12-11` 長開未關閉的兩個舊版 Python 監控進程（其記憶體停留於舊持倉 `COST` 與背景排程最新持倉 `GEV` 互寫 `holdings_alert_state.json`，導致每 30 分鐘重複觸發 Grok Webhook 14 次）。
+    - 於 `local_advisor.py` 新增 `_is_ticker_in_active_grok_red_window`（港股紅燈僅於 `09:30–16:15 HKT` 喚醒 Grok、美股紅燈僅於 `21:30–23:45 HKT` 盤前與初段喚醒 Grok，杜絕港股日頭用美股昨收舊價反覆轟炸），並將紅燈去重改為 `red_grok_tickers` 逐隻股票每日去重鎖，且確保 Telegram 已通知過仍能於美股 `21:30` 開窗時補推未問過 Grok 的美股紅燈；同時將 `test_generate_ai_digest_filters_and_ranks_us_momentum_leaders` 與實盤動態持倉解耦。
   - **完成用戶 24 隻美股自選截圖 2 年零未來函數實證評測，新增 7 隻雷達盲區龍頭入 `CUSTOM_US_WATCHLIST` ＋ 修正盤前假低 IV 過濾（`daily_scanner.py`、`radar_signals/us_options.py`、`tests/`）**：
     - 2 年零未來函數 `-7% / +15%` OCO 回測實證用戶自選 24 隻潛力股池合計 **`106` 筆交易、勝率 `57.5%`、PF `1.53`、單筆平均 `+1.28%`**（顯著勝過全市場基準 `46.7%` / PF `1.10`）；其中 `RPRX`（`18` 筆勝率 `89%` / 回撤 `-12%`）、`KNSA`（2 年 `+412%` / `-22%`）表現最為突出。
     - 不改動任何核心買賣規則與 Grok 指令，僅將系統原本掃漏之 **`RPRX`、`KNSA`、`WAT`、`ROIV`、`WM`、`ANET`、`SHOP`** 納入 `CUSTOM_US_WATCHLIST`；同時將 `radar_signals/us_options.py` `_extract_atm_iv_pct` 有效下限由 `0.01`（1%）調高至 `0.05`（5%），徹底攔截 Yahoo 美股盤前 `0.015–0.03` 壞值導致誤顯示 `1W ±0.2%` 問題。
@@ -200,11 +203,11 @@
   - 美股止蝕嚴禁勾選夜盤，美股止賺必須勾選盤前盤後 + 夜盤。
   - 常規輸出限 550 字以內。
 
-## 目前持倉清單（Synced at 2026-12-14 07:13 HKT）
-- **美股 (`MY_HOLDINGS_US`):** `["COST", "GMAB", "SHAZ", "DUOL", "DAL"]`
+## 目前持倉清單（Synced at 2026-12-15 13:50 HKT）
+- **美股 (`MY_HOLDINGS_US`):** `["SHAZ", "GEV", "DUOL", "DAL"]`（`COST` 已按止蝕平倉離場，Gist 自動新增 `GEV` 3 股）
 - **港股 (`MY_HOLDINGS_HK`):** `["00300.HK", "02800.HK", "06078.HK", "00293.HK", "06862.HK"]`
 - **風控與同步備註:**
-  - `daily_scanner.py`、`index.html`、`trades_ledger.csv` 與 `ai_digest.txt` 已與上述 10 隻港美持倉全面同步（AI 與私人自主買入已於 `trades_ledger.csv` 分帳追蹤）。
+  - `daily_scanner.py`、`index.html`、`trades_ledger.csv` 與 `ai_digest.txt` 已與上述 9 隻港美持倉全面同步（AI 與私人自主買入已於 `trades_ledger.csv` 分帳追蹤）。
 
 ## 後續優先開發路線圖（P0 → P3，依「搵到合適投資機會＋降低 Grok Token 消耗」排序）
 

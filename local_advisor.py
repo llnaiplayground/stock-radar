@@ -395,18 +395,39 @@ def evaluate_holdings_traffic_light(
     return results
 
 
-def format_holdings_traffic_light_telegram(cache_data: dict, rows: list[dict], now_hk: str) -> str:
+def _is_ticker_in_active_grok_red_window(ticker: str, now_dt: datetime) -> bool:
+    """僅於該市場交易／盤前時段允許紅燈喚醒 Grok（防港股日頭用美股昨收舊價反覆轟炸）"""
+    if now_dt.weekday() >= 5:
+        return False
+    t = now_dt.time()
+    if str(ticker or "").strip().upper().endswith(".HK"):
+        return dt_time(9, 30) <= t <= dt_time(16, 15)
+    return dt_time(21, 30) <= t < dt_time(23, 45)
+
+
+def format_holdings_traffic_light_telegram(
+    cache_data: dict,
+    rows: list[dict],
+    now_hk: str,
+    now_dt: datetime | None = None,
+) -> str:
     """組裝精簡持倉紅黃綠燈 Telegram 快訊（每隻持倉之間以空行分隔，綠燈亦顯示完整漲跌、評分與防守位）"""
     regime = cache_data.get("market_regime", {})
     us_reg = regime.get("US", "SPY [暫無數據]")
     hk_reg = regime.get("HK", "02800.HK [暫無數據]")
+    ref_dt = now_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))
     red_count = sum(1 for r in rows if r["light"] == "RED")
+    active_red_count = sum(
+        1 for r in rows if r["light"] == "RED" and _is_ticker_in_active_grok_red_window(r["ticker"], ref_dt)
+    )
     oco_count = sum(1 for r in rows if r.get("needs_grok_oco"))
     yellow_count = sum(1 for r in rows if r["light"] == "YELLOW")
     green_count = sum(1 for r in rows if r["light"] == "GREEN")
 
-    if red_count > 0:
+    if active_red_count > 0:
         guidance_line = "📣 行動指引：🚨 有紅燈破位股【已自動轉交 Grok 查新聞審核】，請直接睇 Grok 對話框最終指令！"
+    elif red_count > 0:
+        guidance_line = "📣 行動指引：⏸️ 美股現正休市（已於 05:30 早報覆核，將於 21:30 美股盤前由 Grok 核查）—— 已有富途 OCO 暫無須日頭改單！"
     elif oco_count > 0:
         guidance_line = "📣 行動指引：🚀 有持倉觸發【動態 OCO 止賺上調／下調】，已自動轉交 Grok 核對新聞與富途掛單出改單卡！"
     else:
@@ -471,34 +492,31 @@ def send_holdings_traffic_light_telegram(
         except Exception:
             last_state = {}
 
-    if (not force_send) and last_state.get("date") == today_str and last_state.get("signature") == sig:
-        print("[INFO] 今日持倉紅黃綠燈狀態無變化且已通知，略過重複發送。")
-        return False
+    already_sent_tg = (
+        (not force_send)
+        and last_state.get("date") == today_str
+        and last_state.get("signature") == sig
+    )
 
-    msg = format_holdings_traffic_light_telegram(cache_data, rows, now_hk)
-    ok = _post_telegram_message(msg)
-
-    # 選項 A：僅當出現「🔴 紅燈警戒」且紅燈組合與今日上次推 Grok 不同時，自動直推 Grok Webhook 查新聞決定即放定守止蝕
+    # 選項 A：僅於該市場交易／盤前時段，且「逐隻股票每日去重」確定未曾就該紅燈組合問過 Grok 時，才推送 Grok Webhook
     red_rows = [r for r in rows if r["light"] == "RED"]
-    red_sig = ""
-    grok_pushed = False
-    if red_rows:
-        red_raw = "|".join(f"{r['ticker']}:{','.join(r.get('triggers') or [])}" for r in red_rows)
-        red_sig = hashlib.sha256(red_raw.encode("utf-8")).hexdigest()[:16]
-        already_pushed_red = (
-            (not force_send)
-            and last_state.get("red_grok_date") == today_str
-            and last_state.get("red_grok_sig") == red_sig
-        )
-        if not already_pushed_red:
-            from grok_bridge import write_and_sync_live_signals
+    eligible_red_rows = [
+        r for r in red_rows if (force_send or _is_ticker_in_active_grok_red_window(r["ticker"], ref_dt))
+    ]
+    prev_red_map: dict[str, str] = (
+        dict(last_state.get("red_grok_tickers") or {})
+        if last_state.get("red_grok_date") == today_str
+        else {}
+    )
 
-            red_body = "\n\n".join(
-                f"🔴 {r['ticker']}({r['name']}) 現:{r['close']:.2f} ({r['chg_pct']:+.2f}%) 分:{r['total_score']:.1f}/10\n  👉 {r['action']}"
-                for r in red_rows
-            )
-            write_and_sync_live_signals("持倉紅燈緊急去留審核", red_body)
-            grok_pushed = True
+    def _ticker_red_sig(row_obj: dict) -> str:
+        raw_t = ",".join(row_obj.get("triggers") or [])
+        return hashlib.sha256(f"{row_obj['ticker']}:{raw_t}".encode("utf-8")).hexdigest()[:12]
+
+    new_red_rows = [
+        r for r in eligible_red_rows
+        if force_send or prev_red_map.get(r["ticker"]) != _ticker_red_sig(r)
+    ]
 
     # 動態 OCO 止賺上調／下調自動轉交 Grok（按「股票代號 -> 已通知階段」跨日去重，避免同一階梯重複推播）
     prev_oco_stages = dict(last_state.get("oco_grok_stages") or {})
@@ -508,6 +526,32 @@ def send_holdings_traffic_light_telegram(
             stg = str(r["dynamic_oco"].get("stage") or "")
             if force_send or prev_oco_stages.get(r["ticker"]) != stg:
                 new_oco_rows.append(r)
+
+    if already_sent_tg and not new_red_rows and not new_oco_rows:
+        print("[INFO] 今日持倉紅黃綠燈狀態無變化且已通知，略過重複發送。")
+        return False
+
+    ok = False
+    if not already_sent_tg:
+        msg = format_holdings_traffic_light_telegram(cache_data, rows, now_hk, now_dt=ref_dt)
+        ok = _post_telegram_message(msg)
+
+    red_sig = ""
+    grok_pushed = False
+    if eligible_red_rows:
+        red_raw = "|".join(f"{r['ticker']}:{','.join(r.get('triggers') or [])}" for r in eligible_red_rows)
+        red_sig = hashlib.sha256(red_raw.encode("utf-8")).hexdigest()[:16]
+    if new_red_rows:
+        from grok_bridge import write_and_sync_live_signals
+
+        red_body = "\n\n".join(
+            f"🔴 {r['ticker']}({r['name']}) 現:{r['close']:.2f} ({r['chg_pct']:+.2f}%) 分:{r['total_score']:.1f}/10\n  👉 {r['action']}"
+            for r in new_red_rows
+        )
+        write_and_sync_live_signals("持倉紅燈緊急去留審核", red_body)
+        for r in new_red_rows:
+            prev_red_map[r["ticker"]] = _ticker_red_sig(r)
+        grok_pushed = True
 
     oco_pushed = False
     if new_oco_rows:
@@ -530,8 +574,12 @@ def send_holdings_traffic_light_telegram(
             merged = dict(last_state)
             if ok:
                 merged.update({"date": today_str, "signature": sig, "updated_at": now_hk})
-            if grok_pushed and red_sig:
-                merged.update({"red_grok_date": today_str, "red_grok_sig": red_sig})
+            if grok_pushed:
+                merged.update({
+                    "red_grok_date": today_str,
+                    "red_grok_sig": red_sig,
+                    "red_grok_tickers": prev_red_map,
+                })
             if oco_pushed:
                 merged["oco_grok_stages"] = prev_oco_stages
             with open(state_path, "w", encoding="utf-8") as f:

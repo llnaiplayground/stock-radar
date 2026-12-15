@@ -249,7 +249,7 @@ class TestLocalAdvisor(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmpdir:
             st_file = os.path.join(tmpdir, "state.json")
-            dt_now = datetime(2026, 12, 9, 15, 0, tzinfo=ZoneInfo("Asia/Hong_Kong"))
+            dt_now = datetime(2026, 12, 9, 22, 0, tzinfo=ZoneInfo("Asia/Hong_Kong"))
             with patch.object(la, "_post_telegram_message", return_value=True) as mock_tg, patch(
                 "grok_bridge.write_and_sync_live_signals"
             ) as mock_grok_red:
@@ -284,6 +284,83 @@ class TestLocalAdvisor(unittest.TestCase):
             ) as mock_grok_yellow, patch.object(la.ds, "MY_HOLDINGS_US", ["LLY"]):
                 la.send_holdings_traffic_light_telegram(yellow_only_cache, state_path=st_file_y, now_dt=dt_now)
             self.assertEqual(mock_grok_yellow.call_count, 0)
+
+    def test_red_grok_alert_respects_market_session_and_per_ticker_dedup(self):
+        cache_us_red = {
+            "market_regime": {"US": "SPY 697 [🔴深度偏弱]", "HK": "02800.HK 22.5 [🔴深度偏弱]"},
+            "US": {
+                "all_items": [
+                    {
+                        "ticker": "DAL",
+                        "name": "Delta Air Lines",
+                        "close": 81.72,
+                        "chg_pct": -4.51,
+                        "boll_mid": 83.35,
+                        "sup1_price": 78.00,
+                        "res1_price": 87.31,
+                        "total_score": 4.0,
+                        "trend_ok": False,
+                        "rsi1": 45.0,
+                        "rvol": 1.5,
+                    },
+                    {
+                        "ticker": "GEV",
+                        "name": "GE Vernova",
+                        "close": 703.58,
+                        "chg_pct": 2.72,
+                        "boll_mid": 715.0,
+                        "sup1_price": 672.58,
+                        "res1_price": 760.0,
+                        "total_score": 4.0,
+                        "trend_ok": False,
+                        "rsi1": 46.0,
+                        "rvol": 1.1,
+                    },
+                ]
+            },
+            "HK": {"all_items": []},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            st_file = os.path.join(tmpdir, "state.json")
+            dt_hk_noon = datetime(2026, 12, 15, 13, 15, tzinfo=ZoneInfo("Asia/Hong_Kong"))
+            with patch.object(la.ds, "MY_HOLDINGS_US", ["DAL", "GEV"]), patch.object(
+                la.ds, "MY_HOLDINGS_HK", []
+            ), patch.object(la, "_post_telegram_message", return_value=True) as mock_tg, patch(
+                "grok_bridge.write_and_sync_live_signals"
+            ) as mock_grok:
+                # 1) 港股時段 (13:15 HKT)：美股紅燈唔可以喚醒 Grok，但應在 TG 註明美股休市待 21:30 核查
+                la.send_holdings_traffic_light_telegram(cache_us_red, state_path=st_file, now_dt=dt_hk_noon)
+                self.assertEqual(mock_grok.call_count, 0)
+                self.assertIn("美股現正休市", mock_tg.call_args[0][0])
+
+                # 2) 美股時段 (22:00 HKT)：第一次應推 DAL + GEV 去 Grok
+                dt_us_open = datetime(2026, 12, 15, 22, 0, tzinfo=ZoneInfo("Asia/Hong_Kong"))
+                la.send_holdings_traffic_light_telegram(cache_us_red, state_path=st_file, now_dt=dt_us_open)
+                self.assertEqual(mock_grok.call_count, 1)
+                self.assertIn("DAL", mock_grok.call_args[0][1])
+                self.assertIn("GEV", mock_grok.call_args[0][1])
+
+                # 3) 即使稍後名單有小變動（DAL 仍在 + 新增 SHAZ），DAL 已推過今日去重鎖定，只推 SHAZ！
+                cache_us_red["US"]["all_items"].append(
+                    {
+                        "ticker": "SHAZ",
+                        "name": "SharonAI",
+                        "close": 22.60,
+                        "chg_pct": -10.16,
+                        "boll_mid": 23.0,
+                        "sup1_price": 22.0,
+                        "res1_price": 28.0,
+                        "total_score": 3.5,
+                        "trend_ok": False,
+                        "rsi1": 40.0,
+                        "rvol": 1.6,
+                    }
+                )
+                with patch.object(la.ds, "MY_HOLDINGS_US", ["DAL", "SHAZ"]):
+                    la.send_holdings_traffic_light_telegram(cache_us_red, state_path=st_file, now_dt=dt_us_open)
+                self.assertEqual(mock_grok.call_count, 2)
+                self.assertIn("SHAZ", mock_grok.call_args[0][1])
+                self.assertNotIn("DAL", mock_grok.call_args[0][1])
 
     def test_daily_picks_telegram_picks_up_to_2_and_deduplicates(self):
         cache_data = {
