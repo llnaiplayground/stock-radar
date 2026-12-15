@@ -1738,6 +1738,8 @@ function renderDetailPane(d) {
                     <span style="color:#a371f7;">━ 20MA中軌</span>
                     <span style="color:#3fb950;">┅ 目標價</span>
                     <span style="color:#ff7b72;">┅ 止蝕價</span>
+                    ${(opt && Number(opt.call_wall) > 0) ? '<span style="color:#f0b429;">┅ Call牆</span>' : ""}
+                    ${(opt && Number(opt.put_wall) > 0) ? '<span style="color:#58a6ff;">┅ Put牆</span>' : ""}
                 </span>
             </div>
             <canvas id="detail-kline-canvas" class="kline-canvas"></canvas>
@@ -1828,9 +1830,14 @@ function drawDetailKlineChart(d, stopLineVal, targLineVal, hoverIdx) {
         maxP = Math.max(maxP, b[2], b[6]);
     }
     const barSpan = Math.max(0.01, maxP - minP);
-    // 若止蝕或目標距離唔超過 1.5 倍波幅，納入圖表座標方便直觀看到紅綠線
+    const opt = (d.market === "US" && d.options_intel && typeof d.options_intel === "object") ? d.options_intel : null;
+    const cwVal = (opt && Number(opt.call_wall) > 0) ? Number(opt.call_wall) : 0;
+    const pwVal = (opt && Number(opt.put_wall) > 0) ? Number(opt.put_wall) : 0;
+    // 若止蝕、目標或近價期權牆距離唔太遠，納入圖表座標方便直觀比較（避免極遠牆壓扁K線）
     if (stopLineVal > 0 && stopLineVal >= minP - barSpan * 1.2) minP = Math.min(minP, stopLineVal);
     if (targLineVal > 0 && targLineVal <= maxP + barSpan * 1.2) maxP = Math.max(maxP, targLineVal);
+    if (cwVal > 0 && cwVal <= maxP + barSpan * 0.9 && cwVal >= minP - barSpan * 0.5) maxP = Math.max(maxP, cwVal);
+    if (pwVal > 0 && pwVal >= minP - barSpan * 0.9 && pwVal <= maxP + barSpan * 0.5) minP = Math.min(minP, pwVal);
 
     const marginP = (maxP - minP) * 0.07 || 0.5;
     minP -= marginP;
@@ -1886,6 +1893,33 @@ function drawDetailKlineChart(d, stopLineVal, targLineVal, hoverIdx) {
     drawCurve(6, "rgba(210, 168, 255, 0.32)", 1, [3, 3]);
     drawCurve(7, "rgba(121, 192, 255, 0.32)", 1, [3, 3]);
     drawCurve(5, "#a371f7", 1.7, null); // 20MA BOLL 中軌
+
+    // 先繪製美股期權 Call Wall / Put Wall 唯讀參考虛線（Tag 放左側避免與右側價位尺重疊）
+    const drawOptionWallLine = (price, color, bgCol, tagText) => {
+        if (!(price > 0) || price < minP || price > maxP) return;
+        const y = yOf(price);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([2, 4]);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const lbl = `${tagText} ${price.toFixed(price >= 100 ? 1 : 2)}`;
+        ctx.font = "bold 10px monospace";
+        const tw = ctx.measureText(lbl).width + 8;
+        const pillY = Math.max(padT + 1, Math.min(padT + plotH - 16, y - 15));
+        ctx.fillStyle = bgCol;
+        ctx.fillRect(padL + 4, pillY, tw, 14);
+        ctx.fillStyle = color;
+        ctx.textAlign = "left";
+        ctx.fillText(lbl, padL + 8, pillY + 10.5);
+        ctx.restore();
+    };
+    drawOptionWallLine(cwVal, "#f0b429", "rgba(240,180,41,0.16)", "Call牆");
+    drawOptionWallLine(pwVal, "#58a6ff", "rgba(88,166,255,0.16)", "Put牆");
 
     // 繪製目標線與止蝕線
     const drawLevelLine = (price, color, bgCol, label) => {

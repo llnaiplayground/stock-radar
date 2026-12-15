@@ -1,0 +1,12 @@
+﻿Segment,Trades,WinRate_Pct,PF,Avg_Ret_Pct,SL_Hit_Rate_Pct
+ALL_Baseline_Trades,133,47.37,1.35,1.25,48.12
+ConsecLosses_At_Entry == 0,64,43.75,1.15,0.54,48.44
+ConsecLosses_At_Entry == 1,22,40.91,0.89,-0.47,59.09
+ConsecLosses_At_Entry == 2,18,55.56,2.25,3.64,38.89
+ConsecLosses_At_Entry >= 3,29,55.17,1.83,2.63,44.83
+ConsecSL_At_Entry == 0,66,43.94,1.18,0.64,48.48
+ConsecSL_At_Entry == 1,22,45.45,1.06,0.24,54.55
+ConsecSL_At_Entry >= 2,45,53.33,1.82,2.64,44.44
+SameSector_Open_At_Entry == 0,68,47.06,1.21,0.73,45.59
+SameSector_Open_At_Entry == 1,35,40.0,1.05,0.21,57.14
+SameSector_Open_At_Entry >= 2,30,56.67,2.19,3.64,43.33

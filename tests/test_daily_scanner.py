@@ -492,6 +492,42 @@ class TestDailyScannerDigest(unittest.TestCase):
         self.assertIn("VIX 23.4", c_deep["market_regime"]["US"])
         self.assertIn("暫停日線新倉留現金", c_deep["market_regime"]["US"])
 
+    def test_radar_template_contains_kline_option_wall_overlay(self):
+        pcor = _make_item("PCOR", "Procore", 79.29, 7.5, 82.21, 76.82, 76.82, trend_ok=True, rs_value=51.5, vcp_tight=True)
+        pcor["options_intel"] = {
+            "expiry": "2026-12-18",
+            "call_wall": 85.0,
+            "call_wall_oi": 12000,
+            "call_wall_pct": 7.2,
+            "put_wall": 75.0,
+            "put_wall_oi": 8500,
+            "put_wall_pct": -5.4,
+            "atm_iv_pct": 38.0,
+            "expected_move_1w_pct": 5.3,
+            "near_pc_oi_ratio": 0.45,
+            "cw_tight_tag": "",
+            "iv_risk_tag": "",
+        }
+        pcor["options_summary"] = "期權(12-18): Call牆$85(+7.2%,OI12k) | Put牆$75(-5.4%,OI8.5k) | 1W預期±5.3%(IV38%)"
+        cache_data = {
+            "market_regime": {"US": "SPY 705.29 [🟢偏強]", "HK": "02800.HK 22.8 [🟢偏強]"},
+            "WEEKLY_US": {"all_items": []},
+            "WEEKLY_HK": {"all_items": []},
+            "US": {"updated_at": "2026-12-15 14:00 HKT", "all_items": [pcor]},
+            "HK": {"all_items": []},
+            "CUSTOM": {},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            html_p = os.path.join(tmpdir, "index.html")
+            with patch.object(ds, "OUTPUT_HTML_PATH", html_p), patch.object(ds, "load_trades", return_value=[]):
+                ds.generate_html_report(cache_data, {"overall_status": "PASS", "total_findings": 0, "checks": []})
+            with open(html_p, "r", encoding="utf-8") as f:
+                html_txt = f.read()
+
+        self.assertIn("drawOptionWallLine", html_txt)
+        self.assertIn("┅ Call牆", html_txt)
+        self.assertIn("┅ Put牆", html_txt)
+
 
 if __name__ == "__main__":
     unittest.main()
