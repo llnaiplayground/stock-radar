@@ -7,6 +7,8 @@ from analyzer import (
     apply_market_dual_track_scoring,
     calculate_indicators,
     compute_reward_risk_ratio,
+    compute_us_atr_risk_parity,
+    estimate_atr14_pct_from_chart_bars,
     extract_recent_chart_bars,
     normalize_ticker_for_yf,
 )
@@ -151,6 +153,30 @@ class TestAnalyzer(unittest.TestCase):
         apply_market_dual_track_scoring(hot_res, {"trend_ok": True, "rs_value": 26.4})
         self.assertFalse(hot_res["hk_early_breakout"])
         self.assertTrue(hot_res["hk_overheated_leader"])
+
+    def test_atr14_indicator_and_us_risk_parity_clamping(self):
+        df = calculate_indicators(_make_ohlcv(bars=40, start_price=100.0, step=0.2))
+        self.assertIn("ATR14", df.columns)
+        self.assertIn("ATR14_PCT", df.columns)
+        self.assertGreater(float(df["ATR14_PCT"].iloc[-1]), 0.0)
+
+        bars = extract_recent_chart_bars(df, 20)
+        est_atr = estimate_atr14_pct_from_chart_bars(bars)
+        self.assertIsNotNone(est_atr)
+        self.assertAlmostEqual(est_atr, float(df["ATR14_PCT"].iloc[-1]), delta=0.15)
+
+        # 低波股 (ATR 1.5% -> 止蝕夾緊於 5.0%, 注碼係數 1.25x)
+        low_rp = compute_us_atr_risk_parity(100.0, 1.5)
+        self.assertEqual(low_rp["stop_pct"], 5.0)
+        self.assertEqual(low_rp["stop_px"], 95.0)
+        self.assertEqual(low_rp["size_mult"], 1.25)
+
+        # 高波股 (ATR 6.0% -> 止蝕封頂 12.0%, 注碼縮至 0.58x)
+        high_rp = compute_us_atr_risk_parity(100.0, 6.0)
+        self.assertEqual(high_rp["stop_pct"], 12.0)
+        self.assertEqual(high_rp["stop_px"], 88.0)
+        self.assertEqual(high_rp["size_mult"], 0.58)
+        self.assertAlmostEqual(high_rp["tp_pct"], 25.7, places=1)
 
 
 if __name__ == "__main__":

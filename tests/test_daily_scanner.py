@@ -528,6 +528,52 @@ class TestDailyScannerDigest(unittest.TestCase):
         self.assertIn("┅ Call牆", html_txt)
         self.assertIn("┅ Put牆", html_txt)
 
+    def test_us_daily_atr_risk_parity_in_digest_and_html_payload(self):
+        us_item = _make_item("WAT", "Waters", 100.0, 5.0, 110.0, 96.0, 96.0, trend_ok=True, rs_value=32.0, vcp_tight=True)
+        # 測試從 chart_bars 自動推算 ATR14% (~4.0% -> 2.5x = 10.0% 止蝕 / 0.70x 注碼)
+        us_item["chart_bars"] = [
+            [f"2026-11-{i + 1:02d}", 100.0, 102.0, 98.0, 100.0, 99.0, 105.0, 95.0]
+            for i in range(20)
+        ]
+        hk_item = _make_item("0300.HK", "Midea", 100.0, 8.2, 112.0, 95.0, 95.0, trend_ok=True, rs_value=14.0)
+        hk_item["market"] = "HK"
+        hk_item["atr14_pct"] = 4.0
+
+        cache_data = {
+            "market_regime": {"US": "SPY 695 [🔴深度偏弱]", "HK": "02800.HK 22.8 [🟢偏強]"},
+            "WEEKLY_US": {"all_items": []},
+            "WEEKLY_HK": {"all_items": []},
+            "US": {"updated_at": "2026-12-15 19:10 HKT", "all_items": [us_item]},
+            "HK": {"updated_at": "2026-12-15 19:10 HKT", "all_items": [hk_item]},
+            "CUSTOM": {},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            digest_p = os.path.join(tmpdir, "ai_digest.txt")
+            html_p = os.path.join(tmpdir, "index.html")
+            with patch.object(ds, "AI_DIGEST_PATH", digest_p), patch.object(
+                ds, "OUTPUT_HTML_PATH", html_p
+            ), patch.object(ds, "load_trades", return_value=[]):
+                ds.generate_ai_digest(cache_data)
+                ds.generate_html_report(cache_data, {"overall_status": "PASS", "total_findings": 0, "checks": []})
+            with open(digest_p, "r", encoding="utf-8") as f:
+                digest_txt = f.read()
+            with open(html_p, "r", encoding="utf-8") as f:
+                html_txt = f.read()
+
+        self.assertIn("[ATR波動配倉] 14日波幅ATR:4.0% | 建議OCO止蝕:90.0 (-10.0%) | 初始止賺:121.4 (+21.4%) | 注碼係數:0.7x", digest_txt)
+        self.assertIn("SGOV", digest_txt)
+        sec4 = digest_txt.split("[4. 港股日線順勢精選", 1)[1].split("[5. 我的現有持倉技術防守位", 1)[0]
+        self.assertNotIn("[ATR波動配倉]", sec4)
+
+        import base64
+        import json
+        import re
+        m = re.search(r'data-ticker="WAT"[^>]*data-ai-b64="([^"]+)"', html_txt)
+        self.assertIsNotNone(m)
+        payload = json.loads(base64.b64decode(m.group(1)).decode("utf-8"))
+        self.assertEqual(payload["def_stop"], 90.0)
+        self.assertEqual(payload["def_target"], 121.4)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,13 +1,17 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-15 17:55 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-15 19:15 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-15 17:55 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-15 19:15 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
-  - **完成 Blave Threads 啟發雙專項 2 年零未來函數＋樣本內(IS 前18月)／樣本外盲測(OOS 近6月)回測（`backtest/vol_sizing_and_hedge_backtest.py` -> `backtest/results/us_vol_sizing_hedge_strategies_20261215.csv` ＆ `us_vol_sizing_atr_buckets_20261215.csv`，暫未改動主系統實戰規則）**：
+  - **正式落地美股日線 `RiskParity_ATRStop_2.5x`（`2.5×ATR14` 動態止蝕 `[5%–12%]` ＋ 反比例以損定量配倉）＋ `SGOV` 停泊與禁止做空規則升級至 `GROK_SYSTEM_PROMPT.md` `v3.0`（`analyzer.py`、`daily_scanner.py`、`local_advisor.py`、`GROK_SYSTEM_PROMPT.md`、`tests/`）**：
+    - `analyzer.py` 於 `calculate_indicators` 新增 `ATR14` / `ATR14_PCT`，並提供 `estimate_atr14_pct_from_chart_bars`（向下相容快取）與 `compute_us_atr_risk_parity`（止蝕 `2.5×ATR` 夾限 `[5%, 12%]`、初始止賺對稱 `stop_pct × 15/7`、注碼係數 `7.0 / stop_pct` 夾限 `[0.45x, 1.25x]`）。
+    - `daily_scanner.py` 於 `ai_digest.txt` 第 3 / 5 區美股日線標註 `[ATR波動配倉] 14日波幅ATR | 建議OCO止蝕 | 初始止賺 | 注碼係數`（港股日線維持 `-8%` 硬上限不動），並將網頁美股 `def_stop` / `def_target` 連動對齊；`local_advisor.py` `compute_position_plan` 同步依動態止蝕自動縮放美股股數（單筆最大虧損額恆定兼守單股 `20%` 上限）。
+    - `GROK_SYSTEM_PROMPT.md` 升級至 `v3.0`：第 4.2 條納入美股日線 `[ATR波動配倉]` 執行標準（保留 `Call 牆` 校準與首 2H `SL -7%` 分軌），第 5.1 條明文禁止紅燈買反向 ETF 做空、鼓勵閒置美元泊 `SGOV`，第 6.3 條將富途十檔賣盤牆由一票否決降級為 Limit 微調參考（避開做市商假牆）。
+  - **完成 Blave Threads 啟發雙專項 2 年零未來函數＋樣本內(IS 前18月)／樣本外盲測(OOS 近6月)回測（`backtest/vol_sizing_and_hedge_backtest.py` -> `backtest/results/us_vol_sizing_hedge_strategies_20261215.csv` ＆ `us_vol_sizing_atr_buckets_20261215.csv`）**：
     - **假設 1「個股波動大就縮部位」實證結論**：
       - 單靠固定 `-7%` 止蝕下縮倉（`VolTarget_ATR2.5`、`VolCap_ATR3.5_Half`）無法解決高波股（`ATR >= 4.0%`，止蝕率 `55.36%`）被日常噪音掃出的問題，2 年總回報反而腰斬至 `+8.96%–+17.25%`（`Ret/DD` 跌至 `0.84–1.42`）。
-      - 唯有採用 **`RiskParity_ATRStop_2.5x`（止蝕動態設於 `2.5 × ATR14` `[5%–12%]`、同時將注碼按 `7% / 止蝕%` `[0.45x–1.25x]` 反比例縮放）** 才能真正做到「止蝕放寬防洗盤，但單筆最大虧損額不變」：2 年全期累積 **`+28.84%`**、最大回撤壓縮至 **`-11.52%`**、`Ret/DD` 躍升至 **`2.50`**（vs 現行基準 `+22.04%` / `-15.82%` / `1.39`），勝率升至 **`51.64%`**（PF `1.66`）；且 **IS（前 18 月 `+26.22%` vs `+25.23%`）** 與 **OOS 盲測（近 6 月 `+1.64%` / `-11.13%` vs 基準 `-2.98%` / `-13.37%`）雙雙勝出**！待用戶決定是否將 `RiskParity_ATRStop_2.5x` 納入正式規則。
+      - 唯有採用 **`RiskParity_ATRStop_2.5x`（止蝕動態設於 `2.5 × ATR14` `[5%–12%]`、同時將注碼按 `7% / 止蝕%` `[0.45x–1.25x]` 反比例縮放）** 才能真正做到「止蝕放寬防洗盤，但單筆最大虧損額不變」：2 年全期累積 **`+28.84%`**、最大回撤壓縮至 **`-11.52%`**、`Ret/DD` 躍升至 **`2.50`**（vs 現行基準 `+22.04%` / `-15.82%` / `1.39`），勝率升至 **`51.64%`**（PF `1.66`）；且 **IS（前 18 月 `+26.22%` vs `+25.23%`）** 與 **OOS 盲測（近 6 月 `+1.64%` / `-11.13%` vs 基準 `-2.98%` / `-13.37%`）雙雙勝出**（用戶已拍板並於上項正式落地）。
     - **假設 2「`SPY < 50MA` 紅燈停買期間做空對沖 vs 留現金／`SGOV`」實證結論**：
       - **明確否定買 1x 反向標普 ETF (`SH`)**：`Hedge_SH_15pct_DeepWeak`（`22` 次，勝率 `40.91%`、PF `0.29`、淨拖累 **`-2.34%`**）及 `Hedge_SH_15pct_2Day50MA`（`13` 次，勝率 `30.77%`、PF `0.54`、淨拖累 `-0.99%`）在美股頻密 V 型反彈上穿 `50MA` 下兩頭捱打，總回報與回撤雙雙惡化（開 `30%` 更蝕 `-4.54%`）。
       - **`Cash_SGOV_4.5pct`（紅燈期純留現金泊 `SGOV` 短債 ETF）全面佔優**：IS（`+29.42%` / `-7.91%`）與 OOS（`-1.69%` / `-12.87%`）雙雙勝出純現金基準，2 年回報 **`+27.82%`**、最大回撤 `-15.19%`（`Ret/DD 1.83`）。

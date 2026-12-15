@@ -28,7 +28,12 @@ if PROJECT_DIR not in sys.path:
     sys.path.insert(0, PROJECT_DIR)
 
 import daily_scanner as ds  # noqa: E402
-from analyzer import compute_reward_risk_ratio, normalize_ticker_for_yf  # noqa: E402
+from analyzer import (  # noqa: E402
+    compute_reward_risk_ratio,
+    compute_us_atr_risk_parity,
+    estimate_atr14_pct_from_chart_bars,
+    normalize_ticker_for_yf,
+)
 from hk_intraday_radar import _post_telegram_message  # noqa: E402
 
 LOCAL_BRIEF_PATH = os.path.join(PROJECT_DIR, "local_brief.txt")
@@ -127,11 +132,20 @@ def compute_position_plan(
         entry_px = round(close_v, 2)
         entry_mode = "現價附近限價"
 
-    # 止蝕價：技術支持下方 3%（港股另受 -8% 硬上限約束）
+    # 止蝕價：港股沿用技術支持下方 3% 與 -8% 硬上限；美股優先套用 2.5x ATR14% 動態防掃止蝕 [5%-12%]
+    us_rp = None
+    if market == "US":
+        atr_pct = item.get("atr14_pct")
+        if atr_pct is None:
+            atr_pct = estimate_atr14_pct_from_chart_bars(item.get("chart_bars"))
+        us_rp = compute_us_atr_risk_parity(entry_px, atr_pct)
+
     tech_stop = round(sup1_v * 0.97, 2) if sup1_v > 0 else round(entry_px * 0.92, 2)
     if market == "HK":
         hard_stop = round(entry_px * 0.92, 2)
         stop_px = max(tech_stop, hard_stop) if tech_stop < entry_px else hard_stop
+    elif us_rp:
+        stop_px = us_rp["stop_px"]
     else:
         stop_px = tech_stop if tech_stop < entry_px else round(entry_px * 0.92, 2)
 
@@ -167,7 +181,10 @@ def compute_position_plan(
             return {"ok": False, "reason": "可用現金不足 1 股或風險預算過低"}
         qty_label = f"買入 {shares} 股（約 ${shares * entry_px:.0f} USD）"
 
-    tp_px = round(res1_v, 2) if res1_v > entry_px * 1.03 else max(round(float(item.get("res2_price") or 0.0), 2), round(entry_px * 1.10, 2))
+    if us_rp:
+        tp_px = us_rp["tp_px"]
+    else:
+        tp_px = round(res1_v, 2) if res1_v > entry_px * 1.03 else max(round(float(item.get("res2_price") or 0.0), 2), round(entry_px * 1.10, 2))
     rr_est = compute_reward_risk_ratio(entry_px, tp_px, stop_trigger_px)
     return {
         "ok": True,
@@ -180,6 +197,8 @@ def compute_position_plan(
         "rr_est": rr_est,
         "risk_tier": "標準主攻倉(1%風險)" if trend_ok else "半注波段倉(0.5%風險)",
         "qty_label": qty_label,
+        "atr14_pct": us_rp["atr14_pct"] if us_rp else None,
+        "size_mult": us_rp["size_mult"] if us_rp else 1.0,
     }
 
 

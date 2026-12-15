@@ -249,6 +249,19 @@ def calculate_indicators(df: pd.DataFrame) -> pd.DataFrame:
         rs = avg_gain / avg_loss.replace(0, np.nan)
         data[f"RSI{idx}"] = (100 - (100 / (1 + rs))).fillna(50.0)
 
+    # 5. ATR (14) — 用於美股動態防掃止蝕與反比例風險配倉
+    prev_close = close.shift(1)
+    true_range = pd.concat(
+        [
+            high - low,
+            (high - prev_close).abs(),
+            (low - prev_close).abs(),
+        ],
+        axis=1,
+    ).max(axis=1)
+    data["ATR14"] = true_range.rolling(window=14, min_periods=14).mean()
+    data["ATR14_PCT"] = (data["ATR14"] / close.replace(0, np.nan)) * 100.0
+
     # 5. 20週期平均成交量
     if "Volume" in data.columns:
         data["VOL_MA20"] = data["Volume"].shift(1).rolling(window=20, min_periods=5).mean()
@@ -310,6 +323,66 @@ def compute_reward_risk_ratio(close: float, target_price: float, stop_price: flo
     if risk <= 0:
         return 0.0
     return round(reward / risk, 2)
+
+
+def estimate_atr14_pct_from_chart_bars(chart_bars: list | None) -> float | None:
+    """從快取 chart_bars（[日期, O, H, L, C, ...]）估算 14 日 ATR 百分比，向下相容舊快取。"""
+    if not chart_bars or len(chart_bars) < 15:
+        return None
+    tail = chart_bars[-15:]
+    trs: list[float] = []
+    prev_c: float | None = None
+    last_c = 0.0
+    for bar in tail:
+        try:
+            h_v = float(bar[2])
+            l_v = float(bar[3])
+            c_v = float(bar[4])
+        except Exception:
+            continue
+        if prev_c is not None:
+            tr_v = max(h_v - l_v, abs(h_v - prev_c), abs(l_v - prev_c))
+            trs.append(tr_v)
+        prev_c = c_v
+        last_c = c_v
+    if len(trs) < 14 or last_c <= 0:
+        return None
+    atr14 = sum(trs[-14:]) / 14.0
+    if atr14 <= 0:
+        return None
+    return round((atr14 / last_c) * 100.0, 2)
+
+
+def compute_us_atr_risk_parity(entry_px: float, atr14_pct: float | None) -> dict | None:
+    """
+    美股日線 Risk Parity（經 502 股 2 年 IS+OOS 雙盲測實證）：
+    - 止蝕：2.5 x ATR14%，封死 [5.0%, 12.0%]（高波股放鬆防掃止蝕、低波股收緊止蝕）
+    - 初始止賺：按 15/7 (~2.14x) 賺蝕比例對稱推算（約 +10.7% ~ +25.7%）
+    - 注碼係數：7.0 / stop_pct，封死 [0.45x, 1.25x]（確保單筆最大虧損銀碼恆定）
+    """
+    if entry_px is None or entry_px <= 0 or atr14_pct is None:
+        return None
+    try:
+        atr_val = float(atr14_pct)
+        px = float(entry_px)
+    except (TypeError, ValueError):
+        return None
+    if not (np.isfinite(atr_val) and atr_val > 0 and np.isfinite(px) and px > 0):
+        return None
+
+    stop_pct = min(12.0, max(5.0, round(2.5 * atr_val, 2)))
+    tp_pct = round(stop_pct * (15.0 / 7.0), 1)
+    size_mult = round(min(1.25, max(0.45, 7.0 / stop_pct)), 2)
+    stop_px = round(px * (1.0 - stop_pct / 100.0), 2)
+    tp_px = round(px * (1.0 + tp_pct / 100.0), 2)
+    return {
+        "atr14_pct": round(atr_val, 2),
+        "stop_pct": round(stop_pct, 1),
+        "stop_px": stop_px,
+        "tp_pct": tp_pct,
+        "tp_px": tp_px,
+        "size_mult": size_mult,
+    }
 
 
 def extract_recent_chart_bars(df: pd.DataFrame, max_bars: int = 45) -> list[list]:
@@ -778,6 +851,9 @@ def evaluate_stock(
         style_badge = "badge-watch"
 
     tf_prefix = "【週線長線 1W】" if is_weekly else ""
+    raw_atr_pct = curr.get("ATR14_PCT") if hasattr(curr, "get") else None
+    atr14_pct = round(float(raw_atr_pct), 2) if (raw_atr_pct is not None and pd.notna(raw_atr_pct) and float(raw_atr_pct) > 0) else None
+    atr_risk_parity = compute_us_atr_risk_parity(close, atr14_pct) if (market == "US" and timeframe == "1d") else None
     summary_comment = (
         f"{tf_prefix}【{style_label}｜總分 {total_score}/10（{compare_unit} {prev_score}/10）】{fakeout_note} "
         f"1. BOLL：{det['boll_note']} "
@@ -841,6 +917,8 @@ def evaluate_stock(
         "d": round(d, 1),
         "j": round(j, 1),
         "rsi1": round(rsi1, 1),
+        "atr14_pct": atr14_pct,
+        "atr_risk_parity": atr_risk_parity,
         "divergence": divergence,
         "summary_comment": summary_comment,
         "chart_bars": extract_recent_chart_bars(df, 45),

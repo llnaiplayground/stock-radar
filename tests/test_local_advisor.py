@@ -61,6 +61,34 @@ class TestLocalAdvisor(unittest.TestCase):
         self.assertTrue(vcp_plan["ok"])
         self.assertGreaterEqual(vcp_plan["tp_px"], round(46.64 * 1.10, 2))
 
+    def test_compute_position_plan_us_atr_risk_parity_scales_shares_inversely(self):
+        high_vol = {
+            "ticker": "HIGHV",
+            "name": "HighVol",
+            "close": 50.0,
+            "boll_mid": 49.0,
+            "sup1_price": 46.0,
+            "res1_price": 56.0,
+            "trend_ok": True,
+            "atr14_pct": 4.5,  # 2.5 * 4.5 = 11.25% 止蝕 -> 自動買細注
+        }
+        low_vol = dict(high_vol, ticker="LOWV", name="LowVol", atr14_pct=2.0)  # 2.5 * 2.0 = 5.0% 止蝕 -> 自動買大注
+
+        hv_plan = la.compute_position_plan(high_vol, market="US", equity_hkd=400_000.0, cash_hkd=220_000.0)
+        lv_plan = la.compute_position_plan(low_vol, market="US", equity_hkd=400_000.0, cash_hkd=220_000.0)
+        self.assertTrue(hv_plan["ok"] and lv_plan["ok"])
+        self.assertEqual(hv_plan["stop_trigger_px"], round(50.0 * (1.0 - 0.1125), 2))
+        self.assertEqual(lv_plan["stop_trigger_px"], 47.5)
+        self.assertEqual(hv_plan["stop_pct"], 11.2)
+        self.assertEqual(lv_plan["stop_pct"], 5.0)
+        # 同價 $50：低波股股數顯著多於高波股（反比例以損定量，受單股 20% 上限約束）
+        import re
+        hv_sh = int(re.search(r"買入 (\d+) 股", hv_plan["qty_label"]).group(1))
+        lv_sh = int(re.search(r"買入 (\d+) 股", lv_plan["qty_label"]).group(1))
+        self.assertLess(hv_sh, lv_sh)
+        self.assertEqual(hv_plan["size_mult"], 0.62)
+        self.assertEqual(lv_plan["size_mult"], 1.25)
+
     def test_build_local_brief_skips_near_earnings_and_uses_plain_labels(self):
         cache_data = {
             "market_regime": {"US": "SPY 724 [偏弱]", "HK": "02800.HK 22.56 [偏弱]"},

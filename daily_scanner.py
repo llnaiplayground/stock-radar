@@ -24,6 +24,8 @@ from analyzer import (
     evaluate_stock,
     apply_market_dual_track_scoring,
     compute_reward_risk_ratio,
+    compute_us_atr_risk_parity,
+    estimate_atr14_pct_from_chart_bars,
 )
 from radar_signals.trend_rs_vcp import evaluate_trend_rs_vcp
 from radar_signals.sec_form4 import fetch_us_insider_buy_signals, format_insider_buy_badge
@@ -551,6 +553,16 @@ def _attach_trend_rs_vcp(res: dict | None, market: str, bench_close_map: dict):
     apply_market_dual_track_scoring(res, sig)
 
 
+def _resolve_us_atr_risk_parity(item: dict, entry_px: float) -> dict | None:
+    """解析美股 14 日 ATR% 並計算 2.5xATR 動態止蝕與反比例注碼係數（向下相容舊快取 chart_bars）。"""
+    if not item or entry_px <= 0:
+        return None
+    atr_pct = item.get("atr14_pct")
+    if atr_pct is None:
+        atr_pct = estimate_atr14_pct_from_chart_bars(item.get("chart_bars"))
+    return compute_us_atr_risk_parity(entry_px, atr_pct)
+
+
 def _get_item_rr_ratio(item: dict, mkt_key: str, source_tag: str) -> float:
     """讀取或即時補算潛在賺蝕比例（向下相容舊快取資料）"""
     rr_val = item.get("rr_ratio")
@@ -626,11 +638,17 @@ def _render_single_row_and_card(
     rr_ratio = _get_item_rr_ratio(item, mkt_key, source_tag)
     def_entry = close_v
     def_stop = sup1_p
+    def_target = res1_p
+    us_rp = None
     if mkt_key == "HK" and source_tag != "週線 1W" and def_entry > 0:
         stop_8pct = round(def_entry * 0.92, 2)
         if def_stop <= 0 or def_stop < stop_8pct:
             def_stop = stop_8pct
-    def_target = res1_p
+    elif mkt_key == "US" and source_tag == "日線 1D" and def_entry > 0:
+        us_rp = _resolve_us_atr_risk_parity(item, def_entry)
+        if us_rp:
+            def_stop = us_rp["stop_px"]
+            def_target = us_rp["tp_px"]
 
     boll_max = item.get("boll_max", 2)
     macd_max = item.get("macd_max", 3)
@@ -694,8 +712,12 @@ def _render_single_row_and_card(
             pos_pill_html = f'<span class="mini-pill pill-warn">{earn_warn_txt}</span>'
         elif is_near_mid and close_v >= boll_mid_v * 0.985:
             verdict_cls = "verdict-good"
+            atr_tip = (
+                f" ATR配倉：2.5×ATR止蝕 ${us_rp['stop_px']} (-{us_rp['stop_pct']}%)｜注碼 {us_rp['size_mult']}x。"
+                if us_rp else ""
+            )
             verdict_text = (
-                f"🟢 處於 Stage 2 上升趨勢（近3月 {rs_str}），現價貼近 20 日線 ({boll_mid_v})，防守止蝕成本較可控（落單前請核對最新新聞）。{insider_note}"
+                f"🟢 處於 Stage 2 上升趨勢（近3月 {rs_str}），現價貼近 20 日線 ({boll_mid_v})，防守止蝕成本較可控（落單前請核對最新新聞）。{atr_tip}{insider_note}"
             )
             pos_pill_html = f'<span class="mini-pill pill-good">🟢 貼20日線 ({dist_mid_pct:+.1f}%)</span>'
         elif dist_mid_pct > 5.0:
@@ -801,6 +823,7 @@ def _render_single_row_and_card(
         "def_entry": def_entry,
         "def_stop": def_stop,
         "def_target": def_target,
+        "atr_risk_parity": us_rp,
         "boll_mid": boll_mid_v,
         "boll_up": boll_up_v,
         "boll_low": boll_low_v,
@@ -1648,7 +1671,17 @@ def _format_digest_item_full(
     note_s = f" | {prefix_note}" if prefix_note else ""
     entry_s = f" | {entry_hint}" if entry_hint else ""
     opt_line = ""
+    atr_line = ""
     if mkt_hint == "US":
+        if src_hint == "日線 1D":
+            rp = _resolve_us_atr_risk_parity(it, close_v)
+            if rp:
+                atr_line = (
+                    f"\n   [ATR波動配倉] 14日波幅ATR:{rp['atr14_pct']}% | "
+                    f"建議OCO止蝕:{rp['stop_px']} (-{rp['stop_pct']}%) | "
+                    f"初始止賺:{rp['tp_px']} (+{rp['tp_pct']}%) | "
+                    f"注碼係數:{rp['size_mult']}x (以損定量・單股上限20%)"
+                )
         opt_sum = str(it.get("options_summary") or "").strip()
         if not opt_sum and isinstance(it.get("options_intel"), dict):
             opt_sum = format_options_intel_summary(it.get("options_intel"))
@@ -1657,12 +1690,12 @@ def _format_digest_item_full(
     if hide_four_gates:
         return (
             f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{insider_s}{earn_warn}{flat_warn}\n"
-            f"   20日線(BOLL中):{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} ({r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%) | 動能標籤:{tag_s}{opt_line}"
+            f"   20日線(BOLL中):{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} ({r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%) | 動能標籤:{tag_s}{atr_line}{opt_line}"
         )
     return (
         f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | 總分:{it.get('total_score')}/10 (前:{it.get('prev_score', it.get('total_score'))}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{insider_s}{earn_warn}{flat_warn}\n"
         f"   BOLL中:{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} (距阻力1:{r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%)\n"
-        f"   四關: BOLL({it.get('boll_tag')}) / MACD({it.get('macd_tag')}) / KDJ({it.get('kdj_tag')}) / RSI({it.get('rsi1')},{it.get('divergence')}) | 標籤:{tag_s}{opt_line}"
+        f"   四關: BOLL({it.get('boll_tag')}) / MACD({it.get('macd_tag')}) / KDJ({it.get('kdj_tag')}) / RSI({it.get('rsi1')},{it.get('divergence')}) | 標籤:{tag_s}{atr_line}{opt_line}"
     )
 
 
@@ -1715,7 +1748,7 @@ def generate_ai_digest(cache_data: dict):
             is_vix_half_cap = ("偏強但高波" in us_regime_text) or ("轉半注" in us_regime_text)
             if is_deep_weak:
                 out_lines.append(
-                    "🛑 [S2大市風控指令] 目前 SPY 跌穿 50 日線處於深度偏弱期（回測 OCO PF 僅 0.57），日線波段請建議「現金留力，今日不勉強開倉」（以下候選僅供收復 50 日線後觀察）："
+                    "🛑 [S2大市風控指令] 目前 SPY 跌穿 50 日線處於深度偏弱期（回測 OCO PF 僅 0.57），日線波段請建議「現金留力，今日不勉強開倉」（閒置美元可泊 SGOV 短債收息，回測證實勿買反向 ETF 做空；以下候選僅供收復 50 日線後觀察）："
                 )
             elif is_mild_pullback and has_actionable:
                 out_lines.append(
