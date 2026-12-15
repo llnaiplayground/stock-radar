@@ -1,14 +1,14 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-15 14:05 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-15 14:10 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-15 14:05 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-15 14:10 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
   - **完成 Threads「US GAMMA」實戰吸收方案 C：2 年零未來函數「連續止蝕斷路器 ＋ 同板塊上限」回測評測 ＆ 網頁美股 K 線圖期權 `Call/Put 牆` 視覺升級（`backtest/risk_circuit_breaker_backtest.py`、`radar_template.html`、`index.html`、`tests/test_daily_scanner.py`）**：
     - **回測結論（502 隻美股 2 年逐日零未來函數，`backtest/results/us_circuit_breaker_strategies_20261215.csv` ＆ `us_circuit_breaker_buckets_20261215.csv`，暫未改動主系統 `S2 + VIX22` 核心規則）**：
       - 現行 `Baseline_S2_VIX22`（`133` 筆）：勝率 `47.37%`、**PF `1.35`**、累積回報 **`+22.04%`**、最大回撤 `-15.82%`（回報/回撤比 `1.39`）。
       - **反直覺避坑發現 1（切忌設「連輸 2 筆停手」與「同板塊硬上限」）**：分桶顯示連輸 2 筆後下一單勝率反彈至 **`55.56%`（PF `2.25`、`+3.64%`）**，同板塊同時持有 `>=2` 隻強勢股亦達 **`56.67%`（PF `2.19`）**；強加 `CB_2Loss_Pause10d` 令回報暴跌至 `+4.61%`、`SectorCap_Max2` 更跌至 **`-1.77%`**（強勢動能系統靠同板塊共振領漲，不可硬踢走強板塊）。
-      - **温和折衷觀察**：僅 `CB_3Loss_Half10d`（連輸 3 筆轉半注 10 日：`+19.23%`、回撤收窄至 `-12.93%`、比值 `1.49`）與 `CB_3Loss_Pause10d`（連輸 3 筆停開 10 日：`+16.59%`、回撤收窄至 `-10.71%`、比值 `1.55`）屬結構性穩健降回撤選項（以 `-2.8% 至 -5.4%` 回報換取低回撤）；單一組合 `Combo_SecCap2_CB3LossPause`（`+28.14%`）因拆開單獨板塊上限虧損，屬過擬合偶然路徑，不予採用。待用戶權衡後決定是否納入 `CB_3Loss_Half10d` 或保持現狀。
+      - **温和折衷觀察**：僅 `CB_3Loss_Half10d`（連輸 3 筆轉半注 10 日：`+19.23%`、回撤收窄至 `-12.93%`、比值 `1.49`）與 `CB_3Loss_Pause10d`（連輸 3 筆停開 10 日：`+16.59%`、回撤收窄至 `-10.71%`、比值 `1.55`）屬結構性穩健降回撤選項（以 `-2.8% 至 -5.4%` 回報換取低回撤）；單一組合 `Combo_SecCap2_CB3LossPause`（`+28.14%`）因拆開單獨板塊上限虧損，屬過擬合偶然路徑，不予採用。用戶已拍板維持現行 `S2 + VIX>=22` 規則不變（不加斷路器及同板塊上限），保留最高回報彈性。
     - **零風險網頁視覺升級（`radar_template.html` -> `index.html`）**：於美股右側 45 日 `<canvas>` K 線圖新增 `drawOptionWallLine` 繪製近價 `Call牆`（琥珀虛線）與 `Put牆`（藍虛線）及左上標籤，並加入圖例與座標智慧邊界保護（遠價期權牆不會壓扁 K 線），完全不改動任何選股排序或交易門檻。
   - **徹底解決港股日頭重複喚醒 Grok 核查紅燈持倉問題（終止殘留進程 ＋ 實作港美分時段喚醒 ＋ 逐隻股票每日去重鎖，`local_advisor.py`、`tests/test_local_advisor.py`、`tests/test_daily_scanner.py`）**：
     - 排查並終止了自 `12-11` 長開未關閉的兩個舊版 Python 監控進程（其記憶體停留於舊持倉 `COST` 與背景排程最新持倉 `GEV` 互寫 `holdings_alert_state.json`，導致每 30 分鐘重複觸發 Grok Webhook 14 次）。
