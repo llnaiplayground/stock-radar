@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-15 19:15 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-16 08:35 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-15 19:15 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-16 08:35 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成玻璃基板產業 7 隻美股 2 年零未來函數實證評測（對比舊 `-7%` OCO vs 新 `ATR 2.5x` 配倉），僅將通過驗證 4 強納入 `CUSTOM_US_WATCHLIST`（`daily_scanner.py`）**：
+    - 以過去 2 年 `SPY >= 50MA` 貼 20 日線 `Stage 2 + RS63 + RiskParity_ATRStop_2.5x` 實測玻璃基板美股鏈：`MKSI`（`9` 筆勝率 **`100.0%` / `PF 99.0` / `+18.41%`**）、`KLAC`（`12` 筆 **`66.7%` / `PF 4.58` / `+8.56%`**）、`AVGO`（`18` 筆 **`77.8%` / `PF 3.25` / `+5.20%`**）、`GLW`（`23` 筆 **`69.6%` / `PF 2.93` / `+5.59%`**）表現全面勝出；同時印證 `ATR` 動態配倉將 `GLW`、`KLAC`、`ONTO` 勝率顯著拉升。
+    - 依鐵律剔除勝率過低／跑輸大市標的（`CAMT` 僅 `16.7%` / PF `0.13` / `-8.19%`、`INTC` 勝率 `50.0%` / PF `1.18` / `RS -40.8%`），並採納精選 4 強 **`MKSI`、`KLAC`、`GLW`、`AVGO`** 加入 `CUSTOM_US_WATCHLIST` 觀察池（現全處 `Stage 2 = False` 不亂買，待日後轉牛自動捕捉）；零改動策略參數與 `GROK_SYSTEM_PROMPT.md`。
   - **正式落地美股日線 `RiskParity_ATRStop_2.5x`（`2.5×ATR14` 動態止蝕 `[5%–12%]` ＋ 反比例以損定量配倉）＋ `SGOV` 停泊與禁止做空規則升級至 `GROK_SYSTEM_PROMPT.md` `v3.0`（`analyzer.py`、`daily_scanner.py`、`local_advisor.py`、`GROK_SYSTEM_PROMPT.md`、`tests/`）**：
     - `analyzer.py` 於 `calculate_indicators` 新增 `ATR14` / `ATR14_PCT`，並提供 `estimate_atr14_pct_from_chart_bars`（向下相容快取）與 `compute_us_atr_risk_parity`（止蝕 `2.5×ATR` 夾限 `[5%, 12%]`、初始止賺對稱 `stop_pct × 15/7`、注碼係數 `7.0 / stop_pct` 夾限 `[0.45x, 1.25x]`）。
     - `daily_scanner.py` 於 `ai_digest.txt` 第 3 / 5 區美股日線標註 `[ATR波動配倉] 14日波幅ATR | 建議OCO止蝕 | 初始止賺 | 注碼係數`（港股日線維持 `-8%` 硬上限不動），並將網頁美股 `def_stop` / `def_target` 連動對齊；`local_advisor.py` `compute_position_plan` 同步依動態止蝕自動縮放美股股數（單筆最大虧損額恆定兼守單股 `20%` 上限）。
