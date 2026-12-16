@@ -549,6 +549,7 @@ def _attach_trend_rs_vcp(res: dict | None, market: str, bench_close_map: dict):
     sig = evaluate_trend_rs_vcp(df=df, benchmark_close=bench_close, market=market)
     res["trend_ok"] = sig["trend_ok"]
     res["rs_value"] = sig["rs_value"]
+    res["rs_line_near_high"] = bool(sig.get("rs_line_near_high"))
     res["vcp_tight"] = sig["vcp_tight"]
     res["near_sma20"] = sig["near_sma20"]
     res["badge_text"] = sig["badge_text"]
@@ -736,9 +737,13 @@ def _render_single_row_and_card(
             pos_pill_html = f'<span class="mini-pill pill-neutral">⚪ 20日線下 ({dist_mid_pct:+.1f}%)</span>'
 
         vcp_pill = '<span class="mini-pill pill-vcp">🔥 VCP收縮</span>' if is_vcp else ""
+        rs_high_pill = (
+            '<span class="mini-pill pill-good" title="個股相對 SPY 強弱線處於近 63 日高位 >= 98%（2年雙盲測回報 +34.87% / Ret/DD 2.90）">📈 RS線近頂</span>'
+            if item.get("rs_line_near_high") else ""
+        )
         insider_pill = f'<span class="mini-pill pill-insider">{insider_badge_txt}</span>' if insider_badge_txt else ""
         rs_pill = f'<span class="mini-pill pill-rs">{rs_str}</span>'
-        left_pills_html = f"{pos_pill_html}{insider_pill}{rs_pill}{vcp_pill}"
+        left_pills_html = f"{pos_pill_html}{rs_high_pill}{insider_pill}{rs_pill}{vcp_pill}"
     else:
         if mkt_key == "HK" and source_tag == "日線 1D":
             engine_badge_txt = f"🇭🇰 港股四關轉勢｜總分 {total_score}/10"
@@ -832,6 +837,7 @@ def _render_single_row_and_card(
         "dist_mid_pct": round(dist_mid_pct, 1),
         "is_near_mid": is_near_mid,
         "is_buyout_flat": is_buyout_flat,
+        "rs_line_near_high": bool(item.get("rs_line_near_high")),
         "res1_p": res1_p,
         "res1_l": res1_l,
         "res1_pct": res1_pct,
@@ -1416,7 +1422,7 @@ def _us_investability_sort_key(item: dict) -> tuple:
     Tier 2 (觀察): ⚪ 暫處20日線下方 (<-1.5%) ＋ 無14日財報雷區 ＋ 非橫線鎖死
     Tier 1 (避險): ⚠️ 14日內公布財報雷區
     Tier 0 (墊底): ⚠️ BOLL寬度 < 3.0% 疑似收購橫線鎖死 (如 BRZE)
-    同層內按「RS63 強度 + VCP 收縮加分 (+5) + SEC Form 4 高層真金增持加分 (+12, 回測 PF 3.4~5.0)」由高至低排列。
+    同層內按「RS63 強度 + RS線近63日頂加分 (+15, 2年 IS+OOS 雙盲測 +34.87% / Ret/DD 2.90) + VCP 收縮加分 (+5) + SEC Form 4 高層真金增持加分 (+12, 回測 PF 3.4~5.0)」由高至低排列。
     """
     is_flat, _ = _is_buyout_flatline_item(item)
     earn_14d = _is_earnings_minefield_14d(item)
@@ -1434,9 +1440,10 @@ def _us_investability_sort_key(item: dict) -> tuple:
         tier = 2
 
     rs_val = float(item.get("rs_value") or 0.0)
+    rs_line_bonus = 15.0 if item.get("rs_line_near_high") else 0.0
     vcp_bonus = 5.0 if item.get("vcp_tight") else 0.0
     insider_bonus = 12.0 if float(item.get("insider_buy_usd_60d") or 0.0) >= 25_000.0 else 0.0
-    alpha_score = round(rs_val + vcp_bonus + insider_bonus, 3)
+    alpha_score = round(rs_val + rs_line_bonus + vcp_bonus + insider_bonus, 3)
     return (tier, alpha_score, float(item.get("total_score") or 0.0))
 
 
@@ -1672,6 +1679,7 @@ def _format_digest_item_full(
         insider_s = f" | {b_txt}(回測PF3.4共振)"
     note_s = f" | {prefix_note}" if prefix_note else ""
     entry_s = f" | {entry_hint}" if entry_hint else ""
+    rs_high_s = " | 📈RS線近63日頂(+15排前)" if (mkt_hint == "US" and it.get("rs_line_near_high")) else ""
     opt_line = ""
     atr_line = ""
     if mkt_hint == "US":
@@ -1691,7 +1699,7 @@ def _format_digest_item_full(
             opt_line = f"\n   [期權唯讀參考] {opt_sum}"
     if hide_four_gates:
         return (
-            f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{insider_s}{earn_warn}{flat_warn}\n"
+            f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{rs_high_s}{insider_s}{earn_warn}{flat_warn}\n"
             f"   20日線(BOLL中):{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} ({r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%) | 動能標籤:{tag_s}{atr_line}{opt_line}"
         )
     return (

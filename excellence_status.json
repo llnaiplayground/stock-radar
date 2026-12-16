@@ -1,14 +1,14 @@
 {
-  "checked_at": "2026-12-16 09:46 HKT",
-  "overall_status": "WARN",
+  "checked_at": "2026-12-16 10:13 HKT",
+  "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
   "qa_checks": [
     {
       "id": "holdings_sync",
       "label": "三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)",
-      "status": "WARN",
-      "detail": "本機 ai_digest 差異(缺:['NXPI']/多:[])"
+      "status": "PASS",
+      "detail": "全數 10 隻港美持倉於本機與雲端完全對齊"
     },
     {
       "id": "data_freshness",

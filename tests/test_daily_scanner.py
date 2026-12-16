@@ -574,6 +574,74 @@ class TestDailyScannerDigest(unittest.TestCase):
         self.assertEqual(payload["def_stop"], 90.0)
         self.assertEqual(payload["def_target"], 121.4)
 
+    def test_rs_line_near_high_priority_and_beginner_guide_integrity(self):
+        import numpy as np
+        import pandas as pd
+        from radar_signals.trend_rs_vcp import evaluate_trend_rs_vcp
+
+        dates = pd.bdate_range("2025-11-01", periods=240)
+        bench = pd.Series(np.linspace(100.0, 120.0, 240), index=dates)
+        strong_c = pd.Series(np.linspace(50.0, 95.0, 240), index=dates)
+        df_strong = pd.DataFrame(
+            {"Open": strong_c - 0.2, "High": strong_c + 0.5, "Low": strong_c - 0.5, "Close": strong_c, "Volume": np.full(240, 2_000_000.0)},
+            index=dates,
+        )
+        sig_strong = evaluate_trend_rs_vcp(df_strong, bench, "US")
+        self.assertTrue(sig_strong["trend_ok"])
+        self.assertTrue(sig_strong["rs_line_near_high"])
+        self.assertIn("RS線近頂", sig_strong["tags"])
+
+        # 尾段跑輸大市令 RS 線回落 -> False
+        lag_c = strong_c.copy()
+        lag_c.iloc[-25:] = np.linspace(95.0, 82.0, 25)
+        df_lag = pd.DataFrame(
+            {"Open": lag_c - 0.2, "High": lag_c + 0.5, "Low": lag_c - 0.5, "Close": lag_c, "Volume": np.full(240, 2_000_000.0)},
+            index=dates,
+        )
+        sig_lag = evaluate_trend_rs_vcp(df_lag, bench, "US")
+        self.assertFalse(sig_lag["rs_line_near_high"])
+
+        # +15 排序加權：RS +25 但 RS線近頂 > RS +32 但未近頂
+        a = _make_item("AAA", "LeaderA", 100.0, 5.0, 110.0, 96.0, 96.0, trend_ok=True, rs_value=25.0)
+        a["rs_line_near_high"] = True
+        b = _make_item("BBB", "RunnerB", 100.0, 5.0, 110.0, 96.0, 96.0, trend_ok=True, rs_value=32.0)
+        b["rs_line_near_high"] = False
+        self.assertGreater(ds._us_investability_sort_key(a), ds._us_investability_sort_key(b))
+
+        cache_data = {
+            "market_regime": {"US": "SPY 720 [🟢偏強]", "HK": "02800.HK 22.8 [🟢偏強]"},
+            "WEEKLY_US": {"all_items": []},
+            "WEEKLY_HK": {"all_items": []},
+            "US": {"updated_at": "2026-12-16 10:15 HKT", "all_items": [b, a]},
+            "HK": {"all_items": []},
+            "CUSTOM": {},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            digest_p = os.path.join(tmpdir, "ai_digest.txt")
+            html_p = os.path.join(tmpdir, "index.html")
+            with patch.object(ds, "AI_DIGEST_PATH", digest_p), patch.object(
+                ds, "OUTPUT_HTML_PATH", html_p
+            ), patch.object(ds, "load_trades", return_value=[]):
+                ds.generate_ai_digest(cache_data)
+                ds.generate_html_report(cache_data, {"overall_status": "PASS", "total_findings": 0, "checks": []})
+            with open(digest_p, "r", encoding="utf-8") as f:
+                digest_txt = f.read()
+            with open(html_p, "r", encoding="utf-8") as f:
+                html_txt = f.read()
+
+        self.assertIn("📈RS線近63日頂(+15排前)", digest_txt)
+        self.assertIn("📈 RS線近頂", html_txt)
+        self.assertIn("📘 新手教學", html_txt)
+
+        guide_path = os.path.join(ds.PROJECT_DIR, "guide.html")
+        self.assertTrue(os.path.exists(guide_path))
+        with open(guide_path, "r", encoding="utf-8") as f:
+            g_txt = f.read()
+        self.assertIn("零基礎白話詞典", g_txt)
+        self.assertIn("系統演變故事", g_txt)
+        self.assertIn("親手淘汰嘅 8 大迷思", g_txt)
+        self.assertNotIn("<script", g_txt.lower())
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -869,7 +869,7 @@
                 <span class="brand-time">更新：__NOW_STR__</span>
             </div>
             <div class="header-actions">
-                <a href="guide.html" class="btn-guide">📘 教學</a>
+                <a href="guide.html" class="btn-guide">📘 新手教學</a>
                 <button type="button" class="btn-more" id="btn-more-toggle" onclick="toggleMoreMenu(event)">⚙️ 更多 ▾</button>
                 <div id="more-dropdown" class="more-dropdown">
                     <button type="button" class="more-item" onclick="switchTab('CUSTOM'); closeMoreMenu();">🔎 單股即時查詢</button>
@@ -953,19 +953,22 @@
 
         <div id="backtest-panel" class="info-panel" style="border-color:#58a6ff;">
             <div class="info-panel-head">
-                <b style="color:#79c0ff;">📊 2 年歷史回測實證參考（為何港美股要分開兩套指標？）</b>
+                <b style="color:#79c0ff;">📊 2 年歷史回測實證參考（系統演進與港美分軌原因）</b>
                 <button type="button" class="btn-close-panel" onclick="togglePanel('backtest-panel')">✕ 關閉</button>
             </div>
             <div style="overflow-x:auto;">
-                <table style="font-size:0.79rem; margin-bottom:6px;">
-                    <thead><tr><th>市場</th><th>策略公式</th><th>實證結果</th><th>同期基準</th><th>勝率</th><th>實務啟示</th></tr></thead>
+                <table style="font-size:0.79rem; margin-bottom:8px;">
+                    <thead><tr><th>市場／模組</th><th>最新實證引擎</th><th>2年／盲測實證結果</th><th>同期基準 / 回撤</th><th>勝率</th><th>實務意義</th></tr></thead>
                     <tbody>
-                        <tr><td>🇺🇸 美股日線</td><td>Stage 2 趨勢 + RS63 + VCP</td><td class="pos">1M +94%~+105% / 3M +99%~+116%</td><td>SPY +23.9%</td><td>65%–71%</td><td>美股強者恆強，宜趁貼近 20 日線低吸</td></tr>
-                        <tr><td>🇺🇸 美股日線</td><td>舊版純四關 &gt;= 8.0</td><td class="neg">1M -13.4%</td><td>SPY +23.9%</td><td>47.8%</td><td>短線 KDJ/RSI 在美股易追高回調，已於美股區隱藏</td></tr>
-                        <tr><td>🇭🇰 港股日線</td><td>四關轉勢不封頂 (+0.5)</td><td class="pos">1M +85.5% / 3M +64.5%</td><td>2800.HK +23.9%</td><td>45%–55%</td><td>港股靠四關捉波段轉勢，配 -8% 硬止蝕</td></tr>
-                        <tr><td>⚡ 15m 盤中</td><td>港股即日 vs 美股首2H轉5日波段</td><td>HK <span class="neg">PF 0.64</span> vs US <span class="pos">PF 1.33 (+29%)</span></td><td>SPY -6.34%</td><td>HK 34% / US 56.5%</td><td>港股受印花稅拖累已移除盤中框；美股首2H轉波段佔優</td></tr>
+                        <tr><td>🇺🇸 美股日線 (最新)</td><td>S2+VIX22 ＋ ATR 2.5x配倉 ＋ 📈RS線近頂加權</td><td class="pos">2年 +34.87% ｜ 近6月盲測 +2.68%</td><td>最大回撤 -12.0% (Ret/DD 2.90)</td><td>52.5%</td><td>高波放寬止蝕兼縮細注碼，將近頂抗跌領頭羊排最前</td></tr>
+                        <tr><td>🇺🇸 美股日線 (早期教訓)</td><td>舊版四關指標 &gt;= 8.0</td><td class="neg">1M -13.4%</td><td>SPY +23.9%</td><td>47.8%</td><td>短線指標喺美股強趨勢易追高回調，已於美股區隱藏</td></tr>
+                        <tr><td>🇭🇰 港股日線</td><td>四關轉勢不封頂 (+0.5) ＋ 放量起爆初段</td><td class="pos">1M +85.5% ｜ 起爆初段 PF 1.22</td><td>2800.HK +23.9%</td><td>45%–54%</td><td>港股靠四關捉轉勢配 -8% 硬止蝕，拒追過熱尾段</td></tr>
+                        <tr><td>⚡ 15m 盤中 vs OCO</td><td>港股即日 vs 美股首2H轉5日波段 ＋ 動態OCO</td><td>HK <span class="neg">PF 0.64</span> vs US <span class="pos">PF 1.33 (+29%)</span></td><td>SPY -6.34%</td><td>HK 34% / US 56.5%</td><td>停做港股即日；美股首2H轉波段配期權Call/Put牆校準</td></tr>
                     </tbody>
                 </table>
+            </div>
+            <div style="text-align:right; font-size:0.8rem;">
+                <a href="guide.html" style="color:#58a6ff; font-weight:600; text-decoration:none;">📘 睇完整新手圖解教學與 8 大被淘汰迷思 ➔</a>
             </div>
         </div>
 
@@ -1685,6 +1688,7 @@ function renderDetailPane(d) {
                 </div>
                 <div class="detail-badges">
                     <span class="mini-pill pill-rs">${escapeHtml(d.engine_badge)}</span>
+                    ${d.rs_line_near_high ? '<span class="mini-pill pill-good" title="個股相對 SPY 強弱線達近 63 日高位 >= 98%（2年雙盲測 +34.87%）">📈 RS線近頂</span>' : ""}
                     ${d.insider_badge ? `<span class="mini-pill pill-insider" title="近60日 SEC Form 4 高層公開市場主動買入（回測 1M PF 3.40 / 3M PF 4.96）">${escapeHtml(d.insider_badge)}</span>` : ""}
                     ${d.earn_warn_badge ? `<span class="mini-pill pill-warn">${escapeHtml(d.earn_warn_badge)}</span>` : ""}
                     <span class="mini-pill ${volCls}" title="${escapeHtml(d.vol_tooltip)}">${escapeHtml(d.rvol_status)}</span>

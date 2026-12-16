@@ -59,6 +59,39 @@ def _calc_excess_return(
     return float(s_ret - b_ret)
 
 
+def _calc_rs_line_near_high(
+    stock_close: pd.Series,
+    bench_close: pd.Series | None,
+    lookback: int = 63,
+    threshold: float = 0.98,
+) -> bool:
+    """判斷個股相對基準指數強弱線 (Stock / Benchmark) 是否處於近 lookback 日高位 >= threshold。"""
+    if bench_close is None or bench_close.empty or len(stock_close) < 20:
+        return False
+
+    s_aligned, b_aligned = stock_close.align(bench_close.astype(float), join="inner")
+    s_aligned = s_aligned.dropna()
+    b_aligned = b_aligned.reindex(s_aligned.index).ffill().dropna()
+
+    if len(s_aligned) < 20 or len(b_aligned) < 20:
+        min_len = min(len(stock_close.dropna()), len(bench_close.dropna()))
+        if min_len < 20:
+            return False
+        s_tail = stock_close.dropna().iloc[-min_len:].reset_index(drop=True)
+        b_tail = bench_close.dropna().astype(float).iloc[-min_len:].reset_index(drop=True)
+        rs_line = (s_tail / b_tail.replace(0.0, np.nan)).dropna().tail(lookback)
+    else:
+        rs_line = (s_aligned / b_aligned.replace(0.0, np.nan)).dropna().tail(lookback)
+
+    if len(rs_line) < 20:
+        return False
+    rs_max = float(rs_line.max())
+    rs_now = float(rs_line.iloc[-1])
+    if not (np.isfinite(rs_max) and rs_max > 0 and np.isfinite(rs_now)):
+        return False
+    return bool(rs_now >= rs_max * threshold)
+
+
 def evaluate_trend_rs_vcp(
     df: pd.DataFrame,
     benchmark_close: pd.Series | None = None,
@@ -94,6 +127,7 @@ def evaluate_trend_rs_vcp(
         "rule_code": rule_code,
         "trend_ok": False,
         "rs_value": None,
+        "rs_line_near_high": False,
         "vcp_tight": False,
         "near_sma20": False,
         "tags": [],
@@ -150,6 +184,7 @@ def evaluate_trend_rs_vcp(
     )
 
     tags: list[str] = []
+    rs_line_near_high = False
 
     if mkt == "US":
         sma200 = close.rolling(200, min_periods=200).mean()
@@ -191,8 +226,12 @@ def evaluate_trend_rs_vcp(
             or (np.isfinite(range_20d_pct) and range_20d_pct <= 0.22)
         )
 
+        rs_line_near_high = _calc_rs_line_near_high(close, benchmark_close, lookback=63, threshold=0.98)
+
         if trend_ok:
             tags.append("US趨勢+RS63")
+            if rs_line_near_high:
+                tags.append("RS線近頂")
             if vcp_tight:
                 tags.append("VCP波動收縮")
 
@@ -234,6 +273,7 @@ def evaluate_trend_rs_vcp(
         "rule_code": rule_code,
         "trend_ok": trend_ok,
         "rs_value": rs_rounded,
+        "rs_line_near_high": rs_line_near_high,
         "vcp_tight": vcp_tight,
         "near_sma20": near_sma20,
         "tags": tags,
