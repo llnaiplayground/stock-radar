@@ -267,6 +267,7 @@ def find_desktop_launchers(workspace_dir: str = PROJECT_DIR) -> list[str]:
         "Start_Stock_Radar.bat",
         "start_stock_radar.bat",
         "Export_Stock_Radar_Backup.bat",
+        "Health_Check_Stock_Radar.bat",
     )
     found: list[str] = []
     seen: set[str] = set()

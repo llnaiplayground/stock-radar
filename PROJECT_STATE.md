@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-16 10:15 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-16 15:55 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-16 10:15 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-16 15:55 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **新增桌面一鍵全平台系統體檢腳本（`health_check.bat`、`Health_Check_Stock_Radar.bat`、`migrate_tool.py`、`tests/test_migrate_tool.py`）**：
+    - 倉庫新增 `health_check.bat`（5 合 1 唯讀巡檢：`grok_bridge.py --status` 本機金鑰與 Gist 同步、`schtasks` 6 項排程狀態與 `Last Result`、`webhook_delivery.log` 最近 5 次 Grok 投遞紀錄、`security_audit.py --strict` 及 `radar_excellence.py --no-scout` 跨工具協調與雲端 Actions 檢查，0 LLM Token 且不會誤發 Telegram）。
+    - 於桌面建立 `Health_Check_Stock_Radar.bat`（支援放於 `Desktop\` 或 `Desktop\Antigravity\` 雙路徑自動定位），並將其納入 `migrate_tool.py` `find_desktop_launchers` 離場清理名單與單元測試。
   - **正式落地選項 1（`Boost_RSLine98` 美股 `📈 RS線近頂` +15 排序加權）＋ 全面重構「零基礎新手入門・系統演變・8 大迷思」網頁教學（`radar_signals/trend_rs_vcp.py`、`daily_scanner.py`、`radar_template.html`、`guide.html`、`index.html`、`tests/test_daily_scanner.py`）**：
     - `radar_signals/trend_rs_vcp.py` 新增 `_calc_rs_line_near_high`（檢查美股相對 `SPY` 強弱線是否企穩近 63 日高位 `>= 98%`）並回傳 `rs_line_near_high`；`daily_scanner.py` `_us_investability_sort_key` 加入 `+15.0` 優先排序加權（不作硬過濾），並於網頁與 `ai_digest.txt` 標註 `📈 RS線近頂`／`📈RS線近63日頂(+15排前)`（無需改動 `GROK_SYSTEM_PROMPT.md`）。
     - 全面重寫 `guide.html` 並同步更新 `radar_template.html` 回測面板與 `📘 新手教學` 按鈕：專為無投資或編程背景之初學者設計，用生活比喻講明 8 大核心概念（體能均線、天氣燈號、按住水面網球 RS、彈弓 VCP、以損定量 ATR 配倉、富途 OCO、美股期權牆、零偷看未來盲測），配以 5 階段進化故事、8 大留存真功夫 vs 8 大親手淘汰迷思對照表、4 步協同流程圖與 4 步睇盤實戰守則（純靜態 HTML/CSS，無外部腳本或私隱數字）。

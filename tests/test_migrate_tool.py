@@ -143,12 +143,19 @@ class TestMigrateTool(unittest.TestCase):
             self.assertIn("%~dp0", bat_txt)
             self.assertIn("start_radar.bat", bat_txt)
 
-            # 即使倉庫放於桌面以外位置，find_desktop_launchers 亦能於指定桌面找到 Start + Export 捷徑
+            # 即使倉庫放於桌面以外位置，find_desktop_launchers 亦能於指定桌面找到 Start + Export + Health_Check 捷徑
             exp_bat = os.path.join(desk, "Export_Stock_Radar_Backup.bat")
             with open(exp_bat, "w", encoding="ascii") as f:
                 f.write("@echo off\n")
+            hc_bat = os.path.join(desk, "Health_Check_Stock_Radar.bat")
+            with open(hc_bat, "w", encoding="ascii") as f:
+                f.write("@echo off\n")
             found = mt.find_desktop_launchers(ws)
-            self.assertEqual({os.path.basename(p) for p in found}, {"Start_Stock_Radar.bat", "Export_Stock_Radar_Backup.bat"})
+            self.assertEqual(
+                {os.path.basename(p) for p in found},
+                {"Start_Stock_Radar.bat", "Export_Stock_Radar_Backup.bat", "Health_Check_Stock_Radar.bat"},
+            )
+            self.assertTrue(os.path.isfile(os.path.join(mt.PROJECT_DIR, "health_check.bat")))
 
     def test_export_pick_dir_and_import_gui_cli_flows(self):
         with tempfile.TemporaryDirectory() as tmpdir:
