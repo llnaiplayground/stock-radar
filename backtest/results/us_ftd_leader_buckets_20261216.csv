@@ -1,0 +1,8 @@
+﻿Pattern_Bucket,Signals,WinRate_Pct,PF,Avg_Ret_Pct
+ALL_Near20MA_Top10 (SPY>=50MA),730,46.58,1.3,1.11
+RS_Line >= 98% (RS近63日頂),175,49.14,1.51,1.47
+RS_Line < 98% (RS未近頂),555,45.77,1.26,0.99
+RS_Lead_Unbroken (RS創高但價未破),7,28.57,0.7,-1.72
+Qulla_Base >= 20% Thrust (推力+縮量收窄),152,46.71,1.1,0.36
+Non_Qulla_Base (無推力緊縮基地),578,46.54,1.36,1.3
+Qulla_Base >= 30% Thrust (強推力+緊縮),86,39.53,0.84,-0.74

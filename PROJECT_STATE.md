@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-16 09:28 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-16 10:00 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-16 09:28 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-16 10:00 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成 Grok Prompt 2（IBD 跟進日 FTD ＆ RS 線先創高 ＆ Qullamaggie 推力基地）2 年零未來函數 IS + OOS 雙盲測（`backtest/ftd_and_leader_patterns_backtest.py` -> `backtest/results/us_ftd_leader_strategies_20261216.csv` ＆ `us_ftd_leader_buckets_20261216.csv`，暫未改動主系統實戰規則）**：
+    - **角度 A（`SPY < 50MA` 用 IBD 跟進日 FTD 提前半注）— 實證否定**：近 2 年嚴格零未來函數 `FTD >= 1.25%` 於 `50MA` 下方觸發 `0` 次；放寬至 `1.00%` 僅觸發 `1` 次（`2025-03-19` +1.09%），結果 **10 日內跌穿失敗 (`FAILED_WITHIN_10D`)**，維持 `SPY < 50MA` 停買留現金最安全。
+    - **角度 B-1（Qullamaggie `+30%` 推力浪＋縮量緊縮基地）— 樣本外崩盤拒絕**：無約束分桶勝率僅 `39.53%`（PF **`0.84`**，`-0.74%/筆`）；強制過濾（`Filter_QullaBase20_Only`）2 年倒蝕 **`-9.14%`**，`Boost_QullaBase20` 雖樣本內 `+34.38%` 惟近 6 月 OOS 盲測暴跌至 **`-7.61%`**（典型過擬合陷阱）。
+    - **角度 B-2（`Boost_RSLine98`：維持現行條件，僅對「個股相對 `SPY` 強弱線 `RS Line >= 98%` 63 日頂」優先排序）— IS 與 OOS 雙雙勝出！** 分桶顯示 `RS_Line >= 98%`（`175` 筆）勝率 **`49.14%` / PF `1.51` / `+1.47%`** 明顯勝過 `< 98%`（`45.77%` / `1.26` / `+0.99%`）；疊加落現行 `ATR 2.5x` 基準將 2 年累積回報由 `+28.84%` 拉升至 **`+34.87%`**（`Ret/DD 2.90` vs `2.50`）、IS **`+30.78%`** vs `+26.22%`、近 6 月 OOS 盲測 **`+2.68%`（回撤 `-9.76%`）** 雙贏現行基準 `+1.64%`（`-11.13%`）。（注意不可改為硬過濾 `Filter_RSLine98_Only`，否則漏走機會跌至 `+19.93%`。）待用戶決定是否將 `RS線>=98%` 排序加權納入 `daily_scanner.py`。
   - **完成 Grok Bonus A（港股北水 6 強核對）＆ Bonus B（美股醫療／國防抗周期 6 隻 2 年零未來函數回測），僅補入國防龍頭 `NOC` 至 `CUSTOM_US_WATCHLIST`（`daily_scanner.py`）**：
     - **港股北水 Bonus A**：點名之 6 隻中 `0700.HK`、`9988.HK`、`6869.HK`、`1211.HK`、`1810.HK` 早於 `CUSTOM_HK_WATCHLIST` 覆蓋；唯一未納入之 `1347.HK`（華虹）於 `12-03` 剛非公開增發稀釋股本 `9.86%`，依鐵律暫不強制納入觀察池。
     - **美股抗周期 Bonus B（2 年 `ATR 2.5x` 配倉實測）**：國防龍頭 **`NOC`** 表現穩健（`9` 筆勝率 **`55.6%` / `PF 1.49` / `ATR 2.27%`**），應客戶選擇納入 `CUSTOM_US_WATCHLIST` 補齊國防賽道拼圖；明確剔除唔啱 21 日動能波段之 `EW`（PF `0.05`）、`EMR`（PF `0.07`）、`ZBH`（PF `0.00`）、`MDT`（PF `0.43`），並略過門檻過高（`$946`）且 PF 較低（`1.26`）之 `PH`。零改動核心策略與 `GROK_SYSTEM_PROMPT.md`。
