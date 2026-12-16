@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-16 08:52 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-16 09:28 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-16 08:52 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-16 09:28 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成 Grok Bonus A（港股北水 6 強核對）＆ Bonus B（美股醫療／國防抗周期 6 隻 2 年零未來函數回測），僅補入國防龍頭 `NOC` 至 `CUSTOM_US_WATCHLIST`（`daily_scanner.py`）**：
+    - **港股北水 Bonus A**：點名之 6 隻中 `0700.HK`、`9988.HK`、`6869.HK`、`1211.HK`、`1810.HK` 早於 `CUSTOM_HK_WATCHLIST` 覆蓋；唯一未納入之 `1347.HK`（華虹）於 `12-03` 剛非公開增發稀釋股本 `9.86%`，依鐵律暫不強制納入觀察池。
+    - **美股抗周期 Bonus B（2 年 `ATR 2.5x` 配倉實測）**：國防龍頭 **`NOC`** 表現穩健（`9` 筆勝率 **`55.6%` / `PF 1.49` / `ATR 2.27%`**），應客戶選擇納入 `CUSTOM_US_WATCHLIST` 補齊國防賽道拼圖；明確剔除唔啱 21 日動能波段之 `EW`（PF `0.05`）、`EMR`（PF `0.07`）、`ZBH`（PF `0.00`）、`MDT`（PF `0.43`），並略過門檻過高（`$946`）且 PF 較低（`1.26`）之 `PH`。零改動核心策略與 `GROK_SYSTEM_PROMPT.md`。
   - **完成 Grok Prompt 1「X 聰明錢 2027 潛力賽道」8 隻新美股 2 年零未來函數實證評測，僅將通過驗證 AI 高速互連 3 強納入 `CUSTOM_US_WATCHLIST`（`daily_scanner.py`）**：
     - 對比 AI 電力／高速互連／核電 3 大賽道：`TEL`（`20` 筆 **`85.0%` / PF `7.44` / 回撤 `-22.0%`**）、`APH`（`26` 筆 **`61.5%` / PF `2.26` / 回撤 `-28.2%`**）、`COHR`（`12` 筆 **`50.0%` / PF `1.91` / `+5.34%/筆`**）達標，其中 `TEL` 與 `APH` 為罕見低回撤高效趨勢王；採納加入 `CUSTOM_US_WATCHLIST`（共收 **`TEL`、`APH`、`COHR`**）。
     - 依鐵律剔除倒蝕或大幅落後標的：`ETN`（PF `0.05`）、`HUBB`（PF `0.68`）、`VST`（PF `0.49`）、`CEG`（PF `0.28`）、`PWR`（PF `1.27`，遠弱於已持倉之同業龍頭 `GEV` PF `3.14`，且 `GEV` 獲董事 `12-11` Form 4 Code P 買入 `$1.043M` 強化持倉信心）。零改動核心策略與 `GROK_SYSTEM_PROMPT.md`。

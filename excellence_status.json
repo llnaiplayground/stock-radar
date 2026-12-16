@@ -1,14 +1,14 @@
 {
-  "checked_at": "2026-12-15 23:16 HKT",
-  "overall_status": "PASS",
+  "checked_at": "2026-12-16 09:46 HKT",
+  "overall_status": "WARN",
   "static_security_status": "PASS",
   "static_security_findings": 0,
   "qa_checks": [
     {
       "id": "holdings_sync",
       "label": "三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)",
-      "status": "PASS",
-      "detail": "全數 9 隻港美持倉於本機與雲端完全對齊"
+      "status": "WARN",
+      "detail": "本機 ai_digest 差異(缺:['NXPI']/多:[])"
     },
     {
       "id": "data_freshness",
@@ -32,13 +32,13 @@
       "id": "local_bridge_sched",
       "label": "本機 5 大橋樑金鑰與 Windows 背景排程",
       "status": "PASS",
-      "detail": "5 項金鑰與 6 項排程全綠燈（富途最後同步：2026-12-15）"
+      "detail": "5 項金鑰與 6 項排程全綠燈（富途最後同步：2026-12-16）"
     },
     {
       "id": "ledger_health",
       "label": "實戰帳本與策略表現追蹤",
       "status": "PASS",
-      "detail": "帳本結構正常（記錄在案：持倉中 6 筆｜已結算 2 筆）"
+      "detail": "帳本結構正常（記錄在案：持倉中 7 筆｜已結算 2 筆）"
     }
   ],
   "hygiene_checks": [
@@ -46,23 +46,23 @@
       "id": "token_hygiene",
       "label": "GitHub Token 有效性與輪換衛生",
       "status": "PASS",
-      "detail": "Token 有效（已啟用 5 日，下次建議輪換：55 日後）"
+      "detail": "Token 有效（已啟用 6 日，下次建議輪換：54 日後）"
     }
   ],
   "grok_scorecard": {
-    "total_logged": 33,
-    "pending_count": 33,
+    "total_logged": 35,
+    "pending_count": 30,
     "buy_total": 4,
-    "buy_matured": 0,
-    "buy_win_rate_pct": null,
-    "buy_avg_ret_pct": null,
-    "buy_pf": null,
-    "veto_total": 29,
-    "veto_matured": 0,
-    "veto_save_rate_pct": null,
-    "veto_avg_post_ret_pct": null,
+    "buy_matured": 1,
+    "buy_win_rate_pct": 0.0,
+    "buy_avg_ret_pct": -2.58,
+    "buy_pf": 0.0,
+    "veto_total": 31,
+    "veto_matured": 4,
+    "veto_save_rate_pct": 75.0,
+    "veto_avg_post_ret_pct": -1.28,
     "missed_winners": [],
-    "summary_line": "累計歸檔 33 筆（待滿5日驗證 33 筆）"
+    "summary_line": "累計歸檔 35 筆（待滿5日驗證 30 筆） ｜ ✅建議買入5日勝率 0.0% (均 -2.58%, PF 0.0) ｜ ❌否決真避雷率 75.0% (否決股後市均 -1.28%)"
   },
   "discoveries": [
     {
