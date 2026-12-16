@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-16 08:35 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-16 08:52 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-16 08:35 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-16 08:52 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成 Grok Prompt 1「X 聰明錢 2027 潛力賽道」8 隻新美股 2 年零未來函數實證評測，僅將通過驗證 AI 高速互連 3 強納入 `CUSTOM_US_WATCHLIST`（`daily_scanner.py`）**：
+    - 對比 AI 電力／高速互連／核電 3 大賽道：`TEL`（`20` 筆 **`85.0%` / PF `7.44` / 回撤 `-22.0%`**）、`APH`（`26` 筆 **`61.5%` / PF `2.26` / 回撤 `-28.2%`**）、`COHR`（`12` 筆 **`50.0%` / PF `1.91` / `+5.34%/筆`**）達標，其中 `TEL` 與 `APH` 為罕見低回撤高效趨勢王；採納加入 `CUSTOM_US_WATCHLIST`（共收 **`TEL`、`APH`、`COHR`**）。
+    - 依鐵律剔除倒蝕或大幅落後標的：`ETN`（PF `0.05`）、`HUBB`（PF `0.68`）、`VST`（PF `0.49`）、`CEG`（PF `0.28`）、`PWR`（PF `1.27`，遠弱於已持倉之同業龍頭 `GEV` PF `3.14`，且 `GEV` 獲董事 `12-11` Form 4 Code P 買入 `$1.043M` 強化持倉信心）。零改動核心策略與 `GROK_SYSTEM_PROMPT.md`。
   - **完成玻璃基板產業 7 隻美股 2 年零未來函數實證評測（對比舊 `-7%` OCO vs 新 `ATR 2.5x` 配倉），僅將通過驗證 4 強納入 `CUSTOM_US_WATCHLIST`（`daily_scanner.py`）**：
     - 以過去 2 年 `SPY >= 50MA` 貼 20 日線 `Stage 2 + RS63 + RiskParity_ATRStop_2.5x` 實測玻璃基板美股鏈：`MKSI`（`9` 筆勝率 **`100.0%` / `PF 99.0` / `+18.41%`**）、`KLAC`（`12` 筆 **`66.7%` / `PF 4.58` / `+8.56%`**）、`AVGO`（`18` 筆 **`77.8%` / `PF 3.25` / `+5.20%`**）、`GLW`（`23` 筆 **`69.6%` / `PF 2.93` / `+5.59%`**）表現全面勝出；同時印證 `ATR` 動態配倉將 `GLW`、`KLAC`、`ONTO` 勝率顯著拉升。
     - 依鐵律剔除勝率過低／跑輸大市標的（`CAMT` 僅 `16.7%` / PF `0.13` / `-8.19%`、`INTC` 勝率 `50.0%` / PF `1.18` / `RS -40.8%`），並採納精選 4 強 **`MKSI`、`KLAC`、`GLW`、`AVGO`** 加入 `CUSTOM_US_WATCHLIST` 觀察池（現全處 `Stage 2 = False` 不亂買，待日後轉牛自動捕捉）；零改動策略參數與 `GROK_SYSTEM_PROMPT.md`。
