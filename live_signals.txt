@@ -1,10 +1,7 @@
-=== STOCK-RADAR LIVE SIGNALS (2026-12-16 21:46 HKT) ===
+=== STOCK-RADAR LIVE SIGNALS (2026-12-16 22:46 HKT) ===
 [持倉紅燈緊急去留審核]
-🔴 DAL(Delta Air Lines, Inc.) 現:80.37 (-1.65%) 分:0.5/10
-  👉 🚨 跌穿中軌且評分轉弱！【已自動通知 Grok 查新聞定去留，請睇 Grok 建議】（富途 OCO 止損參考 76.82｜GTC【嚴禁夜盤】）
+🔴 DAL(Delta Air Lines, Inc.) 現:79.91 (-0.57%) 分:0.5/10
+  👉 🚨 跌穿中軌且評分轉弱！【已自動通知 Grok 查新聞定去留，請睇 Grok 建議】（富途 OCO 止損參考 76.47｜GTC【嚴禁夜盤】）
 
-🔴 GEV(GE Vernova Inc.) 現:706.16 (+0.37%) 分:2.5/10
-  👉 🚨 跌穿中軌且評分轉弱！【已自動通知 Grok 查新聞定去留，請睇 Grok 建議】（富途 OCO 止損參考 642.82｜GTC【嚴禁夜盤】）
-
-🔴 NXPI(NXP Semiconductors N.V.) 現:241.66 (+0.46%) 分:2.5/10
-  👉 🚨 跌穿中軌且評分轉弱！【已自動通知 Grok 查新聞定去留，請睇 Grok 建議】（富途 OCO 止損參考 224.03｜GTC【嚴禁夜盤】）
+🔴 NXPI(NXP Semiconductors N.V.) 現:248.46 (+2.81%) 分:4.0/10
+  👉 🚨 跌穿中軌且評分轉弱！【已自動通知 Grok 查新聞定去留，請睇 Grok 建議】（富途 OCO 止損參考 223.70｜GTC【嚴禁夜盤】）
