@@ -1,11 +1,12 @@
 ﻿trade_id,market,ticker,name,strategy,source,entry_date,entry_price,weight_pct,stop_price,exit_date,exit_price,notes
 T001,HK,0165.HK,中國光大控股,港股盤中即日,AI,2026-12-09,4.415,11.3,4.11,2026-12-09,4.37,即日來回 | 即日平倉(-1.02%價差，實證後停用純即日)
 T002,US,GMAB,Genmab,US_RS63/VCP,AI,2026-12-09,56.78,8.0,53.14,2026-12-14,52.73,止賺 60.64 | 止蝕限價觸發平倉
-T003,US,SHAZ,SharonAI Holdings,私人波段,PERSONAL,2026-12-10,25.04,8.0,22.0,,,止蝕觸發22.00/限價21.80
+T003,US,SHAZ,SharonAI Holdings,私人波段,PERSONAL,2026-12-10,25.04,8.0,22.0,2026-12-16,27.8874,止蝕觸發22.00/限價21.80 | 04:36 HKT 觸價止賺單 28.00 成交平倉
 T004,HK,0293.HK,國泰航空,波段,PERSONAL,2026-12-11,14.45,11.3,13.48,,,未經建議自主買入
 T005,HK,6862.HK,海底撈,波段,PERSONAL,2026-12-11,9.92,5.1,9.82,,,逆否決自行買入
-T006,US,DUOL,Duolingo,波段,PERSONAL,2026-12-11,166.93,8.1,157.55,,,未經建議自主買入
+T006,US,DUOL,Duolingo,波段,PERSONAL,2026-12-11,166.93,8.1,157.55,2026-12-16,157.55,未經建議自主買入 | 23:00 HKT 止蝕限價單成交平倉
 T007,US,DAL,Delta Air Lines,波段,AI,2026-12-11,84.05,5.0,78.0,,,首2H建議買入後成交
 T008,US,GEV,GE Vernova,US_First2H,AI,2026-12-14,723.95,4.3,672.58,,,12-14 22:46 HKT 首2H建議買入，🔴例外半倉；OCO止蝕672.58已掛
 T009,US,NXPI,NXP Semiconductors,波段,AI,2026-12-15,246.08,4.4,230.4,,,22:51 HKT 首2H買入，grok_decisions 判 BUY
 T010,HK,0100.HK,MINIMAX-W,波段,PERSONAL,2026-12-16,201.8,7.4,175.9,,,13:06 HKT 買入，LLN 自主買入，非建議或雷達推薦
+T011,US,SMCI,Super Micro Computer,波段,AI,2026-12-16,22.495,5.1,20.86,,,23:06 HKT 首2H買入，grok_decisions 判 BUY；OCO止蝕20.86已掛

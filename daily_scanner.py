@@ -65,7 +65,7 @@ GITHUB_WORKFLOW_FILE = "update_radar.yml"
 MIN_PUBLIC_SCORE = 5.5
 
 # 現有持倉清單（每次買入新股或清倉舊股後更新此處，網頁會以 RADAR_ADMIN_KEY 加密跨裝置同步，ai_digest.txt 第 5 區亦會同步更新）
-MY_HOLDINGS_US = ["SHAZ", "NXPI", "GEV", "DUOL", "DAL"]
+MY_HOLDINGS_US = ["SMCI", "NXPI", "GEV", "DAL"]
 MY_HOLDINGS_HK = ["00300.HK", "02800.HK", "00293.HK", "06862.HK", "00100.HK"]
 
 # 強制納入掃描的觀察名單（已自動包含現有持倉，並納入科技巨頭、Cloud 9 低波大型避風港龍頭及經回測篩選之新興賽道有實業龍頭）
