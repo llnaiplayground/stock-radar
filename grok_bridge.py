@@ -85,7 +85,10 @@ def save_portfolio_state(state: dict, state_path: str = PORTFOLIO_STATE_PATH) ->
 
 
 def build_grok_decision_prompt(event_type: str, summary_text: str, now_hk: str) -> str:
-    """組裝餵給 Grok Bot 的結構化決策指令：依『現倉紅燈緊急審核』、『動態OCO止賺調整』或『新候選排雷換馬』自動切換精準焦點"""
+    """組裝餵給 Grok Bot 的結構化決策指令：依『系統規則熱更新』、『現倉紅燈』、『動態OCO調整』或『新候選排雷換馬』自動切換精準焦點"""
+    if "規則自動熱更新" in event_type:
+        return f"【Stock-Radar 系統策略規則自動熱更新｜{now_hk}】\n{summary_text}"
+
     if "紅燈" in event_type:
         return (
             f"【Stock-Radar 現倉緊急警報觸發：{event_type}｜{now_hk}】\n"
@@ -102,7 +105,7 @@ def build_grok_decision_prompt(event_type: str, summary_text: str, now_hk: str) 
             f"以下現有持倉剛觸發 2 年回測驗證之「動態 OCO 上調捉長牛／轉弱下調快閃」條件，請嚴格按 3 步回覆（350 字內，黑白分明）：\n"
             f"1) 【核對富途 OpenD 現有 OCO 價位】：即時讀取該持倉目前掛緊嘅止賺價與止蝕價。若現有掛單已經改到接近建議新價（相差 <=3%），直接回覆「✅ 富途現有 OCO 已到位，無須再改單」即可。\n"
             f"2) 【聯網查最新新聞與催化／暗雷】：\n"
-            f"   - 若屬「🚀 強勢階梯上調（+8%➔+24%+保本 或 +18%➔+38%）」：查證無突發配股／減持／財報地雷後，確認上調止賺兼推高止損鎖利；萬一查出剛爆出實質不利消息，則改為建議下調止賺鎖定現有利潤！\n"
+            f"   - 若屬「🚀 強勢階梯上調（+8%➔+24%+鎖利5% 或 +18%➔+38%+鎖利8%）」：查證無突發配股／減持／財報地雷後，確認上調止賺兼推高止損鎖利；萬一查出剛爆出實質不利消息，則改為建議下調止賺鎖定現有利潤！\n"
             f"   - 若屬「⚠️ 美股轉弱下調快閃」：確認無重大正面催化後，建議將遠止賺下調至反彈脫身位並收緊止損。\n"
             f"3) 【輸出唯一富途 OCO 修改卡】：直接列出 `【👉 需修改富途 OCO 掛單：止賺由舊價 $A ➔ 改為新價 $B ｜ 止損由舊價 $C ➔ 改為新價 $D】（GTC 正規盤/允許盤前盤後，勿勾夜盤）` 及股數與一句話理由！\n\n"
             f"--- 以下為觸發動態 OCO 調整之持倉明細 ---\n{summary_text}"
@@ -1666,7 +1669,7 @@ def notify_grok_prompt_updated(
         f"完成後只須簡短回覆一行「✅ 已自動同步最新策略規則 {ver}（簡述1句重點變更）」，"
         f"本次無須查富途持倉、無須寫 Gist、無須出落單卡。"
     )
-    ok = push_to_grok_webhook("系統策略規則自動熱更新", msg, raw_url=raw_url)
+    ok = push_to_grok_webhook("系統策略規則自動熱更新", msg)
     if ok:
         print(f"[OK] 已通知 Grok Bot 自動熱同步最新策略規則 ({ver})。")
     return ok
