@@ -241,6 +241,30 @@ class TestUsOpenHunter(unittest.TestCase):
         self.assertTrue(any("IAG" in s for s in skipped))
         self.assertTrue(any("NOV" in s for s in skipped))
 
+    def test_fetch_us_open_movers_filters_out_preferred_stocks_and_warrants(self):
+        self.assertTrue(uoh.is_non_common_us_security("NYSE:HPE/PC", "HPE/PC", "Hewlett Packard Mandatory Convertible"))
+        self.assertTrue(uoh.is_non_common_us_security("NYSE:BAC-PL", "BAC-PL", "Bank of America Preferred"))
+        self.assertFalse(uoh.is_non_common_us_security("NASDAQ:MCHP", "MCHP", "Microchip Technology Incorporated"))
+        self.assertFalse(uoh.is_non_common_us_security("NYSE:BRK.B", "BRK.B", "Berkshire Hathaway Inc."))
+
+        fake_resp = MagicMock()
+        fake_resp.json.return_value = {
+            "data": [
+                {
+                    "s": "NYSE:HPE/PC",
+                    "d": ["HPE/PC", "Hewlett Packard Mandatory Convertible Preferred", 55.0, 3.8, 3.5, 45_000_000, 54.6, 5_000_000_000, "NYSE", 3.2, "Electronic Technology", "Computer Processing Hardware"],
+                },
+                {
+                    "s": "NASDAQ:MCHP",
+                    "d": ["MCHP", "Microchip Technology", 62.0, 3.9, 3.86, 85_000_000, 61.5, 32_000_000_000, "NASDAQ", 3.1, "Electronic Technology", "Semiconductors"],
+                },
+            ]
+        }
+        fake_resp.raise_for_status = MagicMock()
+        with patch.object(uoh.requests, "post", return_value=fake_resp):
+            movers = uoh.fetch_us_open_movers(sector_breadth=({"Electronic Technology": 10}, {"Semiconductors": 5}))
+        self.assertEqual([m["Ticker"] for m in movers], ["MCHP"])
+
 
 if __name__ == "__main__":
     unittest.main()

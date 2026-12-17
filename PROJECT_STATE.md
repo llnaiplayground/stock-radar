@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-18 06:22 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-18 07:10 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-18 06:22 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-18 07:10 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **修補 12-17 美股首 2H 實戰復盤查出之兩大漏洞（過濾優先股免霸配額 ＋ 取消 Grok 自創 20% 現金硬底線改為 10% 緩衝，`us_open_hunter.py`、`GROK_SYSTEM_PROMPT.md` `v3.4`、`grok_bridge.py`、`tests/test_us_open_hunter.py`）**：
+    - `us_open_hunter.py` 新增 `is_non_common_us_security` 攔截強制轉換優先股、權證等非普通股（如昨晚白白霸佔名額之 `HPE/PC`、`BAC-PL`），保留正常 `BRK.B`／`MCHP` 等普通股，避免提早耗盡每日 3 隻配額。
+    - `GROK_SYSTEM_PROMPT.md` 升級至 **`v3.4`**（並同步 `grok_bridge.py` Webhook 指令與自動熱同步至 Grok）：明確取消 Grok 自創之「20% 現金硬底線」，只要買入後總現金仍保留 `>= 10%` 緩衝即可直接用現金買入排雷通過之 `Tier A` 強股（杜絕再誤殺如昨晚 `MCHP +7.25%` 之強板塊共振標的），不足 `10%` 緩衝才啟動沽最低回報弱股換馬；堅守不為單日空頭回補放寬 `+6.5%` 追高上限或買入仙股之大局鐵律。
   - **優化 Grok Bot 第三區手機操作卡分行排版（`v3.3`：股票編號置頂 ➔ 止蝕獨立一行 ➔ 止賺獨立一行 ➔ 條件一行 ➔ 理由獨立一行，並自動經 Webhook 熱同步上 Grok）＋ 永久寫入「自動化優先・零無謂搬運原則」至 `GEMINI.md`（`GROK_SYSTEM_PROMPT.md`、`grok_bridge.py`、`GEMINI.md`）**：
     - `GROK_SYSTEM_PROMPT.md` 升級至 `v3.3` 並同步調整 `grok_bridge.py` Webhook 指令模板：消除以往第三區操作卡冗長公司英文名與數字／理由擠成牆壁文字易看混之問題，改為固定 5 行清單卡（`📌 代號` / `• 止蝕` / `• 止賺` / `• 條件` / `• 理由`），並即場透過 `--sync-repo` 自動發送熱更新 Webhook 推給 Grok Bot 生效（免用戶人手複製）。
     - `GEMINI.md` 永久寫入「自動化優先・零無謂搬運原則」：除涉及安全憑證、個人私隱、富途真實落單或核心策略重大決定外，所有跨工具同步、規則更新與部署一律由系統自動完成。

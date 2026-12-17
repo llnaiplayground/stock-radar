@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime, time as dt_time
@@ -157,6 +158,36 @@ def classify_us_tier(rvol_val: float, vwap_diff: float) -> tuple[str, float]:
 
 
 ALLOWED_US_EXCHANGES = frozenset({"NYSE", "NASDAQ"})
+
+_NON_COMMON_SYM_RE = re.compile(
+    r"(?:/P[A-Z0-9]*$|-P[A-Z0-9]*$|\.PR[A-Z0-9.]*$|/W[A-Z0-9]*$|-WT[A-Z0-9]*$|\.W[ST]?$|/U$|/R$)",
+    flags=re.IGNORECASE,
+)
+_NON_COMMON_NAME_KEYWORDS = (
+    "PREFERRED",
+    "PREF ",
+    "MANDATORY CONVERTIBLE",
+    "CONVERTIBLE PREF",
+    "DEPOSITARY SHARE",
+    "WARRANT",
+    "優先股",
+    "优先股",
+    "可轉債",
+    "認股證",
+)
+
+
+def is_non_common_us_security(raw_sym: str, code: str = "", name: str = "") -> bool:
+    """剔除美股強制轉換優先股、權證與特殊衍生代號（如 HPE/PC、BAC-PL），防止霸佔每晚 3 隻獵手名額"""
+    sym_part = (raw_sym.split(":", 1)[1] if ":" in str(raw_sym or "") else str(raw_sym or code or "")).strip().upper()
+    code_part = str(code or "").strip().upper()
+    for cand in (sym_part, code_part):
+        if cand and _NON_COMMON_SYM_RE.search(cand):
+            return True
+    nm_up = str(name or "").upper()
+    if any(k in nm_up for k in _NON_COMMON_NAME_KEYWORDS):
+        return True
+    return False
 
 SECTOR_CN_LABELS = {
     "Electronic Technology": "電子科技/半導體/軍工",
@@ -428,6 +459,8 @@ def fetch_us_open_movers(
         if len(cols) < 7:
             continue
         code, name, close, chg, intraday_rvol, turnover, vwap = cols[:7]
+        if is_non_common_us_security(raw_sym, str(code or ""), str(name or "")):
+            continue
         exch_raw = str(cols[8] if len(cols) > 8 and cols[8] else (raw_sym.split(":")[0] if ":" in raw_sym else "")).upper()
         if exch_raw and exch_raw not in ALLOWED_US_EXCHANGES:
             continue
