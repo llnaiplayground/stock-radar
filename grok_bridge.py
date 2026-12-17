@@ -17,7 +17,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import datetime
+from datetime import datetime, time as dt_time
 from zoneinfo import ZoneInfo
 
 import requests
@@ -1625,6 +1625,53 @@ def sync_repo_to_github_api(
         return {"ok": False, "reason": f"GitHub API 同步異常：{exc}"}
 
 
+def extract_grok_prompt_version(prompt_path: str | None = None) -> str:
+    """從 GROK_SYSTEM_PROMPT.md 首行擷取版本號（例如 v3.2），找不到則回傳 latest"""
+    target = prompt_path or os.path.join(PROJECT_DIR, "GROK_SYSTEM_PROMPT.md")
+    if not os.path.exists(target):
+        return "latest"
+    try:
+        with open(target, "r", encoding="utf-8", errors="ignore") as f:
+            head = f.readline()
+        m = re.search(r"\b(v\d+(?:\.\d+)*)\b", head, flags=re.IGNORECASE)
+        if m:
+            return m.group(1).lower()
+    except Exception:
+        pass
+    return "latest"
+
+
+def notify_grok_prompt_updated(
+    prompt_path: str | None = None,
+    now_dt: datetime | None = None,
+    force: bool = False,
+) -> bool:
+    """
+    當 GROK_SYSTEM_PROMPT.md 同步上 GitHub 後，自動發輕量 Webhook 叫 Grok 熱更新快取 latest_rules.md，
+    徹底省去手機／電腦手動複製貼上 System Prompt；嚴守 23:45–05:29 HKT 睡眠靜音期。
+    """
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    ref_t = ref_dt.time()
+    in_quiet = (ref_t >= dt_time(23, 45)) or (ref_t < dt_time(5, 30))
+    if in_quiet and not force:
+        print("[INFO] 處於 23:45–05:29 HKT 靜音期，略過即時規則更新 Webhook（Grok 將於 20:30 閒時自動同步）。")
+        return False
+
+    ver = extract_grok_prompt_version(prompt_path)
+    raw_url = f"https://raw.githubusercontent.com/{GITHUB_OWNER}/{GITHUB_REPO}/main/GROK_SYSTEM_PROMPT.md"
+    msg = (
+        f"🔄 系統策略規則已於 GitHub 自動升級至 {ver}！\n"
+        f"請立即讀取 {raw_url} 並覆寫本機快取 /home/box/stock-desk/cache/latest_rules.md，"
+        f"之後所有選股、風控與動態 OCO 改單一律以 {ver} 為準。\n"
+        f"完成後只須簡短回覆一行「✅ 已自動同步最新策略規則 {ver}（簡述1句重點變更）」，"
+        f"本次無須查富途持倉、無須寫 Gist、無須出落單卡。"
+    )
+    ok = push_to_grok_webhook("系統策略規則自動熱更新", msg, raw_url=raw_url)
+    if ok:
+        print(f"[OK] 已通知 Grok Bot 自動熱同步最新策略規則 ({ver})。")
+    return ok
+
+
 def trigger_github_workflow(
     workflow_file: str = "update_radar.yml",
     mode: str = "full",
@@ -1672,6 +1719,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--commit-msg", type=str, default="", help="--sync-repo 自訂 Commit 訊息")
     parser.add_argument("--dispatch-workflow", action="store_true", help="觸發雲端 GitHub Actions (Update Stock Radar) 立即掃描")
     parser.add_argument("--dispatch-if-changed", action="store_true", help="配合 --sync-repo：僅當偵測到有檔案變更上傳時才觸發雲端掃描（節省額度）")
+    parser.add_argument("--notify-prompt-update", action="store_true", help="立即發 Webhook 通知 Grok Bot 自動從 GitHub Raw 熱同步最新 GROK_SYSTEM_PROMPT.md")
     parser.add_argument("--test-grok-webhook", type=str, default="", help="發送測試訊息至 Grok Bot Webhook")
     args = parser.parse_args(argv)
 
@@ -1725,6 +1773,10 @@ def main(argv: list[str] | None = None) -> int:
         if not res.get("ok"):
             return 1
         sync_changed_count = int(res.get("changed_count") or 0)
+        if "GROK_SYSTEM_PROMPT.md" in (res.get("changed_files") or []):
+            notify_grok_prompt_updated()
+    if args.notify_prompt_update:
+        notify_grok_prompt_updated(force=True)
     if args.dispatch_workflow:
         if not trigger_github_workflow("update_radar.yml", mode="full"):
             return 1

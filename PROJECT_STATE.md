@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-17 23:12 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-17 23:42 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-17 23:12 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-17 23:42 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地「Grok System Prompt 全自動熱同步引擎（`v3.2`）」，徹底解決手機無法手動改 Grok Prompt 痛點（`grok_bridge.py`、`GROK_SYSTEM_PROMPT.md`、`tests/test_grok_bridge.py`）**：
+    - `GROK_SYSTEM_PROMPT.md` 升級至 **`v3.2`（最後一次電腦手動貼上）**：新增第 1.5 條與每日 `20:30 HKT` 閒時自動核對 `https://raw.githubusercontent.com/llnaiplayground/stock-radar/main/GROK_SYSTEM_PROMPT.md` 版本號並快取至 `/home/box/stock-desk/cache/latest_rules.md`；日常 `22:45` 實戰直讀本機快取（0 額外聯網延遲），凡規則升級均以最高版本為準。
+    - `grok_bridge.py` 新增 `extract_grok_prompt_version`、`notify_grok_prompt_updated`（嚴守 `23:45–05:29 HKT` 睡眠靜音期）及 `--notify-prompt-update` 指令；日後每當 `--sync-repo` 上傳包含 `GROK_SYSTEM_PROMPT.md` 之變更，即自動推送輕量 Webhook 觸發 Grok 熱更新快取，從此零人手搬運 Prompt。
   - **正式升級動態 OCO 一階上調（`STEP_UP_L1`）止蝕底線由「保本 `+1%`」提升至「鎖利 `+5%`（`E4_FloorSL5`）」，並同步升級 `GROK_SYSTEM_PROMPT.md` 至 `v3.1`（`local_advisor.py`、`GROK_SYSTEM_PROMPT.md`、`tests/test_local_advisor.py`）**：
     - 針對實盤 `GEV`／`SMCI` 推高止賺後若回吐至 `+1%` 利潤落差過大之痛點，於 105 筆美股 2 年零未來函數數據實證對比 7 套方案：**`E4_FloorSL5`（浮盈 `>= +8%` 上調止賺至 `+24%` 同時將止蝕底線直接鎖死於 `+5.0%`）**全面勝出舊版 `+1%`（累積回報 `+2.45%` vs `+0.74%`、PF `1.08` vs `1.03`、最大回撤 `-9.01%` vs `-10.18%`、5 日快攻急升股均回報 `+11.84%` vs `+11.44%`）；另證實分批賣一半（`P50_At11`）最大回撤最低（`-8.17%`），已同步納入 `GROK_SYSTEM_PROMPT.md` `v3.1` 作為紅燈首 2H 短波段觸及 `+10%` 區之可選落袋方案。
   - **完成網安板塊 7 隻標的（`BUG`、`PANW`、`NET`、`FTNT`、`NTSK`、`RBRK`、`DDOG`）2 年零未來函數 `ATR 2.5x` 實證評測 ＋ 3 年 16 次大市反彈實測，僅納入通過驗證之 `BUG`、`NET` 入 `CUSTOM_US_WATCHLIST`（`daily_scanner.py`）**：

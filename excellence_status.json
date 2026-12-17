@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-17 22:46 HKT",
+  "checked_at": "2026-12-17 23:16 HKT",
   "overall_status": "WARN",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -50,19 +50,19 @@
     }
   ],
   "grok_scorecard": {
-    "total_logged": 51,
-    "pending_count": 44,
+    "total_logged": 54,
+    "pending_count": 47,
     "buy_total": 5,
     "buy_matured": 1,
     "buy_win_rate_pct": 0.0,
-    "buy_avg_ret_pct": -5.9,
+    "buy_avg_ret_pct": -5.35,
     "buy_pf": 0.0,
-    "veto_total": 46,
+    "veto_total": 49,
     "veto_matured": 6,
     "veto_save_rate_pct": 100.0,
     "veto_avg_post_ret_pct": -2.61,
     "missed_winners": [],
-    "summary_line": "累計歸檔 51 筆（待滿5日驗證 44 筆） ｜ ✅建議買入5日勝率 0.0% (均 -5.90%, PF 0.0) ｜ ❌否決真避雷率 100.0% (否決股後市均 -2.61%)"
+    "summary_line": "累計歸檔 54 筆（待滿5日驗證 47 筆） ｜ ✅建議買入5日勝率 0.0% (均 -5.35%, PF 0.0) ｜ ❌否決真避雷率 100.0% (否決股後市均 -2.61%)"
   },
   "habit_audit": {
     "sample_size": {
@@ -91,7 +91,7 @@
         "id": "entry_chase_vs_pullback",
         "title": "高追 vs 貼線低吸實效",
         "status": "GOOD",
-        "metric": "貼線(<=5%): 7筆(+2.2%)｜延伸: 2筆｜高追(>10%): 2筆(+9.0%)",
+        "metric": "貼線(<=5%): 7筆(+3.0%)｜延伸: 2筆｜高追(>10%): 2筆(+9.0%)",
         "verdict": "買入位階大多貼近 20 日線或回踩承接區，未見過度追高失控。"
       },
       {
@@ -118,7 +118,7 @@
     ],
     "strengths": [
       "止蝕執行力滿分（100% 持倉皆設硬止蝕，徹底避開虧損拖成死貨的散戶通病）。",
-      "貼 20 日線低吸勝效佳（7 筆貼線股平均回報 +2.2%）。",
+      "貼 20 日線低吸勝效佳（7 筆貼線股平均回報 +3.0%）。",
       "私人自主選股嗅覺敏銳（6 筆有價交易正報酬率達 83%，善捕焦點強勢股）。"
     ],
     "risks": [

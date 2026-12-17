@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from datetime import datetime
 from unittest.mock import MagicMock, patch
 
 import grok_bridge as gb
@@ -372,6 +373,52 @@ Trades_Today:
             self.assertEqual(len(saved_trades), 1)
             self.assertEqual(saved_trades[0]["ticker"], "6862.HK")
             self.assertEqual(saved_trades[0]["source"], "PERSONAL")
+
+    def test_sync_repo_notifies_grok_when_prompt_changes_and_respects_quiet_hours(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            p_file = os.path.join(tmpdir, "GROK_SYSTEM_PROMPT.md")
+            with open(p_file, "w", encoding="utf-8") as f:
+                f.write("# Grok Bot System Prompt (v3.2)\n")
+            self.assertEqual(gb.extract_grok_prompt_version(p_file), "v3.2")
+
+            # 1) 靜音期 (02:00 HKT) 略過即時推送
+            with patch.object(gb, "push_to_grok_webhook", return_value=True) as mock_push:
+                sent_q = gb.notify_grok_prompt_updated(
+                    prompt_path=p_file,
+                    now_dt=datetime(2026, 12, 18, 2, 0, tzinfo=gb.HK_TZ),
+                )
+                self.assertFalse(sent_q)
+                mock_push.assert_not_called()
+
+            # 2) 正常時段 (15:00 HKT) 自動發 Webhook 通知熱更新
+            with patch.object(gb, "push_to_grok_webhook", return_value=True) as mock_push:
+                sent_ok = gb.notify_grok_prompt_updated(
+                    prompt_path=p_file,
+                    now_dt=datetime(2026, 12, 18, 15, 0, tzinfo=gb.HK_TZ),
+                )
+                self.assertTrue(sent_ok)
+                mock_push.assert_called_once()
+                self.assertIn("v3.2", mock_push.call_args[0][1])
+                self.assertIn("GROK_SYSTEM_PROMPT.md", mock_push.call_args[0][1])
+
+            # 3) --sync-repo 僅在 GROK_SYSTEM_PROMPT.md 有變更時觸發 notify_grok_prompt_updated
+            with patch.object(
+                gb,
+                "sync_repo_to_github_api",
+                return_value={"ok": True, "changed_count": 1, "changed_files": ["GROK_SYSTEM_PROMPT.md"]},
+            ), patch.object(gb, "notify_grok_prompt_updated", return_value=True) as mock_notify:
+                rc = gb.main(["--sync-repo"])
+                self.assertEqual(rc, 0)
+                mock_notify.assert_called_once()
+
+            with patch.object(
+                gb,
+                "sync_repo_to_github_api",
+                return_value={"ok": True, "changed_count": 1, "changed_files": ["PROJECT_STATE.md"]},
+            ), patch.object(gb, "notify_grok_prompt_updated", return_value=True) as mock_notify2:
+                rc2 = gb.main(["--sync-repo"])
+                self.assertEqual(rc2, 0)
+                mock_notify2.assert_not_called()
 
 
 if __name__ == "__main__":
