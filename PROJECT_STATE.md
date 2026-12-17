@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-17 23:42 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-18 06:22 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-17 23:42 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-18 06:22 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **優化 Grok Bot 第三區手機操作卡分行排版（`v3.3`：股票編號置頂 ➔ 止蝕獨立一行 ➔ 止賺獨立一行 ➔ 條件一行 ➔ 理由獨立一行，並自動經 Webhook 熱同步上 Grok）＋ 永久寫入「自動化優先・零無謂搬運原則」至 `GEMINI.md`（`GROK_SYSTEM_PROMPT.md`、`grok_bridge.py`、`GEMINI.md`）**：
+    - `GROK_SYSTEM_PROMPT.md` 升級至 `v3.3` 並同步調整 `grok_bridge.py` Webhook 指令模板：消除以往第三區操作卡冗長公司英文名與數字／理由擠成牆壁文字易看混之問題，改為固定 5 行清單卡（`📌 代號` / `• 止蝕` / `• 止賺` / `• 條件` / `• 理由`），並即場透過 `--sync-repo` 自動發送熱更新 Webhook 推給 Grok Bot 生效（免用戶人手複製）。
+    - `GEMINI.md` 永久寫入「自動化優先・零無謂搬運原則」：除涉及安全憑證、個人私隱、富途真實落單或核心策略重大決定外，所有跨工具同步、規則更新與部署一律由系統自動完成。
   - **正式落地「Grok System Prompt 全自動熱同步引擎（`v3.2`）」，徹底解決手機無法手動改 Grok Prompt 痛點（`grok_bridge.py`、`GROK_SYSTEM_PROMPT.md`、`tests/test_grok_bridge.py`）**：
     - `GROK_SYSTEM_PROMPT.md` 升級至 **`v3.2`（最後一次電腦手動貼上）**：新增第 1.5 條與每日 `20:30 HKT` 閒時自動核對 `https://raw.githubusercontent.com/llnaiplayground/stock-radar/main/GROK_SYSTEM_PROMPT.md` 版本號並快取至 `/home/box/stock-desk/cache/latest_rules.md`；日常 `22:45` 實戰直讀本機快取（0 額外聯網延遲），凡規則升級均以最高版本為準。
     - `grok_bridge.py` 新增 `extract_grok_prompt_version`、`notify_grok_prompt_updated`（嚴守 `23:45–05:29 HKT` 睡眠靜音期）及 `--notify-prompt-update` 指令；日後每當 `--sync-repo` 上傳包含 `GROK_SYSTEM_PROMPT.md` 之變更，即自動推送輕量 Webhook 觸發 Grok 熱更新快取，從此零人手搬運 Prompt。
