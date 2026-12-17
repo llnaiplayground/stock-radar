@@ -211,7 +211,7 @@ def evaluate_dynamic_oco_signal(
     """
     依 2 年零未來函數回測實證（dynamic_tp_backtest.py）評估富途 OCO 動態上調／下調訊號：
     - 港美共通強勢階梯上調：
-      ① 浮盈 >= +8% 且企穩 20MA ➔ 一階上調 OCO 止賺至 +24%，止損推至成本 +1.0%（零輸錢保本博大浪）
+      ① 浮盈 >= +8% 且企穩 20MA ➔ 一階上調 OCO 止賺至 +24%，止損推至成本 +5.0%（經 2 年回測實證 E4_FloorSL5：鎖實一半以上利潤防大幅回吐，組合回報與回撤全面勝出舊版 +1%）
       ② 浮盈 >= +18% 且企穩 20MA ➔ 二階上調 OCO 止賺至 +38%，止損鎖定至少 +8%（或貼近中軌/現價-4%）
     - 港美分流轉弱下調：
       - 美股 (US)：持倉滿 >=3 日、未達 +8%，若跌穿 20MA 或縮量陰線轉弱 (RVOL<0.75 & RSI<48 & chg<0) ➔ 下調止賺至 max(成本+1.5%, 現價+2.5%) 趁反彈脫身，止損收緊至 -4.8%
@@ -250,11 +250,11 @@ def evaluate_dynamic_oco_signal(
 
     if gain_pct >= 8.0 and above_20:
         new_tp = round(entry_px * 1.24, 2)
-        new_sl = round(entry_px * 1.01, 2)
+        new_sl = round(entry_px * 1.05, 2)
         return {
             "stage": "STEP_UP_L1",
             "direction": "UP",
-            "badge": "🚀 一階上調OCO(+24%+保本)",
+            "badge": "🚀 一階上調OCO(+24%+鎖利5%)",
             "gain_pct": round(gain_pct, 2),
             "entry_px": round(entry_px, 2),
             "new_tp": new_tp,
@@ -372,7 +372,7 @@ def evaluate_holdings_traffic_light(
             if dyn_oco["direction"] == "UP":
                 action = (
                     f"🚀 浮盈已達 {dyn_oco['gain_pct']:+.1f}% 企穩均線！【已自動通知 Grok 查新聞並出改單卡】"
-                    f"建議將富途 OCO 止賺上調至 {dyn_oco['new_tp']:.2f}、止損上移至 {dyn_oco['new_sl']:.2f} 保本鎖勝"
+                    f"建議將富途 OCO 止賺上調至 {dyn_oco['new_tp']:.2f}、止損上移至 {dyn_oco['new_sl']:.2f} 鎖利+5%防回吐"
                 )
             else:
                 action = (

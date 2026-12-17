@@ -597,7 +597,7 @@ class TestLocalAdvisor(unittest.TestCase):
         rows = {r["ticker"]: r for r in la.evaluate_holdings_traffic_light(cache_data, open_trades=open_trades, now_dt=dt_now)}
         self.assertEqual(rows["COST"]["dynamic_oco"]["stage"], "STEP_UP_L1")
         self.assertEqual(rows["COST"]["dynamic_oco"]["new_tp"], 1240.0)
-        self.assertEqual(rows["COST"]["dynamic_oco"]["new_sl"], 1010.0)
+        self.assertEqual(rows["COST"]["dynamic_oco"]["new_sl"], 1050.0)
         self.assertEqual(rows["LLY"]["dynamic_oco"]["stage"], "US_STEP_DOWN_WEAK")
         self.assertEqual(rows["6078.HK"]["dynamic_oco"]["stage"], "STEP_UP_L2")
         self.assertEqual(rows["6078.HK"]["dynamic_oco"]["new_tp"], 13.8)
