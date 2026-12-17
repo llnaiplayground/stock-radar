@@ -97,11 +97,29 @@ class TestRadarExcellence(unittest.TestCase):
                     "backtest_idea": "疊加美股 RS63+VCP 回測",
                 }
             ],
+            "habit_audit": {
+                "summary_line": "樣本 11 筆（私人 5 ／ AI 6，早期觀察<20筆）｜止蝕覆蓋 100%",
+                "sample_maturity": "早期觀察（累計 11/20 筆）",
+                "strengths": ["止蝕執行力滿分（100% 持倉皆設硬止蝕）"],
+                "risks": ["航空/旅遊 合計 16.3% 留意同板塊重疊"],
+            },
         }
         btn_cls, btn_txt, body_html = rex.render_excellence_panel_html(sample_report)
         self.assertEqual(btn_cls, "btn-sec-pass")
         self.assertIn("開源雷達：正常", btn_txt)
         self.assertIn("quant-lab/sec-form4-insider-alpha", body_html)
+        self.assertIn("個人買賣習慣與利弊體檢", body_html)
+        self.assertIn("止蝕執行力滿分", body_html)
+
+        md_out = rex.render_excellence_markdown(sample_report)
+        self.assertIn("每週個人買賣習慣與利弊體檢", md_out)
+        self.assertIn("航空/旅遊 合計 16.3%", md_out)
+
+        tg_weekly = rex.format_excellence_telegram_message(sample_report, is_weekly_digest=True)
+        self.assertIn("🧠 【3. 每週個人買賣習慣與利弊覆盤】", tg_weekly)
+        self.assertIn("止蝕覆蓋 100%", tg_weekly)
+        self.assertNotIn("C:\\Users", tg_weekly)
+        self.assertNotIn("$", tg_weekly)
 
         with tempfile.TemporaryDirectory() as tmpdir:
             st_file = os.path.join(tmpdir, "exc_state.json")

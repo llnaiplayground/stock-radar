@@ -35,7 +35,13 @@ from radar_signals.us_options import (
     format_options_intel_summary,
 )
 from security_audit import run_security_audit
-from trade_ledger import build_price_map_from_cache, evaluate_showcase, load_trades, render_showcase_html
+from trade_ledger import (
+    build_market_context_from_cache,
+    build_price_map_from_cache,
+    evaluate_showcase,
+    load_trades,
+    render_showcase_html,
+)
 
 try:
     from cryptography.hazmat.primitives import hashes
@@ -1181,8 +1187,9 @@ def generate_html_report(cache_data: dict, security_report: dict, excellence_rep
         anchor_prefix="wk-us-detail-", source_tag="週線 1W", hidden_section=True
     )
 
+    habit_ctx = build_market_context_from_cache(cache_data)
     showcase_section = render_showcase_html(
-        evaluate_showcase(load_trades(), build_price_map_from_cache(cache_data)),
+        evaluate_showcase(load_trades(), habit_ctx["prices"], habit_context=habit_ctx),
         now_str,
     )
 

@@ -10,7 +10,8 @@ import argparse
 import csv
 import html
 import os
-from datetime import datetime
+import re
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -318,21 +319,477 @@ def _evaluate_trade_bucket(trades: list[dict], price_map: dict[str, float]) -> d
     }
 
 
-def evaluate_showcase(trades: list[dict], price_map: dict[str, float]) -> dict:
+_SECTOR_TICKER_MAP: dict[str, tuple[str, ...]] = {
+    "航空/旅遊": ("DAL", "0293.HK", "UAL", "AAL", "LUV", "0753.HK", "0670.HK", "1055.HK", "BKNG", "ABNB", "MAR", "HLT", "RCL", "CCL"),
+    "AI/算力/半導體": ("SMCI", "NXPI", "NVDA", "AMD", "AVGO", "TSM", "ASML", "KLAC", "LRCX", "AMAT", "MKSI", "INTC", "QCOM", "TXN", "MU", "MRVL", "ANET", "COHR", "APH", "TEL", "0100.HK", "SHAZ", "0981.HK", "1347.HK", "6869.HK"),
+    "電力/工業/國防": ("GEV", "NOC", "LMT", "RTX", "GD", "ETN", "PWR", "PH", "EMR", "GLW", "CAT", "DE", "HON", "GE", "URI"),
+    "醫藥/醫療": ("GMAB", "LLY", "NVO", "UNH", "JNJ", "ABBV", "MRK", "ISRG", "SYK", "BSX", "6078.HK", "KNSA", "ROIV", "RPRX", "WAT", "ILMN", "ZBH", "EW", "MDT", "1093.HK", "2269.HK", "6160.HK"),
+    "消費/餐飲/家電": ("6862.HK", "0300.HK", "COST", "WMT", "DUOL", "PG", "KO", "PEP", "MCD", "SBUX", "NKE", "9992.HK", "9633.HK", "0291.HK", "1929.HK"),
+    "互聯網/軟件/金融": ("0700.HK", "9988.HK", "1810.HK", "3690.HK", "9618.HK", "9999.HK", "0165.HK", "1299.HK", "0388.HK", "COIN", "CRCL", "SHOP", "MA", "V", "BRK-B", "MSFT", "AAPL", "GOOGL", "META", "AMZN", "PLTR", "CRM", "NOW", "SNOW", "CRWD", "PANW"),
+    "ETF/指數": ("2800.HK", "2828.HK", "3033.HK", "SPY", "QQQ", "IWM", "DIA", "SGOV", "SH", "TLT"),
+}
+
+
+def _clean_habit_text(text: object, max_len: int = 120) -> str:
+    s = str(text or "").replace("\r", " ").replace("\n", " ").strip()
+    s = re.sub(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "[email]", s)
+    s = re.sub(r"[A-Za-z]:\\[^\s]+", "[path]", s)
+    return s[:max_len]
+
+
+def _infer_trade_sector(ticker: str, name: str = "", sector_map: dict[str, str] | None = None) -> str:
+    """將港美股代號映射為中文板塊名稱（用於合併持倉行業重疊預警）"""
+    tk = _normalize_symbol(ticker)
+    if sector_map:
+        mapped = sector_map.get(tk) or sector_map.get(str(ticker or "").strip().upper())
+        if mapped:
+            return _clean_habit_text(mapped, 32)
+    for sec_name, members in _SECTOR_TICKER_MAP.items():
+        if tk in members:
+            return sec_name
+    nm = f"{tk} {name}".upper()
+    if any(k in nm for k in ("AIRLINE", "AIRWAYS", "航空", "TRAVEL")):
+        return "航空/旅遊"
+    if any(k in nm for k in ("ETF", "TRACKER FUND", "盈富")):
+        return "ETF/指數"
+    if any(k in nm for k in ("SEMICONDUCTOR", "MICRO", "AI ", "CHIP", "光通訊", "算力")):
+        return "AI/算力/半導體"
+    if any(k in nm for k in ("PHARMA", "BIO", "MEDICAL", "HEALTH", "醫療", "醫藥")):
+        return "醫藥/醫療"
+    return "其他個股"
+
+
+def build_market_context_from_cache(cache_data: dict) -> dict:
+    """從 scan_cache.json 抽取最新價格、歷史 20 日均線 (entry_sma20_map) 與大市紅燈日期備援"""
+    prices = build_price_map_from_cache(cache_data or {})
+    entry_sma20_map: dict[str, dict[str, float]] = {}
+
+    def _ingest_bars(tk_raw: str, bars: object) -> None:
+        tk = _normalize_symbol(tk_raw)
+        if not tk or not isinstance(bars, list):
+            return
+        for bar in bars:
+            if not isinstance(bar, (list, tuple)) or len(bar) < 6:
+                continue
+            dt_s = str(bar[0] or "").strip()[:10]
+            sma20 = _to_float(bar[5])
+            if dt_s and sma20 is not None and sma20 > 0:
+                entry_sma20_map.setdefault(tk, {})[dt_s] = sma20
+
+    for key in ("US", "HK", "WEEKLY_US", "WEEKLY_HK"):
+        block = (cache_data or {}).get(key) or {}
+        for it in (block.get("all_items") or block.get("items") or []):
+            if isinstance(it, dict):
+                _ingest_bars(it.get("ticker", ""), it.get("chart_bars"))
+    for tk_raw, it in ((cache_data or {}).get("CUSTOM") or {}).items():
+        if isinstance(it, dict):
+            _ingest_bars(tk_raw, it.get("chart_bars"))
+
+    red_regime_dates: dict[str, set[str]] = {"US": set(), "HK": set()}
+    regime = (cache_data or {}).get("market_regime") or {}
+    for mkt in ("US", "HK"):
+        reg_txt = str(regime.get(mkt) or "")
+        if any(k in reg_txt for k in ("🔴", "深度偏弱", "跌穿 50", "跌穿50")):
+            dt_upd = str(((cache_data or {}).get(mkt) or {}).get("updated_at") or "")[:10]
+            if dt_upd:
+                red_regime_dates[mkt].add(dt_upd)
+
+    return {
+        "prices": prices,
+        "entry_sma20_map": entry_sma20_map,
+        "red_regime_dates": red_regime_dates,
+    }
+
+
+def _lookup_entry_sma20(tk: str, entry_date: str, entry_sma20_map: dict[str, dict[str, float]] | None) -> float | None:
+    if not entry_sma20_map or not entry_date:
+        return None
+    bars = entry_sma20_map.get(tk)
+    if not bars:
+        return None
+    dt_s = entry_date[:10]
+    if dt_s in bars:
+        return bars[dt_s]
+    try:
+        target_d = datetime.fromisoformat(dt_s).date()
+    except ValueError:
+        return None
+    for delta in range(1, 6):
+        prev_s = (target_d - timedelta(days=delta)).isoformat()
+        if prev_s in bars:
+            return bars[prev_s]
+    return None
+
+
+def _is_entry_red_regime(mkt: str, entry_date: str, notes: str, red_regime_dates: dict[str, set[str]] | set[str] | None) -> bool:
+    if any(k in (notes or "") for k in ("紅燈", "🔴")):
+        return True
+    if not red_regime_dates or not entry_date:
+        return False
+    dt_s = entry_date[:10]
+    if isinstance(red_regime_dates, dict):
+        return dt_s in (red_regime_dates.get(mkt) or set())
+    return dt_s in red_regime_dates
+
+
+def _is_overruled_grok_veto(tk: str, entry_date: str, notes: str, grok_decisions: list[dict] | None) -> bool:
+    if "逆否決" in (notes or ""):
+        return True
+    if not grok_decisions or not entry_date:
+        return False
+    try:
+        entry_d = datetime.fromisoformat(entry_date[:10]).date()
+    except ValueError:
+        return False
+    for d in grok_decisions:
+        if _normalize_symbol(d.get("ticker", "")) != tk:
+            continue
+        if str(d.get("verdict") or "").strip().upper() != "VETO":
+            continue
+        dec_raw = str(d.get("date") or d.get("ts") or "").strip()[:10]
+        if not dec_raw:
+            continue
+        try:
+            dec_d = datetime.fromisoformat(dec_raw).date()
+        except ValueError:
+            continue
+        if 0 <= (entry_d - dec_d).days <= 5:
+            return True
+    return False
+
+
+def analyze_personal_trading_habits(
+    trades: list[dict],
+    price_map: dict[str, float],
+    entry_sma20_map: dict[str, dict[str, float]] | None = None,
+    red_regime_dates: dict[str, set[str]] | set[str] | None = None,
+    sector_map: dict[str, str] | None = None,
+    grok_decisions: list[dict] | None = None,
+    min_stat_sample: int = 20,
+) -> dict:
+    """
+    0 Token 量化分析個人買賣習慣與利弊（只輸出百分比、日數與筆數，絕不輸出金額或股數）。
+    涵蓋 6 大維度：倉位與單筆風險、止蝕衛生、高追 vs 貼線、大市紅燈逆勢出手、盈虧比/逆否決對賭、同板塊重疊。
+    """
+    if not trades:
+        return {
+            "sample_size": {"total": 0, "personal": 0, "ai": 0, "closed": 0},
+            "sample_maturity": f"尚無交易紀錄（待累積滿 {min_stat_sample} 筆後顯著性提升）",
+            "checks": [],
+            "strengths": [],
+            "risks": [],
+            "summary_line": "尚無交易紀錄，待成交同步後自動啟動買賣習慣與利弊體檢。",
+        }
+
+    enriched: list[dict] = []
+    for raw_t in trades:
+        tk = _normalize_symbol(raw_t.get("ticker", ""))
+        src = normalize_trade_source(raw_t.get("source", ""), raw_t.get("strategy", ""), raw_t.get("notes", ""))
+        mkt = str(raw_t.get("market") or ("HK" if tk.endswith(".HK") else "US")).strip().upper()
+        entry = float(raw_t.get("entry_price") or 0.0)
+        weight = float(raw_t.get("weight_pct") or 0.0)
+        stop = _to_float(raw_t.get("stop_price"))
+        exit_px = _to_float(raw_t.get("exit_price"))
+        status = "CLOSED" if (exit_px is not None and exit_px > 0) else "OPEN"
+        cur_px = exit_px if status == "CLOSED" else price_map.get(tk)
+        ret_pct = ((cur_px - entry) / entry * 100.0) if (cur_px and cur_px > 0 and entry > 0) else None
+        stop_abs_pct = (abs(entry - stop) / entry * 100.0) if (stop and stop > 0 and entry > 0) else None
+        risk_pct = (weight * stop_abs_pct / 100.0) if (stop_abs_pct is not None and weight > 0) else None
+
+        hold_days = None
+        if status == "CLOSED" and raw_t.get("entry_date") and raw_t.get("exit_date"):
+            try:
+                d0 = datetime.fromisoformat(str(raw_t["entry_date"])[:10]).date()
+                d1 = datetime.fromisoformat(str(raw_t["exit_date"])[:10]).date()
+                hold_days = max(0, (d1 - d0).days)
+            except ValueError:
+                hold_days = None
+
+        sma20_entry = _lookup_entry_sma20(tk, str(raw_t.get("entry_date") or ""), entry_sma20_map)
+        dist20_pct = ((entry - sma20_entry) / sma20_entry * 100.0) if (sma20_entry and sma20_entry > 0 and entry > 0) else None
+        notes_s = _clean_habit_text(raw_t.get("notes", ""), 140)
+        enriched.append({
+            **raw_t,
+            "ticker": tk,
+            "source": src,
+            "market": mkt,
+            "entry": entry,
+            "weight": weight,
+            "stop": stop,
+            "status": status,
+            "ret_pct": ret_pct,
+            "stop_abs_pct": stop_abs_pct,
+            "risk_pct": risk_pct,
+            "hold_days": hold_days,
+            "dist20_pct": dist20_pct,
+            "is_red_regime": _is_entry_red_regime(mkt, str(raw_t.get("entry_date") or ""), notes_s, red_regime_dates),
+            "is_overruled_veto": _is_overruled_grok_veto(tk, str(raw_t.get("entry_date") or ""), notes_s, grok_decisions),
+            "sector": _infer_trade_sector(tk, str(raw_t.get("name") or ""), sector_map=sector_map),
+        })
+
+    per_trades = [t for t in enriched if t["source"] == "PERSONAL"]
+    ai_trades = [t for t in enriched if t["source"] == "AI"]
+    closed_all = [t for t in enriched if t["status"] == "CLOSED" and t["ret_pct"] is not None]
+    total_cnt = len(enriched)
+    maturity_short = f"早期觀察<{min_stat_sample}筆" if total_cnt < min_stat_sample else "統計有效"
+    sample_maturity = (
+        f"早期觀察（累計 {total_cnt}/{min_stat_sample} 筆，數據未達統計顯著，暫不宜憑短期勝負大改紀律）"
+        if total_cnt < min_stat_sample
+        else f"統計有效（已累積 {total_cnt} 筆交易，可作紀律校準依據）"
+    )
+
+    checks: list[dict] = []
+    strengths: list[str] = []
+    risks: list[str] = []
+
+    # 1. 倉位紀律 & 單筆風險
+    per_avg_w = round(sum(t["weight"] for t in per_trades) / len(per_trades), 1) if per_trades else None
+    ai_avg_w = round(sum(t["weight"] for t in ai_trades) / len(ai_trades), 1) if ai_trades else None
+    risk_rows = [t for t in enriched if t["risk_pct"] is not None]
+    over_cap = [t for t in risk_rows if t["risk_pct"] > 1.05]
+    near_cap = [t for t in risk_rows if 0.90 <= t["risk_pct"] <= 1.05]
+    ratio_heavy = (per_avg_w is not None and ai_avg_w is not None and ai_avg_w > 0 and per_avg_w >= 1.35 * ai_avg_w)
+    if over_cap:
+        sizing_status = "ALERT"
+    elif near_cap or ratio_heavy:
+        sizing_status = "WARN"
+    else:
+        sizing_status = "GOOD"
+    per_w_txt = f"{per_avg_w:.1f}%" if per_avg_w is not None else "-"
+    ai_w_txt = f"{ai_avg_w:.1f}%" if ai_avg_w is not None else "-"
+    max_risk_t = max(risk_rows, key=lambda x: x["risk_pct"]) if risk_rows else None
+    max_risk_txt = f"{max_risk_t['ticker']} {max_risk_t['risk_pct']:.2f}%" if max_risk_t else "待計"
+    sizing_metric = f"私人均倉 {per_w_txt} vs AI {ai_w_txt}｜最大單筆風險 {max_risk_txt}"
+    if over_cap:
+        names = "、".join(f"{t['ticker']}({t['risk_pct']:.2f}%)" for t in over_cap[:3])
+        sizing_verdict = f"單筆風險突破 1.0% 紅線（{names}），高止蝕股必須按「以損定量」縮倉。"
+        risks.append(f"私人注碼偏重：均倉 {per_w_txt}（AI {ai_w_txt}），{names} 單筆風險超 1.0% 紅線，連輸易傷元氣。")
+    elif near_cap or ratio_heavy:
+        note_parts = []
+        if ratio_heavy:
+            note_parts.append(f"私人平均注碼 ({per_w_txt}) 顯著高於 AI ({ai_w_txt})")
+        if near_cap:
+            names = "、".join(f"{t['ticker']}({t['risk_pct']:.2f}%)" for t in near_cap[:3])
+            note_parts.append(f"{names} 單筆風險貼近 1.0% 上限")
+        sizing_verdict = "；".join(note_parts) + "，遇大市急跌時宜主動調低倉位。"
+        risks.append(f"私人注碼偏重（均倉 {per_w_txt} vs AI {ai_w_txt}，最大單筆風險 {max_risk_txt}），遇急跌回撤會比 AI 放大。")
+    else:
+        sizing_verdict = "單筆最大虧損受控於 1.0% 風險上限內，倉位分佈均衡。"
+        if risk_rows:
+            strengths.append(f"單筆風險控制穩健（最高 {max_risk_txt}，全數守住 1% 風險上限）。")
+    checks.append({"id": "sizing_risk", "title": "倉位紀律 ＆ 單筆風險", "status": sizing_status, "metric": sizing_metric, "verdict": sizing_verdict})
+
+    # 2. 止蝕衛生 & 執行紀律
+    with_stop = [t for t in enriched if t["stop_abs_pct"] is not None]
+    missing_stop = [t for t in enriched if t["stop_abs_pct"] is None]
+    stop_cov = round(len(with_stop) / total_cnt * 100.0, 1)
+    tight_stops = [t for t in with_stop if t["stop_abs_pct"] < 2.5]
+    wide_stops = [t for t in with_stop if t["stop_abs_pct"] > 10.0]
+    if missing_stop:
+        stop_status = "ALERT"
+    elif tight_stops or wide_stops:
+        stop_status = "WARN"
+    else:
+        stop_status = "GOOD"
+    stop_metric = f"止蝕覆蓋 {stop_cov:.0f}%（{len(with_stop)}/{total_cnt}筆）｜過緊 {len(tight_stops)}｜偏闊 {len(wide_stops)}"
+    if stop_cov == 100.0:
+        strengths.append("止蝕執行力滿分（100% 持倉皆設硬止蝕，徹底避開虧損拖成死貨的散戶通病）。")
+    if missing_stop:
+        miss_names = "、".join(t["ticker"] for t in missing_stop[:3])
+        stop_verdict = f"發現漏設止蝕：{miss_names}，請立即補設富途 OCO 保護。"
+        risks.append(f"止蝕未全覆蓋：{miss_names} 欠止蝕價，存在無底洞風險。")
+    elif tight_stops or wide_stops:
+        parts = []
+        if tight_stops:
+            parts.append("過緊(<2.5%): " + "、".join(f"{t['ticker']}(-{t['stop_abs_pct']:.1f}%)" for t in tight_stops[:3]))
+        if wide_stops:
+            parts.append("偏闊(>10%): " + "、".join(f"{t['ticker']}(-{t['stop_abs_pct']:.1f}%)" for t in wide_stops[:3]))
+        stop_verdict = f"100% 有設止蝕值得嘉許，但止蝕闊度呈兩極化（{'；'.join(parts)}）。"
+        risks.append(f"止蝕闊度兩極化（{'；'.join(parts)}）：過緊易被開市噪音震走，偏闊須嚴格減注。")
+    else:
+        stop_verdict = "全數設妥止蝕且闊度落在 2.5%–10.0% 合理區間。"
+    checks.append({"id": "stop_hygiene", "title": "止蝕衛生 ＆ 執行紀律", "status": stop_status, "metric": stop_metric, "verdict": stop_verdict})
+
+    # 3. 高追 vs 貼線低吸實效
+    covered_20 = [t for t in enriched if t["dist20_pct"] is not None]
+    if not covered_20:
+        chase_status = "INFO"
+        chase_metric = "0 筆對齊 20MA（待歷史 K 線累積）"
+        chase_verdict = "買入當日距 20 日線數據尚待隨每日掃描自動累積，累積後將對比貼線 vs 高追真實勝率。"
+    else:
+        near_b = [t for t in covered_20 if t["dist20_pct"] <= 5.0]
+        ext_b = [t for t in covered_20 if 5.0 < t["dist20_pct"] <= 10.0]
+        chase_b = [t for t in covered_20 if t["dist20_pct"] > 10.0]
+
+        def _avg_r(rows: list[dict]) -> float | None:
+            vals = [x["ret_pct"] for x in rows if x["ret_pct"] is not None]
+            return round(sum(vals) / len(vals), 2) if vals else None
+
+        near_avg, ext_avg, chase_avg = _avg_r(near_b), _avg_r(ext_b), _avg_r(chase_b)
+        per_cov_20 = [t for t in covered_20 if t["source"] == "PERSONAL"]
+        per_chase = [t for t in per_cov_20 if t["dist20_pct"] > 10.0]
+        per_chase_ratio = (len(per_chase) / len(per_cov_20)) if per_cov_20 else 0.0
+        chase_metric = (
+            f"貼線(<=5%): {len(near_b)}筆({f'{near_avg:+.1f}%' if near_avg is not None else '-'})"
+            f"｜延伸: {len(ext_b)}筆｜高追(>10%): {len(chase_b)}筆({f'{chase_avg:+.1f}%' if chase_avg is not None else '-'})"
+        )
+        if (chase_avg is not None and chase_avg < 0) or (per_chase_ratio >= 0.50 and len(per_cov_20) >= 2):
+            chase_status = "WARN"
+            chase_verdict = f"私人高追(>20MA+10%)佔比達 {per_chase_ratio*100:.0f}%，歷史回測顯示極易遇回吐洗盤，宜嚴控追高倉位。"
+            risks.append(f"追強傾向偏高（私人已對齊交易中 {per_chase_ratio*100:.0f}% 高於 20MA 逾 +10%），回調時易捱雙倍波幅。")
+        else:
+            chase_status = "GOOD"
+            chase_verdict = "買入位階大多貼近 20 日線或回踩承接區，未見過度追高失控。"
+            if near_avg is not None and near_avg > 0 and near_b:
+                strengths.append(f"貼 20 日線低吸勝效佳（{len(near_b)} 筆貼線股平均回報 {near_avg:+.1f}%）。")
+    checks.append({"id": "entry_chase_vs_pullback", "title": "高追 vs 貼線低吸實效", "status": chase_status, "metric": chase_metric, "verdict": chase_verdict})
+
+    # 4. 大市紅燈逆勢出手體檢
+    per_red = [t for t in per_trades if t["is_red_regime"]]
+    if not per_red:
+        has_red_ref = bool(red_regime_dates and (any(red_regime_dates.values()) if isinstance(red_regime_dates, dict) else len(red_regime_dates) > 0))
+        reg_status = "GOOD" if has_red_ref else "INFO"
+        reg_metric = "紅燈期私人逆勢開倉：0 筆"
+        reg_verdict = "未見於大市破 50 日線深度偏弱期大舉逆勢開私人重倉，大市防守紀律良好。" if has_red_ref else "暫無標註紅燈日開倉紀錄，後續將隨每日大市狀態自動核對。"
+    else:
+        red_avg_w = round(sum(t["weight"] for t in per_red) / len(per_red), 1)
+        red_rets = [t["ret_pct"] for t in per_red if t["ret_pct"] is not None]
+        red_avg_r = round(sum(red_rets) / len(red_rets), 2) if red_rets else None
+        red_wr = round(sum(1 for r in red_rets if r > 0) / len(red_rets) * 100.0, 0) if red_rets else None
+        reg_metric = f"紅燈私人出手 {len(per_red)} 筆｜均倉 {red_avg_w:.1f}%｜勝率 {f'{red_wr:.0f}%' if red_wr is not None else '-'}｜均 {f'{red_avg_r:+.1f}%' if red_avg_r is not None else '-'}"
+        if red_avg_w >= 7.0 or (red_avg_r is not None and red_avg_r < 0):
+            reg_status = "WARN"
+            reg_verdict = (
+                f"於大市紅燈期間仍以平均 {red_avg_w:.1f}% 倉位逆勢出手（高於 AI 紅燈 <=5% 半倉防守線）；"
+                + ("實戰已錄負回報，應優先留現金。" if (red_avg_r is not None and red_avg_r < 0) else "雖暫錄正回報，但樣本尚少切忌誤當常態（慎防熊市反彈倖存者偏差）。")
+            )
+            risks.append(f"大市紅燈期私人仍用均倉 {red_avg_w:.1f}% 逆勢出手（{len(per_red)} 筆），慎防短線好彩掩蓋系統性風險。")
+        else:
+            reg_status = "GOOD"
+            reg_verdict = "紅燈期有節制地控制私人注碼，未見盲目重倉接飛刀。"
+    checks.append({"id": "regime_discipline", "title": "大市紅燈逆勢出手體檢", "status": reg_status, "metric": reg_metric, "verdict": reg_verdict})
+
+    # 5. 盈虧比・持倉節奏 & 逆 Grok 否決對賭
+    closed_wins = [t for t in closed_all if t["ret_pct"] > 0]
+    closed_losses = [t for t in closed_all if t["ret_pct"] <= 0]
+    avg_win = round(sum(t["ret_pct"] for t in closed_wins) / len(closed_wins), 2) if closed_wins else None
+    avg_loss = round(sum(t["ret_pct"] for t in closed_losses) / len(closed_losses), 2) if closed_losses else None
+    payoff_ratio = round(avg_win / abs(avg_loss), 2) if (avg_win is not None and avg_loss is not None and avg_loss < 0) else None
+    win_days = [t["hold_days"] for t in closed_wins if t.get("hold_days") is not None]
+    loss_days = [t["hold_days"] for t in closed_losses if t.get("hold_days") is not None]
+    avg_win_d = round(sum(win_days) / len(win_days), 1) if win_days else None
+    avg_loss_d = round(sum(loss_days) / len(loss_days), 1) if loss_days else None
+
+    veto_overrules = [t for t in per_trades if t["is_overruled_veto"]]
+    veto_rets = [t["ret_pct"] for t in veto_overrules if t["ret_pct"] is not None]
+    veto_wins = sum(1 for r in veto_rets if r > 0)
+    veto_avg = round(sum(veto_rets) / len(veto_rets), 2) if veto_rets else None
+
+    payoff_parts = [f"盈虧比 {f'{payoff_ratio:.2f}x' if payoff_ratio is not None else '待累積'}（均賺 {f'{avg_win:+.1f}%' if avg_win is not None else '-'} / 均蝕 {f'{avg_loss:.1f}%' if avg_loss is not None else '-'}）"]
+    if avg_win_d is not None or avg_loss_d is not None:
+        payoff_parts.append(f"持倉日 贏{f'{avg_win_d:.1f}' if avg_win_d is not None else '-'}d vs 蝕{f'{avg_loss_d:.1f}' if avg_loss_d is not None else '-'}d")
+    if veto_overrules:
+        payoff_parts.append(f"逆Grok否決 {len(veto_overrules)}筆（{veto_wins}勝｜均{f'{veto_avg:+.1f}%' if veto_avg is not None else '-'}）")
+    payoff_metric = "｜".join(payoff_parts)
+
+    per_active_rets = [t["ret_pct"] for t in per_trades if t["ret_pct"] is not None]
+    per_active_wr = round(sum(1 for r in per_active_rets if r > 0) / len(per_active_rets) * 100.0, 0) if per_active_rets else None
+    if len(strengths) < 3 and per_active_wr is not None and per_active_wr >= 55.0 and len(per_active_rets) >= 2:
+        strengths.append(f"私人自主選股嗅覺敏銳（{len(per_active_rets)} 筆有價交易正報酬率達 {per_active_wr:.0f}%，善捕焦點強勢股）。")
+
+    if (payoff_ratio is not None and payoff_ratio < 1.0) or (
+        avg_win_d is not None and avg_loss_d is not None and avg_win_d < avg_loss_d and len(closed_wins) >= 2 and len(closed_losses) >= 2
+    ):
+        payoff_status = "WARN"
+        payoff_verdict = "已平倉呈現賺少蝕多或太早止賺、蝕單揸得久現象，須讓強勢贏家飛盡並用移動止賺鎖利。"
+        risks.append(f"盈虧節奏偏弱（盈虧比 {payoff_ratio or 0:.2f}x），切忌見微利急走、蝕單死守。")
+    elif closed_all or veto_overrules:
+        payoff_status = "GOOD"
+        if payoff_ratio is not None and payoff_ratio >= 1.5 and len(strengths) < 3:
+            strengths.append(f"已平倉盈虧比達 {payoff_ratio:.2f}x（賺幅明顯大過蝕幅，截斷虧損讓利潤奔跑）。")
+        payoff_verdict = (
+            f"目前已平倉賺幅表現健康" + (f"（盈虧比 {payoff_ratio:.2f}x）" if payoff_ratio is not None else "")
+            + (f"；逆 Grok 否決自行買入 {len(veto_overrules)} 筆目前平均 {veto_avg:+.1f}%，持續追蹤誰眼光更準。" if veto_overrules and veto_avg is not None else "。")
+        )
+    else:
+        payoff_status = "INFO"
+        payoff_verdict = "待更多已平倉樣本累積後計算真實盈虧比與贏單/蝕單持有節奏。"
+    checks.append({"id": "payoff_and_veto_pk", "title": "盈虧比・持倉節奏 ＆ 逆否決對賭", "status": payoff_status, "metric": payoff_metric, "verdict": payoff_verdict})
+
+    # 6. 同行業隱形重疊預警（合併 AI + 私人持有中非 ETF 倉位）
+    open_non_etf = [t for t in enriched if t["status"] == "OPEN" and t["sector"] != "ETF/指數"]
+    sec_buckets: dict[str, dict] = {}
+    for t in open_non_etf:
+        sb = sec_buckets.setdefault(t["sector"], {"weight": 0.0, "members": []})
+        sb["weight"] += t["weight"]
+        sb["members"].append(f"{t['ticker']}({t['source']} {t['weight']:.1f}%)")
+    sorted_secs = sorted(sec_buckets.items(), key=lambda kv: kv[1]["weight"], reverse=True)
+    if not sorted_secs:
+        sec_status = "GOOD"
+        sec_metric = "無活躍個股持倉重疊"
+        sec_verdict = "目前無單一行業過度集中。"
+    else:
+        top_sec, top_info = sorted_secs[0]
+        top_w = round(top_info["weight"], 1)
+        sec_metric = f"最高集中板塊：{top_sec} {top_w:.1f}%（{' + '.join(top_info['members'][:4])}）"
+        if top_w > 22.0:
+            sec_status = "ALERT"
+            sec_verdict = f"合併 AI 與私人倉後，{top_sec} 總曝險高達 {top_w:.1f}%（超過 22% 上限），極易因單一行業利空雙重受創。"
+            risks.append(f"同板塊隱形重疊過高：{top_sec} 合計佔總倉 {top_w:.1f}%（{' + '.join(top_info['members'][:3])}），忌兩邊重覆買同一主題。")
+        elif top_w > 15.0:
+            sec_status = "WARN"
+            sec_verdict = f"合併 AI 與私人倉後，{top_sec} 達 {top_w:.1f}%（已逾 15% 提醒線），留意同主題關聯風險。"
+            risks.append(f"同板塊隱形重疊：{top_sec} 合計 {top_w:.1f}%（{' + '.join(top_info['members'][:3])}），受同一宏觀／油價或政策衝擊。")
+        else:
+            sec_status = "GOOD"
+            sec_verdict = "持倉分散於不同板塊，單一行業總佔比均 <= 15%。"
+    checks.append({"id": "sector_concentration", "title": "同行業隱形重疊預警", "status": sec_status, "metric": sec_metric, "verdict": sec_verdict})
+
+    top_risk_short = risks[0].split("：", 1)[0] if risks else "紀律暫無明顯紅旗"
+    summary_line = (
+        f"樣本 {total_cnt} 筆（私人 {len(per_trades)} ／ AI {len(ai_trades)}，{maturity_short}）"
+        f"｜止蝕覆蓋 {stop_cov:.0f}%｜私人均倉 {per_w_txt} vs AI {ai_w_txt}｜重點：{top_risk_short}"
+    )
+
+    return {
+        "sample_size": {"total": total_cnt, "personal": len(per_trades), "ai": len(ai_trades), "closed": len(closed_all)},
+        "sample_maturity": sample_maturity,
+        "checks": checks,
+        "strengths": strengths[:3],
+        "risks": risks[:3],
+        "summary_line": summary_line,
+    }
+
+
+def evaluate_showcase(
+    trades: list[dict],
+    price_map: dict[str, float],
+    habit_context: dict | None = None,
+) -> dict:
     """
     分離評估「🤖 AI 建議買入」與「👤 私人自主決定」兩本實戰帳：
-    預設頂層指標僅計入 source == 'AI' 交易（保持 AI 實戰成績純淨），並附帶 personal 及 PK 比較數據。
+    預設頂層指標僅計入 source == 'AI' 交易（保持 AI 實戰成績純淨），並附帶 personal、PK 比較與 0-Token 行為習慣體檢數據。
     """
     ai_trades = [t for t in trades if normalize_trade_source(t.get("source", ""), t.get("strategy", ""), t.get("notes", "")) == "AI"]
     personal_trades = [t for t in trades if normalize_trade_source(t.get("source", ""), t.get("strategy", ""), t.get("notes", "")) == "PERSONAL"]
 
     ai_sum = _evaluate_trade_bucket(ai_trades, price_map)
     per_sum = _evaluate_trade_bucket(personal_trades, price_map)
+    ctx = habit_context or {}
+    habit_audit = analyze_personal_trading_habits(
+        trades,
+        price_map,
+        entry_sma20_map=ctx.get("entry_sma20_map"),
+        red_regime_dates=ctx.get("red_regime_dates"),
+        sector_map=ctx.get("sector_map"),
+        grok_decisions=ctx.get("grok_decisions"),
+    )
 
     return {
         **ai_sum,
         "ai": ai_sum,
         "personal": per_sum,
+        "habit_audit": habit_audit,
     }
 
 
@@ -499,10 +956,67 @@ def _render_pk_compare_html(ai_b: dict, per_b: dict) -> str:
     """
 
 
+def _render_habit_audit_html(habit_audit: dict | None) -> str:
+    """渲染 🧠 個人買賣習慣與利弊體檢（純百分比・0 Token）分頁"""
+    ha = habit_audit or {}
+    checks = ha.get("checks") or []
+    if not checks:
+        msg = html.escape(str(ha.get("summary_line") or "尚無足夠交易紀錄，待開倉同步後自動啟動體檢。"))
+        return f"<div class='verdict-banner verdict-neutral' style='margin-top:4px;'>{msg}</div>"
+
+    icon_map = {"GOOD": "✅", "WARN": "⚠️", "ALERT": "🚨", "INFO": "ℹ️"}
+    color_map = {"GOOD": "#3fb950", "WARN": "#d29922", "ALERT": "#f85149", "INFO": "#58a6ff"}
+    maturity = html.escape(str(ha.get("sample_maturity") or ""))
+    summary_line = html.escape(str(ha.get("summary_line") or ""))
+
+    strengths = ha.get("strengths") or []
+    risks = ha.get("risks") or []
+    str_li = "".join(f"<li style='margin-bottom:4px; color:#c9d1d9;'>✅ {html.escape(str(s))}</li>" for s in strengths) or "<li style='color:#8b949e;'>暫待更多成交累積正面統計。</li>"
+    rsk_li = "".join(f"<li style='margin-bottom:4px; color:#c9d1d9;'>⚠️ {html.escape(str(r))}</li>" for r in risks) or "<li style='color:#3fb950;'>✅ 目前暫無明顯行為隱患。</li>"
+
+    rows_html = ""
+    for c in checks:
+        st = str(c.get("status") or "INFO")
+        ic = icon_map.get(st, "ℹ️")
+        clr = color_map.get(st, "#8b949e")
+        rows_html += (
+            f"<tr>"
+            f"<td><b>{html.escape(str(c.get('title') or ''))}</b></td>"
+            f"<td><span style='color:{clr}; font-weight:700;'>{ic} {html.escape(st)}</span></td>"
+            f"<td style='font-size:0.82rem; color:#e6edf3;'>{html.escape(str(c.get('metric') or ''))}</td>"
+            f"<td style='font-size:0.82rem; color:#8b949e;'>{html.escape(str(c.get('verdict') or ''))}</td>"
+            f"</tr>"
+        )
+
+    return f"""
+        <div class="verdict-banner verdict-neutral" style="margin-top:4px; margin-bottom:10px;">
+            <div><b>🧠 體檢總評（0 Token 量化覆盤）：</b>{summary_line}</div>
+            <div style="font-size:0.78rem; color:#8b949e; margin-top:4px;">📌 樣本成熟度：{maturity}</div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px; margin-bottom:12px;">
+            <div style="padding:10px 12px; background:#0d1117; border:1px solid #23863655; border-radius:8px;">
+                <div style="font-size:0.82rem; color:#3fb950; font-weight:700; margin-bottom:6px;">💪 做得啱嘅實盤好習慣（要保持）</div>
+                <ul style="margin:0 0 0 16px; padding:0; font-size:0.81rem;">{str_li}</ul>
+            </div>
+            <div style="padding:10px 12px; background:#0d1117; border:1px solid #d2992255; border-radius:8px;">
+                <div style="font-size:0.82rem; color:#d29922; font-weight:700; margin-bottom:6px;">🩺 要留神嘅潛在風險（防失守）</div>
+                <ul style="margin:0 0 0 16px; padding:0; font-size:0.81rem;">{rsk_li}</ul>
+            </div>
+        </div>
+        <div class="table-wrap" style="margin-bottom:8px;">
+            <table>
+                <thead><tr><th>體檢維度</th><th>燈號</th><th>實盤數據（純 % / 日數）</th><th>教練診斷與調整建議</th></tr></thead>
+                <tbody>{rows_html}</tbody>
+            </table>
+        </div>
+    """
+
+
 def render_showcase_html(summary: dict, now_str: str) -> str:
-    """生成嵌入 index.html 的實戰成績展示區（方案 A：預設只顯示 🤖 AI 建議，支援切換 👤 私人決定 與 ⚖️ PK 對比）"""
+    """生成嵌入 index.html 的實戰成績展示區（方案 A：預設只顯示 🤖 AI 建議，支援切換 👤 私人決定、⚖️ PK 對比與 🧠 個人習慣體檢）"""
     ai_b = summary.get("ai") or summary
     per_b = summary.get("personal") or _evaluate_trade_bucket([], {})
+    habit_audit = summary.get("habit_audit")
 
     ai_cnt = ai_b.get("total_count", ai_b["open_count"] + ai_b["closed_count"])
     per_cnt = per_b.get("total_count", per_b["open_count"] + per_b["closed_count"])
@@ -516,6 +1030,7 @@ def render_showcase_html(summary: dict, now_str: str) -> str:
         "目前暫無私人自主決定之持有中倉位（非 AI 推薦之自主買入將自動分流至此獨立統計）。",
     )
     pk_html = _render_pk_compare_html(ai_b, per_b)
+    habits_html = _render_habit_audit_html(habit_audit)
 
     return f"""
     <section id="section-SHOWCASE" class="showcase-section">
@@ -530,10 +1045,12 @@ def render_showcase_html(summary: dict, now_str: str) -> str:
             <button type="button" class="filter-btn active" id="sc-btn-AI" onclick="switchShowcaseView('AI')">🤖 AI 建議實戰 ({ai_cnt})</button>
             <button type="button" class="filter-btn" id="sc-btn-PERSONAL" onclick="switchShowcaseView('PERSONAL')">👤 私人自主決定 ({per_cnt})</button>
             <button type="button" class="filter-btn" id="sc-btn-COMPARE" onclick="switchShowcaseView('COMPARE')">⚖️ AI vs 私人 PK 比較</button>
+            <button type="button" class="filter-btn" id="sc-btn-HABITS" onclick="switchShowcaseView('HABITS')">🧠 個人習慣與利弊體檢</button>
         </div>
         <div id="sc-pane-AI">{ai_html}</div>
         <div id="sc-pane-PERSONAL" style="display:none;">{per_html}</div>
         <div id="sc-pane-COMPARE" style="display:none;">{pk_html}</div>
+        <div id="sc-pane-HABITS" style="display:none;">{habits_html}</div>
     </section>
     """
 

@@ -97,6 +97,85 @@ class TestTradeLedger(unittest.TestCase):
             flipped = tl.tag_trade_source(p_row["trade_id"], "AI", csv_path=csv_path)
             self.assertEqual(flipped["source"], "AI")
 
+    def test_personal_trading_habit_audit_detects_pros_risks_and_renders_tab(self):
+        trades = [
+            # AI 穩健半倉 + 貼線
+            {
+                "trade_id": "T1", "market": "US", "ticker": "DAL", "name": "Delta Air Lines",
+                "strategy": "US_First2H", "source": "AI", "entry_date": "2026-12-11",
+                "entry_price": 84.0, "weight_pct": 5.0, "stop_price": 78.0,
+                "exit_date": "", "exit_price": None, "notes": "首2H建議", "status": "OPEN",
+            },
+            # 私人過緊止蝕 (-1.0%) + 逆否決
+            {
+                "trade_id": "T2", "market": "HK", "ticker": "6862.HK", "name": "海底撈",
+                "strategy": "波段", "source": "PERSONAL", "entry_date": "2026-12-11",
+                "entry_price": 10.0, "weight_pct": 8.0, "stop_price": 9.9,
+                "exit_date": "", "exit_price": None, "notes": "逆否決自行買入", "status": "OPEN",
+            },
+            # 私人過闊止蝕 (-12.8%) + 高追 (>+10%) + 同航空板塊重疊 0293.HK
+            {
+                "trade_id": "T3", "market": "HK", "ticker": "0100.HK", "name": "MINIMAX-W",
+                "strategy": "波段", "source": "PERSONAL", "entry_date": "2026-12-16",
+                "entry_price": 200.0, "weight_pct": 9.0, "stop_price": 174.4,
+                "exit_date": "", "exit_price": None, "notes": "自主高追", "status": "OPEN",
+            },
+            {
+                "trade_id": "T4", "market": "HK", "ticker": "0293.HK", "name": "國泰航空",
+                "strategy": "波段", "source": "PERSONAL", "entry_date": "2026-12-11",
+                "entry_price": 14.5, "weight_pct": 11.3, "stop_price": 13.5,
+                "exit_date": "", "exit_price": None, "notes": "未經建議自主買入", "status": "OPEN",
+            },
+        ]
+        price_map = {"DAL": 80.0, "6862.HK": 10.2, "0100.HK": 212.0, "0293.HK": 14.8}
+        entry_sma20_map = {
+            "DAL": {"2026-12-11": 82.0},       # +2.4% 貼線
+            "6862.HK": {"2026-12-11": 9.8},    # +2.0% 貼線
+            "0100.HK": {"2026-12-16": 150.0},  # +33.3% 高追
+            "0293.HK": {"2026-12-11": 13.0},   # +11.5% 高追
+        }
+        red_dates = {"US": {"2026-12-11"}, "HK": {"2026-12-11", "2026-12-16"}}
+        grok_decisions = [{"date": "2026-12-11", "ticker": "6862.HK", "verdict": "VETO"}]
+
+        habit_ctx = {
+            "entry_sma20_map": entry_sma20_map,
+            "red_regime_dates": red_dates,
+            "grok_decisions": grok_decisions,
+        }
+        summary = tl.evaluate_showcase(trades, price_map, habit_context=habit_ctx)
+        ha = summary["habit_audit"]
+        by_id = {c["id"]: c for c in ha["checks"]}
+
+        # 1) 100% 止蝕覆蓋列為優點 + 同時標出過緊與偏闊
+        self.assertEqual(by_id["stop_hygiene"]["status"], "WARN")
+        self.assertIn("6862.HK", by_id["stop_hygiene"]["verdict"])
+        self.assertIn("0100.HK", by_id["stop_hygiene"]["verdict"])
+        self.assertTrue(any("100%" in s for s in ha["strengths"]))
+
+        # 2) 0100.HK 單筆風險 9% * 12.8% = 1.152% > 1.05% 紅線
+        self.assertEqual(by_id["sizing_risk"]["status"], "ALERT")
+        self.assertIn("0100.HK", by_id["sizing_risk"]["verdict"])
+
+        # 3) 高追佔比 2/3 >= 50% -> WARN
+        self.assertEqual(by_id["entry_chase_vs_pullback"]["status"], "WARN")
+
+        # 4) 紅燈期私人逆勢 3 筆均倉 > 7% -> WARN
+        self.assertEqual(by_id["regime_discipline"]["status"], "WARN")
+
+        # 5) 逆否決 6862.HK 納入追蹤
+        self.assertIn("逆Grok否決 1筆", by_id["payoff_and_veto_pk"]["metric"])
+
+        # 6) 航空/旅遊 合併倉位 0293.HK(11.3%) + DAL(5.0%) = 16.3% > 15%
+        self.assertEqual(by_id["sector_concentration"]["status"], "WARN")
+        self.assertIn("航空/旅遊 16.3%", by_id["sector_concentration"]["metric"])
+
+        # 7) 網頁分頁渲染含 sc-btn-HABITS / sc-pane-HABITS
+        html_out = tl.render_showcase_html(summary, "2026-12-17 12:00 HKT")
+        self.assertIn("sc-btn-HABITS", html_out)
+        self.assertIn("sc-pane-HABITS", html_out)
+        self.assertIn("🧠 個人習慣與利弊體檢", html_out)
+        self.assertIn("航空/旅遊 16.3%", html_out)
+
 
 if __name__ == "__main__":
     unittest.main()

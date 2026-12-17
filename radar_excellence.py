@@ -38,7 +38,11 @@ if PROJECT_DIR not in sys.path:
 from analyzer import normalize_ticker_for_yf  # noqa: E402
 from hk_intraday_radar import _load_local_secret, _post_telegram_message  # noqa: E402
 from security_audit import PRIVACY_PATTERNS, SAFE_PLACEHOLDERS, SECRET_PATTERNS, run_security_audit  # noqa: E402
-from trade_ledger import load_trades  # noqa: E402
+from trade_ledger import (  # noqa: E402
+    analyze_personal_trading_habits,
+    build_market_context_from_cache,
+    load_trades,
+)
 
 HK_TZ = ZoneInfo("Asia/Hong_Kong")
 GITHUB_OWNER = "llnaiplayground"
@@ -802,6 +806,82 @@ def load_existing_excellence_status(path: str = EXCELLENCE_STATUS_PATH) -> dict:
     return {}
 
 
+def _collect_habit_audit_inputs(base_dir: str, trades: list[dict], check_network: bool = False) -> dict:
+    """收集 0-Token 個人習慣體檢所需價格、開倉日 20MA、紅燈日期與 Grok 否決紀錄"""
+    cache_p = os.path.join(base_dir, "scan_cache.json")
+    cache_data: dict = {}
+    if os.path.exists(cache_p):
+        try:
+            with open(cache_p, "r", encoding="utf-8") as f:
+                cache_data = json.load(f)
+        except Exception:
+            cache_data = {}
+
+    ctx = build_market_context_from_cache(cache_data)
+    price_map: dict[str, float] = dict(ctx.get("prices") or {})
+    entry_sma20_map: dict[str, dict[str, float]] = {k: dict(v) for k, v in (ctx.get("entry_sma20_map") or {}).items()}
+    red_dates: dict[str, set[str]] = {
+        "US": set((ctx.get("red_regime_dates") or {}).get("US") or set()),
+        "HK": set((ctx.get("red_regime_dates") or {}).get("HK") or set()),
+    }
+
+    try:
+        from grok_bridge import load_grok_decisions_history
+
+        grok_decisions = load_grok_decisions_history()
+    except Exception:
+        grok_decisions = []
+
+    if check_network:
+        try:
+            import yfinance as yf
+
+            for mkt, bench_sym in (("US", "SPY"), ("HK", "2800.HK")):
+                try:
+                    bdf = yf.Ticker(bench_sym).history(period="6mo", interval="1d", auto_adjust=False)
+                    if bdf is not None and not bdf.empty and "Close" in bdf:
+                        closes = bdf["Close"].dropna()
+                        sma50 = closes.rolling(50).mean()
+                        for idx, c_val in closes.items():
+                            s_val = sma50.get(idx)
+                            if s_val == s_val and float(c_val) < float(s_val):
+                                red_dates[mkt].add(str(idx)[:10])
+                except Exception:
+                    pass
+
+            seen_missing: set[str] = set()
+            for t in trades:
+                tk = str(t.get("ticker") or "").strip().upper()
+                dt_s = str(t.get("entry_date") or "").strip()[:10]
+                if not tk or tk in seen_missing:
+                    continue
+                if dt_s and dt_s in (entry_sma20_map.get(tk) or {}):
+                    continue
+                seen_missing.add(tk)
+                yf_sym = normalize_ticker_for_yf(tk)
+                try:
+                    tdf = yf.Ticker(yf_sym).history(period="6mo", interval="1d", auto_adjust=False)
+                    if tdf is not None and not tdf.empty and "Close" in tdf:
+                        closes = tdf["Close"].dropna()
+                        sma20 = closes.rolling(20).mean()
+                        for idx, s_val in sma20.items():
+                            if s_val == s_val and float(s_val) > 0:
+                                entry_sma20_map.setdefault(tk, {})[str(idx)[:10]] = float(s_val)
+                        if tk not in price_map and len(closes) > 0:
+                            price_map[tk] = float(closes.iloc[-1])
+                except Exception:
+                    pass
+        except Exception:
+            pass
+
+    return {
+        "price_map": price_map,
+        "entry_sma20_map": entry_sma20_map,
+        "red_regime_dates": red_dates,
+        "grok_decisions": grok_decisions,
+    }
+
+
 def build_excellence_report(
     base_dir: str = PROJECT_DIR,
     check_network: bool = True,
@@ -818,6 +898,17 @@ def build_excellence_report(
     static_sec = sec_bundle["static_audit"]
     hygiene_checks = sec_bundle["hygiene_checks"]
     grok_scorecard = evaluate_grok_decision_scorecard(base_dir=base_dir, check_network=check_network, now_dt=ref_dt)
+
+    ledger_p = os.path.join(base_dir, "trades_ledger.csv")
+    trades_rows = load_trades(ledger_p) if os.path.exists(ledger_p) else []
+    habit_inputs = _collect_habit_audit_inputs(base_dir=base_dir, trades=trades_rows, check_network=check_network)
+    habit_audit = analyze_personal_trading_habits(
+        trades_rows,
+        habit_inputs["price_map"],
+        entry_sma20_map=habit_inputs["entry_sma20_map"],
+        red_regime_dates=habit_inputs["red_regime_dates"],
+        grok_decisions=habit_inputs["grok_decisions"],
+    )
 
     if scout_github and check_network:
         discoveries = scout_opensource_alpha(now_dt=ref_dt)
@@ -842,6 +933,7 @@ def build_excellence_report(
         "qa_checks": qa_checks,
         "hygiene_checks": hygiene_checks,
         "grok_scorecard": grok_scorecard,
+        "habit_audit": habit_audit,
         "discoveries": discoveries,
     }
 
@@ -902,9 +994,22 @@ def render_excellence_markdown(report: dict) -> str:
             mw_str = ", ".join(f"{m['ticker']}({m['ret_5d_pct']:+.1f}%, 因:{m['reason_cat']})" for m in mw)
             lines.append(f"- **⚠️ 疑似過度保守錯殺檢討**：{mw_str}")
 
+    ha = report.get("habit_audit") or {}
     lines.extend([
         "",
-        "## 四、🔭 GitHub 開源投資新角度精選（互補現有量價盲點）",
+        "## 四、🧠 每週個人買賣習慣與利弊體檢（純百分比・0 Token）",
+        f"- **總評**：{ha.get('summary_line') or '尚無實戰成交紀錄'}",
+    ])
+    if ha.get("sample_maturity"):
+        lines.append(f"- **樣本成熟度**：{ha['sample_maturity']}")
+    for s in (ha.get("strengths") or [])[:3]:
+        lines.append(f"- ✅ **好習慣**：{s}")
+    for r in (ha.get("risks") or [])[:3]:
+        lines.append(f"- ⚠️ **隱患提醒**：{r}")
+
+    lines.extend([
+        "",
+        "## 五、🔭 GitHub 開源投資新角度精選（互補現有量價盲點）",
         "> **精益求精原則**：以下開源專案僅作「新因子／新風控假設來源」，切勿未經回測直接套用實盤；睇中任何一項可交由 Antigravity 於本地 `backtest/` 做零未來函數實證。",
         "",
     ])
@@ -1003,10 +1108,28 @@ def render_excellence_panel_html(report: dict | None) -> tuple[str, str, str]:
         f"</div>"
     )
 
+    ha = data.get("habit_audit") or {}
+    ha_summary = html.escape(str(ha.get("summary_line") or "待實戰成交累積後自動產出行為體檢"))
+    ha_items = [
+        f"<div style='font-size:0.75rem; color:#3fb950; margin-top:3px;'>✅ {html.escape(str(s))}</div>"
+        for s in (ha.get("strengths") or [])[:2]
+    ] + [
+        f"<div style='font-size:0.75rem; color:#d29922; margin-top:3px;'>⚠️ {html.escape(str(r))}</div>"
+        for r in (ha.get("risks") or [])[:2]
+    ]
+    ha_html = (
+        f"<div style='padding:8px 11px; margin-bottom:11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'>"
+        f"<div style='font-size:0.8rem; color:#d2a8ff; font-weight:700;'>🧠 個人買賣習慣與利弊體檢（0 Token）</div>"
+        f"<div style='font-size:0.78rem; color:#c9d1d9; margin-top:3px;'>{ha_summary}</div>"
+        f"{''.join(ha_items)}"
+        f"</div>"
+    )
+
     body_html = (
         f"<div style='font-size:0.82rem; color:#79c0ff; font-weight:700; margin-top:2px;'>🤝 AI 工具溝通協調 ＆ 動態保安衛生（{checked_at}）</div>"
         f"{qa_html}"
         f"{sc_html}"
+        f"{ha_html}"
         f"<div style='font-size:0.82rem; color:#d2a8ff; font-weight:700; margin-bottom:6px;'>🔭 GitHub 開源投資新角度精選（0 Token 挖掘 · 須經本機回測實證方入實盤）</div>"
         f"{disc_html}"
     )
@@ -1049,12 +1172,25 @@ def format_excellence_telegram_message(report: dict, is_weekly_digest: bool = Tr
             mw_s = ", ".join(f"{m['ticker']}({m['ret_5d_pct']:+.1f}%/{m['reason_cat']})" for m in sc["missed_winners"])
             lines.append(f"⚠️ 疑似錯殺牛股檢討：{mw_s}")
 
+    ha = report.get("habit_audit") or {}
+    if is_weekly_digest and ha.get("summary_line"):
+        lines.extend([
+            "",
+            "━━━━━━━━━━━━━━",
+            "🧠 【3. 每週個人買賣習慣與利弊覆盤】",
+            f"📌 {ha['summary_line']}",
+        ])
+        for s in (ha.get("strengths") or [])[:2]:
+            lines.append(f"✅ {s}")
+        for r in (ha.get("risks") or [])[:3]:
+            lines.append(f"⚠️ {r}")
+
     disc = report.get("discoveries") or []
     if is_weekly_digest and disc:
         lines.extend([
             "",
             "━━━━━━━━━━━━━━",
-            "🔭 【3. 本週 GitHub 開源投資新角度（供回測揀題）】",
+            "🔭 【4. 本週 GitHub 開源投資新角度（供回測揀題）】",
         ])
         d_blocks = []
         for idx, d in enumerate(disc[:4], start=1):

@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-16 15:55 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-17 12:00 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-16 15:55 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-17 12:00 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地方案 A「0 Token 全自動每週個人買賣習慣與利弊體檢引擎」（`trade_ledger.py`、`radar_template.html`、`daily_scanner.py`、`radar_excellence.py`、`tests/test_trade_ledger.py`、`tests/test_radar_excellence.py`、`tests/test_daily_scanner.py`）**：
+    - `trade_ledger.py` 新增 `analyze_personal_trading_habits`、`build_market_context_from_cache` 與 `_infer_trade_sector`：嚴格以純百分比／日數／筆數定期量化體檢 6 大維度——① 倉位與單筆風險%（`PERSONAL` vs `AI` 均倉及 `>1.0%` 紅線）、② 止蝕覆蓋率及過緊（`<2.5%`）／偏闊（`>10%`）兩極預警、③ 開倉日對比 20 日線高追（`>+10%`）vs 貼線低吸（`<=+5%`）實效、④ 大市 `Close < 50MA` 紅燈期私人逆勢出手統計、⑤ 已平倉盈虧比／持倉日數節奏 ＆ 逆 Grok `VETO` 對賭成績、⑥ 合併 `AI + PERSONAL` 持倉之同行業隱形重疊預警（`>15%` 黃燈 / `>22%` 紅燈）；並自動標註 `<20` 筆「早期觀察」防過擬合。
+    - 網頁「📊 實戰成績」新增第 4 分頁 **`🧠 個人習慣與利弊體檢`**（`sc-btn-HABITS` / `sc-pane-HABITS`，預設首屏維持純淨 `🤖 AI 建議實戰`）；同步接入 `radar_excellence.py` 逢週六 `09:05 HKT` Telegram 精益求精週報（`🧠 【3. 每週個人買賣習慣與利弊覆盤】`，平日零滋擾）、`⚙️ 更多 ➔ 🔭 QA 雷達` 摘要卡及 `excellence_report.md` / `excellence_status.json`；完全不改動 `GROK_SYSTEM_PROMPT.md` 亦無新增排程；同時將 `test_hk_active_momentum_screen_and_early_breakout_digest` 與實盤動態持倉清單解耦。
   - **新增桌面一鍵全平台系統體檢腳本（`health_check.bat`、`Health_Check_Stock_Radar.bat`、`migrate_tool.py`、`tests/test_migrate_tool.py`）**：
     - 倉庫新增 `health_check.bat`（5 合 1 唯讀巡檢：`grok_bridge.py --status` 本機金鑰與 Gist 同步、`schtasks` 6 項排程狀態與 `Last Result`、`webhook_delivery.log` 最近 5 次 Grok 投遞紀錄、`security_audit.py --strict` 及 `radar_excellence.py --no-scout` 跨工具協調與雲端 Actions 檢查，0 LLM Token 且不會誤發 Telegram）。
     - 於桌面建立 `Health_Check_Stock_Radar.bat`（支援放於 `Desktop\` 或 `Desktop\Antigravity\` 雙路徑自動定位），並將其納入 `migrate_tool.py` `find_desktop_launchers` 離場清理名單與單元測試。
