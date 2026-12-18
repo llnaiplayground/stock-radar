@@ -1,4 +1,4 @@
-=== STOCK-RADAR LIVE SIGNALS (2026-12-18 15:16 HKT) ===
+=== STOCK-RADAR LIVE SIGNALS (2026-12-18 15:46 HKT) ===
 [持倉紅燈緊急去留審核]
-🔴 0293.HK(CATHAY PAC AIR) 現:14.64 (-0.27%) 分:0.5/10
+🔴 0293.HK(CATHAY PAC AIR) 現:14.68 (+0.00%) 分:0.5/10
   👉 🚨 跌穿中軌且評分轉弱！【已自動通知 Grok 查新聞定去留，請睇 Grok 建議】（富途 OCO 止損參考 13.65｜GTC正規盤）
