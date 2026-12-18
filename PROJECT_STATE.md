@@ -1,9 +1,11 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-18 07:10 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-18 19:46 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-18 07:10 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-18 19:46 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成 Threads（`angustradertv`）「`SPY < 50MA` 期間以 `VIX < 10MA` 提前解鎖半注」502 隻美股 2 年零未來函數 IS + OOS 實證回測 — 明確拒絕、維持現行 `S2` 紅燈停買不變**：
+    - 嚴格檢驗 `SPY < 50MA` 下靠 `VIX < SMA10(VIX)` 額外觸發之交易本身表現：`A_VixBelow10MA_Half`（`10` 筆，勝率僅 **`40.0%`** / **PF `0.43`**）及疊加 `RS98`（`10` 筆，PF 僅 **`0.73`**）均錄明顯負期望值，拉低全系統總 PF（`1.67` ➔ `1.59`）並擴大最大回撤（`-12.00%` ➔ `-12.89%`），近 6 月 OOS 盲測 0 改善（`+2.68%` 不變）；再加 `VIX < 22` 亦僅 4 筆（PF `1.08`，總 PF 跌至 `1.63`）。依大局勝率鐵律拒絕改動主系統參數，零改動程式碼與 `GROK_SYSTEM_PROMPT.md`。
   - **修補 12-17 美股首 2H 實戰復盤查出之兩大漏洞（過濾優先股免霸配額 ＋ 取消 Grok 自創 20% 現金硬底線改為 10% 緩衝，`us_open_hunter.py`、`GROK_SYSTEM_PROMPT.md` `v3.4`、`grok_bridge.py`、`tests/test_us_open_hunter.py`）**：
     - `us_open_hunter.py` 新增 `is_non_common_us_security` 攔截強制轉換優先股、權證等非普通股（如昨晚白白霸佔名額之 `HPE/PC`、`BAC-PL`），保留正常 `BRK.B`／`MCHP` 等普通股，避免提早耗盡每日 3 隻配額。
     - `GROK_SYSTEM_PROMPT.md` 升級至 **`v3.4`**（並同步 `grok_bridge.py` Webhook 指令與自動熱同步至 Grok）：明確取消 Grok 自創之「20% 現金硬底線」，只要買入後總現金仍保留 `>= 10%` 緩衝即可直接用現金買入排雷通過之 `Tier A` 強股（杜絕再誤殺如昨晚 `MCHP +7.25%` 之強板塊共振標的），不足 `10%` 緩衝才啟動沽最低回報弱股換馬；堅守不為單日空頭回補放寬 `+6.5%` 追高上限或買入仙股之大局鐵律。
