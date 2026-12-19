@@ -420,6 +420,76 @@ Trades_Today:
                 self.assertEqual(rc2, 0)
                 mock_notify2.assert_not_called()
 
+    def test_sync_repo_skips_stale_local_ai_digest_and_pulls_newer_remote(self):
+        import base64
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            local_digest = os.path.join(tmpdir, "ai_digest.txt")
+            old_txt = "=== STOCK-RADAR AI DIGEST (2026-12-16 10:12 HKT) ===\nOLD\n"
+            new_txt = "=== STOCK-RADAR AI DIGEST (2026-12-19 09:42 HKT) ===\nNEW\n"
+            with open(local_digest, "w", encoding="utf-8") as f:
+                f.write(old_txt)
+
+            self.assertEqual(gb._extract_digest_timestamp(old_txt), "2026-12-16 10:12")
+            self.assertEqual(gb._extract_digest_timestamp(new_txt), "2026-12-19 09:42")
+
+            def fake_get(url, headers=None, timeout=15):
+                resp = MagicMock(status_code=200)
+                if url.endswith("/git/ref/heads/main"):
+                    resp.json.return_value = {"object": {"sha": "commit123"}}
+                elif url.endswith("/git/commits/commit123"):
+                    resp.json.return_value = {"tree": {"sha": "tree123"}}
+                elif "/git/trees/tree123" in url:
+                    resp.json.return_value = {
+                        "tree": [{"type": "blob", "path": "ai_digest.txt", "sha": "remote_blob_sha"}]
+                    }
+                elif url.endswith("/git/blobs/remote_blob_sha"):
+                    resp.json.return_value = {
+                        "content": base64.b64encode(new_txt.encode("utf-8")).decode("ascii"),
+                        "encoding": "base64",
+                    }
+                return resp
+
+            with patch.object(gb.requests, "get", side_effect=fake_get), patch.object(
+                gb.requests, "post"
+            ) as mock_post:
+                out = gb.sync_repo_to_github_api(github_pat="ghp_test_token", base_dir=tmpdir)
+
+            self.assertTrue(out["ok"])
+            self.assertEqual(out["changed_count"], 0)
+            self.assertEqual(out["pulled_remote_files"], ["ai_digest.txt"])
+            mock_post.assert_not_called()
+            with open(local_digest, "r", encoding="utf-8") as f:
+                self.assertEqual(f.read(), new_txt)
+
+    def test_poll_remote_futu_sync_dispatches_mode_full(self):
+        remote_txt = """
+[FUTU_SYNC_FOR_ANTIGRAVITY]
+Date: 2026-12-19
+Cash_Ratio_Pct: 45.0%
+Holdings_US: [GEV, SMCI]
+Holdings_HK: [02800.HK]
+Trades_Today:
+[/FUTU_SYNC_FOR_ANTIGRAVITY]
+"""
+        fake_resp = MagicMock(status_code=200, text=remote_txt)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            state_json = os.path.join(tmpdir, "state.json")
+            with patch.object(gb.requests, "get", return_value=fake_resp), patch.object(
+                gb,
+                "parse_and_apply_futu_sync",
+                return_value={"ok": True, "date": "2026-12-19", "us_holdings": ["GEV", "SMCI"], "hk_holdings": ["02800.HK"], "trades_opened": 0, "trades_closed": 0},
+            ), patch.object(gb, "_load_local_secret", return_value="ghp_fake"), patch.object(
+                gb, "sync_repo_to_github_api", return_value={"ok": True, "changed_count": 1}
+            ), patch.object(gb, "trigger_github_workflow", return_value=True) as mock_trig:
+                res = gb.poll_remote_futu_sync_url(
+                    sync_url="https://example.com/futu_sync.txt",
+                    state_path=state_json,
+                    notify_telegram=False,
+                )
+            self.assertIsNotNone(res)
+            mock_trig.assert_called_once_with("update_radar.yml", mode="full")
+
 
 if __name__ == "__main__":
     unittest.main()

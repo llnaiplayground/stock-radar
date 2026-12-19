@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-18 19:46 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-19 11:12 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-18 19:46 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-19 11:12 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **修補週六 QA 週報揭露之「三方持倉名單對賬」根因漏洞 ＋ 建立 Antigravity 每週六 `09:15 HKT` CIO 主動覆盤排程 ＋ 完成 `SPY < 50MA` 高量比（`RVOL >= 2.0x`）豁免 2 年 IS+OOS 回測驗證（`grok_bridge.py`、`daily_review.py`、`tests/test_grok_bridge.py`）**：
+    - **同步與文案 3 大修補**：① 修正 `grok_bridge.py` 兩處 `trigger_github_workflow("update_radar.yml", mode="daily")`（無效輸入值）改為合法 `mode="full"`，確保日後 Gist／TG 同步持倉後能真正自動刷新雲端 `ai_digest.txt`；② 於 `sync_repo_to_github_api` 新增 `ai_digest.txt` 時間戳防呆保護（遠端雲端版本較新時禁止本機舊檔覆蓋並自動拉回本機對齊），同時於 `collect_syncable_repo_files` 撇除棄用之 `hk_intraday_ai.txt`；③ 同步更新 `daily_review.py` 浮盈 `>=+8%` 建議文案由舊版「成本+1%保本」對齊至 `v3.1+` 之「成本+5%鎖利防回吐」。
+    - **Antigravity 主動 CIO 排程**：已建立 **`Stock-Radar Weekly CIO Review`** 自動化排程（逢星期六 `09:15 HKT`，承接 `09:05` `radar_excellence.py --weekly` 報告，主動檢視 QA 告警、Grok 勝率、個人習慣覆盤與每週回測揀題，待用戶於 Automations Dashboard 啟用）。
+    - **`daily_review.md` 提案 #1（`SPY < 50MA` 紅燈期對 `RVOL >= 2.0x` 強量股豁免半注）502 隻美股 2 年零未來函數 IS + OOS 實證回測 — 明確拒絕、維持現行 `S2` 紅燈停買不變**：`R1_Red_RVOL2.0_Half` 額外觸發 `10` 筆紅燈交易，單獨勝率僅 **`30.0%` / PF `0.47`**，拖低全系統 PF（`1.67` ➔ `1.57`）、2 年回報（`+34.87%` ➔ `+32.66%`）、擴大回撤（`-12.00%` ➔ `-13.01%`）並削弱近 6 月 OOS（`+2.68%` ➔ `+2.08%`）；收緊至 `RS98`（`8` 筆，PF `0.62`）或 `RVOL >= 2.5x`（`6` 筆，PF `0.83`）同樣負期望值；加雙股共振（`R5`）僅 `6` 筆微利（PF `1.04`）且 OOS 零改善兼拉低總 PF（`1.64`）。此為繼反向 ETF、IBD FTD、`VIX < 10MA` 後第 4 次獨立反證——紅燈期留現金係系統最強護城河，零改動主策略與 `GROK_SYSTEM_PROMPT.md`。
   - **完成 Threads（`angustradertv`）「`SPY < 50MA` 期間以 `VIX < 10MA` 提前解鎖半注」502 隻美股 2 年零未來函數 IS + OOS 實證回測 — 明確拒絕、維持現行 `S2` 紅燈停買不變**：
     - 嚴格檢驗 `SPY < 50MA` 下靠 `VIX < SMA10(VIX)` 額外觸發之交易本身表現：`A_VixBelow10MA_Half`（`10` 筆，勝率僅 **`40.0%`** / **PF `0.43`**）及疊加 `RS98`（`10` 筆，PF 僅 **`0.73`**）均錄明顯負期望值，拉低全系統總 PF（`1.67` ➔ `1.59`）並擴大最大回撤（`-12.00%` ➔ `-12.89%`），近 6 月 OOS 盲測 0 改善（`+2.68%` 不變）；再加 `VIX < 22` 亦僅 4 筆（PF `1.08`，總 PF 跌至 `1.63`）。依大局勝率鐵律拒絕改動主系統參數，零改動程式碼與 `GROK_SYSTEM_PROMPT.md`。
   - **修補 12-17 美股首 2H 實戰復盤查出之兩大漏洞（過濾優先股免霸配額 ＋ 取消 Grok 自創 20% 現金硬底線改為 10% 緩衝，`us_open_hunter.py`、`GROK_SYSTEM_PROMPT.md` `v3.4`、`grok_bridge.py`、`tests/test_us_open_hunter.py`）**：

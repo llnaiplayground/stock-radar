@@ -555,7 +555,7 @@ def poll_telegram_for_futu_sync(state_path: str = PORTFOLIO_STATE_PATH) -> dict 
                 applied_result = res
                 if state_path == PORTFOLIO_STATE_PATH and _load_local_secret("GITHUB_PAT"):
                     sync_repo_to_github_api(commit_msg=f"Auto-sync Futu holdings & trades ({res.get('date') or 'TG'})")
-                    trigger_github_workflow("update_radar.yml", mode="daily")
+                    trigger_github_workflow("update_radar.yml", mode="full")
                 _post_telegram_message(
                     f"✅ 【本機已自動同步 FUTU_SYNC】\n"
                     f"日期：{res.get('date') or '最新'}｜美股持倉 {len(res.get('us_holdings') or [])} 隻｜港股持倉 {len(res.get('hk_holdings') or [])} 隻\n"
@@ -972,7 +972,7 @@ def poll_remote_futu_sync_url(
         if scanner_path is None and ledger_path is None and _load_local_secret("GITHUB_PAT"):
             sync_out = sync_repo_to_github_api(commit_msg=f"Auto-sync Futu Gist holdings & ledger ({res.get('date') or 'latest'})")
             if int(sync_out.get("changed_count") or 0) > 0:
-                trigger_github_workflow("update_radar.yml", mode="daily")
+                trigger_github_workflow("update_radar.yml", mode="full")
         if notify_telegram:
             _post_telegram_message(
                 f"✅ 【路線B全自動同步完成】\n"
@@ -1494,12 +1494,19 @@ def _compute_git_blob_sha1(raw_bytes: bytes) -> str:
     return hashlib.sha1(header + raw_bytes).hexdigest()
 
 
+def _extract_digest_timestamp(text: str) -> str:
+    """擷取 ai_digest.txt 標頭時間戳（YYYY-MM-DD HH:MM），供防呆比對遠端與本機新舊"""
+    m = re.search(r"STOCK-RADAR AI DIGEST\s*\((\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})\s*HKT\)", text or "")
+    return m.group(1) if m else ""
+
+
 def collect_syncable_repo_files(base_dir: str = PROJECT_DIR) -> list[tuple[str, str]]:
     """收集應同步上 GitHub 的專案追蹤檔案（自動撇除私隱草稿、本機大型快取與暫存目錄）"""
     skip_dirs = {".git", "__pycache__", ".venv", "venv", "node_modules", "data_cache", ".pytest_cache"}
     skip_rel_files = {
         "local_brief.txt",
         "scan_cache.json",
+        "hk_intraday_ai.txt",
     }
     allowed_exts = (".py", ".html", ".md", ".txt", ".csv", ".json", ".yml", ".yaml", ".bat")
     collected: list[tuple[str, str]] = []
@@ -1554,6 +1561,7 @@ def sync_repo_to_github_api(
         candidates = collect_syncable_repo_files(base_dir)
         changed_tree_entries: list[dict] = []
         changed_paths: list[str] = []
+        pulled_remote_files: list[str] = []
 
         for rel_path, full_path in candidates:
             with open(full_path, "rb") as f:
@@ -1569,6 +1577,30 @@ def sync_repo_to_github_api(
             local_sha = _compute_git_blob_sha1(raw_bytes)
             if remote_shas.get(rel_path) == local_sha:
                 continue
+
+            # 防呆保護：ai_digest.txt 由雲端 GitHub Actions 定時產出，嚴禁本機過期檔覆蓋較新遠端版本；若遠端較新則自動拉回本機對齊
+            if rel_path == "ai_digest.txt" and remote_shas.get(rel_path):
+                try:
+                    rb_resp = requests.get(
+                        f"{repo_api}/git/blobs/{remote_shas[rel_path]}",
+                        headers=headers,
+                        timeout=15,
+                    )
+                    if rb_resp.status_code == 200:
+                        rb_json = rb_resp.json()
+                        remote_raw = base64.b64decode(rb_json.get("content") or "")
+                        remote_txt = remote_raw.decode("utf-8", errors="ignore").replace("\r\n", "\n")
+                        local_txt = raw_bytes.decode("utf-8", errors="ignore")
+                        remote_ts = _extract_digest_timestamp(remote_txt)
+                        local_ts = _extract_digest_timestamp(local_txt)
+                        if remote_ts and (not local_ts or remote_ts > local_ts):
+                            with open(full_path, "w", encoding="utf-8", newline="\n") as wf:
+                                wf.write(remote_txt)
+                            pulled_remote_files.append(rel_path)
+                            print(f"[INFO] 遠端 {rel_path} ({remote_ts} HKT) 較本機 ({local_ts or '未知'}) 更新，已跳過覆蓋並自動拉回本機。")
+                            continue
+                except Exception:
+                    pass
 
             blob_resp = requests.post(
                 f"{repo_api}/git/blobs",
@@ -1589,7 +1621,13 @@ def sync_repo_to_github_api(
 
         if not changed_tree_entries:
             print("[OK] GitHub 遠端已是最新狀態，無變更檔案需上傳。")
-            return {"ok": True, "changed_count": 0, "changed_files": [], "commit_sha": head_commit_sha}
+            return {
+                "ok": True,
+                "changed_count": 0,
+                "changed_files": [],
+                "pulled_remote_files": pulled_remote_files,
+                "commit_sha": head_commit_sha,
+            }
 
         new_tree_resp = requests.post(
             f"{repo_api}/git/trees",
@@ -1627,6 +1665,7 @@ def sync_repo_to_github_api(
             "ok": True,
             "changed_count": len(changed_paths),
             "changed_files": changed_paths,
+            "pulled_remote_files": pulled_remote_files,
             "commit_sha": new_commit_sha,
         }
     except Exception as exc:

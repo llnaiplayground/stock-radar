@@ -395,7 +395,7 @@ def evaluate_daily_decisions_and_holdings(
         rvol = float(it.get("rvol") or 1.0)
 
         if ret_pct >= 8.0 and (b_mid <= 0 or cur_px >= b_mid):
-            tp_hint = "🚀 浮盈強勢 (>=+8% 企穩20MA)：可考慮將富途 OCO 止賺上調一級捉大浪，並將止損推至成本+1%保本"
+            tp_hint = "🚀 浮盈強勢 (>=+8% 企穩20MA)：可考慮將富途 OCO 止賺上調一級捉大浪，並將止損推至成本+5%鎖利防回吐"
         elif ret_pct < 0 and b_mid > 0 and cur_px < b_mid and not tk.endswith(".HK") and rvol < 0.8:
             tp_hint = "⚠️ 美股跌穿20MA且縮量：若反彈乏力可考慮下調 OCO 止賺趁反彈優先脫身"
         elif r1 > 0 and 0 <= (r1 - cur_px) / cur_px * 100.0 <= 2.5:
