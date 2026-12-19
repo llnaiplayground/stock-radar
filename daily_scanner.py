@@ -1868,15 +1868,33 @@ def generate_ai_digest(cache_data: dict):
     regime = cache_data.get("market_regime", {})
     us_regime_s = regime.get("US", "SPY [暫無基準數據]")
     hk_regime_s = regime.get("HK", "02800.HK [暫無基準數據]")
+    sector_overlap_line = ""
+    try:
+        from trade_ledger import format_sector_overlap_digest_line
+
+        sector_map_hint = {}
+        for x in (us_all + hk_all):
+            tk_s = normalize_ticker_for_yf(x.get("ticker", ""))
+            sec_s = str(x.get("sector") or "").strip()
+            if tk_s and sec_s:
+                sector_map_hint[tk_s] = sec_s
+        sector_overlap_line = format_sector_overlap_digest_line(sector_map=sector_map_hint)
+    except Exception:
+        sector_overlap_line = ""
+
     out = [
         f"=== STOCK-RADAR AI DIGEST ({now_str}) ===",
         f"更新時間: 週線美股[{cache_data.get('WEEKLY_US', {}).get('updated_at', '-')}] | 週線港股[{cache_data.get('WEEKLY_HK', {}).get('updated_at', '-')}] | 日線美股[{cache_data.get('US', {}).get('updated_at', '-')}] | 日線港股[{cache_data.get('HK', {}).get('updated_at', '-')}]",
         f"大市基準狀態: 美股 {us_regime_s} | 港股 {hk_regime_s}",
+    ]
+    if sector_overlap_line:
+        out.append(sector_overlap_line)
+    out.extend([
         "預篩規則: 已排除現有持倉及傳統高息銀行/公用股；美股日線按「貼近20日線(<=+5%)＋無14日財報雷區＋非併購鎖價 ➔ Trend+RS63+VCP」排序，港股按更新版四關雙軌排序。",
         "Grok選股位階優先序: 美股新開倉必須優先檢查[第3區]標註「🎯即食優先」標的（嚴禁用四關總分否決美股領頭羊）；按S2+VIX22三級市況定注碼（🟢偏強且VIX<22標準倉1% ｜ 🟡震盪回踩守50日線或企穩20MA但VIX>=22統一半注0.5%防洗盤 ｜ 🔴深度偏弱跌穿50日線暫停日線新倉留現金），並參考[期權唯讀參考]Call牆校準OCO止賺上限與高波幅減注；[第1區]週線遠價單僅供長線觀察。",
         "",
         "[1. 美股週線長線頂級精選 (1W >= 9.0分｜長線觀察池，遠價預埋單勿當今日主力即食建議)]",
-    ]
+    ])
     out.extend(_fmt_candidate_section(wk_us_top, mkt_hint="US", src_hint="週線 1W", empty_msg="暫無 >= 9.0 分標的"))
 
     out.extend(["", "[2. 港股週線長線強勢精選 (1W >= 8.0分)]"])

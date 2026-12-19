@@ -761,6 +761,56 @@ def analyze_personal_trading_habits(
     }
 
 
+def format_sector_overlap_digest_line(
+    ledger_path: str | None = None,
+    sector_map: dict[str, str] | None = None,
+    alert_pct: float = 22.0,
+    warn_pct: float = 15.0,
+) -> str:
+    """
+    彙整持有中（AI + 私人）非 ETF 持倉之同行業權重佔比（純百分比，零股數與銀碼），
+    供 ai_digest.txt 與 Grok Bot 作為「軟提醒」（嚴禁硬禁買，尊重 2 年回測結論）。
+    """
+    trades = load_trades(ledger_path) if ledger_path is not None else load_trades()
+    sec_buckets: dict[str, dict] = {}
+    for tr in trades:
+        if tr.get("exit_date") or tr.get("exit_price"):
+            continue
+        tk = str(tr.get("ticker") or "").strip().upper()
+        if not tk:
+            continue
+        sec = _infer_trade_sector(tk, str(tr.get("name") or ""), sector_map=sector_map)
+        if sec == "ETF/指數":
+            continue
+        try:
+            w = float(tr.get("weight_pct") or 0.0)
+        except Exception:
+            w = 0.0
+        if w <= 0:
+            continue
+        src = str(tr.get("source") or "AI").strip().upper()
+        sb = sec_buckets.setdefault(sec, {"weight": 0.0, "members": []})
+        sb["weight"] += w
+        sb["members"].append(f"{tk}({src} {w:.1f}%)")
+
+    if not sec_buckets:
+        return ""
+    sorted_secs = sorted(sec_buckets.items(), key=lambda kv: kv[1]["weight"], reverse=True)
+    top_sec, top_info = sorted_secs[0]
+    top_w = round(top_info["weight"], 1)
+    members_str = " + ".join(top_info["members"][:5])
+    if top_w > alert_pct:
+        return (
+            f"合併倉位板塊重疊提醒: ⚠️ {top_sec} 合計 {top_w:.1f}%（{members_str}｜已超 {alert_pct:.0f}% 軟提醒線；"
+            f"優先分散至非重疊板塊或同板塊新單改半注 0.5% 風險，嚴禁單因重疊一票否決強勢動能股）"
+        )
+    if top_w > warn_pct:
+        return (
+            f"合併倉位板塊重疊提醒: 🟡 {top_sec} 合計 {top_w:.1f}%（{members_str}｜已逾 {warn_pct:.0f}% 關注線，留意同主題關聯波動）"
+        )
+    return ""
+
+
 def evaluate_showcase(
     trades: list[dict],
     price_map: dict[str, float],

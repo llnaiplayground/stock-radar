@@ -1,14 +1,14 @@
 {
-  "checked_at": "2026-12-19 09:05 HKT",
-  "overall_status": "WARN",
+  "checked_at": "2026-12-19 11:19 HKT",
+  "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
   "qa_checks": [
     {
       "id": "holdings_sync",
       "label": "三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)",
-      "status": "WARN",
-      "detail": "本機 ai_digest 差異(缺:['0100.HK', '6869.HK', 'SMCI']/多:['6078.HK', 'DUOL', 'SHAZ'])；雲端 Raw 尚未同步最新持倉(差:['0100.HK', '6869.HK', 'SMCI'])"
+      "status": "PASS",
+      "detail": "全數 10 隻港美持倉於本機與雲端完全對齊"
     },
     {
       "id": "data_freshness",
@@ -52,7 +52,7 @@
       "id": "token_hygiene",
       "label": "GitHub Token 有效性與輪換衛生",
       "status": "PASS",
-      "detail": "Token 有效（已啟用 9 日，下次建議輪換：51 日後，API 剩餘額度 4997/5000）"
+      "detail": "Token 有效（已啟用 9 日，下次建議輪換：51 日後，API 剩餘額度 4986/5000）"
     }
   ],
   "grok_scorecard": {
@@ -61,27 +61,27 @@
     "buy_total": 5,
     "buy_matured": 3,
     "buy_win_rate_pct": 33.3,
-    "buy_avg_ret_pct": 1.05,
-    "buy_pf": 1.39,
+    "buy_avg_ret_pct": 2.73,
+    "buy_pf": 2.7,
     "veto_total": 61,
     "veto_matured": 20,
-    "veto_save_rate_pct": 65.0,
-    "veto_avg_post_ret_pct": -0.9,
+    "veto_save_rate_pct": 50.0,
+    "veto_avg_post_ret_pct": 0.33,
     "missed_winners": [
       {
-        "ticker": "AVGO",
+        "ticker": "CSCO",
         "date": "2026-12-14",
-        "ret_5d_pct": 6.44,
+        "ret_5d_pct": 7.21,
         "reason_cat": "ORDERBOOK"
       },
       {
-        "ticker": "WAT",
+        "ticker": "AVGO",
         "date": "2026-12-14",
-        "ret_5d_pct": 5.13,
-        "reason_cat": "REGIME"
+        "ret_5d_pct": 6.99,
+        "reason_cat": "ORDERBOOK"
       }
     ],
-    "summary_line": "累計歸檔 66 筆（待滿5日驗證 43 筆） ｜ ✅建議買入5日勝率 33.3% (均 +1.05%, PF 1.39) ｜ ❌否決真避雷率 65.0% (否決股後市均 -0.90%)"
+    "summary_line": "累計歸檔 66 筆（待滿5日驗證 43 筆） ｜ ✅建議買入5日勝率 33.3% (均 +2.73%, PF 2.7) ｜ ❌否決真避雷率 50.0% (否決股後市均 +0.33%)"
   },
   "habit_audit": {
     "sample_size": {

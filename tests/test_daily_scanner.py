@@ -646,6 +646,26 @@ class TestDailyScannerDigest(unittest.TestCase):
         self.assertIn("親手淘汰嘅 8 大迷思", g_txt)
         self.assertNotIn("<script", g_txt.lower())
 
+    def test_generate_ai_digest_includes_sector_overlap_soft_warning(self):
+        cache_data = {
+            "market_regime": {"US": "SPY 720 [🟢偏強]", "HK": "02800.HK 22.0 [🔴深度偏弱]"},
+            "WEEKLY_US": {"all_items": []},
+            "WEEKLY_HK": {"all_items": []},
+            "US": {"updated_at": "2026-12-19 09:43 HKT", "all_items": []},
+            "HK": {"all_items": []},
+            "CUSTOM": {},
+        }
+        sample_warning = "合併倉位板塊重疊提醒: ⚠️ AI/算力/半導體 合計 28.2%（嚴禁單因重疊一票否決強勢動能股）"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            digest_p = os.path.join(tmpdir, "ai_digest.txt")
+            with patch.object(ds, "AI_DIGEST_PATH", digest_p), patch(
+                "trade_ledger.format_sector_overlap_digest_line", return_value=sample_warning
+            ):
+                ds.generate_ai_digest(cache_data)
+            with open(digest_p, "r", encoding="utf-8") as f:
+                digest_txt = f.read()
+        self.assertIn("合併倉位板塊重疊提醒: ⚠️ AI/算力/半導體 合計 28.2%", digest_txt)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -176,6 +176,29 @@ class TestTradeLedger(unittest.TestCase):
         self.assertIn("🧠 個人習慣與利弊體檢", html_out)
         self.assertIn("航空/旅遊 16.3%", html_out)
 
+    def test_format_sector_overlap_digest_line_soft_warning_levels(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            csv_path = os.path.join(tmpdir, "trades.csv")
+            # 1) 超過 22% 軟提醒線（嚴禁一票否決）
+            t1 = tl.record_trade(
+                ticker="SMCI", entry_price=22.5, weight_pct=10.0, stop_price=20.8,
+                strategy="US_First2H", name="Super Micro", entry_date="2026-12-16",
+                source="AI", csv_path=csv_path,
+            )
+            tl.record_trade(
+                ticker="0100.HK", entry_price=201.8, weight_pct=13.5, stop_price=175.9,
+                strategy="波段", name="MINIMAX-W", entry_date="2026-12-16",
+                source="PERSONAL", csv_path=csv_path,
+            )
+            line_alert = tl.format_sector_overlap_digest_line(ledger_path=csv_path)
+            self.assertIn("⚠️ AI/算力/半導體 合計 23.5%", line_alert)
+            self.assertIn("嚴禁單因重疊一票否決", line_alert)
+
+            # 2) 平倉其中一筆後降回 13.5% (<=15%) -> 不輸出雜訊
+            tl.close_trade(t1["trade_id"], exit_price=25.4, exit_date="2026-12-18", csv_path=csv_path)
+            line_clean = tl.format_sector_overlap_digest_line(ledger_path=csv_path)
+            self.assertEqual(line_clean, "")
+
 
 if __name__ == "__main__":
     unittest.main()
