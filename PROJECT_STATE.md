@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-19 13:45 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-19 19:50 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-19 13:45 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-19 19:50 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **借鏡 `OpenByteInc/QuantDinger` 新增純 Python 零 Docker「1,000 次蒙特卡羅回撤壓力測試 ＋ 4 期滾動因子 IC 衰減體檢」（`backtest/monte_carlo_and_factor_health.py` -> `backtest/results/us_monte_carlo_20261219.csv` ＆ `us_factor_ic_health_20261219.csv`）＋ 完成 NY Fed 官方 740 日 SRF 流動性實證核查（零改動實盤規則）**：
+    - **1,000 次蒙特卡羅壓力測試（現行美股 Live 系統 `N=116` 筆，6 格等權）**：1,000 次自助重抽樣（Bootstrap）顯示 **2 年正回報機率高達 `96.3%`**（連最差 5% 分位仍正數 `+3.71%`，中位數 `+48.92%`），95% 壓力最大回撤為 `-17.59%`（洗牌）至 `-21.89%`（重抽樣，含現行半注縮放實盤約 `-14%~-17%`），95% 最壞連輸為 `9` 筆——統計確認系統具穩健真實正期望值而非偶發好運。
+    - **4 期半年滾動因子 IC 體檢（2,749 筆合資格美股事件）**：`LowATR`（低波幅／`ATR 2.5x` 配倉，全期 IC **`+0.096`**，近 6 月 OOS **`+0.155`**）與 **`📈 RS線近頂`（`RS98`）**（連續 3 期正超額 `H2 +0.10%` / `H3 +0.94%` / `H4 OOS +0.09%`）均維持健康無衰減；`RS63` 僅於高波震盪期呈短線均值回歸（由現行 `ATR 2.5x` 縮高波倉有效對沖）。
+    - **NY Fed 官方 740 日 Repo/SRF（`2024-01~2026-12-18`）Fact-Check**：確認 `12-18` 單日 `$1.002B`（MBS `$1.001B`）屬實，但全量實證顯示細額 `$0.5B–$5B` SRF 事件（`7` 次）後 `SPY` `T+15` 反而平均升 **`+2.69%`**（僅跌 1 次），全體 `>= $1B`（`13` 次）`T+10` 平均 `+0.96%` 略勝基準；帖文舉例屬 `$30B–$102B` 級別（且 `2026-02-17` 時現行 `S2` 已處紅燈停買），故依反過擬合鐵律零改動主系統。
   - **修補網頁手機端「每 10 秒自動刷新並跳離『🧠 個人習慣與利弊體檢』分頁」死循環漏洞（`radar_template.html` -> `index.html`）**：
     - 查明根因：`DOMContentLoaded` 會為曾查過但不在 `#my-custom-tbody` 內之單股啟動 10 秒輪詢，而 `checkCloudDeploymentNow` 卻對整份 HTML 搜尋 `data-ticker="XXX"` 誤判主榜單相同代號已完成，觸發每 10 秒無限 `window.location.replace` 強制重載；加上 `switchShowcaseView` 未持久化子分頁，導致每次重載即彈回 `🤖 AI 建議實戰`。
     - 已全面修補：① 移除載入時被動背景輪詢；② `checkCloudDeploymentNow` 改用 `DOMParser` 僅檢查 `#my-custom-tbody` 並僅於用戶停留在 `CUSTOM` 分頁時才自動刷新（睇緊其他分頁只顯示完成橫幅不打斷閱讀）；③ `switchShowcaseView` 新增 `localStorage` 記憶子分頁（`AI / PERSONAL / COMPARE / HABITS`）；④ 加入 `overscroll-behavior-y: contain` 減少手機誤觸下拉刷新。
