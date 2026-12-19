@@ -618,6 +618,18 @@ class TestLocalAdvisor(unittest.TestCase):
             self.assertEqual(mock_grok.call_count, 1)
             self.assertIn("持倉動態OCO止賺止損調整審核", mock_grok.call_args[0][0])
             self.assertIn("1240.00", mock_grok.call_args[0][1])
+            self.assertIn("待 Grok 核對富途現單", rows["COST"]["action"])
+
+        # 週六 05:30 早報必須明確標註「週六美股收市總結（週末休市・下週一開市前參考）」
+        sat_msg = la.build_morning_summary_telegram(
+            {"US": {"all_items": []}, "HK": {"all_items": []}},
+            equity_hkd=390_000.0,
+            cash_hkd=200_000.0,
+            spillover_lines=[],
+            check_earnings=False,
+            now_dt=datetime(2026, 12, 19, 5, 30, tzinfo=hk_tz),
+        )
+        self.assertIn("05:30 週六美股收市總結（週末休市・下週一開市前參考）", sat_msg)
 
 
 if __name__ == "__main__":

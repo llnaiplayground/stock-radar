@@ -371,13 +371,13 @@ def evaluate_holdings_traffic_light(
             triggers = list(triggers) + [dyn_oco["stage"]]
             if dyn_oco["direction"] == "UP":
                 action = (
-                    f"🚀 浮盈已達 {dyn_oco['gain_pct']:+.1f}% 企穩均線！【已自動通知 Grok 查新聞並出改單卡】"
-                    f"建議將富途 OCO 止賺上調至 {dyn_oco['new_tp']:.2f}、止損上移至 {dyn_oco['new_sl']:.2f} 鎖利+5%防回吐"
+                    f"🚀 浮盈已達 {dyn_oco['gain_pct']:+.1f}% 企穩均線！【⏳ 待 Grok 核對富途現單，以 Grok 回覆為準】"
+                    f"理論鎖利位：止賺 {dyn_oco['new_tp']:.2f}／止損 {dyn_oco['new_sl']:.2f}（鎖利+5%防回吐；若富途已改妥可忽略）"
                 )
             else:
                 action = (
-                    f"⚠️ 美股持倉滿3日破位/縮量轉弱（帳面 {dyn_oco['gain_pct']:+.1f}%）！【已自動通知 Grok 核對並出改單卡】"
-                    f"建議下調富途 OCO 止賺至 {dyn_oco['new_tp']:.2f} 趁反彈快閃脫身、止損收緊至 {dyn_oco['new_sl']:.2f}"
+                    f"⚠️ 美股持倉滿3日破位/縮量轉弱（帳面 {dyn_oco['gain_pct']:+.1f}%）！【⏳ 待 Grok 核對富途現單，以 Grok 回覆為準】"
+                    f"理論快閃位：止賺 {dyn_oco['new_tp']:.2f}／止損 {dyn_oco['new_sl']:.2f}（若富途已改妥可忽略）"
                 )
         elif below_mid and trend_ok:
             light, badge = "YELLOW", "🟡 黃燈回踩觀察"
@@ -955,8 +955,14 @@ def build_morning_summary_telegram(
     yel_n = sum(1 for r in rows if r["light"] == "YELLOW")
     grn_n = sum(1 for r in rows if r["light"] == "GREEN")
 
+    is_sat_morning = ref_dt.weekday() == 5
+    header_title = (
+        "🌅 【05:30 週六美股收市總結（週末休市・下週一開市前參考）】"
+        if is_sat_morning
+        else "🌅 【05:30 晨間美股收市總結 ＆ 今日港美部署早報】"
+    )
     lines = [
-        f"🌅 【05:30 晨間美股收市總結 ＆ 今日港美部署早報】",
+        header_title,
         f"🕒 {now_hk}",
         "━━━━━━━━━━━━━━",
         "🌎 【1. 隔夜美股對今日港股啟示（857日回測規律）】",

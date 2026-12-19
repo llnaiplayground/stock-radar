@@ -490,6 +490,12 @@ Trades_Today:
             self.assertIsNotNone(res)
             mock_trig.assert_called_once_with("update_radar.yml", mode="full")
 
+    def test_build_grok_decision_prompt_enforces_oco_check_and_no_silence(self):
+        prompt = gb.build_grok_decision_prompt("05:30 晨間美股收市總結與今日候選早報", "🚀 一階上調OCO GEV", "2026-12-19 05:30 HKT")
+        self.assertIn("一階上調OCO", prompt)
+        self.assertIn("富途 OCO 已到位免改", prompt)
+        self.assertIn("禁止靜默鐵律", prompt)
+
 
 if __name__ == "__main__":
     unittest.main()

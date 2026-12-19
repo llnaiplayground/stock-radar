@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-19 13:13 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-19 13:40 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-19 13:13 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-19 13:40 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **徹底根治「TG 催改 OCO、Grok 冇反應」口徑矛盾（確立 Grok 唯一改單決策權 ＋ 禁止靜默報平安鐵律 ＋ 週六早報休市標註，`local_advisor.py`、`grok_bridge.py`、`GROK_SYSTEM_PROMPT.md` `v3.6`、`tests/`）**：
+    - `local_advisor.py` 將 TG 動態 OCO 文案由「已通知出改單卡／建議即改」改為中性知會「`⏳ 待 Grok 核對富途現單，以 Grok 回覆為準（若富途已改妥可忽略）`」，避免本機在不知悉富途實盤掛單下誤催改單；同時於週六 `05:30` 早報自動改標為「`週六美股收市總結（週末休市・下週一開市前參考）`」。
+    - `grok_bridge.py`（`build_grok_decision_prompt`）與 `GROK_SYSTEM_PROMPT.md` 升級至 **`v3.6`**（自動經 Webhook 熱同步上 Grok）：消除早報內「已有雙單無須改單」與「動態 OCO 上調」自相矛盾，明確要求只要早報含 `一階／二階上調OCO` 或 `轉弱下調OCO` 即須核對富途實盤並逐隻寫明「`✅ 已到位免改`」或出 5 行改單卡；並新增「**禁止靜默鐵律**」——凡收到非 `20:30` 預備之 Webhook（含週六）一律必覆明確結論報平安。
   - **完成 JPMorgan 2027「33 隻價值股清單」全量 2 年零未來函數 `ATR 2.5x` 篩查，僅補入唯一達標非標普能源煉油股 `DINO` 入 `CUSTOM_US_WATCHLIST`（`daily_scanner.py`）**：
     - 清單中 21 隻標普 500 股已由系統自動覆蓋（當中 `BIIB` 勝率 `100%` / `PF 99.0`、`CVS` `75%` / `PF 3.31`、`NUE` `75%` / `PF 2.62` 及原已在觀察池之 `MSFT`、`KLAC`、`AVGO` 表現較佳；`UAL`、`AXP`、`COF`、`PCAR`、`LOW`、`COR`、`AON`、`KDP`、`OMC` 均 `PF < 1.0` 屬慢牛／價值陷阱）；其餘 12 隻標普外中盤股撇除 5 隻傳統銀行／電訊後，7 隻非銀行股實測僅 **`DINO`（HF Sinclair，煉油能源：`7` 筆勝率 `42.9%` / `PF 1.64` / 均 `+2.52%` / 2 年 `+139.0%`）**達標，剔除 `AR`、`SLGN`、`TRU`、`FA`、`VC`、`CE`；已將 `DINO` 加入 `CUSTOM_US_WATCHLIST` 觀察池分散非 AI 能源曝險（零改動核心策略參數與 `GROK_SYSTEM_PROMPT.md`）。
   - **正式落地「合併倉位同板塊 `>22%` 隱形重疊軟提醒（`v3.5`）」＋ 7 季官方 SEC Form 4（1,306 宗公開增持／1,880 筆事件）複驗現行 `ATR 2.5x + RS98` 系統 ＋ 完成 66 筆 Grok 否決全案解剖（`trade_ledger.py`、`daily_scanner.py`、`GROK_SYSTEM_PROMPT.md`、`tests/`）**：
