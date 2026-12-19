@@ -1,9 +1,11 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-19 12:00 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-19 13:13 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-19 12:00 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-19 13:13 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成 JPMorgan 2027「33 隻價值股清單」全量 2 年零未來函數 `ATR 2.5x` 篩查，僅補入唯一達標非標普能源煉油股 `DINO` 入 `CUSTOM_US_WATCHLIST`（`daily_scanner.py`）**：
+    - 清單中 21 隻標普 500 股已由系統自動覆蓋（當中 `BIIB` 勝率 `100%` / `PF 99.0`、`CVS` `75%` / `PF 3.31`、`NUE` `75%` / `PF 2.62` 及原已在觀察池之 `MSFT`、`KLAC`、`AVGO` 表現較佳；`UAL`、`AXP`、`COF`、`PCAR`、`LOW`、`COR`、`AON`、`KDP`、`OMC` 均 `PF < 1.0` 屬慢牛／價值陷阱）；其餘 12 隻標普外中盤股撇除 5 隻傳統銀行／電訊後，7 隻非銀行股實測僅 **`DINO`（HF Sinclair，煉油能源：`7` 筆勝率 `42.9%` / `PF 1.64` / 均 `+2.52%` / 2 年 `+139.0%`）**達標，剔除 `AR`、`SLGN`、`TRU`、`FA`、`VC`、`CE`；已將 `DINO` 加入 `CUSTOM_US_WATCHLIST` 觀察池分散非 AI 能源曝險（零改動核心策略參數與 `GROK_SYSTEM_PROMPT.md`）。
   - **正式落地「合併倉位同板塊 `>22%` 隱形重疊軟提醒（`v3.5`）」＋ 7 季官方 SEC Form 4（1,306 宗公開增持／1,880 筆事件）複驗現行 `ATR 2.5x + RS98` 系統 ＋ 完成 66 筆 Grok 否決全案解剖（`trade_ledger.py`、`daily_scanner.py`、`GROK_SYSTEM_PROMPT.md`、`tests/`）**：
     - **選項 2（板塊重疊軟提醒，嚴禁硬禁買）**：`trade_ledger.py` 新增 `format_sector_overlap_digest_line`（純百分比彙整 AI + 私人持有中非 ETF 倉位），並接入 `daily_scanner.py` `ai_digest.txt` 頂部摘要；`GROK_SYSTEM_PROMPT.md` 升級至 **`v3.5`**（自動熱同步至 Grok）：凡單一主題合併曝險 `>22%` 時（如現時 AI/算力/半導體 `28.2%`），嚴禁單因重疊一票否決（尊重 2 年回測 `SectorCap_Max2` 倒蝕教訓），改為醒目提示優先分散非重疊板塊或同板塊改半注（`0.5%` 風險）。
     - **選項 1（SEC Form 4 官方 7 季 2024Q3–2026Q1 零未來函數 `FILING_DATE` 複驗）**：於 `SPY >= 50MA` 全市場 1,880 筆合資格美股 `Stage 2 + RS63 + 貼20MA` 事件中，近 60 日有高層公開增持 `Code P >= $25k`（`92` 筆）之 `ATR 2.5x` OCO 勝率達 **`56.5%` / PF `1.64` / 均 `+1.62%`**，全面壓倒無增持組（`1,788` 筆：`47.0%` / PF `1.22` / `+0.62%`）；實盤模擬 OOS（`2025-11 ~ 2026-03`）表現亦倍增（`+13.88%` vs `+6.80%`，PF `1.86` vs `1.72`）。因 `+5` / `+12` / `+20` 權重在 IS 呈非單調波動，依反過擬合鐵律保留現行已上線之 `daily_scanner.py` `+12.0` 權重不硬調魔術數字。
