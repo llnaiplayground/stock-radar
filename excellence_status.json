@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-18 23:16 HKT",
+  "checked_at": "2026-12-19 09:43 HKT",
   "overall_status": "WARN",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -8,7 +8,7 @@
       "id": "holdings_sync",
       "label": "三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)",
       "status": "WARN",
-      "detail": "本機 ai_digest 差異(缺:['0100.HK', '6869.HK', 'SMCI']/多:['6078.HK', 'DUOL', 'SHAZ'])"
+      "detail": "雲端 Raw 尚未同步最新持倉(差:['0100.HK', '6869.HK', 'SMCI'])"
     },
     {
       "id": "data_freshness",
@@ -26,13 +26,13 @@
       "id": "cloud_actions",
       "label": "雲端 GitHub Actions 自動掃描健康度",
       "status": "PASS",
-      "detail": "離線快速檢查模式（已略過雲端查詢）"
+      "detail": "最近一次 Update Stock Radar 狀態正常 (in_progress)"
     },
     {
       "id": "local_bridge_sched",
-      "label": "本機 5 大橋樑金鑰與 Windows 背景排程",
+      "label": "本機橋樑與排程環境檢查",
       "status": "PASS",
-      "detail": "5 項金鑰與 6 項排程全綠燈（富途最後同步：2026-12-18）"
+      "detail": "雲端／非 Windows 執行環境（由 GitHub Secrets 託管）"
     },
     {
       "id": "ledger_health",
@@ -43,26 +43,26 @@
   ],
   "hygiene_checks": [
     {
-      "id": "token_hygiene",
-      "label": "GitHub Token 有效性與輪換衛生",
+      "id": "remote_raw_privacy",
+      "label": "雲端公開 Raw 檔案私隱零洩漏覆核",
       "status": "PASS",
-      "detail": "Token 有效（已啟用 8 日，下次建議輪換：52 日後）"
+      "detail": "線上 ai_digest.txt 與 live_signals.txt 均無金鑰、路徑或成本外洩"
     }
   ],
   "grok_scorecard": {
-    "total_logged": 64,
-    "pending_count": 57,
-    "buy_total": 5,
-    "buy_matured": 1,
-    "buy_win_rate_pct": 0.0,
-    "buy_avg_ret_pct": -4.03,
-    "buy_pf": 0.0,
-    "veto_total": 59,
-    "veto_matured": 6,
-    "veto_save_rate_pct": 83.3,
-    "veto_avg_post_ret_pct": -2.33,
+    "total_logged": 0,
+    "pending_count": 0,
+    "buy_total": 0,
+    "buy_matured": 0,
+    "buy_win_rate_pct": null,
+    "buy_avg_ret_pct": null,
+    "buy_pf": null,
+    "veto_total": 0,
+    "veto_matured": 0,
+    "veto_save_rate_pct": null,
+    "veto_avg_post_ret_pct": null,
     "missed_winners": [],
-    "summary_line": "累計歸檔 64 筆（待滿5日驗證 57 筆） ｜ ✅建議買入5日勝率 0.0% (均 -4.03%, PF 0.0) ｜ ❌否決真避雷率 83.3% (否決股後市均 -2.33%)"
+    "summary_line": "尚無 Grok 歸檔評語（完成 --setup-gist 綁定後，每次選股與否決將自動累積覆盤）"
   },
   "habit_audit": {
     "sample_size": {
@@ -91,22 +91,22 @@
         "id": "entry_chase_vs_pullback",
         "title": "高追 vs 貼線低吸實效",
         "status": "GOOD",
-        "metric": "貼線(<=5%): 7筆(+3.8%)｜延伸: 2筆｜高追(>10%): 2筆(+9.9%)",
+        "metric": "貼線(<=5%): 8筆(+3.4%)｜延伸: 2筆｜高追(>10%): 2筆(+9.9%)",
         "verdict": "買入位階大多貼近 20 日線或回踩承接區，未見過度追高失控。"
       },
       {
         "id": "regime_discipline",
         "title": "大市紅燈逆勢出手體檢",
-        "status": "GOOD",
-        "metric": "紅燈期私人逆勢開倉：0 筆",
-        "verdict": "未見於大市破 50 日線深度偏弱期大舉逆勢開私人重倉，大市防守紀律良好。"
+        "status": "WARN",
+        "metric": "紅燈私人出手 6 筆｜均倉 8.5%｜勝率 83%｜均 +3.4%",
+        "verdict": "於大市紅燈期間仍以平均 8.5% 倉位逆勢出手（高於 AI 紅燈 <=5% 半倉防守線）；雖暫錄正回報，但樣本尚少切忌誤當常態（慎防熊市反彈倖存者偏差）。"
       },
       {
         "id": "payoff_and_veto_pk",
         "title": "盈虧比・持倉節奏 ＆ 逆否決對賭",
         "status": "GOOD",
-        "metric": "盈虧比 2.48x（均賺 +11.4% / 均蝕 -4.6%）｜持倉日 贏6.0d vs 蝕3.3d｜逆Grok否決 2筆（2勝｜均+2.1%）",
-        "verdict": "目前已平倉賺幅表現健康（盈虧比 2.48x）；逆 Grok 否決自行買入 2 筆目前平均 +2.1%，持續追蹤誰眼光更準。"
+        "metric": "盈虧比 2.48x（均賺 +11.4% / 均蝕 -4.6%）｜持倉日 贏6.0d vs 蝕3.3d｜逆Grok否決 1筆（1勝｜均+2.7%）",
+        "verdict": "目前已平倉賺幅表現健康（盈虧比 2.48x）；逆 Grok 否決自行買入 1 筆目前平均 +2.7%，持續追蹤誰眼光更準。"
       },
       {
         "id": "sector_concentration",
@@ -118,13 +118,13 @@
     ],
     "strengths": [
       "止蝕執行力滿分（100% 持倉皆設硬止蝕，徹底避開虧損拖成死貨的散戶通病）。",
-      "貼 20 日線低吸勝效佳（7 筆貼線股平均回報 +3.8%）。",
+      "貼 20 日線低吸勝效佳（8 筆貼線股平均回報 +3.4%）。",
       "私人自主選股嗅覺敏銳（6 筆有價交易正報酬率達 83%，善捕焦點強勢股）。"
     ],
     "risks": [
       "私人注碼偏重（均倉 8.5% vs AI 6.4%，最大單筆風險 SHAZ 0.97%），遇急跌回撤會比 AI 放大。",
       "止蝕闊度兩極化（過緊(<2.5%): 6862.HK(-1.0%)；偏闊(>10%): SHAZ(-12.1%)、0100.HK(-12.8%)）：過緊易被開市噪音震走，偏闊須嚴格減注。",
-      "同板塊隱形重疊過高：AI/算力/半導體 合計佔總倉 28.2%（NXPI(AI 4.4%) + 0100.HK(PERSONAL 7.4%) + SMCI(AI 5.1%)），忌兩邊重覆買同一主題。"
+      "大市紅燈期私人仍用均倉 8.5% 逆勢出手（6 筆），慎防短線好彩掩蓋系統性風險。"
     ],
     "summary_line": "樣本 12 筆（私人 6 ／ AI 6，早期觀察<20筆）｜止蝕覆蓋 100%｜私人均倉 8.5% vs AI 6.4%｜重點：私人注碼偏重（均倉 8.5% vs AI 6.4%，最大單筆風險 SHAZ 0.97%），遇急跌回撤會比 AI 放大。"
   },
@@ -134,22 +134,22 @@
       "theme_title": "🕵️ 內部人與機構聰明錢",
       "full_name": "dgunning/edgartools",
       "html_url": "https://github.com/dgunning/edgartools",
-      "stars": 2954,
-      "pushed_at": "2026-12-11",
+      "stars": 2983,
+      "pushed_at": "2026-12-18",
       "description": "Read and analyze SEC EDGAR filings in Python. 10-K, 8-K, XBRL financials, Form 3/4/5, 13F, ADV — clean API, well-typed, MIT-licensed.",
-      "quality_score": 51.7,
+      "quality_score": 51.75,
       "complement": "於美股 VCP 突破前疊加 SEC Form 4 管理層真金白銀增持、13F 機構建倉或 8-K 公告訊號，過濾純技術假突破。",
       "backtest_idea": "可利用免 Key 官方 SEC EDGAR Form 4 內部人淨買入日期，疊加於 backtest/ 美股 RS63+VCP 訊號對比勝率與 PF 提升幅度。"
     },
     {
       "theme_id": "options_event_catalyst",
       "theme_title": "⚡ 期權異動與隱含波動率催化",
-      "full_name": "raeidsaqur/fast-vollib",
-      "html_url": "https://github.com/raeidsaqur/fast-vollib",
-      "stars": 38,
-      "pushed_at": "2026-12-11",
-      "description": "Fast-Vollib: Super Fast Kernel-Fused and Optimised Black-Scholes Implied Volatility Calculator for Options. Demo: https://people.maths.ox.ac.uk/saqur/research/fast-vollib-demo",
-      "quality_score": 32.8,
+      "full_name": "Aurokrishnaa/black-scholes-option-dashboard-aurokrishnaa",
+      "html_url": "https://github.com/Aurokrishnaa/black-scholes-option-dashboard-aurokrishnaa",
+      "stars": 63,
+      "pushed_at": "2026-12-18",
+      "description": "A professional Black-Scholes Option Pricing & Risk Analysis Dashboard built by Aurokrishnaa R L using Python and Streamlit. Includes Greeks, P&L, Sensitivity Heatmaps and Implied V",
+      "quality_score": 37.49,
       "complement": "提取美股期權鏈隱含波動率偏度（IV Skew）與異常成交，輔助 22:45 開市首 2H 波段選股與財報前避險。",
       "backtest_idea": "可結合期權 Put/Call IV 偏度或成交量比，於本地 501 隻美股快取回測 5 日短波段期望值。"
     },
@@ -158,10 +158,10 @@
       "theme_title": "🧭 大市波動率濾網與板塊輪動",
       "full_name": "ricequant/rqalpha",
       "html_url": "https://github.com/ricequant/rqalpha",
-      "stars": 6922,
+      "stars": 6935,
       "pushed_at": "2026-12-10",
       "description": "A extendable, replaceable Python algorithmic backtest && trading framework supporting multiple securities",
-      "quality_score": 57.9,
+      "quality_score": 57.91,
       "complement": "細化 SPY / 02800.HK 偏弱時的防守開關（如 VIX 波動率計算器或行業領先輪動），減少震盪市無謂止蝕。",
       "backtest_idea": "可直接在 857 日跨市場回測框架加入 VIX 波動率政權濾網（Regime Filter），檢驗最大回撤能否進一步收窄。"
     },
@@ -170,10 +170,10 @@
       "theme_title": "🛡️ 多因子驗證與動態倉位風控",
       "full_name": "r2m-ai/trading-bot",
       "html_url": "https://github.com/r2m-ai/trading-bot",
-      "stars": 98,
+      "stars": 92,
       "pushed_at": "2026-11-20",
       "description": "Multi-agent macro trading bot: multi-factor stock scoring, momentum portfolio construction, backtesting vs SPY/Nasdaq, and live Alpaca execution.",
-      "quality_score": 44.41,
+      "quality_score": 44.14,
       "complement": "引入因子有效性（IC / IR）衰減檢驗與組合風險配置，持續監察現有 RS63 / 四關因子有否退化並優化移動止賺。",
       "backtest_idea": "可於 dual_track_backtest.py 加入滾動因子 IC 檢驗與 ATR 動態移動止賺對比實證。"
     }
