@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-19 13:40 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-19 13:45 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-19 13:40 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-19 13:45 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **修補網頁手機端「每 10 秒自動刷新並跳離『🧠 個人習慣與利弊體檢』分頁」死循環漏洞（`radar_template.html` -> `index.html`）**：
+    - 查明根因：`DOMContentLoaded` 會為曾查過但不在 `#my-custom-tbody` 內之單股啟動 10 秒輪詢，而 `checkCloudDeploymentNow` 卻對整份 HTML 搜尋 `data-ticker="XXX"` 誤判主榜單相同代號已完成，觸發每 10 秒無限 `window.location.replace` 強制重載；加上 `switchShowcaseView` 未持久化子分頁，導致每次重載即彈回 `🤖 AI 建議實戰`。
+    - 已全面修補：① 移除載入時被動背景輪詢；② `checkCloudDeploymentNow` 改用 `DOMParser` 僅檢查 `#my-custom-tbody` 並僅於用戶停留在 `CUSTOM` 分頁時才自動刷新（睇緊其他分頁只顯示完成橫幅不打斷閱讀）；③ `switchShowcaseView` 新增 `localStorage` 記憶子分頁（`AI / PERSONAL / COMPARE / HABITS`）；④ 加入 `overscroll-behavior-y: contain` 減少手機誤觸下拉刷新。
   - **徹底根治「TG 催改 OCO、Grok 冇反應」口徑矛盾（確立 Grok 唯一改單決策權 ＋ 禁止靜默報平安鐵律 ＋ 週六早報休市標註，`local_advisor.py`、`grok_bridge.py`、`GROK_SYSTEM_PROMPT.md` `v3.6`、`tests/`）**：
     - `local_advisor.py` 將 TG 動態 OCO 文案由「已通知出改單卡／建議即改」改為中性知會「`⏳ 待 Grok 核對富途現單，以 Grok 回覆為準（若富途已改妥可忽略）`」，避免本機在不知悉富途實盤掛單下誤催改單；同時於週六 `05:30` 早報自動改標為「`週六美股收市總結（週末休市・下週一開市前參考）`」。
     - `grok_bridge.py`（`build_grok_decision_prompt`）與 `GROK_SYSTEM_PROMPT.md` 升級至 **`v3.6`**（自動經 Webhook 熱同步上 Grok）：消除早報內「已有雙單無須改單」與「動態 OCO 上調」自相矛盾，明確要求只要早報含 `一階／二階上調OCO` 或 `轉弱下調OCO` 即須核對富途實盤並逐隻寫明「`✅ 已到位免改`」或出 5 行改單卡；並新增「**禁止靜默鐵律**」——凡收到非 `20:30` 預備之 Webhook（含週六）一律必覆明確結論報平安。

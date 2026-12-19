@@ -6,13 +6,14 @@
     <title>Stock-Radar 港美股雙軌技術工作台</title>
     <style>
         * { box-sizing: border-box; }
-        html { scroll-behavior: smooth; }
+        html { scroll-behavior: smooth; overscroll-behavior-y: contain; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
             background: #0d1117;
             color: #c9d1d9;
             margin: 0;
             padding: 10px 14px 24px;
+            overscroll-behavior-y: contain;
         }
         .container { max-width: 1380px; margin: 0 auto; }
 
@@ -1087,6 +1088,7 @@ const ADMIN_KEY_STORAGE = "stock_radar_admin_key_v1";
 const MY_TICKERS_STORAGE = "stock_radar_my_tickers_v1";
 const WATCHLIST_STORAGE = "radar_watchlist_v1";
 const TAB_PREF_KEY = "stock_radar_tab_v3";
+const SHOWCASE_VIEW_PREF_KEY = "stock_radar_showcase_view_v1";
 const ENCRYPTED_FRIEND_STATS = __ENCRYPTED_STATS_JSON__;
 const ENCRYPTED_ADMIN_HOLDINGS = __ENCRYPTED_HOLDINGS_JSON__;
 
@@ -1390,6 +1392,7 @@ function renderUnifiedWatchlistView() {
 /* 主分頁與篩選切換 */
 function switchShowcaseView(mode) {
     const valid = ["AI", "PERSONAL", "COMPARE", "HABITS"].includes(mode) ? mode : "AI";
+    try { localStorage.setItem(SHOWCASE_VIEW_PREF_KEY, valid); } catch (e) {}
     ["AI", "PERSONAL", "COMPARE", "HABITS"].forEach(m => {
         const pane = document.getElementById("sc-pane-" + m);
         const btn = document.getElementById("sc-btn-" + m);
@@ -2135,10 +2138,21 @@ async function checkCloudDeploymentNow(targetTickers) {
         const resp = await fetch(`${window.location.pathname}?nocache=${Date.now()}`, { cache: "no-store" });
         if (!resp.ok) return false;
         const htmlText = await resp.text();
-        if (targets.every(tk => htmlText.includes(`data-ticker="${tk}"`))) {
+        // 嚴格僅比對遠端 #my-custom-tbody 內嘅單股查詢列，杜絕誤判主榜單相同代號觸發每 10 秒無限刷新死循環
+        const doc = new DOMParser().parseFromString(htmlText, "text/html");
+        const remoteCustom = new Set();
+        doc.querySelectorAll("#my-custom-tbody .my-custom-item").forEach(el => {
+            const tk = normalizeTickerStandard(el.getAttribute("data-ticker") || "");
+            if (tk) remoteCustom.add(tk);
+        });
+        if (targets.every(tk => remoteCustom.has(normalizeTickerStandard(tk)))) {
             if (activePollTimer) { clearInterval(activePollTimer); activePollTimer = null; }
-            showStatus(`✅ 雲端計算完成（<b>${targets.join(", ")}</b>），正在刷新...`, "#3fb950");
-            setTimeout(() => window.location.replace(`${window.location.pathname}?v=${Date.now()}`), 500);
+            if (currentTab === "CUSTOM") {
+                showStatus(`✅ 雲端計算完成（<b>${targets.join(", ")}</b>），正在刷新...`, "#3fb950");
+                setTimeout(() => window.location.replace(`${window.location.pathname}?v=${Date.now()}`), 500);
+            } else {
+                showStatus(`✅ 雲端單股查詢已完成（<b>${targets.join(", ")}</b>），切回「單股即時查詢」刷新即可查看（不打斷你現正閱讀嘅頁面）。`, "#3fb950");
+            }
             return true;
         }
     } catch (e) {}
@@ -2468,10 +2482,11 @@ window.addEventListener("DOMContentLoaded", async () => {
         switchTab("US");
     }
 
-    const missingOnLoad = getMyTickers().filter(tk => !getRenderedCustomTickersSet().has(tk));
-    if (missingOnLoad.length > 0) {
-        startSmartDeploymentPoller(missingOnLoad);
+    const savedScView = localStorage.getItem(SHOWCASE_VIEW_PREF_KEY);
+    if (savedScView && ["AI", "PERSONAL", "COMPARE", "HABITS"].includes(savedScView)) {
+        switchShowcaseView(savedScView);
     }
+    // 僅於用戶主動提交單股查詢時啟動輪詢，頁面載入不再被動於背景自動觸發刷新打斷閱讀
 });
 </script>
 </body>

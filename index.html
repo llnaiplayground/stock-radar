@@ -6,13 +6,14 @@
     <title>Stock-Radar 港美股雙軌技術工作台</title>
     <style>
         * { box-sizing: border-box; }
-        html { scroll-behavior: smooth; }
+        html { scroll-behavior: smooth; overscroll-behavior-y: contain; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
             background: #0d1117;
             color: #c9d1d9;
             margin: 0;
             padding: 10px 14px 24px;
+            overscroll-behavior-y: contain;
         }
         .container { max-width: 1380px; margin: 0 auto; }
 
@@ -871,7 +872,7 @@
         <span class="weather-pill weather-warn">🇭🇰 02800.HK 22.04 [🔴深度偏弱(跌穿50日線 -6.2%｜暫停日線新倉留現金)]</span>
     </div>
     
-                <span class="brand-time">更新：2026-12-19 09:06 HKT</span>
+                <span class="brand-time">更新：2026-12-19 13:44 HKT</span>
             </div>
             <div class="header-actions">
                 <a href="guide.html" class="btn-guide">📘 新手教學</a>
@@ -889,7 +890,7 @@
                     <button type="button" class="more-item" onclick="togglePanel('token-panel'); closeMoreMenu();">🔑 金鑰與持倉同步設定</button>
                     <button type="button" class="more-item" id="btn-admin-panel" style="display:none; color:#e3b341;" onclick="togglePanel('admin-panel'); closeMoreMenu();">👑 查詢統計與分享後台</button>
                     <button type="button" class="more-item btn-sec-pass" onclick="togglePanel('security-panel'); closeMoreMenu();">🛡️ 安全體檢：通過 (0 風險)</button>
-                    <button type="button" class="more-item btn-sec-warn" onclick="togglePanel('excellence-panel'); closeMoreMenu();">🔭 系統 QA ＆ 開源雷達：有提醒</button>
+                    <button type="button" class="more-item btn-sec-pass" onclick="togglePanel('excellence-panel'); closeMoreMenu();">🔭 系統 QA ＆ 開源雷達：正常</button>
                 </div>
             </div>
         </div>
@@ -979,7 +980,7 @@
 
         <div id="security-panel" class="info-panel">
             <div class="info-panel-head">
-                <b style="color:#f0f6fc;">🛡️ 公開倉庫安全體檢報告（2026-12-19 09:06 HKT）</b>
+                <b style="color:#f0f6fc;">🛡️ 公開倉庫安全體檢報告（2026-12-19 13:40 HKT）</b>
                 <button type="button" class="btn-close-panel" onclick="togglePanel('security-panel')">✕ 關閉</button>
             </div>
             <ul style="margin:4px 0 0 18px; padding:0; color:#c9d1d9;">
@@ -1009,7 +1010,7 @@
                 <b style="color:#f0f6fc;">🔭 精益求精：AI 跨工具協調 QA ＆ 開源投資新角度雷達</b>
                 <button type="button" class="btn-close-panel" onclick="togglePanel('excellence-panel')">✕ 關閉</button>
             </div>
-            <div style='font-size:0.82rem; color:#79c0ff; font-weight:700; margin-top:2px;'>🤝 AI 工具溝通協調 ＆ 動態保安衛生（2026-12-19 09:05 HKT）</div><ul style='margin:6px 0 12px 18px; padding:0; color:#c9d1d9; font-size:0.81rem;'><li style='margin-bottom:4px;'>⚠️ <b>三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)</b>：本機 ai_digest 差異(缺:[&#x27;0100.HK&#x27;, &#x27;6869.HK&#x27;, &#x27;SMCI&#x27;]/多:[&#x27;6078.HK&#x27;, &#x27;DUOL&#x27;, &#x27;SHAZ&#x27;])；雲端 Raw 尚未同步最新持倉(差:[&#x27;0100.HK&#x27;, &#x27;6869.HK&#x27;, &#x27;SMCI&#x27;])</li><li style='margin-bottom:4px;'>✅ <b>行情快取與 AI 摘要時效性</b>：港美日線快取處於有效期內（門檻 &lt;= 32h）</li><li style='margin-bottom:4px;'>✅ <b>Python ⇄ Grok 決策契約與策略紀律對齊</b>：即食位標籤、新聞一票否決、最低回報換馬、FUTU_SYNC 及停用港股短炒 TG 全數對齊</li><li style='margin-bottom:4px;'>✅ <b>雲端 GitHub Actions 自動掃描健康度</b>：最近一次 Update Stock Radar 狀態正常 (success)</li><li style='margin-bottom:4px;'>✅ <b>本機 5 大橋樑金鑰與 Windows 背景排程</b>：5 項金鑰與 6 項排程全綠燈（富途最後同步：2026-12-19）</li><li style='margin-bottom:4px;'>✅ <b>實戰帳本與策略表現追蹤</b>：帳本結構正常（記錄在案：持倉中 8 筆｜已結算 4 筆）</li><li style='margin-bottom:4px;'>✅ <b>雲端公開 Raw 檔案私隱零洩漏覆核</b>：線上 ai_digest.txt 與 live_signals.txt 均無金鑰、路徑或成本外洩</li><li style='margin-bottom:4px;'>✅ <b>GitHub Token 有效性與輪換衛生</b>：Token 有效（已啟用 9 日，下次建議輪換：51 日後，API 剩餘額度 4997/5000）</li></ul><div style='padding:8px 11px; margin-bottom:11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'><div style='font-size:0.8rem; color:#58a6ff; font-weight:700;'>🎯 Grok 選股勝率 ＆ 否決避雷成績表（5日驗證）</div><div style='font-size:0.78rem; color:#c9d1d9; margin-top:3px;'>累計歸檔 66 筆（待滿5日驗證 43 筆） ｜ ✅建議買入5日勝率 33.3% (均 +1.05%, PF 1.39) ｜ ❌否決真避雷率 65.0% (否決股後市均 -0.90%)</div><div style='font-size:0.76rem; color:#f0883e; margin-top:4px;'>⚠️ 疑似錯殺牛股檢討：AVGO (+6.4% · ORDERBOOK)、WAT (+5.1% · REGIME)</div></div><div style='padding:8px 11px; margin-bottom:11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'><div style='font-size:0.8rem; color:#d2a8ff; font-weight:700;'>🧠 個人買賣習慣與利弊體檢（0 Token）</div><div style='font-size:0.78rem; color:#c9d1d9; margin-top:3px;'>樣本 12 筆（私人 6 ／ AI 6，早期觀察&lt;20筆）｜止蝕覆蓋 100%｜私人均倉 8.5% vs AI 6.4%｜重點：私人注碼偏重（均倉 8.5% vs AI 6.4%，最大單筆風險 SHAZ 0.97%），遇急跌回撤會比 AI 放大。</div><div style='font-size:0.75rem; color:#3fb950; margin-top:3px;'>✅ 止蝕執行力滿分（100% 持倉皆設硬止蝕，徹底避開虧損拖成死貨的散戶通病）。</div><div style='font-size:0.75rem; color:#3fb950; margin-top:3px;'>✅ 貼 20 日線低吸勝效佳（8 筆貼線股平均回報 +4.2%）。</div><div style='font-size:0.75rem; color:#d29922; margin-top:3px;'>⚠️ 私人注碼偏重（均倉 8.5% vs AI 6.4%，最大單筆風險 SHAZ 0.97%），遇急跌回撤會比 AI 放大。</div><div style='font-size:0.75rem; color:#d29922; margin-top:3px;'>⚠️ 止蝕闊度兩極化（過緊(&lt;2.5%): 6862.HK(-1.0%)；偏闊(&gt;10%): SHAZ(-12.1%)、0100.HK(-12.8%)）：過緊易被開市噪音震走，偏闊須嚴格減注。</div></div><div style='font-size:0.82rem; color:#d2a8ff; font-weight:700; margin-bottom:6px;'>🔭 GitHub 開源投資新角度精選（0 Token 挖掘 · 須經本機回測實證方入實盤）</div><div style='display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:8px;'><div style='padding:9px 11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'><div style='display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;'><span style='font-size:0.78rem; color:#79c0ff; font-weight:600;'>🕵️ 內部人與機構聰明錢</span><span style='font-size:0.74rem; color:#8b949e;'>⭐ 2,983 · 更新 2026-12-18</span></div><div style='margin:4px 0;'><a href='https://github.com/dgunning/edgartools' target='_blank' rel='noopener noreferrer' style='color:#58a6ff; font-weight:700; font-size:0.86rem; text-decoration:none;'>dgunning/edgartools ↗</a></div><div style='font-size:0.78rem; color:#c9d1d9; margin-bottom:5px;'>Read and analyze SEC EDGAR filings in Python. 10-K, 8-K, XBRL financials, Form 3/4/5, 13F, ADV — clean API, well-typed, MIT-licensed.</div><div style='font-size:0.76rem; color:#3fb950;'>💡 <b>互補角度</b>：於美股 VCP 突破前疊加 SEC Form 4 管理層真金白銀增持、13F 機構建倉或 8-K 公告訊號，過濾純技術假突破。</div><div style='font-size:0.75rem; color:#8b949e; margin-top:2px;'>🧪 <b>實證方案</b>：可利用免 Key 官方 SEC EDGAR Form 4 內部人淨買入日期，疊加於 backtest/ 美股 RS63+VCP 訊號對比勝率與 PF 提升幅度。</div></div><div style='padding:9px 11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'><div style='display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;'><span style='font-size:0.78rem; color:#79c0ff; font-weight:600;'>⚡ 期權異動與隱含波動率催化</span><span style='font-size:0.74rem; color:#8b949e;'>⭐ 63 · 更新 2026-12-18</span></div><div style='margin:4px 0;'><a href='https://github.com/Aurokrishnaa/black-scholes-option-dashboard-aurokrishnaa' target='_blank' rel='noopener noreferrer' style='color:#58a6ff; font-weight:700; font-size:0.86rem; text-decoration:none;'>Aurokrishnaa/black-scholes-option-dashboard-aurokrishnaa ↗</a></div><div style='font-size:0.78rem; color:#c9d1d9; margin-bottom:5px;'>A professional Black-Scholes Option Pricing &amp; Risk Analysis Dashboard built by Aurokrishnaa R L using Python and Streamlit. Includes Greeks, P&amp;L, Sensitivity Heatmaps and Implied V</div><div style='font-size:0.76rem; color:#3fb950;'>💡 <b>互補角度</b>：提取美股期權鏈隱含波動率偏度（IV Skew）與異常成交，輔助 22:45 開市首 2H 波段選股與財報前避險。</div><div style='font-size:0.75rem; color:#8b949e; margin-top:2px;'>🧪 <b>實證方案</b>：可結合期權 Put/Call IV 偏度或成交量比，於本地 501 隻美股快取回測 5 日短波段期望值。</div></div><div style='padding:9px 11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'><div style='display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;'><span style='font-size:0.78rem; color:#79c0ff; font-weight:600;'>🧭 大市波動率濾網與板塊輪動</span><span style='font-size:0.74rem; color:#8b949e;'>⭐ 6,935 · 更新 2026-12-10</span></div><div style='margin:4px 0;'><a href='https://github.com/ricequant/rqalpha' target='_blank' rel='noopener noreferrer' style='color:#58a6ff; font-weight:700; font-size:0.86rem; text-decoration:none;'>ricequant/rqalpha ↗</a></div><div style='font-size:0.78rem; color:#c9d1d9; margin-bottom:5px;'>A extendable, replaceable Python algorithmic backtest &amp;&amp; trading framework supporting multiple securities</div><div style='font-size:0.76rem; color:#3fb950;'>💡 <b>互補角度</b>：細化 SPY / 02800.HK 偏弱時的防守開關（如 VIX 波動率計算器或行業領先輪動），減少震盪市無謂止蝕。</div><div style='font-size:0.75rem; color:#8b949e; margin-top:2px;'>🧪 <b>實證方案</b>：可直接在 857 日跨市場回測框架加入 VIX 波動率政權濾網（Regime Filter），檢驗最大回撤能否進一步收窄。</div></div><div style='padding:9px 11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'><div style='display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;'><span style='font-size:0.78rem; color:#79c0ff; font-weight:600;'>🛡️ 多因子驗證與動態倉位風控</span><span style='font-size:0.74rem; color:#8b949e;'>⭐ 92 · 更新 2026-11-20</span></div><div style='margin:4px 0;'><a href='https://github.com/r2m-ai/trading-bot' target='_blank' rel='noopener noreferrer' style='color:#58a6ff; font-weight:700; font-size:0.86rem; text-decoration:none;'>r2m-ai/trading-bot ↗</a></div><div style='font-size:0.78rem; color:#c9d1d9; margin-bottom:5px;'>Multi-agent macro trading bot: multi-factor stock scoring, momentum portfolio construction, backtesting vs SPY/Nasdaq, and live Alpaca execution.</div><div style='font-size:0.76rem; color:#3fb950;'>💡 <b>互補角度</b>：引入因子有效性（IC / IR）衰減檢驗與組合風險配置，持續監察現有 RS63 / 四關因子有否退化並優化移動止賺。</div><div style='font-size:0.75rem; color:#8b949e; margin-top:2px;'>🧪 <b>實證方案</b>：可於 dual_track_backtest.py 加入滾動因子 IC 檢驗與 ATR 動態移動止賺對比實證。</div></div></div>
+            <div style='font-size:0.82rem; color:#79c0ff; font-weight:700; margin-top:2px;'>🤝 AI 工具溝通協調 ＆ 動態保安衛生（2026-12-19 11:19 HKT）</div><ul style='margin:6px 0 12px 18px; padding:0; color:#c9d1d9; font-size:0.81rem;'><li style='margin-bottom:4px;'>✅ <b>三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)</b>：全數 10 隻港美持倉於本機與雲端完全對齊</li><li style='margin-bottom:4px;'>✅ <b>行情快取與 AI 摘要時效性</b>：港美日線快取處於有效期內（門檻 &lt;= 32h）</li><li style='margin-bottom:4px;'>✅ <b>Python ⇄ Grok 決策契約與策略紀律對齊</b>：即食位標籤、新聞一票否決、最低回報換馬、FUTU_SYNC 及停用港股短炒 TG 全數對齊</li><li style='margin-bottom:4px;'>✅ <b>雲端 GitHub Actions 自動掃描健康度</b>：最近一次 Update Stock Radar 狀態正常 (success)</li><li style='margin-bottom:4px;'>✅ <b>本機 5 大橋樑金鑰與 Windows 背景排程</b>：5 項金鑰與 6 項排程全綠燈（富途最後同步：2026-12-19）</li><li style='margin-bottom:4px;'>✅ <b>實戰帳本與策略表現追蹤</b>：帳本結構正常（記錄在案：持倉中 8 筆｜已結算 4 筆）</li><li style='margin-bottom:4px;'>✅ <b>雲端公開 Raw 檔案私隱零洩漏覆核</b>：線上 ai_digest.txt 與 live_signals.txt 均無金鑰、路徑或成本外洩</li><li style='margin-bottom:4px;'>✅ <b>GitHub Token 有效性與輪換衛生</b>：Token 有效（已啟用 9 日，下次建議輪換：51 日後，API 剩餘額度 4986/5000）</li></ul><div style='padding:8px 11px; margin-bottom:11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'><div style='font-size:0.8rem; color:#58a6ff; font-weight:700;'>🎯 Grok 選股勝率 ＆ 否決避雷成績表（5日驗證）</div><div style='font-size:0.78rem; color:#c9d1d9; margin-top:3px;'>累計歸檔 66 筆（待滿5日驗證 43 筆） ｜ ✅建議買入5日勝率 33.3% (均 +2.73%, PF 2.7) ｜ ❌否決真避雷率 50.0% (否決股後市均 +0.33%)</div><div style='font-size:0.76rem; color:#f0883e; margin-top:4px;'>⚠️ 疑似錯殺牛股檢討：CSCO (+7.2% · ORDERBOOK)、AVGO (+7.0% · ORDERBOOK)</div></div><div style='padding:8px 11px; margin-bottom:11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'><div style='font-size:0.8rem; color:#d2a8ff; font-weight:700;'>🧠 個人買賣習慣與利弊體檢（0 Token）</div><div style='font-size:0.78rem; color:#c9d1d9; margin-top:3px;'>樣本 12 筆（私人 6 ／ AI 6，早期觀察&lt;20筆）｜止蝕覆蓋 100%｜私人均倉 8.5% vs AI 6.4%｜重點：私人注碼偏重（均倉 8.5% vs AI 6.4%，最大單筆風險 SHAZ 0.97%），遇急跌回撤會比 AI 放大。</div><div style='font-size:0.75rem; color:#3fb950; margin-top:3px;'>✅ 止蝕執行力滿分（100% 持倉皆設硬止蝕，徹底避開虧損拖成死貨的散戶通病）。</div><div style='font-size:0.75rem; color:#3fb950; margin-top:3px;'>✅ 貼 20 日線低吸勝效佳（8 筆貼線股平均回報 +4.2%）。</div><div style='font-size:0.75rem; color:#d29922; margin-top:3px;'>⚠️ 私人注碼偏重（均倉 8.5% vs AI 6.4%，最大單筆風險 SHAZ 0.97%），遇急跌回撤會比 AI 放大。</div><div style='font-size:0.75rem; color:#d29922; margin-top:3px;'>⚠️ 止蝕闊度兩極化（過緊(&lt;2.5%): 6862.HK(-1.0%)；偏闊(&gt;10%): SHAZ(-12.1%)、0100.HK(-12.8%)）：過緊易被開市噪音震走，偏闊須嚴格減注。</div></div><div style='font-size:0.82rem; color:#d2a8ff; font-weight:700; margin-bottom:6px;'>🔭 GitHub 開源投資新角度精選（0 Token 挖掘 · 須經本機回測實證方入實盤）</div><div style='display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:8px;'><div style='padding:9px 11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'><div style='display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;'><span style='font-size:0.78rem; color:#79c0ff; font-weight:600;'>🕵️ 內部人與機構聰明錢</span><span style='font-size:0.74rem; color:#8b949e;'>⭐ 2,983 · 更新 2026-12-18</span></div><div style='margin:4px 0;'><a href='https://github.com/dgunning/edgartools' target='_blank' rel='noopener noreferrer' style='color:#58a6ff; font-weight:700; font-size:0.86rem; text-decoration:none;'>dgunning/edgartools ↗</a></div><div style='font-size:0.78rem; color:#c9d1d9; margin-bottom:5px;'>Read and analyze SEC EDGAR filings in Python. 10-K, 8-K, XBRL financials, Form 3/4/5, 13F, ADV — clean API, well-typed, MIT-licensed.</div><div style='font-size:0.76rem; color:#3fb950;'>💡 <b>互補角度</b>：於美股 VCP 突破前疊加 SEC Form 4 管理層真金白銀增持、13F 機構建倉或 8-K 公告訊號，過濾純技術假突破。</div><div style='font-size:0.75rem; color:#8b949e; margin-top:2px;'>🧪 <b>實證方案</b>：可利用免 Key 官方 SEC EDGAR Form 4 內部人淨買入日期，疊加於 backtest/ 美股 RS63+VCP 訊號對比勝率與 PF 提升幅度。</div></div><div style='padding:9px 11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'><div style='display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;'><span style='font-size:0.78rem; color:#79c0ff; font-weight:600;'>⚡ 期權異動與隱含波動率催化</span><span style='font-size:0.74rem; color:#8b949e;'>⭐ 63 · 更新 2026-12-18</span></div><div style='margin:4px 0;'><a href='https://github.com/Aurokrishnaa/black-scholes-option-dashboard-aurokrishnaa' target='_blank' rel='noopener noreferrer' style='color:#58a6ff; font-weight:700; font-size:0.86rem; text-decoration:none;'>Aurokrishnaa/black-scholes-option-dashboard-aurokrishnaa ↗</a></div><div style='font-size:0.78rem; color:#c9d1d9; margin-bottom:5px;'>A professional Black-Scholes Option Pricing &amp; Risk Analysis Dashboard built by Aurokrishnaa R L using Python and Streamlit. Includes Greeks, P&amp;L, Sensitivity Heatmaps and Implied V</div><div style='font-size:0.76rem; color:#3fb950;'>💡 <b>互補角度</b>：提取美股期權鏈隱含波動率偏度（IV Skew）與異常成交，輔助 22:45 開市首 2H 波段選股與財報前避險。</div><div style='font-size:0.75rem; color:#8b949e; margin-top:2px;'>🧪 <b>實證方案</b>：可結合期權 Put/Call IV 偏度或成交量比，於本地 501 隻美股快取回測 5 日短波段期望值。</div></div><div style='padding:9px 11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'><div style='display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;'><span style='font-size:0.78rem; color:#79c0ff; font-weight:600;'>🧭 大市波動率濾網與板塊輪動</span><span style='font-size:0.74rem; color:#8b949e;'>⭐ 6,935 · 更新 2026-12-10</span></div><div style='margin:4px 0;'><a href='https://github.com/ricequant/rqalpha' target='_blank' rel='noopener noreferrer' style='color:#58a6ff; font-weight:700; font-size:0.86rem; text-decoration:none;'>ricequant/rqalpha ↗</a></div><div style='font-size:0.78rem; color:#c9d1d9; margin-bottom:5px;'>A extendable, replaceable Python algorithmic backtest &amp;&amp; trading framework supporting multiple securities</div><div style='font-size:0.76rem; color:#3fb950;'>💡 <b>互補角度</b>：細化 SPY / 02800.HK 偏弱時的防守開關（如 VIX 波動率計算器或行業領先輪動），減少震盪市無謂止蝕。</div><div style='font-size:0.75rem; color:#8b949e; margin-top:2px;'>🧪 <b>實證方案</b>：可直接在 857 日跨市場回測框架加入 VIX 波動率政權濾網（Regime Filter），檢驗最大回撤能否進一步收窄。</div></div><div style='padding:9px 11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'><div style='display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;'><span style='font-size:0.78rem; color:#79c0ff; font-weight:600;'>🛡️ 多因子驗證與動態倉位風控</span><span style='font-size:0.74rem; color:#8b949e;'>⭐ 92 · 更新 2026-11-20</span></div><div style='margin:4px 0;'><a href='https://github.com/r2m-ai/trading-bot' target='_blank' rel='noopener noreferrer' style='color:#58a6ff; font-weight:700; font-size:0.86rem; text-decoration:none;'>r2m-ai/trading-bot ↗</a></div><div style='font-size:0.78rem; color:#c9d1d9; margin-bottom:5px;'>Multi-agent macro trading bot: multi-factor stock scoring, momentum portfolio construction, backtesting vs SPY/Nasdaq, and live Alpaca execution.</div><div style='font-size:0.76rem; color:#3fb950;'>💡 <b>互補角度</b>：引入因子有效性（IC / IR）衰減檢驗與組合風險配置，持續監察現有 RS63 / 四關因子有否退化並優化移動止賺。</div><div style='font-size:0.75rem; color:#8b949e; margin-top:2px;'>🧪 <b>實證方案</b>：可於 dual_track_backtest.py 加入滾動因子 IC 檢驗與 ATR 動態移動止賺對比實證。</div></div></div>
         </div>
     </header>
 
@@ -1022,7 +1023,7 @@
         <div class="intraday-ai-head">
             <div class="intraday-ai-title">
                 <span>📊 實戰成績檢討（預設僅展示 🤖 AI 建議買入）</span>
-                <span class="update-tag">更新：2026-12-19 09:06 HKT｜僅展示倉位%與盈虧%</span>
+                <span class="update-tag">更新：2026-12-19 13:44 HKT｜僅展示倉位%與盈虧%</span>
             </div>
             <span class="update-tag">AI vs 私人分帳獨立統計</span>
         </div>
@@ -4618,6 +4619,7 @@ const ADMIN_KEY_STORAGE = "stock_radar_admin_key_v1";
 const MY_TICKERS_STORAGE = "stock_radar_my_tickers_v1";
 const WATCHLIST_STORAGE = "radar_watchlist_v1";
 const TAB_PREF_KEY = "stock_radar_tab_v3";
+const SHOWCASE_VIEW_PREF_KEY = "stock_radar_showcase_view_v1";
 const ENCRYPTED_FRIEND_STATS = {"v": 1, "alg": "AES-256-GCM-PBKDF2", "iter": 100000, "salt": "W2bD0b71R7t7IHRyyU+4yQ==", "iv": "j531CKnWt0qh3CG8", "ct": "lGgzsevZSfdlQQ0JReJl8KSD/ud6mcQEX2UgxEc5K//gCq+90DYql4Q8wozp9GEZ8VSY7ZDsmyzGdSUREYcyGcG4O3fN4twdXzGaeZ+zY71cASha1ByZBUx00w0yxq/9eRxp7tdTZItVIzCgVMPlHXiaPBN5DcDM1ZI95uRBG7c7rB+39dWIDN6xq+1HObLKfQjT420WaxXDhOGwL0r1U0Lol0e1suO9jE3P+iP5jwfSjFpAgdgtjOEHYzH6YmrpIOt63CQenKB+vyYNLifB/swWGZRHjJ0/vB4x/9gDlh3lmUDNswCvHOT+BRhvMehP0eDSXxYKE/RDQGE45EGCchQvxREP/Vy8AjahEb/Ud0JBrhapRoj1O8GePPQPPC66LwQyj07KUhhiV9SwBq7uKEW8rgC/"};
 const ENCRYPTED_ADMIN_HOLDINGS = {};
 
@@ -4921,6 +4923,7 @@ function renderUnifiedWatchlistView() {
 /* 主分頁與篩選切換 */
 function switchShowcaseView(mode) {
     const valid = ["AI", "PERSONAL", "COMPARE", "HABITS"].includes(mode) ? mode : "AI";
+    try { localStorage.setItem(SHOWCASE_VIEW_PREF_KEY, valid); } catch (e) {}
     ["AI", "PERSONAL", "COMPARE", "HABITS"].forEach(m => {
         const pane = document.getElementById("sc-pane-" + m);
         const btn = document.getElementById("sc-btn-" + m);
@@ -5666,10 +5669,21 @@ async function checkCloudDeploymentNow(targetTickers) {
         const resp = await fetch(`${window.location.pathname}?nocache=${Date.now()}`, { cache: "no-store" });
         if (!resp.ok) return false;
         const htmlText = await resp.text();
-        if (targets.every(tk => htmlText.includes(`data-ticker="${tk}"`))) {
+        // 嚴格僅比對遠端 #my-custom-tbody 內嘅單股查詢列，杜絕誤判主榜單相同代號觸發每 10 秒無限刷新死循環
+        const doc = new DOMParser().parseFromString(htmlText, "text/html");
+        const remoteCustom = new Set();
+        doc.querySelectorAll("#my-custom-tbody .my-custom-item").forEach(el => {
+            const tk = normalizeTickerStandard(el.getAttribute("data-ticker") || "");
+            if (tk) remoteCustom.add(tk);
+        });
+        if (targets.every(tk => remoteCustom.has(normalizeTickerStandard(tk)))) {
             if (activePollTimer) { clearInterval(activePollTimer); activePollTimer = null; }
-            showStatus(`✅ 雲端計算完成（<b>${targets.join(", ")}</b>），正在刷新...`, "#3fb950");
-            setTimeout(() => window.location.replace(`${window.location.pathname}?v=${Date.now()}`), 500);
+            if (currentTab === "CUSTOM") {
+                showStatus(`✅ 雲端計算完成（<b>${targets.join(", ")}</b>），正在刷新...`, "#3fb950");
+                setTimeout(() => window.location.replace(`${window.location.pathname}?v=${Date.now()}`), 500);
+            } else {
+                showStatus(`✅ 雲端單股查詢已完成（<b>${targets.join(", ")}</b>），切回「單股即時查詢」刷新即可查看（不打斷你現正閱讀嘅頁面）。`, "#3fb950");
+            }
             return true;
         }
     } catch (e) {}
@@ -5999,10 +6013,11 @@ window.addEventListener("DOMContentLoaded", async () => {
         switchTab("US");
     }
 
-    const missingOnLoad = getMyTickers().filter(tk => !getRenderedCustomTickersSet().has(tk));
-    if (missingOnLoad.length > 0) {
-        startSmartDeploymentPoller(missingOnLoad);
+    const savedScView = localStorage.getItem(SHOWCASE_VIEW_PREF_KEY);
+    if (savedScView && ["AI", "PERSONAL", "COMPARE", "HABITS"].includes(savedScView)) {
+        switchShowcaseView(savedScView);
     }
+    // 僅於用戶主動提交單股查詢時啟動輪詢，頁面載入不再被動於背景自動觸發刷新打斷閱讀
 });
 </script>
 </body>
