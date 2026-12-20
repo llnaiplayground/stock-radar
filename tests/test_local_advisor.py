@@ -544,7 +544,7 @@ class TestLocalAdvisor(unittest.TestCase):
                     {
                         "ticker": "LLY",
                         "name": "Eli Lilly",
-                        "close": 985.0,  # -1.5% below 1000 entry, below 20MA 1005, held >=3d -> US_STEP_DOWN_WEAK
+                        "close": 985.0,  # -1.5% below 1000 entry, below 20MA 1005, held >=3d -> Option 1B: NO technical step-down!
                         "chg_pct": -0.8,
                         "boll_mid": 1005.0,
                         "sup1_price": 940.0,
@@ -598,10 +598,21 @@ class TestLocalAdvisor(unittest.TestCase):
         self.assertEqual(rows["COST"]["dynamic_oco"]["stage"], "STEP_UP_L1")
         self.assertEqual(rows["COST"]["dynamic_oco"]["new_tp"], 1240.0)
         self.assertEqual(rows["COST"]["dynamic_oco"]["new_sl"], 1050.0)
-        self.assertEqual(rows["LLY"]["dynamic_oco"]["stage"], "US_STEP_DOWN_WEAK")
+        # 選項 1B：浮盈 +8.5% 未達 +10% 門檻，保留呼吸空間不提早鎖利
+        self.assertIsNone(
+            la.evaluate_dynamic_oco_signal(
+                {"close": 1085.0, "boll_mid": 1050.0},
+                "US",
+                {"status": "OPEN", "entry_price": 1000.0, "entry_date": "2026-12-10"},
+                ref_dt=dt_now,
+            )
+        )
+        # 選項 1B：美股與港股統一停用第 3 日純技術破線／縮量下調止賺，避免破壞 ATR 2.5x 止蝕
+        self.assertIsNone(rows["LLY"]["dynamic_oco"])
+        self.assertFalse(rows["LLY"]["needs_grok_oco"])
         self.assertEqual(rows["6078.HK"]["dynamic_oco"]["stage"], "STEP_UP_L2")
         self.assertEqual(rows["6078.HK"]["dynamic_oco"]["new_tp"], 13.8)
-        # 港股絕不因普通技術陰線觸發 US_STEP_DOWN_WEAK
+        # 港股絕不因普通技術陰線觸發下調
         self.assertIsNone(rows["0300.HK"]["dynamic_oco"])
         self.assertFalse(rows["0300.HK"]["needs_grok_oco"])
 

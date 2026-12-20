@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-20 14:23 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-20 14:43 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-20 14:23 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-20 14:43 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地選項 `1B`（`S3_StepUpOnly_L1_10pct`：港美統一「只上調・停用純技術砍弱」＋ `STEP_UP_L1` 門檻由 `+8%` 調高至 `+10%` 鎖利 `+5%`）＋ `GROK_SYSTEM_PROMPT.md` 升級 `v3.7` 自動熱同步 ＋ `GEMINI.md` 永久寫入「白話實例對照表選方案規則」（`local_advisor.py`、`daily_review.py`、`grok_bridge.py`、`GROK_SYSTEM_PROMPT.md`、`GEMINI.md`、`tests/test_local_advisor.py`）**：
+    - **201 筆美股 2 年 IS+OOS 獨立拆測實證（`SPY >= 50MA`、`ATR 2.5x` 初始止蝕）**：證實元兇為舊版「美股第 3 日跌穿 20MA／縮量即收緊止蝕至 `-4.8%` 快閃 (`US_STEP_DOWN_WEAK`)」（`D1_StepDownOnly_Day3` OOS 暴跌至 `PF 0.48 / -2.36% / DD -22.8%`，`L1_Live_E4` OOS `PF 0.67 / -1.44% / DD -21.5%`）。改採選項 **`1B`（`S3_StepUpOnly_L1_10pct`）** 後保留 `4.5%` 呼吸空間（vs `+8%` 僅 `2.8%`），2 年 **PF 升至 `1.50` / 均 `+2.35%` / 累積 `+92.6%` / 最大回撤壓縮至 `-14.4%`**，IS **PF `1.57` (`+2.63%`)**、OOS **PF `1.27` (`+1.36%` / DD `-12.0%`)** 雙雙完勝 `1A` (`S1`：`+54.7%` / OOS `PF 1.24`) 與舊版 `E4`，平均改單次數更降至 `0.48` 次／筆。
+    - **實盤落地**：① `local_advisor.py` 移除 `US_STEP_DOWN_WEAK` 區塊並將 `STEP_UP_L1` 門檻由 `8.0%` 升至 `10.0%`（鎖利維持 `+5%` / 止賺 `+24%`）；② `daily_review.py` 與 `grok_bridge.py` 同步更新文案與 Prompt；③ `GROK_SYSTEM_PROMPT.md` 升至 **`v3.7`**（經 `--sync-repo` 自動發 Webhook 熱同步至 Grok，用戶無須再人手複製）；④ `GEMINI.md` 寫入「白話實例對照表選方案規則」（往後比較相近選項必須附一句核心分別＋`$100` 實例橫向表＋Pros & Cons）。
   - **完成雲端 CIO 提案：美股 `ATR Trailing Exit` vs 現行 `E4_FloorSL5` vs 純固定 `ATR 2.5x OCO` 2 年零未來函數 IS + OOS 實證回測（`backtest/results/us_atr_trailing_exit_20261220.csv`）＋ 清理本檔底部過期 `2026-12-15` 持倉快照（零改動實盤規則）**：
     - **樣本**：502 隻美股、2 年 `SPY >= 50MA` 每週 Top-3 `Stage 2 + RS63 + RS98 + 貼20MA` 共 **`201` 筆**零未來函數進場（IS 前 18 月 `156` 筆 ／ OOS 近 6 月 `45` 筆，T+1 開市買入，最長持有 45 日，雙邊扣費 `0.10%`）。
     - **明確拒絕改用 `ATR Trailing Exit`（`T1–T3` / `T5`）**：`T1_2.0x`（PF `1.22` / 均 `+0.71%` / OOS PF `0.45`）、`T2_2.5x`（`1.26` / `+0.86%` / OOS `0.38`）、`T3_3.0x`（`1.22` / `+0.71%` / OOS `0.30`）、`T5_Partial50_At11_Trail2.5`（`1.13` / `+0.44%` / OOS `0.44`）全數於 IS 與 OOS 跑輸現行 `L1_Live_E4_FloorSL5`（PF `1.37` / 均 `+1.21%` / OOS PF `0.67`），且人手改單次數反增（`1.60–1.81` vs `1.11`）；`T4_Hybrid_ATR2.5_Cap38` 僅打和 `E4_FloorSL5`（`+1.22%` vs `+1.21%`、OOS 同為 `0.67`），但多出 40% 人手改單（`1.56` vs `1.11`），不予採納。

@@ -209,13 +209,11 @@ def evaluate_dynamic_oco_signal(
     ref_dt: datetime | None = None,
 ) -> dict | None:
     """
-    依 2 年零未來函數回測實證（dynamic_tp_backtest.py）評估富途 OCO 動態上調／下調訊號：
-    - 港美共通強勢階梯上調：
-      ① 浮盈 >= +8% 且企穩 20MA ➔ 一階上調 OCO 止賺至 +24%，止損推至成本 +5.0%（經 2 年回測實證 E4_FloorSL5：鎖實一半以上利潤防大幅回吐，組合回報與回撤全面勝出舊版 +1%）
+    依 2 年零未來函數 IS+OOS 獨立拆測實證（選項 1B / S3_StepUpOnly_L1_10pct，201 筆美股：2Y PF 1.50 / 累積 +92.6% / 回撤 -14.4% / OOS PF 1.27）：
+    - 港美統一「只做強勢階梯上調（鎖利 +5%），停用純技術破線／縮量砍弱」：
+      ① 浮盈 >= +10% 且企穩 20MA ➔ 一階上調 OCO 止賺至 +24%，止損推至成本 +5.0%（保留 4.5% 正常回踩呼吸空間防被震走）
       ② 浮盈 >= +18% 且企穩 20MA ➔ 二階上調 OCO 止賺至 +38%，止損鎖定至少 +8%（或貼近中軌/現價-4%）
-    - 港美分流轉弱下調：
-      - 美股 (US)：持倉滿 >=3 日、未達 +8%，若跌穿 20MA 或縮量陰線轉弱 (RVOL<0.75 & RSI<48 & chg<0) ➔ 下調止賺至 max(成本+1.5%, 現價+2.5%) 趁反彈脫身，止損收緊至 -4.8%
-      - 港股 (HK)：回測證實港股多洗盤假破線，嚴禁因普通技術陰線下調止賺（港股下調止賺僅由 Grok 查獲實質不利消息時觸發）
+    - 下調止賺僅由 Grok 20:30 新聞巡邏查獲實質基本面不利消息（配股／減持／盈警／大客砍單等）時觸發；不再因第 3 日普通技術破線/縮量收緊止損破壞 ATR 2.5x 防洗盤保護。
     """
     if not open_trade or open_trade.get("status") != "OPEN":
         return None
@@ -228,9 +226,6 @@ def evaluate_dynamic_oco_signal(
         return None
 
     boll_mid = float(item.get("boll_mid") or 0.0)
-    rvol = float(item.get("rvol") or 1.0)
-    rsi1 = float(item.get("rsi1") or 55.0)
-    chg_pct = float(item.get("chg_pct") or 0.0)
     gain_pct = (close_v - entry_px) / entry_px * 100.0
     above_20 = (boll_mid <= 0) or (close_v >= boll_mid)
 
@@ -248,7 +243,7 @@ def evaluate_dynamic_oco_signal(
             "new_sl": new_sl,
         }
 
-    if gain_pct >= 8.0 and above_20:
+    if gain_pct >= 10.0 and above_20:
         new_tp = round(entry_px * 1.24, 2)
         new_sl = round(entry_px * 1.05, 2)
         return {
@@ -261,31 +256,6 @@ def evaluate_dynamic_oco_signal(
             "new_sl": new_sl,
         }
 
-    if mkt.upper() == "US" and (-5.5 < gain_pct < 8.0):
-        now_d = (ref_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))).date()
-        ed_str = str(open_trade.get("entry_date") or "")[:10]
-        days_held = 0
-        if ed_str:
-            try:
-                days_held = (now_d - datetime.strptime(ed_str, "%Y-%m-%d").date()).days
-            except ValueError:
-                days_held = 0
-        if days_held >= 3:
-            weak_break = (boll_mid > 0 and close_v < boll_mid * 0.992)
-            stalled_fade = (chg_pct < 0 and 0 < rvol < 0.75 and 0 < rsi1 < 48.0)
-            if weak_break or stalled_fade:
-                new_tp = round(max(entry_px * 1.015, close_v * 1.025), 2)
-                new_sl = round(entry_px * 0.952, 2)
-                if new_sl < close_v * 0.992 and new_tp > close_v * 1.003:
-                    return {
-                        "stage": "US_STEP_DOWN_WEAK",
-                        "direction": "DOWN",
-                        "badge": "⚠️ 美股轉弱下調OCO快閃",
-                        "gain_pct": round(gain_pct, 2),
-                        "entry_px": round(entry_px, 2),
-                        "new_tp": new_tp,
-                        "new_sl": new_sl,
-                    }
     return None
 
 
@@ -376,7 +346,7 @@ def evaluate_holdings_traffic_light(
                 )
             else:
                 action = (
-                    f"⚠️ 美股持倉滿3日破位/縮量轉弱（帳面 {dyn_oco['gain_pct']:+.1f}%）！【⏳ 待 Grok 核對富途現單，以 Grok 回覆為準】"
+                    f"⚠️ 觸發不利消息下調參考（帳面 {dyn_oco['gain_pct']:+.1f}%）！【⏳ 待 Grok 核對富途現單，以 Grok 回覆為準】"
                     f"理論快閃位：止賺 {dyn_oco['new_tp']:.2f}／止損 {dyn_oco['new_sl']:.2f}（若富途已改妥可忽略）"
                 )
         elif below_mid and trend_ok:
