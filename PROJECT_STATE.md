@@ -1,9 +1,14 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-19 19:50 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-20 14:23 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-19 19:50 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-20 14:23 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成雲端 CIO 提案：美股 `ATR Trailing Exit` vs 現行 `E4_FloorSL5` vs 純固定 `ATR 2.5x OCO` 2 年零未來函數 IS + OOS 實證回測（`backtest/results/us_atr_trailing_exit_20261220.csv`）＋ 清理本檔底部過期 `2026-12-15` 持倉快照（零改動實盤規則）**：
+    - **樣本**：502 隻美股、2 年 `SPY >= 50MA` 每週 Top-3 `Stage 2 + RS63 + RS98 + 貼20MA` 共 **`201` 筆**零未來函數進場（IS 前 18 月 `156` 筆 ／ OOS 近 6 月 `45` 筆，T+1 開市買入，最長持有 45 日，雙邊扣費 `0.10%`）。
+    - **明確拒絕改用 `ATR Trailing Exit`（`T1–T3` / `T5`）**：`T1_2.0x`（PF `1.22` / 均 `+0.71%` / OOS PF `0.45`）、`T2_2.5x`（`1.26` / `+0.86%` / OOS `0.38`）、`T3_3.0x`（`1.22` / `+0.71%` / OOS `0.30`）、`T5_Partial50_At11_Trail2.5`（`1.13` / `+0.44%` / OOS `0.44`）全數於 IS 與 OOS 跑輸現行 `L1_Live_E4_FloorSL5`（PF `1.37` / 均 `+1.21%` / OOS PF `0.67`），且人手改單次數反增（`1.60–1.81` vs `1.11`）；`T4_Hybrid_ATR2.5_Cap38` 僅打和 `E4_FloorSL5`（`+1.22%` vs `+1.21%`、OOS 同為 `0.67`），但多出 40% 人手改單（`1.56` vs `1.11`），不予採納。
+    - **意外重大發現（供日後獨立拆解驗證，暫未改實盤）**：零人手改單之 **`B0_Fixed_ATR_OCO`（純固定 `2.5×ATR14` 止蝕 ／ `SL×15/7` 止賺，最多持 45 日）** 全面碾壓所有動態模式——2 年 **PF `1.49` / 均 `+2.59%` / 累積 `+107.1%` / 回撤 `-14.4%`**，近 6 月 OOS **PF `1.13`（均 `+0.80%` / DD `-13.6%`）** vs `L1_Live_E4_FloorSL5`（`+39.6%` / DD `-21.5%` / OOS PF `0.67` / `-1.44%`）。懷疑主因係 `L1` 與 `T1–T5` 共用之「`d_i >= 2` 跌穿 20MA 或縮量滯漲即下調止賺快閃 (`US_STEP_DOWN_WEAK`)」於震盪市過早砍走反彈贏家（平均持倉由 `19.1` 日壓縮至 `10.7` 日）；待用戶決定是否開專項獨立拆測「純固定 `B0` vs 只上調不砍弱 (`StepUp Only`)」。
+    - **檔案衛生清理**：已移除底部過期 `2026-12-15` 之 9 隻舊持倉快照段落，統一指向動態唯一權威源。
   - **借鏡 `OpenByteInc/QuantDinger` 新增純 Python 零 Docker「1,000 次蒙特卡羅回撤壓力測試 ＋ 4 期滾動因子 IC 衰減體檢」（`backtest/monte_carlo_and_factor_health.py` -> `backtest/results/us_monte_carlo_20261219.csv` ＆ `us_factor_ic_health_20261219.csv`）＋ 完成 NY Fed 官方 740 日 SRF 流動性實證核查（零改動實盤規則）**：
     - **1,000 次蒙特卡羅壓力測試（現行美股 Live 系統 `N=116` 筆，6 格等權）**：1,000 次自助重抽樣（Bootstrap）顯示 **2 年正回報機率高達 `96.3%`**（連最差 5% 分位仍正數 `+3.71%`，中位數 `+48.92%`），95% 壓力最大回撤為 `-17.59%`（洗牌）至 `-21.89%`（重抽樣，含現行半注縮放實盤約 `-14%~-17%`），95% 最壞連輸為 `9` 筆——統計確認系統具穩健真實正期望值而非偶發好運。
     - **4 期半年滾動因子 IC 體檢（2,749 筆合資格美股事件）**：`LowATR`（低波幅／`ATR 2.5x` 配倉，全期 IC **`+0.096`**，近 6 月 OOS **`+0.155`**）與 **`📈 RS線近頂`（`RS98`）**（連續 3 期正超額 `H2 +0.10%` / `H3 +0.94%` / `H4 OOS +0.09%`）均維持健康無衰減；`RS63` 僅於高波震盪期呈短線均值回歸（由現行 `ATR 2.5x` 縮高波倉有效對沖）。
@@ -280,11 +285,8 @@
   - 美股止蝕嚴禁勾選夜盤，美股止賺必須勾選盤前盤後 + 夜盤。
   - 常規輸出限 550 字以內。
 
-## 目前持倉清單（Synced at 2026-12-15 13:50 HKT）
-- **美股 (`MY_HOLDINGS_US`):** `["SHAZ", "GEV", "DUOL", "DAL"]`（`COST` 已按止蝕平倉離場，Gist 自動新增 `GEV` 3 股）
-- **港股 (`MY_HOLDINGS_HK`):** `["00300.HK", "02800.HK", "06078.HK", "00293.HK", "06862.HK"]`
-- **風控與同步備註:**
-  - `daily_scanner.py`、`index.html`、`trades_ledger.csv` 與 `ai_digest.txt` 已與上述 9 隻港美持倉全面同步（AI 與私人自主買入已於 `trades_ledger.csv` 分帳追蹤）。
+## 目前持倉清單（動態唯一權威源）
+- **實盤持倉動態同步：** 不再於本文件硬寫死過期持倉快照（免與實盤脫節）；實時港美持倉一律以倉庫內 `daily_scanner.py`（`MY_HOLDINGS_US` / `MY_HOLDINGS_HK`）、`ai_digest.txt` 第 5 區、`trades_ledger.csv` 與 `excellence_status.json` 為唯一權威。
 
 ## 後續優先開發路線圖（P0 → P3，依「搵到合適投資機會＋降低 Grok Token 消耗」排序）
 
