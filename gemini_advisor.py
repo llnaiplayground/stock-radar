@@ -392,7 +392,7 @@ def run_cloud_job_from_gist() -> int:
             enable_search=True,
             model=mdl,
             endpoint_type=ep_type,
-            timeout=60,
+            timeout=150,
         )
         last_res = res
         if res["ok"]:
@@ -441,7 +441,7 @@ def dispatch_cloud_review(
     include_futu: bool = True,
     wait_reply: bool = True,
     send_tg_locally: bool = False,
-    timeout_sec: int = 120,
+    timeout_sec: int = 210,
 ) -> dict[str, Any]:
     """於本機執行：抓取脫敏富途快照 ➔ 寫入 Secret Gist ➔ 觸發 GitHub Actions 美國 IP 跑 Gemini ➔ 輪詢回覆"""
     portfolio: dict[str, Any] = {}
