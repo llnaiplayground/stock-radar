@@ -735,6 +735,168 @@ def fetch_sanitized_portfolio_snapshot(client: FutuMcpClient | None = None) -> d
     }
 
 
+def fetch_today_fills(client: FutuMcpClient | None = None) -> list[dict[str, Any]]:
+    """
+    透過富途雲端 MCP 唯讀查詢今日已成交紀錄 (HK / US)，
+    依 (ticker, market, side) 計算加權平均成交價並徹底脫敏（絕不回傳股數、金額或戶口 ID）。
+    """
+    mcp = client or FutuMcpClient()
+    accs_d = _extract_mcp_data(mcp.call_tool("account_authorized_trd_accs", {}))
+    acc_list = accs_d.get("accounts") if isinstance(accs_d, dict) else (accs_d if isinstance(accs_d, list) else [])
+
+    buckets: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for acc in acc_list or []:
+        if not isinstance(acc, dict):
+            continue
+        aid = str(acc.get("account_id_str") or acc.get("account_id") or "").strip()
+        if not aid:
+            continue
+        # 僅查詢有持倉或授權了港美市場之帳戶
+        try:
+            pos_d = _extract_mcp_data(mcp.call_tool("account_positions", {"acc_id": aid}))
+            pos_list = pos_d if isinstance(pos_d, list) else (pos_d.get("positions") or [] if isinstance(pos_d, dict) else [])
+            if not pos_list:
+                continue
+        except Exception:
+            continue
+
+        for mkt in ("HK", "US"):
+            try:
+                fills_d = _extract_mcp_data(mcp.call_tool("account_order_fills_today", {"acc_id": aid, "trd_market": mkt}))
+                flist = (
+                    fills_d.get("order_fills") or fills_d.get("deals") or fills_d.get("fills") or []
+                    if isinstance(fills_d, dict)
+                    else (fills_d if isinstance(fills_d, list) else [])
+                )
+            except Exception:
+                continue
+            for fl in flist or []:
+                if not isinstance(fl, dict):
+                    continue
+                st = str(fl.get("status") or "").strip().upper()
+                if st and st not in ("OK", "FILLED", "SUCCESS"):
+                    continue
+                tk, norm_mkt = _normalize_futu_code(str(fl.get("code") or ""))
+                if not tk:
+                    continue
+                raw_side = fl.get("trd_side") if fl.get("trd_side") not in (None, "") else fl.get("side")
+                side = "SELL" if _is_sell_side(raw_side) else "BUY"
+                px = _to_float(fl.get("price"), 0.0)
+                qty = abs(_to_float(fl.get("qty"), 0.0))
+                if px <= 0:
+                    continue
+                w = qty if qty > 0 else 1.0
+                key = (tk, norm_mkt, side)
+                b = buckets.setdefault(
+                    key,
+                    {
+                        "ticker": tk,
+                        "market": norm_mkt,
+                        "name": str(fl.get("stock_name") or tk).strip(),
+                        "side": side,
+                        "w_sum": 0.0,
+                        "w_px_sum": 0.0,
+                    },
+                )
+                b["w_sum"] += w
+                b["w_px_sum"] += w * px
+
+    out: list[dict[str, Any]] = []
+    for b in buckets.values():
+        avg_px = round(b["w_px_sum"] / b["w_sum"], 4) if b["w_sum"] > 0 else 0.0
+        out.append(
+            {
+                "ticker": b["ticker"],
+                "market": b["market"],
+                "name": b["name"],
+                "side": b["side"],
+                "avg_price": avg_px,
+            }
+        )
+    out.sort(key=lambda x: (x["market"], x["ticker"], x["side"]))
+    return out
+
+
+def build_futu_sync_block_from_mcp(
+    client: FutuMcpClient | None = None,
+    ai_buy_tickers: set[str] | None = None,
+    now_dt: datetime | None = None,
+) -> dict[str, Any]:
+    """
+    0-Token 直讀富途雲端 MCP 組裝標準 [FUTU_SYNC_FOR_ANTIGRAVITY] 區塊，
+    完全取代 Grok 16:35 / 05:10 收市抄數 Routine（不含股數、總金額或戶口 ID）。
+    structural_hash 刻意排除純隨股價浮動之 Cash_Ratio_Pct，避免微幅波幅誤觸 GitHub/TG 刷屏。
+    """
+    mcp = client or FutuMcpClient()
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    date_s = ref_dt.strftime("%Y-%m-%d")
+    ai_set = {str(t or "").strip().upper() for t in (ai_buy_tickers or set()) if str(t or "").strip()}
+
+    snap = fetch_sanitized_portfolio_snapshot(client=mcp)
+    fills = fetch_today_fills(client=mcp)
+
+    holdings = snap.get("holdings") or []
+    by_tk = {str(h.get("ticker") or "").upper(): h for h in holdings}
+    holdings_us = sorted(str(h["ticker"]) for h in holdings if h.get("market") == "US")
+    holdings_hk = sorted(str(h["ticker"]) for h in holdings if h.get("market") == "HK")
+
+    trade_lines: list[str] = []
+    for fl in fills:
+        tk = str(fl["ticker"]).upper()
+        mkt = str(fl["market"]).upper()
+        side = str(fl["side"]).upper()
+        avg_px = float(fl["avg_price"])
+        if avg_px <= 0:
+            continue
+        if side == "SELL" and tk not in by_tk:
+            trade_lines.append(f"- CLOSE | {tk} | {date_s} | {avg_px:.2f} | 富途雲端MCP自動同步平倉")
+        elif side == "BUY" and tk in by_tk:
+            h = by_tk[tk]
+            name = str(h.get("name") or fl.get("name") or tk).replace("|", " ").strip()
+            wt_pct = float(h.get("weight_pct") or 0.0)
+            curr_px = float(h.get("current_price") or avg_px)
+            sl_px = 0.0
+            for od in h.get("active_orders") or []:
+                is_sl, _ = _classify_order_role(od, curr_px)
+                if is_sl:
+                    sl_px = _to_float(od.get("aux_price"), 0.0) or _to_float(od.get("price"), 0.0)
+                    if sl_px > 0:
+                        break
+            if sl_px <= 0:
+                sl_px = round(avg_px * 0.92, 2)
+            src = "AI" if tk in ai_set else "PERSONAL"
+            trade_lines.append(
+                f"- OPEN | {mkt} | {tk} | {name} | 波段 | {date_s} | {avg_px:.2f} | {wt_pct:.1f}% | {sl_px:.2f} | {src} | 富途雲端MCP自動同步買入"
+            )
+
+    cash_pct = snap.get("cash_ratio_pct")
+    cash_line = f"{cash_pct:.1f}%" if isinstance(cash_pct, (int, float)) else "0.0%"
+    lines = [
+        "[FUTU_SYNC_FOR_ANTIGRAVITY]",
+        f"Date: {date_s}",
+        f"Cash_Ratio_Pct: {cash_line}",
+        f"Holdings_US: [{', '.join(holdings_us)}]",
+        f"Holdings_HK: [{', '.join(holdings_hk)}]",
+        "Trades_Today:",
+    ]
+    if trade_lines:
+        lines.extend(trade_lines)
+    else:
+        lines.append("無")
+    lines.append("[/FUTU_SYNC_FOR_ANTIGRAVITY]")
+
+    struct_obj = {"us": holdings_us, "hk": holdings_hk, "trades": sorted(trade_lines)}
+    structural_hash = hashlib.sha256(json.dumps(struct_obj, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:20]
+    return {
+        "block_text": "\n".join(lines),
+        "structural_hash": structural_hash,
+        "holdings_us": holdings_us,
+        "holdings_hk": holdings_hk,
+        "trades_count": len(trade_lines),
+        "cash_ratio_pct": cash_pct,
+    }
+
+
 def show_status(token_path: str = DEFAULT_TOKEN_PATH) -> int:
     tokens = load_tokens(token_path)
     if not tokens.get("access_token"):

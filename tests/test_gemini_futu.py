@@ -361,6 +361,115 @@ class TestGeminiAdvisor(unittest.TestCase):
             self.assertFalse(ok_h)
             mock_popen.assert_not_called()
 
+    def test_build_futu_sync_block_and_structural_hash_stability(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        import grok_bridge as gb
+
+        hk = ZoneInfo("Asia/Hong_Kong")
+        dt_now = datetime(2026, 12, 21, 16, 45, tzinfo=hk)
+
+        def make_fake_client(max_withdrawal: float):
+            def fake_call(name, arguments=None):
+                if name == "account_authorized_trd_accs":
+                    return {"content": [{"type": "text", "text": json.dumps({"s": 0, "d": {"accounts": [{"account_id_str": "ACC_SECRET"}]}})}]}
+                if name == "account_positions":
+                    return {
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": json.dumps(
+                                    {
+                                        "s": 0,
+                                        "d": [
+                                            {"code": "HK.02269", "stock_name": "WUXI BIO", "qty": 100, "cost_price": 50.0, "nominal_price": 50.0, "market_val": 5000.0, "currency": "HKD", "security_type": "STOCK"},
+                                            {"code": "US.GEV", "stock_name": "GE Vernova", "qty": 3, "cost_price": 723.95, "nominal_price": 817.66, "market_val": 2452.98, "currency": "USD", "security_type": "STOCK"},
+                                        ],
+                                    }
+                                ),
+                            }
+                        ]
+                    }
+                if name == "account_funds":
+                    return {"content": [{"type": "text", "text": json.dumps({"s": 0, "d": {"total_assets": 100000.0, "max_withdrawal": max_withdrawal}})}]}
+                if name == "account_orders_active":
+                    if arguments["trd_market"] == "HK":
+                        return {"content": [{"type": "text", "text": json.dumps({"s": 0, "d": {"orders": [{"code": "HK.02269", "side": "SELL", "order_type": "STOP_LIMIT", "aux_price": 46.0, "price": 46.0, "order_status": "WAITING_SUBMIT"}]}})}]}
+                    return {"content": [{"type": "text", "text": json.dumps({"s": 0, "d": {"orders": []}})}]}
+                if name == "account_order_fills_today":
+                    if arguments["trd_market"] == "HK":
+                        return {
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": json.dumps(
+                                        {
+                                            "s": 0,
+                                            "d": {
+                                                "order_fills": [
+                                                    {"code": "HK.00100", "stock_name": "MINIMAX-W", "trd_side": "SELL", "price": "250", "qty": "20", "status": "OK"},
+                                                    {"code": "HK.02269", "stock_name": "WUXI BIO", "trd_side": "BUY", "price": "50", "qty": "100", "status": "OK"},
+                                                ]
+                                            },
+                                        }
+                                    ),
+                                }
+                            ]
+                        }
+                    return {"content": [{"type": "text", "text": json.dumps({"s": 0, "d": {"order_fills": [{"code": "US.GEV", "stock_name": "GE Vernova", "trd_side": "BUY", "price": "724", "qty": "3", "status": "OK"}]}})}]}
+                return {}
+
+            c = MagicMock()
+            c.call_tool.side_effect = fake_call
+            return c
+
+        out1 = fmc.build_futu_sync_block_from_mcp(client=make_fake_client(28000.0), ai_buy_tickers={"GEV"}, now_dt=dt_now)
+        out2 = fmc.build_futu_sync_block_from_mcp(client=make_fake_client(28500.0), ai_buy_tickers={"GEV"}, now_dt=dt_now)
+        # Tiny cash ratio wiggle must NOT change structural_hash
+        self.assertEqual(out1["structural_hash"], out2["structural_hash"])
+        # Zero sensitive raw figures in generated block
+        for bad in ("ACC_SECRET", "100000", "28000"):
+            self.assertNotIn(bad, out1["block_text"])
+        self.assertIn("CLOSE | 00100.HK | 2026-12-21 | 250.00", out1["block_text"])
+        self.assertIn("OPEN | HK | 02269.HK | WUXI BIO | 波段 | 2026-12-21 | 50.00 | 5.0% | 46.00 | PERSONAL", out1["block_text"])
+        self.assertIn("OPEN | US | GEV | GE Vernova | 波段 | 2026-12-21 | 724.00 | 19.1% | 666.08 | AI", out1["block_text"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            st_p = os.path.join(tmp, "portfolio_state.json")
+            ld_p = os.path.join(tmp, "trades_ledger.csv")
+            sc_p = os.path.join(tmp, "daily_scanner.py")
+            with open(sc_p, "w", encoding="utf-8") as f:
+                f.write('MY_HOLDINGS_US = ["GEV"]\nMY_HOLDINGS_HK = ["00100.HK"]\n')
+            with open(ld_p, "w", encoding="utf-8") as f:
+                f.write("trade_id,market,ticker,name,strategy,entry_date,entry_price,pos_pct,stop_price,source,status,exit_date,exit_price,return_pct,notes\n")
+                f.write("T1,HK,00100.HK,MINIMAX-W,波段,2026-12-16,201.8,7.4,175.9,PERSONAL,OPEN,,,,\n")
+            with patch("grok_bridge._post_telegram_message", return_value=True), patch(
+                "grok_bridge._recent_ai_buy_tickers", return_value={"GEV"}
+            ):
+                r1 = gb.sync_futu_from_mcp(
+                    state_path=st_p,
+                    ledger_path=ld_p,
+                    scanner_path=sc_p,
+                    notify_telegram=False,
+                    now_dt=dt_now,
+                    mcp_client=make_fake_client(28000.0),
+                )
+                r2 = gb.sync_futu_from_mcp(
+                    state_path=st_p,
+                    ledger_path=ld_p,
+                    scanner_path=sc_p,
+                    notify_telegram=False,
+                    now_dt=dt_now,
+                    mcp_client=make_fake_client(28500.0),
+                )
+            self.assertIsNotNone(r1)
+            self.assertTrue(r1["ok"])
+            self.assertEqual(r1["trades_closed"], 1)
+            self.assertEqual(r1["trades_opened"], 2)
+            # Second identical call (only cash% changed) must dedup cleanly
+            self.assertIsNone(r2)
+
     def test_run_cloud_job_from_gist_end_to_end(self):
         fake_req = {
             "request_id": "req-unit-1",

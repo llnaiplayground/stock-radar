@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-21 16:45 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-21 17:00 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-21 16:45 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-21 17:00 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地「方案 A：0-Token 本機直讀富途官方雲端 MCP 收市／成交自動同步」，徹底取代 Grok `16:35` / `05:10` 抄數 Routine（`futu_mcp_client.py`、`grok_bridge.py`、`tests/test_gemini_futu.py`）**：
+    - `futu_mcp_client.py` 新增 `fetch_today_fills()`（唯讀 `account_order_fills_today`，按加權均價脫敏不含股數／金額／戶口 ID）及 `build_futu_sync_block_from_mcp()`（產出標準 `[FUTU_SYNC_FOR_ANTIGRAVITY]` 區塊與排除浮動現金% 之 `structural_hash` 去重指紋）。
+    - `grok_bridge.py` 新增 `sync_futu_from_mcp()` 與 `--sync-mcp`，並接入現有 30m `run_scheduled_tick()` 優先執行（順手每日自動續期 Refresh Token 防 14 日失效）；自動對照 Grok + Antigravity 近 3 日 `BUY/SWITCH` 決策區分 `AI` vs `PERSONAL`。用戶可即刻關閉 Grok `16:35` 與 `05:10` 兩個抄數 Routine，再省 ~15–20% 週額並提前為 `2027-01-15` 退訂鋪路。
   - **急修「30 分鐘紅燈重複觸發燒爆 Grok 額度（達週額 95%，84% 來自 Routines）」去重 Bug（`local_advisor.py`、`tests/test_local_advisor.py`）**：
     - **根因查證（`webhook_delivery.log` 2026-12-21）**：今日 `09:46–15:46` 共發出 `13` 次 Webhook，其中 **`11` 次**屬 `0293.HK`/`0300.HK` 同一紅燈因盤中評分 `4.5/10 ⇄ 5.0/10` 跳動令 `_ticker_red_sig` 雜湊改變而每 30 分鐘重複轟炸。
     - **修補方案**：新增 `_normalize_trigger_category()` 移除括號內浮動數字，並將紅燈去重改為「**單調分級鎖（`RED_BASE` ➔ `SEVERE_STOP`）**」（兼容舊版 hash 字串不補推）——每隻持倉每日一般紅燈最多推 `1` 次，僅於進一步跌至「距硬止蝕位 `<= 2%`」才允許升級再推 `1` 次，預計削減 **80–85% Routines Token 消耗**（同步保護 Grok 與免費 Gemini Prepay 額度）。

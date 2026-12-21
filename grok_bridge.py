@@ -927,6 +927,94 @@ def poll_remote_macro_events(
     return parsed
 
 
+def _recent_ai_buy_tickers(ref_dt: datetime | None = None, lookback_days: int = 3) -> set[str]:
+    """從 Grok 與 Antigravity 近期歸檔決策彙整建議買入／換馬標的，自動判定新倉來源為 AI 抑或 PERSONAL"""
+    from datetime import timedelta
+
+    dt_now = ref_dt or datetime.now(HK_TZ)
+    cutoff = (dt_now - timedelta(days=lookback_days)).strftime("%Y-%m-%d")
+    found: set[str] = set()
+    try:
+        for r in load_grok_decisions_history():
+            if str(r.get("date") or "")[:10] >= cutoff and str(r.get("verdict") or "").upper() in ("BUY", "SWITCH"):
+                tk = str(r.get("ticker") or "").strip().upper()
+                if tk:
+                    found.add(tk)
+    except Exception:
+        pass
+    try:
+        import gemini_advisor  # noqa: PLC0415
+
+        for r in gemini_advisor.load_antigravity_decisions_history():
+            if str(r.get("date") or "")[:10] >= cutoff and str(r.get("verdict") or "").upper() in ("BUY", "SWITCH"):
+                tk = str(r.get("ticker") or "").strip().upper()
+                if tk:
+                    found.add(tk)
+    except Exception:
+        pass
+    return found
+
+
+def sync_futu_from_mcp(
+    state_path: str = PORTFOLIO_STATE_PATH,
+    ledger_path: str | None = None,
+    scanner_path: str | None = None,
+    notify_telegram: bool = True,
+    now_dt: datetime | None = None,
+    force: bool = False,
+    mcp_client=None,
+) -> dict | None:
+    """
+    方案 A（0 Grok Token ／ 0 Gemini Token）：本機直讀富途官方雲端 MCP 同步持倉、現金比例與今日成交，
+    完全取代 Grok 16:35 / 05:10 收市抄數 Routine，並順手自動續期 Refresh Token。
+    """
+    import futu_mcp_client  # noqa: PLC0415
+
+    if mcp_client is None and not os.path.exists(futu_mcp_client.DEFAULT_TOKEN_PATH):
+        return None
+
+    ai_tks = _recent_ai_buy_tickers(ref_dt=now_dt)
+    try:
+        out = futu_mcp_client.build_futu_sync_block_from_mcp(
+            client=mcp_client,
+            ai_buy_tickers=ai_tks,
+            now_dt=now_dt,
+        )
+    except Exception as exc:
+        print(f"[WARN] 富途雲端 MCP 自動同步暫時異常（略過並退回後備 Gist）：{exc}")
+        return None
+
+    struct_hash = str(out.get("structural_hash") or "")
+    state = load_portfolio_state(state_path=state_path)
+    if (not force) and struct_hash and state.get("last_mcp_sync_hash") == struct_hash:
+        return None
+
+    res = parse_and_apply_futu_sync(
+        str(out.get("block_text") or ""),
+        ledger_path=ledger_path,
+        state_path=state_path,
+        scanner_path=scanner_path,
+    )
+    if res.get("ok"):
+        updated_state = load_portfolio_state(state_path=state_path)
+        updated_state["last_mcp_sync_hash"] = struct_hash
+        save_portfolio_state(updated_state, state_path=state_path)
+        if scanner_path is None and ledger_path is None and _load_local_secret("GITHUB_PAT"):
+            sync_out = sync_repo_to_github_api(
+                commit_msg=f"Auto-sync Futu Cloud MCP holdings & ledger ({res.get('date') or 'latest'})"
+            )
+            if int(sync_out.get("changed_count") or 0) > 0:
+                trigger_github_workflow("update_radar.yml", mode="full")
+        if notify_telegram:
+            _post_telegram_message(
+                f"✅ 【富途雲端 MCP 0-Token 全自動同步完成】\n"
+                f"美股 {len(res.get('us_holdings') or [])} 隻／港股 {len(res.get('hk_holdings') or [])} 隻"
+                f"｜新開倉 {res['trades_opened']} 筆｜平倉 {res['trades_closed']} 筆（免 Grok 抄數・零 Token！）"
+            )
+        return res
+    return None
+
+
 def poll_remote_futu_sync_url(
     sync_url: str | None = None,
     state_path: str = PORTFOLIO_STATE_PATH,
@@ -1390,8 +1478,10 @@ def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
     if quiet:
         return {"ok": True, "mode": "quiet_hours_skip"}
 
-    # 先拉取 Grok 決策紀錄歸檔，確保隨後同步 futu_sync 新成交時能精準識破「逆 Grok VETO 自買 ➔ PERSONAL」
+    # 先拉取 Grok 決策紀錄歸檔，確保隨後同步新成交時能精準識破「逆否決自買 ➔ PERSONAL」
     decisions_sync = poll_remote_grok_decisions()
+    # 0-Token 優先直讀富途官方雲端 MCP 自動同步持倉與成交（取代 Grok 16:35 / 05:10 抄數 Routine）
+    mcp_sync = sync_futu_from_mcp(now_dt=ref_dt)
     tg_sync = poll_telegram_for_futu_sync()
     remote_sync = poll_remote_futu_sync_url()
     macro_sync = poll_remote_macro_events()
@@ -1429,6 +1519,7 @@ def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
         return {
             "ok": True,
             "mode": "active",
+            "mcp_synced": bool(mcp_sync),
             "tg_synced": bool(tg_sync),
             "remote_synced": bool(remote_sync),
             "decisions_added": int((decisions_sync or {}).get("added") or 0),
@@ -1440,6 +1531,7 @@ def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
     return {
         "ok": True,
         "mode": "active",
+        "mcp_synced": bool(mcp_sync),
         "tg_synced": bool(tg_sync),
         "remote_synced": bool(remote_sync),
         "decisions_added": int((decisions_sync or {}).get("added") or 0),
@@ -1767,6 +1859,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sync-file", type=str, default="", help="從指定文字檔匯入 FUTU_SYNC 區塊")
     parser.add_argument("--poll-tg", action="store_true", help="立即檢查 Telegram 轉發過來的 FUTU_SYNC 並自動同步")
     parser.add_argument("--poll-remote", action="store_true", help="立即從私人 Secret Gist 自動拉取 futu_sync.txt 及 grok_decisions.jsonl")
+    parser.add_argument("--sync-mcp", action="store_true", help="0-Token 直讀富途官方雲端 MCP 同步持倉、現金比例與今日成交")
     parser.add_argument("--poll-decisions", action="store_true", help="僅從私人 Secret Gist 拉取最新 Grok 選股評語並永久歸檔至本機")
     parser.add_argument("--push-github", action="store_true", help="透過 GitHub API 上傳最新 ai_digest.txt、live_signals.txt 與 index.html")
     parser.add_argument("--sync-repo", action="store_true", help="免安裝 Git，單次 Commit 原子化同步全專案最新程式碼與模板至 GitHub")
@@ -1805,6 +1898,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.poll_tg:
         res = poll_telegram_for_futu_sync()
         print("[TG_POLL]", res or "暫無新增 FUTU_SYNC 訊息")
+    if args.sync_mcp:
+        res = sync_futu_from_mcp(force=True)
+        print("[MCP_SYNC]", res or "未完成富途雲端 MCP 授權或無變更")
     if args.poll_remote:
         d_res = poll_remote_grok_decisions()
         print("[DECISIONS_SYNC]", d_res or "遠端 grok_decisions.jsonl 暫無新增評語")
