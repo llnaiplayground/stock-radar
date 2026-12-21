@@ -119,7 +119,7 @@ def build_grok_decision_prompt(event_type: str, summary_text: str, now_hk: str) 
     return (
         f"【Stock-Radar 自動訊號觸發：{event_type}｜{now_hk}】\n"
         f"請嚴格按最新策略規則（`latest_rules.md`）極速審核後回覆（優先直讀你 20:30 預製的 `/home/box/stock-desk/cache/today_prep.md` 快取免重查舊聞，30 秒內出卡、500字內）：\n"
-        f"1) 【先審視富途現倉與可用現金（識破富途 OCO 實況 ＆ 核對動態 OCO 上調）】：優先採用 `today_prep.md` 預檢快照並對一下富途 OpenD 最新可用現金及各持倉回報率%。⚠️注意：富途 OCO 二選一單在 OpenD 不顯示 OCO 標籤、不支援夜盤且預設觸發價==限價；凡同一持倉已有同股數止賺+止蝕雙單，一律視為「✅ OCO 已掛妥無須改單」，嚴禁要求下調 0.5% 限價或止賺補勾夜盤！⚠️唯一例外：若下方訊號中任何持倉標註「一階上調OCO / 二階上調OCO / 轉弱下調OCO」，必須核對富途 OpenD 實際止賺止損價——已改到位（相差 <=3%）須明寫一句「✅ [代號] 富途 OCO 已到位免改」，未到位則必須出 5 行改單卡！\n"
+        f"1) 【先審視富途現倉與可用現金（識破富途 OCO 實況 ＆ 核對動態 OCO 上調）】：優先採用 `today_prep.md` 預檢快照並對一下富途 OpenD 最新可用現金及各持倉回報率%。⚠️注意：富途 OCO 二選一單在 OpenD 不顯示 OCO 標籤、不支援夜盤且預設觸發價==限價；凡同一持倉已有同股數止賺+止蝕雙單，一律視為「✅ OCO 已掛妥無須改單」，嚴禁要求下調 0.5% 限價或止賺補勾夜盤！⚠️唯一例外：若下方訊號中任何持倉標註「一階上調OCO / 二階上調OCO（v3.7 已停用純技術轉弱下調）」，必須核對富途 OpenD 實際止賺止損價——已改到位（相差 <=3%）須明寫一句「✅ [代號] 富途 OCO 已到位免改」，未到位則必須出 5 行改單卡！\n"
         f"2) 【新聞排雷（踩雷一票否決）與 S2 三級大市＋富途盤口微調】：若候選股已在 `today_prep.md` 預查直接引用，僅補查新上榜股近 30 日有否公司增發抽水/配股/供股、港股大股東配售、收購鎖價、14 日財報雷區及當晚宏觀數據衝擊（踩中即判 ❌ 建議唔買（一票否決）；美股高層個人例行 10b5-1/Form 4 賣股不否決；Form 4 Code P 高層真金增持優先加分；嚴禁用美股四關低分否決）。按 S2 大市政權決定力度：🟢SPY>=20MA 標準倉(1%風險)｜🟡SPY 20~50MA 黃金回踩區必須建議「半注(0.5%風險)試倉買入」勿罷買｜🔴SPY<50MA 日線暫停新開倉留現金。若處正規開市時段且建議買入，順手看一眼富途 OpenD 十檔買賣盤：若上方 +0.5% 內有巨型賣盤牆頂住，自動將 Limit 買入價微調至賣牆下方或貼近 VWAP 支撐位。\n"
         f"3) 【現金緩衝(>=10%)與現金不足賣最低回報股換馬】：嚴禁自創「20%現金硬底線」否決已通過排雷之 Tier A 強股！只要可用現金買入後仍保留 >=10% 緩衝即可直接現金開倉；僅當不足 10% 緩衝時，才從非 ETF 現倉找出回報率%最低（或紅燈轉弱）一隻，扣除換倉成本後新股明顯更優才建議「🔄 先沽最低回報股再換馬買入」。\n"
         f"4) 【黑白分明三段式回覆・禁止靜默鐵律 ＋ Gist 紀錄】：①【現倉現金審視＆大市定調】➔ ②【候選股排雷與明確結論】➔ ③【今日你需親手執行的富途操作】（⚠️已掛妥不變的現倉單與 ❌否決股嚴禁出卡覆述！有動作必須採用手機分行卡：第一行先寫 `📌 代號（X股｜動作）`，接著 `• 止蝕：`、`• 止賺：`、`• 條件：`、`• 理由：` 各自獨立成行、嚴禁數字與理由擠成一段；若無動作只寫一句「🙌 今日無須在富途執行任何買賣或改單操作。」）。⚠️禁止靜默鐵律：凡收到本 Webhook（不論平日或週六），一律必須回覆明確結論報平安，絕不可靜默不覆令用戶猜測！回覆後順手將今次候選股評語 PATCH 入 Secret Gist `grok_decisions.jsonl`。\n\n"
@@ -244,6 +244,13 @@ def write_and_sync_live_signals(signal_title: str, signal_body: str, candidates:
 
     upload_file_to_github_api(LIVE_SIGNALS_PATH, "live_signals.txt", f"chore: update live_signals ({signal_title}) [skip ci]")
     push_to_grok_webhook(signal_title, signal_body, candidates=candidates)
+    # 方案 B 盲測雙軌 PK：背景非阻塞觸發 Antigravity (Gemini + 富途雲端 MCP) 獨立評審（不影響 Grok）
+    try:
+        import gemini_advisor  # noqa: PLC0415
+
+        gemini_advisor.spawn_async_antigravity_review(signal_title, signal_body)
+    except Exception as exc:
+        print(f"[WARN] Antigravity 平行評審掛鉤異常（略過不影響 Grok）：{exc}")
 
 
 def _parse_bracket_list(raw: str, is_hk: bool = False) -> list[str]:

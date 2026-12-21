@@ -284,6 +284,83 @@ class TestGeminiAdvisor(unittest.TestCase):
         self.assertNotIn("key=TEST_DUMMY_KEY_123", res["error"])
         self.assertIn("aiplatform.googleapis.com", res["hint"])
 
+    def test_filled_and_cancelled_orders_filtered_from_snapshot(self):
+        def fake_call(name, arguments=None):
+            if name == "account_authorized_trd_accs":
+                return {"content": [{"type": "text", "text": json.dumps({"s": 0, "d": {"accounts": [{"account_id_str": "ACC_1"}]}})}]}
+            if name == "account_positions":
+                return {"content": [{"type": "text", "text": json.dumps({"s": 0, "d": [{"code": "HK.02269", "stock_name": "WUXI BIO", "qty": 100, "cost_price": 50.0, "nominal_price": 49.9, "market_val": 4990.0, "currency": "HKD", "security_type": "STOCK"}]})}]}
+            if name == "account_funds":
+                return {"content": [{"type": "text", "text": json.dumps({"s": 0, "d": {"total_assets": 50000.0, "max_withdrawal": 10000.0}})}]}
+            if name == "account_orders_active":
+                if arguments["trd_market"] == "HK":
+                    orders = [
+                        {"code": "HK.02269", "side": "SELL", "order_type": "STOP", "aux_price": 46.0, "price": "", "order_status": "WAITING_SUBMIT", "time_in_force": "GTC", "session": "RTH"},
+                        {"code": "HK.02269", "side": "BUY", "order_type": "LIMIT", "price": 50.0, "order_status": "FILLED_ALL", "time_in_force": "DAY", "session": "RTH"},
+                        {"code": "HK.02269", "side": "SELL", "order_type": "LIMIT", "price": 60.0, "order_status": "CANCELLED_ALL", "time_in_force": "GTC", "session": "RTH"},
+                    ]
+                    return {"content": [{"type": "text", "text": json.dumps({"s": 0, "d": {"orders": orders}})}]}
+                return {"content": [{"type": "text", "text": json.dumps({"s": 0, "d": {"orders": []}})}]}
+            return {}
+
+        mock_client = MagicMock()
+        mock_client.call_tool.side_effect = fake_call
+        snap = fmc.fetch_sanitized_portfolio_snapshot(client=mock_client)
+        h = snap["holdings"][0]
+        self.assertEqual(len(h["active_orders"]), 1)
+        self.assertEqual(h["active_orders"][0]["order_type"], "STOP")
+        self.assertEqual(h["active_orders"][0]["order_status"], "WAITING_SUBMIT")
+        self.assertTrue(h["has_sl_order"])
+        self.assertFalse(h["has_tp_order"])
+
+    def test_extract_decisions_and_dedup_history(self):
+        raw = (
+            "候選結論如下。\n"
+            "[ANTIGRAVITY_DECISIONS]\n"
+            "```json\n"
+            '[{"ticker":"figs","verdict":"BUY","price":22.16,"reason":"NEWS_CLEAR"},'
+            '{"ticker":"MRNA","verdict":"VETO","price":242.0,"reason":"EARNINGS"}]\n'
+            "```\n"
+            "[/ANTIGRAVITY_DECISIONS]\n"
+        )
+        cleaned, decs = ga.extract_and_strip_antigravity_decisions(raw)
+        self.assertNotIn("ANTIGRAVITY_DECISIONS", cleaned)
+        self.assertEqual(cleaned, "候選結論如下。")
+        self.assertEqual(len(decs), 2)
+        self.assertEqual(decs[0]["ticker"], "FIGS")
+        self.assertEqual(decs[1]["verdict"], "VETO")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            hist_p = os.path.join(tmp, "gemini_decisions_history.jsonl")
+            added1 = ga.append_antigravity_decisions(decs, event_type="US_OPEN", history_path=hist_p)
+            added2 = ga.append_antigravity_decisions(decs, event_type="US_OPEN", history_path=hist_p)
+            self.assertEqual(added1, 2)
+            self.assertEqual(added2, 0)
+            loaded = ga.load_antigravity_decisions_history(hist_p)
+            self.assertEqual(len(loaded), 2)
+            self.assertEqual(loaded[0]["source"], "ANTIGRAVITY_GEMINI")
+
+    def test_format_antigravity_telegram_message_branding(self):
+        msg = ga.format_antigravity_telegram_message("美股開市", "測試內文", model_name="gemini-4-hydrogen", created_hk="2026-12-21 15:00 HKT")
+        self.assertIn("🟣🟣🟣【Antigravity AI 顧問建議｜gemini-4-hydrogen】🟣🟣🟣", msg)
+        self.assertIn("非 Grok App 回覆", msg)
+        self.assertIn("測試內文", msg)
+        self.assertIn("已自動寫入 5 日 PK 成績表", msg)
+
+    def test_spawn_async_respects_quiet_hours_and_skips_housekeeping(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        hk = ZoneInfo("Asia/Hong_Kong")
+        with patch("gemini_advisor.subprocess.Popen") as mock_popen:
+            # Quiet hours 02:30 HKT must not spawn
+            ok_q = ga.spawn_async_antigravity_review("美股開市", "x", now_dt=datetime(2026, 12, 21, 2, 30, tzinfo=hk))
+            self.assertFalse(ok_q)
+            # Housekeeping prompt sync must not spawn
+            ok_h = ga.spawn_async_antigravity_review("系統策略規則自動熱更新", "v3.7", now_dt=datetime(2026, 12, 21, 15, 0, tzinfo=hk))
+            self.assertFalse(ok_h)
+            mock_popen.assert_not_called()
+
     def test_run_cloud_job_from_gist_end_to_end(self):
         fake_req = {
             "request_id": "req-unit-1",

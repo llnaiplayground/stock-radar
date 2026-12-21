@@ -29,6 +29,27 @@ import requests
 
 HK_TZ = ZoneInfo("Asia/Hong_Kong")
 KNOWN_ETFS = {"02800.HK", "2800.HK", "SGOV", "SPY", "QQQ", "VOO", "BIL", "SHV"}
+INACTIVE_ORDER_STATUSES = {
+    "FILLED_ALL",
+    "CANCELLED_ALL",
+    "CANCELLED_PART",
+    "FAILED",
+    "DELETED",
+    "DISABLED",
+    "UNKNOWN",
+}
+
+
+def _is_active_order_status(raw_status: Any) -> bool:
+    """過濾已全數成交／已撤單／失敗等非有效掛單（防止富途 account_orders_active 夾帶 FILLED_ALL）"""
+    st = str(raw_status or "").strip().upper()
+    if not st:
+        return True
+    if st in INACTIVE_ORDER_STATUSES:
+        return False
+    if st.startswith(("FILLED_ALL", "CANCEL", "FAIL", "DELET")):
+        return False
+    return True
 
 FUTU_MCP_URL = "https://mcp.futunn.com/mcp"
 FUTU_OAUTH_META_URL = "https://mcp.futunn.com/.well-known/oauth-authorization-server"
@@ -620,6 +641,8 @@ def fetch_sanitized_portfolio_snapshot(client: FutuMcpClient | None = None) -> d
                 for od in olist or []:
                     if not isinstance(od, dict):
                         continue
+                    if not _is_active_order_status(od.get("order_status")):
+                        continue
                     tk, _ = _normalize_futu_code(str(od.get("code") or ""))
                     if tk:
                         orders_by_ticker.setdefault(tk, []).append(od)
@@ -672,6 +695,7 @@ def fetch_sanitized_portfolio_snapshot(client: FutuMcpClient | None = None) -> d
                     "aux_price": round(_to_float(od.get("aux_price"), 0.0), 4) if od.get("aux_price") not in (None, "") else None,
                     "time_in_force": str(od.get("time_in_force") or ""),
                     "session": str(od.get("session") or ""),
+                    "order_status": str(od.get("order_status") or ""),
                 }
             )
 

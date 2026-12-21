@@ -13,12 +13,14 @@ gemini_advisor.py - 方案 1：GitHub Actions（美國 IP）Gemini API + 本機�
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, time as dt_time
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -44,6 +46,16 @@ AI_DIGEST_PATH = os.path.join(PROJECT_DIR, "ai_digest.txt")
 GIST_REQUEST_FILE = "gemini_request.json"
 GIST_REPLY_FILE = "gemini_reply.json"
 MAX_DIGEST_CHARS = 12000
+LOCAL_APPDATA_DIR = os.path.join(
+    os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"),
+    "stock-radar",
+)
+ANTIGRAVITY_DECISIONS_HISTORY_PATH = os.path.join(LOCAL_APPDATA_DIR, "gemini_decisions_history.jsonl")
+ANTIGRAVITY_DISPATCH_STATE_PATH = os.path.join(LOCAL_APPDATA_DIR, "gemini_dispatch_state.json")
+DECISIONS_BLOCK_RE = re.compile(
+    r"\[ANTIGRAVITY_DECISIONS\](.*?)\[/ANTIGRAVITY_DECISIONS\]",
+    re.DOTALL | re.IGNORECASE,
+)
 
 _SECRET_PATTERNS = (
     (re.compile(r"([?&]key=)[^&\s\"']+"), r"\1***"),
@@ -329,6 +341,136 @@ def _send_telegram_chunks(text: str, prefix: str = "") -> None:
         _post_telegram_message(full[idx : idx + limit])
 
 
+def extract_and_strip_antigravity_decisions(raw_text: str) -> tuple[str, list[dict[str, Any]]]:
+    """解析回覆尾端 [ANTIGRAVITY_DECISIONS] JSON 區塊供 5 日 PK 成績表歸檔，並由手機正文乾淨移除"""
+    txt = str(raw_text or "")
+    m = DECISIONS_BLOCK_RE.search(txt)
+    if not m:
+        return txt.strip(), []
+
+    cleaned_txt = DECISIONS_BLOCK_RE.sub("", txt).strip()
+    block = m.group(1).strip()
+    block = re.sub(r"^```(?:json)?\s*", "", block, flags=re.IGNORECASE)
+    block = re.sub(r"\s*```$", "", block).strip()
+    parsed_list: list[dict[str, Any]] = []
+    try:
+        raw_obj = json.loads(block)
+        items = raw_obj if isinstance(raw_obj, list) else ([raw_obj] if isinstance(raw_obj, dict) else [])
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            ticker = str(it.get("ticker") or "").strip().upper()
+            if not ticker:
+                continue
+            raw_v = str(it.get("verdict") or "WAIT").strip().upper()
+            if raw_v in ("BUY", "SWITCH", "WAIT", "VETO"):
+                verdict = raw_v
+            elif any(k in raw_v for k in ("VETO", "否決", "唔買", "不買", "SKIP")):
+                verdict = "VETO"
+            elif any(k in raw_v for k in ("SWITCH", "換馬")):
+                verdict = "SWITCH"
+            elif any(k in raw_v for k in ("BUY", "買入", "試倉")):
+                verdict = "BUY"
+            else:
+                verdict = "WAIT"
+            px = None
+            if it.get("price") not in (None, ""):
+                try:
+                    px = float(it["price"])
+                except (TypeError, ValueError):
+                    px = None
+            parsed_list.append(
+                {
+                    "ticker": ticker,
+                    "verdict": verdict,
+                    "price": px,
+                    "reason": scrub_secrets(str(it.get("reason") or ""))[:120],
+                }
+            )
+    except json.JSONDecodeError:
+        parsed_list = []
+    return cleaned_txt, parsed_list
+
+
+def load_antigravity_decisions_history(history_path: str = ANTIGRAVITY_DECISIONS_HISTORY_PATH) -> list[dict[str, Any]]:
+    """讀取本機 Antigravity (Gemini) 獨立選股／否決歷史紀錄（與 Grok 完全分帳）"""
+    if not history_path or not os.path.exists(history_path):
+        return []
+    rows: list[dict[str, Any]] = []
+    try:
+        with open(history_path, "r", encoding="utf-8") as f:
+            for line in f:
+                s = line.strip()
+                if not s:
+                    continue
+                obj = json.loads(s)
+                if isinstance(obj, dict) and obj.get("ticker"):
+                    rows.append(obj)
+    except Exception:
+        return []
+    return rows
+
+
+def append_antigravity_decisions(
+    decisions: list[dict[str, Any]],
+    event_type: str = "",
+    history_path: str = ANTIGRAVITY_DECISIONS_HISTORY_PATH,
+    now_dt: datetime | None = None,
+) -> int:
+    """以 (date, ticker, verdict) 去重追加 Antigravity 獨立評審至 PK 成績帳本"""
+    if not decisions or not history_path:
+        return 0
+    date_s = (now_dt or datetime.now(HK_TZ)).strftime("%Y-%m-%d")
+    existing = load_antigravity_decisions_history(history_path)
+    seen = {
+        (str(r.get("date") or "")[:10], str(r.get("ticker") or "").upper(), str(r.get("verdict") or "").upper())
+        for r in existing
+    }
+    added = 0
+    os.makedirs(os.path.dirname(history_path), exist_ok=True)
+    with open(history_path, "a", encoding="utf-8") as f:
+        for d in decisions:
+            tk = str(d.get("ticker") or "").strip().upper()
+            vd = str(d.get("verdict") or "WAIT").strip().upper()
+            if not tk:
+                continue
+            key = (date_s, tk, vd)
+            if key in seen:
+                continue
+            rec = {
+                "date": date_s,
+                "ticker": tk,
+                "verdict": vd,
+                "reason": scrub_secrets(str(d.get("reason") or ""))[:120],
+                "price": d.get("price"),
+                "event": str(event_type or "")[:60],
+                "source": "ANTIGRAVITY_GEMINI",
+            }
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            seen.add(key)
+            added += 1
+    return added
+
+
+def format_antigravity_telegram_message(
+    event_type: str,
+    body_text: str,
+    model_name: str = DEFAULT_GEMINI_MODEL,
+    created_hk: str = "",
+) -> str:
+    """加上鮮明專屬紫色品牌標頭與頁腳，令手機一眼分辨 Antigravity vs Grok App"""
+    ts = created_hk or datetime.now(HK_TZ).strftime("%Y-%m-%d %H:%M HKT")
+    return (
+        f"🟣🟣🟣【Antigravity AI 顧問建議｜{model_name}】🟣🟣🟣\n"
+        f"⚠️ 此為 Antigravity 獨立評審（非 Grok App 回覆）｜請與 Grok 並排比較\n"
+        f"📌 事件：{event_type or '平行試跑核對'}｜{ts}\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"{str(body_text or '').strip()}\n"
+        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"🏷️ 來源：Antigravity（Gemini＋富途雲端 MCP）｜已自動寫入 5 日 PK 成績表"
+    )
+
+
 def build_cloud_advisor_prompt(
     event_type: str,
     user_prompt: str,
@@ -340,12 +482,18 @@ def build_cloud_advisor_prompt(
     parts = [
         f"【Stock-Radar 雲端 Gemini 顧問任務：{event_type or '實盤排雷核對'}｜{now_hk}】",
         "請嚴格遵守系統指令（v3.7 最新規則），並使用 Google Search 即時核實新聞／配股／減持／財報／大行評級。",
-        "重要限制：本次輸入的富途持倉快照已脫敏（不含任何金額與股數），請勿編造股數或總金額；輸出 3 區手機易讀排版（每隻修改單分 5 行）。",
+        "重要限制：",
+        "1) 本次輸入的富途持倉快照已脫敏（不含任何金額與股數），請勿編造股數或總金額；輸出 3 區手機易讀排版（每隻修改單分 5 行）。",
+        "2) `active_orders` 欄位僅包含真正有效之未成交掛單（已自動過濾 `FILLED_ALL` 已成交與撤單）；若見到 `STOP`（觸價市價）單，只需簡短中性說明「與其他 `STOP_LIMIT` 觸價限價單不同：保證成交但防唔到裂口滑價」，切勿誇大警報。",
+        "3) 本次為獨立盲測評審，若訊號涉及評估候選買賣標的，請於回覆最尾另加一段機器可讀 JSON 標籤（無新候選標的則填 `[]`）：",
+        "[ANTIGRAVITY_DECISIONS]",
+        '[{"ticker":"FIGS","verdict":"BUY","price":22.16,"reason":"NEWS_CLEAR"}]',
+        "[/ANTIGRAVITY_DECISIONS]",
         "",
         f"--- 用戶指令 ---\n{str(user_prompt or '').strip()}",
     ]
     if sanitized_portfolio:
-        parts.append("\n--- 富途雲端 MCP 即時脫敏持倉快照（僅百分比與掛單價位） ---")
+        parts.append("\n--- 富途雲端 MCP 即時脫敏持倉快照（僅有效未成交掛單、百分比與價位） ---")
         parts.append(json.dumps(sanitized_portfolio, ensure_ascii=False, indent=2))
     if ai_digest_text:
         parts.append("\n--- 最新 ai_digest.txt 大市燈號與候選池 ---")
@@ -428,11 +576,69 @@ def run_cloud_job_from_gist() -> int:
         return 1
 
     if notify_tg and _load_local_secret("TELEGRAM_BOT_TOKEN") and _load_local_secret("TELEGRAM_CHAT_ID"):
-        _send_telegram_chunks(
-            reply_payload["text"],
-            prefix=f"🤖 【Gemini 雲端顧問｜{event_type}】\n",
+        clean_txt, _ = extract_and_strip_antigravity_decisions(reply_payload["text"])
+        branded_msg = format_antigravity_telegram_message(
+            event_type,
+            clean_txt,
+            model_name=reply_payload["model"] or DEFAULT_GEMINI_MODEL,
+            created_hk=reply_payload["completed_at_hk"],
         )
+        _send_telegram_chunks(branded_msg)
     return 0
+
+
+def spawn_async_antigravity_review(
+    event_type: str,
+    summary_text: str,
+    now_dt: datetime | None = None,
+    state_path: str = ANTIGRAVITY_DISPATCH_STATE_PATH,
+) -> bool:
+    """
+    方案 B 盲測雙推 Hook：背景非阻塞觸發 Antigravity (Gemini + 富途雲端 MCP) 獨立評審並推播紫色專屬 Telegram 卡，
+    嚴守 00:00–05:29 HKT 睡眠靜音期，並跳過系統規則熱同步與連線測試事件；絕不影響 Grok 原本流程。
+    """
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    if ref_dt.time() < dt_time(5, 30):
+        return False
+    evt = str(event_type or "")
+    if any(k in evt for k in ("規則自動熱更新", "連線測試")):
+        return False
+    if not (_load_local_secret("GEMINI_API_KEY") and _load_local_secret("GIST_ID") and _load_local_secret("GITHUB_PAT")):
+        return False
+
+    digest_sig = hashlib.sha256(f"{evt}|{summary_text}".encode("utf-8", errors="ignore")).hexdigest()[:16]
+    now_ts = time.time()
+    try:
+        if state_path and os.path.exists(state_path):
+            with open(state_path, "r", encoding="utf-8") as f:
+                prev = json.load(f)
+            if isinstance(prev, dict) and prev.get("sig") == digest_sig and (now_ts - float(prev.get("ts") or 0)) < 45.0:
+                return False
+        if state_path:
+            os.makedirs(os.path.dirname(state_path), exist_ok=True)
+            with open(state_path, "w", encoding="utf-8") as f:
+                json.dump({"sig": digest_sig, "ts": now_ts}, f)
+    except Exception:
+        pass
+
+    os.makedirs(LOCAL_APPDATA_DIR, exist_ok=True)
+    tmp_path = os.path.join(LOCAL_APPDATA_DIR, f"antigravity_dispatch_{int(now_ts)}_{digest_sig[:6]}.json")
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump({"event_type": evt, "summary_text": summary_text}, f, ensure_ascii=False)
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        subprocess.Popen(
+            [sys.executable, os.path.abspath(__file__), "--dispatch-event-file", tmp_path],
+            creationflags=flags,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
+        )
+        print(f"[OK] 已於背景派發 Antigravity (Gemini) 獨立平行評審 ({evt})")
+        return True
+    except Exception as exc:
+        print(f"[WARN] 背景派發 Antigravity 評審失敗（不影響 Grok）：{scrub_secrets(str(exc))}")
+        return False
 
 
 def dispatch_cloud_review(
@@ -478,11 +684,20 @@ def dispatch_cloud_review(
         time.sleep(5)
         reply = read_gist_json(GIST_REPLY_FILE)
         if reply.get("request_id") == request_id:
-            if send_tg_locally and reply.get("ok"):
-                _send_telegram_chunks(
-                    str(reply.get("text") or ""),
-                    prefix=f"🤖 【Gemini + 富途雲端 MCP｜{event_type}】\n",
-                )
+            if reply.get("ok"):
+                clean_txt, parsed_decisions = extract_and_strip_antigravity_decisions(str(reply.get("text") or ""))
+                reply["text"] = clean_txt
+                reply["parsed_decisions"] = parsed_decisions
+                if parsed_decisions:
+                    append_antigravity_decisions(parsed_decisions, event_type=event_type)
+                if send_tg_locally:
+                    branded_msg = format_antigravity_telegram_message(
+                        event_type,
+                        clean_txt,
+                        model_name=str(reply.get("model") or DEFAULT_GEMINI_MODEL),
+                        created_hk=str(reply.get("completed_at_hk") or ""),
+                    )
+                    _send_telegram_chunks(branded_msg)
             return reply
     return {"ok": False, "request_id": request_id, "error": f"等待雲端回覆逾時（{timeout_sec} 秒）"}
 
@@ -527,9 +742,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--ask", default="", help="發送一條即時聯網問題測試回覆與來源")
     parser.add_argument("--cloud-run", action="store_true", help="於 GitHub Actions 美國伺服器執行 Gist 請求並回寫結果")
     parser.add_argument("--shadow-check", default="", help="抓脫敏富途快照並派發雲端 Gemini 平行試跑核對")
+    parser.add_argument("--dispatch-event-file", default="", help="背景子程序專用：讀取事件 JSON 並派發 Antigravity 獨立評審")
     parser.add_argument("--cloud-test", action="store_true", help="派發輕量雲端 Gemini 美國 IP 連線測試")
     args = parser.parse_args(argv)
 
+    if args.dispatch_event_file:
+        evt_path = args.dispatch_event_file
+        try:
+            with open(evt_path, "r", encoding="utf-8") as f:
+                job = json.load(f)
+            evt = str(job.get("event_type") or "平行試跑核對")
+            summary = str(job.get("summary_text") or "")
+            res = dispatch_cloud_review(evt, summary, include_futu=True, wait_reply=True, send_tg_locally=True)
+            return 0 if res.get("ok") else 1
+        finally:
+            try:
+                if os.path.exists(evt_path):
+                    os.remove(evt_path)
+            except Exception:
+                pass
     if args.cloud_run:
         return run_cloud_job_from_gist()
     if args.cloud_test:

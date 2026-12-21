@@ -1,9 +1,14 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-21 12:26 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-21 15:02 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-21 12:26 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-21 15:02 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式啟動「方案 B：Grok vs Antigravity (Gemini) 盲測雙軌實戰 PK」＋ 修補富途 `FILLED_ALL` 已成交買單誤報 Bug ＋ 清晰紫色品牌區隔（`futu_mcp_client.py`、`gemini_advisor.py`、`grok_bridge.py`、`radar_excellence.py`、`tests/test_gemini_futu.py`）**：
+    - **修補 `FILLED_ALL` Bug**：於 `futu_mcp_client.py` 新增 `_is_active_order_status()`，嚴格過濾富途 `account_orders_active` 夾帶之 `FILLED_ALL`、`CANCELLED_*`、`FAILED`、`DELETED` 等非有效掛單（徹底解決 `02269.HK` 已成交買單誤報問題）並保留 `order_status` 欄位供透明查核。
+    - **修正 Grok Prompt 舊字眼誤導**：於 `grok_bridge.py` `build_grok_decision_prompt` 將「`轉弱下調OCO`」對齊至 `v3.7`（「`v3.7 已停用純技術轉弱下調`」），確保送給 Grok 的指示 100% 準確零矛盾，且兩邊輸入完全獨立盲測。
+    - **鮮明來源識別＋自動 5 日 PK 成績表**：`gemini_advisor.py` 新增專屬紫色品牌標頭（`🟣🟣🟣【Antigravity AI 顧問建議】`／明確標註非 Grok App 回覆）、機器可讀 `[ANTIGRAVITY_DECISIONS]` 獨立分帳歸檔至倉庫外 `gemini_decisions_history.jsonl`，以及非阻塞背景雙推 Hook（嚴守 `00:00–05:29 HKT` 睡眠靜音期）；`radar_excellence.py` 同步升級 `🥊 Grok vs Antigravity 5日實戰 PK 成績表`（含週六 `09:05` TG 週報、報告檔與網頁 QA 面板）。
+    - **驗證**：全套 **`115/115` 單元測試通過**、`security_audit.py --strict` **`PASS`（0 Findings）**。
   - **落地「方案 1：GitHub Actions（美國 IP）Gemini API ＋ 本機富途雲端 MCP 脫敏快照 ＋ 私人 Secret Gist 郵箱」（`futu_mcp_client.py`、`gemini_advisor.py`、`.github/workflows/gemini_advisor.yml`、`tests/test_gemini_futu.py`）**：
     - **關鍵突破（徹底繞過香港 IP 封鎖且不浪費 Prepay `HK$40`）**：確認 Gemini Prepay 額度綁定 `generativelanguage.googleapis.com`（`genai_dev`），於香港直連遭地域封鎖（`HTTP 400: User location is not supported`）；改由 **GitHub Actions 美國伺服器 (`ubuntu-latest`)** 執行 `gemini_advisor.py --cloud-run`，原汁原味食正 `HK$40` Prepay ＋ Google AI Ultra 每月免費額度，零 VPN 需求。
     - **富途官方雲端 MCP（`https://mcp.futunn.com/mcp`）已正式完成唯讀 OAuth 2.1 授權（免裝 OpenD，170 個免費工具，零 `trade:write` 落單權限）**：

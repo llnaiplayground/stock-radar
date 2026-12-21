@@ -898,6 +898,18 @@ def build_excellence_report(
     static_sec = sec_bundle["static_audit"]
     hygiene_checks = sec_bundle["hygiene_checks"]
     grok_scorecard = evaluate_grok_decision_scorecard(base_dir=base_dir, check_network=check_network, now_dt=ref_dt)
+    try:
+        from gemini_advisor import load_antigravity_decisions_history  # noqa: PLC0415
+
+        ag_decisions = load_antigravity_decisions_history()
+    except Exception:
+        ag_decisions = []
+    antigravity_scorecard = evaluate_grok_decision_scorecard(
+        decisions=ag_decisions,
+        base_dir=base_dir,
+        check_network=check_network,
+        now_dt=ref_dt,
+    )
 
     ledger_p = os.path.join(base_dir, "trades_ledger.csv")
     trades_rows = load_trades(ledger_p) if os.path.exists(ledger_p) else []
@@ -933,6 +945,7 @@ def build_excellence_report(
         "qa_checks": qa_checks,
         "hygiene_checks": hygiene_checks,
         "grok_scorecard": grok_scorecard,
+        "antigravity_scorecard": antigravity_scorecard,
         "habit_audit": habit_audit,
         "discoveries": discoveries,
     }
@@ -974,10 +987,12 @@ def render_excellence_markdown(report: dict) -> str:
         lines.append(f"- {ic} **{c.get('label')}**：{c.get('detail')}")
 
     sc = report.get("grok_scorecard") or {}
+    ag_sc = report.get("antigravity_scorecard") or {}
     lines.extend([
         "",
-        "## 三、🎯 Grok 選股勝率 ＆ 一票否決避雷準確率審計（5 日零未來函數驗證）",
-        f"- **總覽**：{sc.get('summary_line') or '尚無歸檔紀錄'}",
+        "## 三、🎯 Grok vs Antigravity (Gemini) 5 日實戰 PK 成績表（零未來函數驗證）",
+        f"- **🟠 Grok**：{sc.get('summary_line') or '尚無歸檔紀錄'}",
+        f"- **🟣 Antigravity (Gemini)**：{ag_sc.get('summary_line') or '尚無歸檔紀錄（方案 B 盲測自動累積中）'}",
     ])
     if sc.get("buy_matured"):
         lines.append(
@@ -1091,7 +1106,9 @@ def render_excellence_panel_html(report: dict | None) -> tuple[str, str, str]:
     )
 
     sc = data.get("grok_scorecard") or {}
+    ag_sc = data.get("antigravity_scorecard") or {}
     sc_summary = html.escape(str(sc.get("summary_line") or "尚無歸檔評語（完成 --setup-gist 後自動累積）"))
+    ag_summary = html.escape(str(ag_sc.get("summary_line") or "方案 B 盲測自動累積中"))
     mw_list = sc.get("missed_winners") or []
     mw_html = ""
     if mw_list:
@@ -1099,11 +1116,12 @@ def render_excellence_panel_html(report: dict | None) -> tuple[str, str, str]:
             f"{html.escape(str(m.get('ticker')))} ({float(m.get('ret_5d_pct') or 0):+.1f}% · {html.escape(str(m.get('reason_cat')))})"
             for m in mw_list
         )
-        mw_html = f"<div style='font-size:0.76rem; color:#f0883e; margin-top:4px;'>⚠️ 疑似錯殺牛股檢討：{mw_txt}</div>"
+        mw_html = f"<div style='font-size:0.76rem; color:#f0883e; margin-top:4px;'>⚠️ Grok 疑似錯殺牛股檢討：{mw_txt}</div>"
     sc_html = (
         f"<div style='padding:8px 11px; margin-bottom:11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'>"
-        f"<div style='font-size:0.8rem; color:#58a6ff; font-weight:700;'>🎯 Grok 選股勝率 ＆ 否決避雷成績表（5日驗證）</div>"
-        f"<div style='font-size:0.78rem; color:#c9d1d9; margin-top:3px;'>{sc_summary}</div>"
+        f"<div style='font-size:0.8rem; color:#58a6ff; font-weight:700;'>🥊 Grok vs Antigravity (Gemini) 5日實戰 PK 成績表</div>"
+        f"<div style='font-size:0.77rem; color:#c9d1d9; margin-top:3px;'><b>🟠 Grok：</b>{sc_summary}</div>"
+        f"<div style='font-size:0.77rem; color:#d2a8ff; margin-top:3px;'><b>🟣 Antigravity：</b>{ag_summary}</div>"
         f"{mw_html}"
         f"</div>"
     )
@@ -1161,16 +1179,18 @@ def format_excellence_telegram_message(report: dict, is_weekly_digest: bool = Tr
     lines.append("\n\n".join(chk_blocks))
 
     sc = report.get("grok_scorecard") or {}
+    ag_sc = report.get("antigravity_scorecard") or {}
     if is_weekly_digest and sc.get("summary_line"):
         lines.extend([
             "",
             "━━━━━━━━━━━━━━",
-            "🎯 【2. Grok 選股勝率 ＆ 否決避雷成績表】",
-            f"📊 {sc['summary_line']}",
+            "🥊 【2. Grok vs Antigravity 5日實戰 PK 成績表】",
+            f"🟠 Grok：{sc['summary_line']}",
+            f"🟣 Antigravity：{ag_sc.get('summary_line') or '方案 B 盲測自動累積中'}",
         ])
         if sc.get("missed_winners"):
             mw_s = ", ".join(f"{m['ticker']}({m['ret_5d_pct']:+.1f}%/{m['reason_cat']})" for m in sc["missed_winners"])
-            lines.append(f"⚠️ 疑似錯殺牛股檢討：{mw_s}")
+            lines.append(f"⚠️ Grok 疑似錯殺牛股檢討：{mw_s}")
 
     ha = report.get("habit_audit") or {}
     if is_weekly_digest and ha.get("summary_line"):
