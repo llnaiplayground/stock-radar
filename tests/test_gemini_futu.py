@@ -1,0 +1,322 @@
+# -*- coding: utf-8 -*-
+"""Unit tests for futu_mcp_client.py and gemini_advisor.py (100% offline mocked, zero real secrets)."""
+
+import base64
+import hashlib
+import json
+import os
+import tempfile
+import time
+import unittest
+from unittest.mock import MagicMock, patch
+
+import requests
+
+import futu_mcp_client as fmc
+import gemini_advisor as ga
+
+
+class TestFutuMcpClient(unittest.TestCase):
+    def test_generate_pkce_pair_s256(self):
+        verifier, challenge = fmc.generate_pkce_pair()
+        self.assertGreaterEqual(len(verifier), 43)
+        self.assertNotIn("=", verifier)
+        self.assertNotIn("=", challenge)
+        expected = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest()).rstrip(b"=").decode("ascii")
+        self.assertEqual(challenge, expected)
+
+    def test_parse_mcp_response_json(self):
+        raw = json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"tools": [{"name": "get_quote"}]}})
+        out = fmc.parse_mcp_response(raw, "application/json")
+        self.assertEqual(out["result"]["tools"][0]["name"], "get_quote")
+
+    def test_parse_mcp_response_sse_multiline(self):
+        sse = (
+            "event: message\n"
+            'data: {"jsonrpc":"2.0","method":"notifications/progress","params":{}}\n\n'
+            "event: message\n"
+            'data: {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"get_positions"}]}}\n\n'
+        )
+        out = fmc.parse_mcp_response(sse, "text/event-stream; charset=utf-8")
+        self.assertEqual(out["id"], 2)
+        self.assertEqual(out["result"]["tools"][0]["name"], "get_positions")
+
+    def test_get_valid_access_token_cached_and_auto_refresh(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tok_path = os.path.join(tmp, "futu_mcp_tokens.json")
+            # 1) Fresh cached token returns directly without HTTP POST
+            fmc.save_tokens(
+                {
+                    "client_id": "dummy_client",
+                    "token_endpoint": "https://example.invalid/oauth2/token",
+                    "access_token": "FRESH_DUMMY_TOKEN",
+                    "refresh_token": "REFRESH_DUMMY_1",
+                    "expires_at": time.time() + 3600,
+                },
+                token_path=tok_path,
+            )
+            with patch("futu_mcp_client.requests.post") as mock_post:
+                self.assertEqual(fmc.get_valid_access_token(token_path=tok_path), "FRESH_DUMMY_TOKEN")
+                mock_post.assert_not_called()
+
+            # 2) Near-expiry token automatically refreshes and persists new token
+            fmc.save_tokens(
+                {
+                    "client_id": "dummy_client",
+                    "token_endpoint": "https://example.invalid/oauth2/token",
+                    "access_token": "STALE_DUMMY_TOKEN",
+                    "refresh_token": "REFRESH_DUMMY_1",
+                    "expires_at": time.time() + 30,
+                },
+                token_path=tok_path,
+            )
+            fake_resp = MagicMock(status_code=200)
+            fake_resp.json.return_value = {"access_token": "NEW_DUMMY_TOKEN", "expires_in": 7200}
+            with patch("futu_mcp_client.requests.post", return_value=fake_resp) as mock_post:
+                tok = fmc.get_valid_access_token(token_path=tok_path)
+                self.assertEqual(tok, "NEW_DUMMY_TOKEN")
+                mock_post.assert_called_once()
+            saved = fmc.load_tokens(tok_path)
+            self.assertEqual(saved["access_token"], "NEW_DUMMY_TOKEN")
+            # Preserves existing refresh_token when server omits it on refresh
+            self.assertEqual(saved["refresh_token"], "REFRESH_DUMMY_1")
+
+    def test_mcp_client_initialize_session_and_list_tools(self):
+        client = fmc.FutuMcpClient(access_token="DUMMY_BEARER")
+        r_init = MagicMock(status_code=200, headers={"Mcp-Session-Id": "sess-xyz", "Content-Type": "application/json"})
+        r_init.text = json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"protocolVersion": fmc.MCP_PROTOCOL_VERSION}})
+        r_notif = MagicMock(status_code=202, headers={}, text="")
+        r_tools = MagicMock(status_code=200, headers={"Content-Type": "application/json"})
+        r_tools.text = json.dumps({"jsonrpc": "2.0", "id": 2, "result": {"tools": [{"name": "get_account_info"}]}})
+
+        with patch("futu_mcp_client.requests.post", side_effect=[r_init, r_notif, r_tools]) as mock_post:
+            tools = client.list_tools()
+            self.assertEqual(len(tools), 1)
+            self.assertEqual(tools[0]["name"], "get_account_info")
+            self.assertEqual(client.session_id, "sess-xyz")
+            # Verify Mcp-Session-Id propagated to subsequent calls
+            third_headers = mock_post.call_args_list[2].kwargs["headers"]
+            self.assertEqual(third_headers.get("Mcp-Session-Id"), "sess-xyz")
+            self.assertEqual(third_headers.get("Authorization"), "Bearer DUMMY_BEARER")
+
+    def test_mcp_client_retries_once_on_connection_error(self):
+        client = fmc.FutuMcpClient(access_token="DUMMY_BEARER")
+        r_init1 = MagicMock(status_code=200, headers={"Mcp-Session-Id": "s1", "Content-Type": "application/json"})
+        r_init1.text = json.dumps({"jsonrpc": "2.0", "id": 1, "result": {}})
+        r_notif1 = MagicMock(status_code=202, headers={}, text="")
+        r_init2 = MagicMock(status_code=200, headers={"Mcp-Session-Id": "s2", "Content-Type": "application/json"})
+        r_init2.text = json.dumps({"jsonrpc": "2.0", "id": 3, "result": {}})
+        r_notif2 = MagicMock(status_code=202, headers={}, text="")
+        r_tools = MagicMock(status_code=200, headers={"Content-Type": "application/json"})
+        r_tools.text = json.dumps({"jsonrpc": "2.0", "id": 5, "result": {"tools": [{"name": "ok_after_retry"}]}})
+
+        with patch(
+            "futu_mcp_client.requests.post",
+            side_effect=[
+                r_init1,
+                r_notif1,
+                requests.exceptions.ConnectionError("RemoteDisconnected"),
+                r_init2,
+                r_notif2,
+                r_tools,
+            ],
+        ):
+            tools = client.list_tools()
+        self.assertEqual(tools[0]["name"], "ok_after_retry")
+        self.assertEqual(client.session_id, "s2")
+
+    def test_fetch_sanitized_portfolio_snapshot_strips_sensitive_fields(self):
+        def fake_call(name, arguments=None):
+            if name == "account_authorized_trd_accs":
+                return {"content": [{"type": "text", "text": json.dumps({"s": 0, "d": {"accounts": [{"account_id_str": "ACC_SECRET_1"}, {"account_id_str": "ACC_EMPTY"}]}})}]}
+            if name == "account_positions":
+                if arguments["acc_id"] == "ACC_EMPTY":
+                    return {"content": [{"type": "text", "text": json.dumps({"s": 0, "d": []})}]}
+                return {
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": json.dumps(
+                                {
+                                    "s": 0,
+                                    "d": [
+                                        {
+                                            "code": "US.SMCI",
+                                            "stock_name": "Super Micro",
+                                            "qty": 50,
+                                            "cost_price": 20.0,
+                                            "nominal_price": 24.0,
+                                            "pl_ratio": 0.2,
+                                            "market_val": 1200.0,
+                                            "currency": "USD",
+                                            "security_type": "STOCK",
+                                        },
+                                        {
+                                            "code": "HK.00293",
+                                            "stock_name": "Cathay",
+                                            "qty": 1000,
+                                            "cost_price": 15.0,
+                                            "nominal_price": 14.4,
+                                            "pl_ratio": -0.04,
+                                            "market_val": 14400.0,
+                                            "currency": "HKD",
+                                            "security_type": "STOCK",
+                                        },
+                                        {
+                                            "code": "HK.02800",
+                                            "stock_name": "Tracker Fund",
+                                            "qty": 500,
+                                            "cost_price": 25.0,
+                                            "nominal_price": 22.0,
+                                            "pl_ratio": -0.12,
+                                            "market_val": 11000.0,
+                                            "currency": "HKD",
+                                            "security_type": "ETF",
+                                        },
+                                    ],
+                                }
+                            ),
+                        }
+                    ]
+                }
+            if name == "account_funds":
+                return {"content": [{"type": "text", "text": json.dumps({"s": 0, "d": {"total_assets": 100000.0, "max_withdrawal": 25000.0, "cash": 20000.0}})}]}
+            if name == "account_orders_active":
+                if arguments["trd_market"] == "US":
+                    orders = [
+                        {"code": "US.SMCI", "side": "SELL", "order_type": "STOP_LIMIT", "aux_price": 21.0, "price": 20.9, "time_in_force": "GTC", "session": "ETH"},
+                        {"code": "US.SMCI", "side": "SELL", "order_type": "LIMIT", "price": 27.5, "time_in_force": "GTC", "session": "ETH"},
+                    ]
+                else:
+                    orders = [
+                        {"code": "HK.00293", "side": "SELL", "order_type": "STOP_LIMIT", "aux_price": 13.5, "price": 13.48, "time_in_force": "GTC", "session": "RTH"},
+                    ]
+                return {"content": [{"type": "text", "text": json.dumps({"s": 0, "d": {"orders": orders}})}]}
+            return {}
+
+        mock_client = MagicMock()
+        mock_client.call_tool.side_effect = fake_call
+        snap = fmc.fetch_sanitized_portfolio_snapshot(client=mock_client)
+
+        self.assertEqual(snap["cash_ratio_pct"], 25.0)
+        self.assertEqual(snap["holdings_count"], 3)
+        by_tk = {h["ticker"]: h for h in snap["holdings"]}
+        self.assertEqual(by_tk["SMCI"]["pl_ratio_pct"], 20.0)
+        self.assertTrue(by_tk["SMCI"]["has_sl_order"])
+        self.assertTrue(by_tk["SMCI"]["has_tp_order"])
+        self.assertEqual(by_tk["00293.HK"]["pl_ratio_pct"], -4.0)
+        self.assertTrue(by_tk["00293.HK"]["has_sl_order"])
+        self.assertFalse(by_tk["00293.HK"]["has_tp_order"])
+        # Lowest non-ETF must skip 02800.HK (-12%) and pick 00293.HK (-4%)
+        self.assertEqual(snap["lowest_non_etf"]["ticker"], "00293.HK")
+        self.assertFalse(snap["sl_coverage_ok"])
+        self.assertEqual(snap["missing_sl_tickers"], ["02800.HK"])
+
+        # Strict privacy verification: zero raw dollar amounts, share counts, or account IDs
+        dumped = json.dumps(snap)
+        for forbidden in ("total_assets", "max_withdrawal", "market_val", "qty", "ACC_SECRET_1", "100000", "25000"):
+            self.assertNotIn(forbidden, dumped)
+
+
+class TestGeminiAdvisor(unittest.TestCase):
+    def test_build_gemini_endpoint_url(self):
+        v_url = ga.build_gemini_endpoint_url("gemini-4-hydrogen", "vertex_express", "TEST_DUMMY_KEY_123")
+        self.assertIn("aiplatform.googleapis.com/v1/publishers/google/models/gemini-4-hydrogen:generateContent", v_url)
+        self.assertTrue(v_url.endswith("?key=TEST_DUMMY_KEY_123"))
+
+        g_url = ga.build_gemini_endpoint_url("gemini-4-hydrogen", "genai_dev", "TEST_DUMMY_KEY_123")
+        self.assertIn("generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent", g_url)
+
+    def test_build_generate_payload(self):
+        payload = ga.build_generate_payload(
+            prompt="Check NVDA offering",
+            system_instruction="Strict risk rule",
+            enable_search=True,
+            temperature=0.1,
+        )
+        self.assertEqual(payload["contents"][0]["parts"][0]["text"], "Check NVDA offering")
+        self.assertEqual(payload["systemInstruction"]["parts"][0]["text"], "Strict risk rule")
+        self.assertEqual(payload["tools"], [{"googleSearch": {}}])
+        self.assertEqual(payload["generationConfig"]["temperature"], 0.1)
+
+    def test_extract_gemini_text_and_grounding(self):
+        sample = {
+            "candidates": [
+                {
+                    "content": {"parts": [{"text": "Hello "}, {"text": "World"}]},
+                    "groundingMetadata": {
+                        "webSearchQueries": ["NVDA news 2026"],
+                        "groundingChunks": [{"web": {"title": "Example News", "uri": "https://example.com/a"}}],
+                    },
+                }
+            ],
+            "usageMetadata": {"totalTokenCount": 42},
+        }
+        out = ga.extract_gemini_text_and_grounding(sample)
+        self.assertEqual(out["text"], "Hello World")
+        self.assertEqual(out["search_queries"], ["NVDA news 2026"])
+        self.assertEqual(out["sources"][0]["title"], "Example News")
+        self.assertEqual(out["usage"]["totalTokenCount"], 42)
+
+    def test_scrub_secrets_masks_keys_in_errors(self):
+        raw = (
+            "Failed URL https://x.test/ep?key=TEST_DUMMY_KEY_123 "
+            "tok=AQ.DummyExampleTokenValue0000 other=AIzaDummyExampleValue0000"
+        )
+        cleaned = ga.scrub_secrets(raw)
+        self.assertNotIn("TEST_DUMMY_KEY_123", cleaned)
+        self.assertNotIn("DummyExampleTokenValue0000", cleaned)
+        self.assertNotIn("AIzaDummyExampleValue0000", cleaned)
+        self.assertIn("key=***", cleaned)
+
+        fake_resp = MagicMock(status_code=403)
+        fake_resp.json.return_value = {"error": {"message": "aiplatform.googleapis.com disabled for TEST_DUMMY_KEY_123?key=TEST_DUMMY_KEY_123"}}
+        fake_resp.text = ""
+        with patch("gemini_advisor.requests.post", return_value=fake_resp):
+            res = ga.generate_with_gemini(
+                "hi",
+                model="gemini-4-hydrogen",
+                endpoint_type="vertex_express",
+                api_key="TEST_DUMMY_KEY_123",
+            )
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["status_code"], 403)
+        self.assertNotIn("key=TEST_DUMMY_KEY_123", res["error"])
+        self.assertIn("aiplatform.googleapis.com", res["hint"])
+
+    def test_run_cloud_job_from_gist_end_to_end(self):
+        fake_req = {
+            "request_id": "req-unit-1",
+            "event_type": "平行試跑核對",
+            "prompt": "核對現倉止蝕",
+            "portfolio": {"cash_ratio_pct": 25.0, "holdings": []},
+            "notify_telegram": False,
+        }
+        fake_reply = {
+            "ok": True,
+            "status_code": 200,
+            "model": "gemini-4-hydrogen",
+            "endpoint_type": "genai_dev",
+            "text": "✅ 現倉無須改單",
+            "search_queries": ["SMCI news"],
+            "sources": [{"title": "Example", "uri": "https://example.com"}],
+            "usage": {"totalTokenCount": 99},
+            "error": "",
+            "hint": "",
+        }
+        with patch("gemini_advisor.read_gist_json", return_value=fake_req), patch(
+            "gemini_advisor.generate_with_gemini", return_value=fake_reply
+        ) as mock_gen, patch("gemini_advisor.write_gist_json", return_value=True) as mock_write:
+            rc = ga.run_cloud_job_from_gist()
+        self.assertEqual(rc, 0)
+        self.assertEqual(mock_gen.call_args.kwargs["endpoint_type"], "genai_dev")
+        self.assertTrue(mock_gen.call_args.kwargs["enable_search"])
+        written_name, written_payload = mock_write.call_args.args
+        self.assertEqual(written_name, ga.GIST_REPLY_FILE)
+        self.assertEqual(written_payload["request_id"], "req-unit-1")
+        self.assertTrue(written_payload["ok"])
+        self.assertEqual(written_payload["text"], "✅ 現倉無須改單")
+
+
+if __name__ == "__main__":
+    unittest.main()

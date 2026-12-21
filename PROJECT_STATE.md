@@ -1,9 +1,27 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-21 09:16 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-21 12:26 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-21 09:16 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-21 12:26 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **落地「方案 1：GitHub Actions（美國 IP）Gemini API ＋ 本機富途雲端 MCP 脫敏快照 ＋ 私人 Secret Gist 郵箱」（`futu_mcp_client.py`、`gemini_advisor.py`、`.github/workflows/gemini_advisor.yml`、`tests/test_gemini_futu.py`）**：
+    - **關鍵突破（徹底繞過香港 IP 封鎖且不浪費 Prepay `HK$40`）**：確認 Gemini Prepay 額度綁定 `generativelanguage.googleapis.com`（`genai_dev`），於香港直連遭地域封鎖（`HTTP 400: User location is not supported`）；改由 **GitHub Actions 美國伺服器 (`ubuntu-latest`)** 執行 `gemini_advisor.py --cloud-run`，原汁原味食正 `HK$40` Prepay ＋ Google AI Ultra 每月免費額度，零 VPN 需求。
+    - **富途官方雲端 MCP（`https://mcp.futunn.com/mcp`）已正式完成唯讀 OAuth 2.1 授權（免裝 OpenD，170 個免費工具，零 `trade:write` 落單權限）**：
+      - 新增斷線自動重試一次（解決 `RemoteDisconnected`）與 `fetch_sanitized_portfolio_snapshot()`（嚴格脫敏：絕不含總資產金額、現金金額、股數、市值或戶口 ID，僅傳送百分比、現價/成本、止賺止蝕掛單狀態與最低回報非 ETF 標的）。
+    - **私人 Secret Gist 雙向郵箱 + 最小權限工作流程**：新增 `gemini_request.json` / `gemini_reply.json` 與 `.github/workflows/gemini_advisor.yml`（`permissions: contents: read`），所有公開 Actions 日誌僅輸出非敏感遙測（`request_id / model / search_queries / tokens`）。
+    - **安全清潔與驗證**：已移除舊版紀錄中之 Google Cloud 專案編號；全套 **`111/111` 單元測試通過**、`security_audit.py --strict` **`PASS`（0 Findings）**；現行 Grok Bot 完全未受影響繼續實盤運作。
+    - **待用戶於 GitHub 網頁完成 1 分鐘最後設定**：更新 Repository Secret `GEMINI_API_KEY`（剛開通 Prepay 之 Key）並確認新增 `GIST_ID` 與 `GIST_PAT`（及視 `GITHUB_PAT` 有否 `Workflows: Write` 決定是否手動貼上 `.github/workflows/gemini_advisor.yml`），即可跑首次 `--cloud-test` 與 `--shadow-check` 實戰對照。
+  - **啟動方案 A 第一階段（零干擾現有 Grok Bot）：新增 `futu_mcp_client.py` ＋ `gemini_advisor.py` ＋ `tests/test_gemini_futu.py`，完成金鑰安全落地與端點探測**：
+    - **API 金鑰安全落地**：用戶提供之 `GEMINI_API_KEY`（`AQ.` Vertex AI Express 格式）已安全寫入倉庫外 `%LOCALAPPDATA%\stock-radar\secrets.json`（保留所有原有金鑰），預設 `GEMINI_ENDPOINT_TYPE="vertex_express"`、`GEMINI_MODEL="gemini-4-hydrogen"`，倉庫零洩漏。
+    - **實測端點發現（香港地區關鍵差異）**：
+      - Google AI Studio（`generativelanguage.googleapis.com`）封鎖香港 IP（`HTTP 400: User location is not supported`）且無免費配額（`HTTP 429`）；
+      - Vertex AI Express（`aiplatform.googleapis.com`）**支援香港直連**並扣取 Google AI Ultra 每月 `US$40` 免費額度，目前僅因 Google Cloud 預設專案尚未點擊啟用 `aiplatform.googleapis.com` 而暫回 `HTTP 403`。
+    - **富途官方雲端 MCP 端點核實（`https://mcp.futunn.com/mcp`）**：OAuth 2.1 中繼資料回傳 `HTTP 200`，確認支援 RFC 7591 動態客戶端註冊（`registration_endpoint`）、PKCE `S256`、`token_endpoint_auth_method="none"` 及唯讀權限 `quote:read trade:read`（免裝本機 OpenD）。
+    - **新建零額外依賴模組**：
+      - `futu_mcp_client.py`：支援一鍵瀏覽器 OAuth 2.1 (PKCE) 授權（Token 僅存倉庫外 `%LOCALAPPDATA%\stock-radar\futu_mcp_tokens.json`）、自動續期及 MCP Streamable HTTP（JSON/SSE）會話管理。
+      - `gemini_advisor.py`：純 Python REST + Google Search Grounding 聯網排雷引擎（強制遮罩 `?key=...` / `AQ.*` / `AIza*` 絕不洩漏金鑰）。
+      - `tests/test_gemini_futu.py`：新增 9 項離線單元測試（全套 `108/108` 通過）。
+    - **現行 Grok Bot 狀態**：完全未改動 `grok_bridge.py` 推播邏輯，繼續正常實盤運作（`09:48` 已實戰執行 `v3.7` 紅燈覆核）；待用戶完成 2 個一次性點擊（啟用 `aiplatform.googleapis.com` ＋ 執行 `futu_mcp_client.py --auth`）即進入 2 週並行驗證。
   - **完成 J.P. Morgan《U.S. Equity Year Ahead — Stocks for 2027》全版 55 隻覆蓋對賬 ＋ 7 隻未覆蓋非標普中盤實業／增長股 2 年零未來函數回測，僅補入唯一滿分達標低波能源股 `SU`（Suncor Energy）至 `CUSTOM_US_WATCHLIST`（`daily_scanner.py`）**：
     - 全表 55 隻中 40 隻（`73%`）已由標普 500 掃描池及 `CUSTOM_US_WATCHLIST` 自動覆蓋；淨低 15 隻剔除前日已淘汰之 `AR`/`CE`、未盈利臨床期細價生科（`ORIC`/`PRAX`/`RLAY`/`TNGX`）及傳統金融（`PNFP`/`VIRT`）後，對其餘 7 隻（全確認為 JPM Overweight 長倉）進行 2 年零未來函數 `ATR 2.5x` 及現行 `1B`（`S3_StepUpOnly_L1_10pct`）雙軌回測：
     - **唯獨 `SU` 全面達標（已採納選項 A 納入觀察池）**：21 日基準 `11` 筆勝率 **`63.6%` / PF `2.07` / 均 `+2.48%` / 累積 `+26.5%`**；現行 `1B` **PF `3.23` / 均 `+5.18%` / 近 6 月 OOS `+20.4%`**；低波（`ATR 2.80%`）、高流動性（日均成交 `US$2.89 億`）且與 AI/算力零重疊（現時 `S2 = NO` 不會亂買）。
