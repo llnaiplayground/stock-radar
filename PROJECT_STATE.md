@@ -1,9 +1,14 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-20 14:43 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-21 09:16 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-20 14:43 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-21 09:16 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成 J.P. Morgan《U.S. Equity Year Ahead — Stocks for 2027》全版 55 隻覆蓋對賬 ＋ 7 隻未覆蓋非標普中盤實業／增長股 2 年零未來函數回測，僅補入唯一滿分達標低波能源股 `SU`（Suncor Energy）至 `CUSTOM_US_WATCHLIST`（`daily_scanner.py`）**：
+    - 全表 55 隻中 40 隻（`73%`）已由標普 500 掃描池及 `CUSTOM_US_WATCHLIST` 自動覆蓋；淨低 15 隻剔除前日已淘汰之 `AR`/`CE`、未盈利臨床期細價生科（`ORIC`/`PRAX`/`RLAY`/`TNGX`）及傳統金融（`PNFP`/`VIRT`）後，對其餘 7 隻（全確認為 JPM Overweight 長倉）進行 2 年零未來函數 `ATR 2.5x` 及現行 `1B`（`S3_StepUpOnly_L1_10pct`）雙軌回測：
+    - **唯獨 `SU` 全面達標（已採納選項 A 納入觀察池）**：21 日基準 `11` 筆勝率 **`63.6%` / PF `2.07` / 均 `+2.48%` / 累積 `+26.5%`**；現行 `1B` **PF `3.23` / 均 `+5.18%` / 近 6 月 OOS `+20.4%`**；低波（`ATR 2.80%`）、高流動性（日均成交 `US$2.89 億`）且與 AI/算力零重疊（現時 `S2 = NO` 不會亂買）。
+    - 依鐵律淘汰 `ARMK`（PF `1.42` / OOS `-5.47%`）、`GXO`（PF `0.89`）、`CECO`（1B PF `0.65` / OOS `-12.1%`）、`CAVA`（PF `0.00`）、`RRR`（PF `0.29` / OOS `-8.66%`），並略過高波且近 6 月 OOS 零觸發之 `NXT`（`ATR 5.03%` / `RS63 -8.4%`）。零改動核心策略參數與 `GROK_SYSTEM_PROMPT.md`。
+    - **另記（AI 訂閱成本檢討拍板方案 A）**：用戶決定 `12/21` 續多最後 1 個月 Grok Premium（`HK$240`，停買加購）作零斷線過渡，下週內搭建「免費 Gemini API（Google AI Ultra 每月已包 `US$40` 免費額度）＋ 免費富途官方雲端 MCP（`https://mcp.futunn.com/mcp`，唯讀 OAuth）」並行試跑 2 週後，於 `2027-01-15` 正式取消 Grok 續訂（已設一次性 Telegram 提醒 `2026-12-21 09:30` 及 `2027-01-15 09:30`）。
   - **正式落地選項 `1B`（`S3_StepUpOnly_L1_10pct`：港美統一「只上調・停用純技術砍弱」＋ `STEP_UP_L1` 門檻由 `+8%` 調高至 `+10%` 鎖利 `+5%`）＋ `GROK_SYSTEM_PROMPT.md` 升級 `v3.7` 自動熱同步 ＋ `GEMINI.md` 永久寫入「白話實例對照表選方案規則」（`local_advisor.py`、`daily_review.py`、`grok_bridge.py`、`GROK_SYSTEM_PROMPT.md`、`GEMINI.md`、`tests/test_local_advisor.py`）**：
     - **201 筆美股 2 年 IS+OOS 獨立拆測實證（`SPY >= 50MA`、`ATR 2.5x` 初始止蝕）**：證實元兇為舊版「美股第 3 日跌穿 20MA／縮量即收緊止蝕至 `-4.8%` 快閃 (`US_STEP_DOWN_WEAK`)」（`D1_StepDownOnly_Day3` OOS 暴跌至 `PF 0.48 / -2.36% / DD -22.8%`，`L1_Live_E4` OOS `PF 0.67 / -1.44% / DD -21.5%`）。改採選項 **`1B`（`S3_StepUpOnly_L1_10pct`）** 後保留 `4.5%` 呼吸空間（vs `+8%` 僅 `2.8%`），2 年 **PF 升至 `1.50` / 均 `+2.35%` / 累積 `+92.6%` / 最大回撤壓縮至 `-14.4%`**，IS **PF `1.57` (`+2.63%`)**、OOS **PF `1.27` (`+1.36%` / DD `-12.0%`)** 雙雙完勝 `1A` (`S1`：`+54.7%` / OOS `PF 1.24`) 與舊版 `E4`，平均改單次數更降至 `0.48` 次／筆。
     - **實盤落地**：① `local_advisor.py` 移除 `US_STEP_DOWN_WEAK` 區塊並將 `STEP_UP_L1` 門檻由 `8.0%` 升至 `10.0%`（鎖利維持 `+5%` / 止賺 `+24%`）；② `daily_review.py` 與 `grok_bridge.py` 同步更新文案與 Prompt；③ `GROK_SYSTEM_PROMPT.md` 升至 **`v3.7`**（經 `--sync-repo` 自動發 Webhook 熱同步至 Grok，用戶無須再人手複製）；④ `GEMINI.md` 寫入「白話實例對照表選方案規則」（往後比較相近選項必須附一句核心分別＋`$100` 實例橫向表＋Pros & Cons）。

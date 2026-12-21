@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-19 11:19 HKT",
+  "checked_at": "2026-12-21 09:17 HKT",
   "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -14,7 +14,7 @@
       "id": "data_freshness",
       "label": "行情快取與 AI 摘要時效性",
       "status": "PASS",
-      "detail": "港美日線快取處於有效期內（門檻 <= 32h）"
+      "detail": "港美日線快取處於有效期內（門檻 <= 72h）"
     },
     {
       "id": "grok_contract",
@@ -52,36 +52,42 @@
       "id": "token_hygiene",
       "label": "GitHub Token 有效性與輪換衛生",
       "status": "PASS",
-      "detail": "Token 有效（已啟用 9 日，下次建議輪換：51 日後，API 剩餘額度 4986/5000）"
+      "detail": "Token 有效（已啟用 11 日，下次建議輪換：49 日後，API 剩餘額度 4997/5000）"
     }
   ],
   "grok_scorecard": {
     "total_logged": 66,
-    "pending_count": 43,
+    "pending_count": 23,
     "buy_total": 5,
-    "buy_matured": 3,
-    "buy_win_rate_pct": 33.3,
-    "buy_avg_ret_pct": 2.73,
-    "buy_pf": 2.7,
+    "buy_matured": 5,
+    "buy_win_rate_pct": 60.0,
+    "buy_avg_ret_pct": 6.97,
+    "buy_pf": 8.23,
     "veto_total": 61,
-    "veto_matured": 20,
-    "veto_save_rate_pct": 50.0,
-    "veto_avg_post_ret_pct": 0.33,
+    "veto_matured": 38,
+    "veto_save_rate_pct": 36.8,
+    "veto_avg_post_ret_pct": 3.37,
     "missed_winners": [
       {
-        "ticker": "CSCO",
-        "date": "2026-12-14",
-        "ret_5d_pct": 7.21,
-        "reason_cat": "ORDERBOOK"
+        "ticker": "CRWV",
+        "date": "2026-12-15",
+        "ret_5d_pct": 36.25,
+        "reason_cat": "OFFERING"
       },
       {
-        "ticker": "AVGO",
-        "date": "2026-12-14",
-        "ret_5d_pct": 6.99,
-        "reason_cat": "ORDERBOOK"
+        "ticker": "9880.HK",
+        "date": "2026-12-16",
+        "ret_5d_pct": 15.9,
+        "reason_cat": "REGIME"
+      },
+      {
+        "ticker": "2525.HK",
+        "date": "2026-12-16",
+        "ret_5d_pct": 15.12,
+        "reason_cat": "REGIME"
       }
     ],
-    "summary_line": "累計歸檔 66 筆（待滿5日驗證 43 筆） ｜ ✅建議買入5日勝率 33.3% (均 +2.73%, PF 2.7) ｜ ❌否決真避雷率 50.0% (否決股後市均 +0.33%)"
+    "summary_line": "累計歸檔 66 筆（待滿5日驗證 23 筆） ｜ ✅建議買入5日勝率 60.0% (均 +6.97%, PF 8.23) ｜ ❌否決真避雷率 36.8% (否決股後市均 +3.37%)"
   },
   "habit_audit": {
     "sample_size": {
