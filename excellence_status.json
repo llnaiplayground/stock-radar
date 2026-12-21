@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-21 22:48 HKT",
+  "checked_at": "2026-12-22 05:52 HKT",
   "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -14,7 +14,7 @@
       "id": "data_freshness",
       "label": "行情快取與 AI 摘要時效性",
       "status": "PASS",
-      "detail": "港美日線快取處於有效期內（門檻 <= 72h）"
+      "detail": "港美日線快取處於有效期內（門檻 <= 32h）"
     },
     {
       "id": "grok_contract",
