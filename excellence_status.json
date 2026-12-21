@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-21 17:03 HKT",
+  "checked_at": "2026-12-21 15:46 HKT",
   "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -30,32 +30,46 @@
     },
     {
       "id": "local_bridge_sched",
-      "label": "本機橋樑與排程環境檢查",
+      "label": "本機 5 大橋樑金鑰與 Windows 背景排程",
       "status": "PASS",
-      "detail": "雲端／非 Windows 執行環境（由 GitHub Secrets 託管）"
+      "detail": "5 項金鑰與 6 項排程全綠燈（富途最後同步：2026-12-19）"
     },
     {
       "id": "ledger_health",
       "label": "實戰帳本與策略表現追蹤",
       "status": "PASS",
-      "detail": "帳本結構正常（記錄在案：持倉中 8 筆｜已結算 5 筆）"
+      "detail": "帳本結構正常（記錄在案：持倉中 8 筆｜已結算 4 筆）"
     }
   ],
-  "hygiene_checks": [],
+  "hygiene_checks": [
+    {
+      "id": "token_hygiene",
+      "label": "GitHub Token 有效性與輪換衛生",
+      "status": "PASS",
+      "detail": "Token 有效（已啟用 11 日，下次建議輪換：49 日後）"
+    }
+  ],
   "grok_scorecard": {
-    "total_logged": 0,
-    "pending_count": 0,
-    "buy_total": 0,
-    "buy_matured": 0,
-    "buy_win_rate_pct": null,
-    "buy_avg_ret_pct": null,
-    "buy_pf": null,
-    "veto_total": 0,
-    "veto_matured": 0,
-    "veto_save_rate_pct": null,
-    "veto_avg_post_ret_pct": null,
-    "missed_winners": [],
-    "summary_line": "尚無 Grok 歸檔評語（完成 --setup-gist 綁定後，每次選股與否決將自動累積覆盤）"
+    "total_logged": 68,
+    "pending_count": 34,
+    "buy_total": 5,
+    "buy_matured": 4,
+    "buy_win_rate_pct": 75.0,
+    "buy_avg_ret_pct": 9.25,
+    "buy_pf": 14.92,
+    "veto_total": 63,
+    "veto_matured": 30,
+    "veto_save_rate_pct": 96.7,
+    "veto_avg_post_ret_pct": -1.14,
+    "missed_winners": [
+      {
+        "ticker": "MRNA",
+        "date": "2026-12-16",
+        "ret_5d_pct": 7.16,
+        "reason_cat": "REGIME"
+      }
+    ],
+    "summary_line": "累計歸檔 68 筆（待滿5日驗證 34 筆） ｜ ✅建議買入5日勝率 75.0% (均 +9.25%, PF 14.92) ｜ ❌否決真避雷率 96.7% (否決股後市均 -1.14%)"
   },
   "antigravity_scorecard": {
     "total_logged": 0,
@@ -74,67 +88,67 @@
   },
   "habit_audit": {
     "sample_size": {
-      "total": 13,
-      "personal": 7,
+      "total": 12,
+      "personal": 6,
       "ai": 6,
-      "closed": 5
+      "closed": 4
     },
-    "sample_maturity": "早期觀察（累計 13/20 筆，數據未達統計顯著，暫不宜憑短期勝負大改紀律）",
+    "sample_maturity": "早期觀察（累計 12/20 筆，數據未達統計顯著，暫不宜憑短期勝負大改紀律）",
     "checks": [
       {
         "id": "sizing_risk",
         "title": "倉位紀律 ＆ 單筆風險",
         "status": "WARN",
-        "metric": "私人均倉 8.2% vs AI 6.4%｜最大單筆風險 SHAZ 0.97%",
+        "metric": "私人均倉 8.5% vs AI 6.4%｜最大單筆風險 SHAZ 0.97%",
         "verdict": "SHAZ(0.97%)、0100.HK(0.95%)、6869.HK(0.90%) 單筆風險貼近 1.0% 上限，遇大市急跌時宜主動調低倉位。"
       },
       {
         "id": "stop_hygiene",
         "title": "止蝕衛生 ＆ 執行紀律",
         "status": "WARN",
-        "metric": "止蝕覆蓋 100%（13/13筆）｜過緊 1｜偏闊 2",
+        "metric": "止蝕覆蓋 100%（12/12筆）｜過緊 1｜偏闊 2",
         "verdict": "100% 有設止蝕值得嘉許，但止蝕闊度呈兩極化（過緊(<2.5%): 6862.HK(-1.0%)；偏闊(>10%): SHAZ(-12.1%)、0100.HK(-12.8%)）。"
       },
       {
         "id": "entry_chase_vs_pullback",
         "title": "高追 vs 貼線低吸實效",
         "status": "GOOD",
-        "metric": "貼線(<=5%): 8筆(+7.0%)｜延伸: 2筆｜高追(>10%): 2筆(+5.5%)",
+        "metric": "貼線(<=5%): 7筆(+4.6%)｜延伸: 2筆｜高追(>10%): 2筆(+17.1%)",
         "verdict": "買入位階大多貼近 20 日線或回踩承接區，未見過度追高失控。"
       },
       {
         "id": "regime_discipline",
         "title": "大市紅燈逆勢出手體檢",
-        "status": "WARN",
-        "metric": "紅燈私人出手 1 筆｜均倉 6.2%｜勝率 0%｜均 -0.3%",
-        "verdict": "於大市紅燈期間仍以平均 6.2% 倉位逆勢出手（高於 AI 紅燈 <=5% 半倉防守線）；實戰已錄負回報，應優先留現金。"
+        "status": "GOOD",
+        "metric": "紅燈期私人逆勢開倉：0 筆",
+        "verdict": "未見於大市破 50 日線深度偏弱期大舉逆勢開私人重倉，大市防守紀律良好。"
       },
       {
         "id": "payoff_and_veto_pk",
         "title": "盈虧比・持倉節奏 ＆ 逆否決對賭",
         "status": "GOOD",
-        "metric": "盈虧比 3.84x（均賺 +17.6% / 均蝕 -4.6%）｜持倉日 贏5.5d vs 蝕3.3d｜逆Grok否決 1筆（1勝｜均+1.2%）",
-        "verdict": "目前已平倉賺幅表現健康（盈虧比 3.84x）；逆 Grok 否決自行買入 1 筆目前平均 +1.2%，持續追蹤誰眼光更準。"
+        "metric": "盈虧比 2.48x（均賺 +11.4% / 均蝕 -4.6%）｜持倉日 贏6.0d vs 蝕3.3d｜逆Grok否決 2筆（2勝｜均+2.2%）",
+        "verdict": "目前已平倉賺幅表現健康（盈虧比 2.48x）；逆 Grok 否決自行買入 2 筆目前平均 +2.2%，持續追蹤誰眼光更準。"
       },
       {
         "id": "sector_concentration",
         "title": "同行業隱形重疊預警",
-        "status": "WARN",
-        "metric": "最高集中板塊：AI/算力/半導體 20.8%（NXPI(AI 4.4%) + SMCI(AI 5.1%) + 6869.HK(PERSONAL 11.3%)）",
-        "verdict": "合併 AI 與私人倉後，AI/算力/半導體 達 20.8%（已逾 15% 提醒線），留意同主題關聯風險。"
+        "status": "ALERT",
+        "metric": "最高集中板塊：AI/算力/半導體 28.2%（NXPI(AI 4.4%) + 0100.HK(PERSONAL 7.4%) + SMCI(AI 5.1%) + 6869.HK(PERSONAL 11.3%)）",
+        "verdict": "合併 AI 與私人倉後，AI/算力/半導體 總曝險高達 28.2%（超過 22% 上限），極易因單一行業利空雙重受創。"
       }
     ],
     "strengths": [
       "止蝕執行力滿分（100% 持倉皆設硬止蝕，徹底避開虧損拖成死貨的散戶通病）。",
-      "貼 20 日線低吸勝效佳（8 筆貼線股平均回報 +7.0%）。",
-      "私人自主選股嗅覺敏銳（7 筆有價交易正報酬率達 71%，善捕焦點強勢股）。"
+      "貼 20 日線低吸勝效佳（7 筆貼線股平均回報 +4.6%）。",
+      "私人自主選股嗅覺敏銳（6 筆有價交易正報酬率達 83%，善捕焦點強勢股）。"
     ],
     "risks": [
-      "私人注碼偏重（均倉 8.2% vs AI 6.4%，最大單筆風險 SHAZ 0.97%），遇急跌回撤會比 AI 放大。",
+      "私人注碼偏重（均倉 8.5% vs AI 6.4%，最大單筆風險 SHAZ 0.97%），遇急跌回撤會比 AI 放大。",
       "止蝕闊度兩極化（過緊(<2.5%): 6862.HK(-1.0%)；偏闊(>10%): SHAZ(-12.1%)、0100.HK(-12.8%)）：過緊易被開市噪音震走，偏闊須嚴格減注。",
-      "大市紅燈期私人仍用均倉 6.2% 逆勢出手（1 筆），慎防短線好彩掩蓋系統性風險。"
+      "同板塊隱形重疊過高：AI/算力/半導體 合計佔總倉 28.2%（NXPI(AI 4.4%) + 0100.HK(PERSONAL 7.4%) + SMCI(AI 5.1%)），忌兩邊重覆買同一主題。"
     ],
-    "summary_line": "樣本 13 筆（私人 7 ／ AI 6，早期觀察<20筆）｜止蝕覆蓋 100%｜私人均倉 8.2% vs AI 6.4%｜重點：私人注碼偏重（均倉 8.2% vs AI 6.4%，最大單筆風險 SHAZ 0.97%），遇急跌回撤會比 AI 放大。"
+    "summary_line": "樣本 12 筆（私人 6 ／ AI 6，早期觀察<20筆）｜止蝕覆蓋 100%｜私人均倉 8.5% vs AI 6.4%｜重點：私人注碼偏重（均倉 8.5% vs AI 6.4%，最大單筆風險 SHAZ 0.97%），遇急跌回撤會比 AI 放大。"
   },
   "discoveries": [
     {
