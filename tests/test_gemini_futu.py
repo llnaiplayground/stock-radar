@@ -342,10 +342,62 @@ class TestGeminiAdvisor(unittest.TestCase):
 
     def test_format_antigravity_telegram_message_branding(self):
         msg = ga.format_antigravity_telegram_message("美股開市", "測試內文", model_name="gemini-4-hydrogen", created_hk="2026-12-21 15:00 HKT")
-        self.assertIn("🟣🟣🟣【Antigravity AI 顧問建議｜gemini-4-hydrogen】🟣🟣🟣", msg)
+        self.assertIn("🟣🟣🟣 <b>【Antigravity AI 顧問｜gemini-4-hydrogen】</b>", msg)
         self.assertIn("非 Grok App 回覆", msg)
         self.assertIn("測試內文", msg)
         self.assertIn("已自動寫入 5 日 PK 成績表", msg)
+        self.assertIn(ga.MOBILE_DIVIDER, msg)
+        self.assertNotIn("━━━━━━━━━━━━━━━━━━━━", msg)
+
+    def test_format_telegram_mobile_html_cleans_markdown_and_separates_stocks(self):
+        raw_md = (
+            "### 第一區：【現倉現金審視 & 大市定調】\n"
+            "- **大市政權**：SPY **`🟢 偏強`** (VIX < 22)\n"
+            "- **現金**：**`20.0%`**\n"
+            "---\n"
+            "🔍 二、個股排雷分析\n"
+            "📌 DAL（Delta）｜🛡️ 守住止蝕\n"
+            "- **消息**：巴郡連買 3 日\n"
+            "- **走勢**：盤前回升至 **$82.98**\n"
+            "- **防守**：止蝕 **$78.00**\n"
+            "📌 GKOS（Glaukos）｜🎯 首選觀察\n"
+            "- **消息**：Citi 升目標至 **$313**\n"
+            "- **走勢**：VCP 貼 20MA\n"
+        )
+        out = ga.format_telegram_mobile_html(raw_md)
+        # Zero raw Markdown symbols left
+        self.assertNotIn("###", out)
+        self.assertNotIn("**", out)
+        self.assertNotIn("`", out)
+        self.assertNotIn("---", out)
+        # Proper HTML bold, code & escaping
+        self.assertIn("<b>▍ 第一區：【現倉現金審視 &amp; 大市定調】</b>", out)
+        self.assertIn("<b>大市政權</b>", out)
+        self.assertIn("<b><code>🟢 偏強</code></b>", out)
+        self.assertIn("VIX &lt; 22", out)
+        # Blank line between bullets in section 1
+        self.assertIn("• <b>大市政權</b>：SPY <b><code>🟢 偏強</code></b> (VIX &lt; 22)\n\n• <b>現金</b>：<b><code>20.0%</code></b>", out)
+        # Distinct stocks separated by sub-divider while each stock's own details stay grouped
+        self.assertIn("<b>📌 DAL（Delta）｜🛡️ 守住止蝕</b>\n• <b>消息</b>：巴郡連買 3 日\n• <b>走勢</b>：盤前回升至 <b>$82.98</b>", out)
+        self.assertIn(f"{ga.MOBILE_SUB_DIVIDER}\n\n<b>📌 GKOS（Glaukos）｜🎯 首選觀察</b>", out)
+
+    def test_post_telegram_message_falls_back_to_plain_text_on_html_parse_error(self):
+        import hk_intraday_radar as hir
+
+        bad_resp = MagicMock(status_code=400, text='{"ok":false,"description":"Bad Request: can\'t parse entities"}')
+        ok_resp = MagicMock(status_code=200)
+        ok_resp.json.return_value = {"ok": True}
+        with patch.object(hir, "TELEGRAM_ENABLED", True), patch.object(hir, "TELEGRAM_BOT_TOKEN", "TOK"), patch.object(
+            hir, "TELEGRAM_CHAT_ID", "123"
+        ), patch("hk_intraday_radar.time.sleep"), patch(
+            "hk_intraday_radar.requests.post", side_effect=[bad_resp, ok_resp]
+        ) as mock_post:
+            ok = hir._post_telegram_message("<b>DAL</b> &lt; 80", parse_mode="HTML")
+        self.assertTrue(ok)
+        self.assertEqual(mock_post.call_count, 2)
+        self.assertEqual(mock_post.call_args_list[0].kwargs["json"].get("parse_mode"), "HTML")
+        self.assertNotIn("parse_mode", mock_post.call_args_list[1].kwargs["json"])
+        self.assertEqual(mock_post.call_args_list[1].kwargs["json"]["text"], "DAL < 80")
 
     def test_spawn_async_respects_quiet_hours_and_skips_housekeeping(self):
         from datetime import datetime

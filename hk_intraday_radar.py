@@ -467,8 +467,8 @@ def _record_sent_in_run(digest_hash: str) -> None:
             print(f"[WARN] 寫入 GITHUB_ENV 失敗：{e}")
 
 
-def _post_telegram_message(msg_text: str) -> bool:
-    """共用 Telegram 發送 helper（含重試與 Token 遮罩）"""
+def _post_telegram_message(msg_text: str, parse_mode: str | None = None) -> bool:
+    """共用 Telegram 發送 helper（含重試、可選 HTML 格式及自動純文字降級防漏訊）"""
     if not TELEGRAM_ENABLED:
         print("[INFO] TELEGRAM_ENABLED 已停用，略過 Telegram 通知。")
         return False
@@ -477,22 +477,28 @@ def _post_telegram_message(msg_text: str) -> bool:
         return False
 
     api_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+    cur_text = str(msg_text or "")
+    cur_mode = (parse_mode or "").strip() or None
     for attempt in range(1, RETRY_COUNT + 1):
         try:
-            resp = requests.post(
-                api_url,
-                json={
-                    "chat_id": TELEGRAM_CHAT_ID,
-                    "text": msg_text,
-                    "disable_web_page_preview": True,
-                },
-                timeout=20,
-            )
+            payload = {
+                "chat_id": TELEGRAM_CHAT_ID,
+                "text": cur_text,
+                "disable_web_page_preview": True,
+            }
+            if cur_mode:
+                payload["parse_mode"] = cur_mode
+            resp = requests.post(api_url, json=payload, timeout=20)
             if resp.status_code == 200 and resp.json().get("ok"):
                 print(f"[OK] 已發送 Telegram 通知至 chat_id={TELEGRAM_CHAT_ID}")
                 return True
             safe_err = resp.text.replace(TELEGRAM_BOT_TOKEN, "***")[:200]
             print(f"[WARN] 第 {attempt} 次發送 Telegram 失敗 (HTTP {resp.status_code})：{safe_err}")
+            if cur_mode and resp.status_code == 400 and "parse" in safe_err.lower():
+                # 若 HTML 標籤解析失敗，自動剝除標籤改以純文字補發，確保訊號必達
+                cur_mode = None
+                cur_text = re.sub(r"</?(?:b|i|u|s|code|pre|blockquote)>", "", cur_text)
+                cur_text = cur_text.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
         except Exception as e:
             safe_msg = str(e).replace(TELEGRAM_BOT_TOKEN, "***")
             print(f"[WARN] 第 {attempt} 次發送 Telegram 異常：{safe_msg}")

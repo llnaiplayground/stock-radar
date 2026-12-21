@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-21 17:00 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-21 21:55 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-21 17:00 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-21 21:55 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **全面升級 Antigravity 紫色 Telegram 手機易讀卡片排版（`gemini_advisor.py`、`hk_intraday_radar.py`、`tests/test_gemini_futu.py`）**：
+    - `_post_telegram_message()` 新增可選 `parse_mode="HTML"` 與 HTTP 400 自動純文字降級補發防漏機制（100% 向下相容現有推播）。
+    - `gemini_advisor.py` 雙層保障：① 強化雲端 Prompt 手機卡片模板（頂部一句 `🎯 結論`、3 大清晰範疇 `📊 一、大市 ＆ 倉位快覽` / `🔍 二、個股排雷分析` / `✅ 三、今日富途操作`，每隻股獨立開卡）；② 新增確定性後處理 `format_telegram_mobile_html()` 徹底消除原始 `###` / `**` / `` ` `` / `---` Markdown 雜訊，轉為真正粗體與等寬字、收短分隔線至 14 字元（`━━━━━━━━━━━━━━` 防手機折行），並強制於不同範疇、不同個股（`──────────────`）與長項目間留空行。
+    - 驗證：全套 **`119/119` 單元測試通過**、`security_audit.py --strict` **`PASS`（0 Findings）**。
   - **正式落地「方案 A：0-Token 本機直讀富途官方雲端 MCP 收市／成交自動同步」，徹底取代 Grok `16:35` / `05:10` 抄數 Routine（`futu_mcp_client.py`、`grok_bridge.py`、`tests/test_gemini_futu.py`）**：
     - `futu_mcp_client.py` 新增 `fetch_today_fills()`（唯讀 `account_order_fills_today`，按加權均價脫敏不含股數／金額／戶口 ID）及 `build_futu_sync_block_from_mcp()`（產出標準 `[FUTU_SYNC_FOR_ANTIGRAVITY]` 區塊與排除浮動現金% 之 `structural_hash` 去重指紋）。
     - `grok_bridge.py` 新增 `sync_futu_from_mcp()` 與 `--sync-mcp`，並接入現有 30m `run_scheduled_tick()` 優先執行（順手每日自動續期 Refresh Token 防 14 日失效）；自動對照 Grok + Antigravity 近 3 日 `BUY/SWITCH` 決策區分 `AI` vs `PERSONAL`。用戶可即刻關閉 Grok `16:35` 與 `05:10` 兩個抄數 Routine，再省 ~15–20% 週額並提前為 `2027-01-15` 退訂鋪路。

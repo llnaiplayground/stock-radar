@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html
 import json
 import os
 import re
@@ -332,13 +333,158 @@ def _load_digest_excerpt(digest_path: str | None = None, max_chars: int = MAX_DI
         return ""
 
 
-def _send_telegram_chunks(text: str, prefix: str = "") -> None:
+MOBILE_DIVIDER = "━━━━━━━━━━━━━━"
+MOBILE_SUB_DIVIDER = "──────────────"
+
+
+def _split_telegram_chunks(text: str, limit: int = 3800) -> list[str]:
+    """依段落空行安全分段，避免粗暴截斷 HTML 標籤或句子中間"""
+    full = str(text or "").strip()
+    if not full:
+        return []
+    if len(full) <= limit:
+        return [full]
+    chunks: list[str] = []
+    cur = ""
+    for para in full.split("\n\n"):
+        piece = para.strip()
+        if not piece:
+            continue
+        candidate = f"{cur}\n\n{piece}" if cur else piece
+        if len(candidate) <= limit:
+            cur = candidate
+        else:
+            if cur:
+                chunks.append(cur)
+                cur = ""
+            if len(piece) <= limit:
+                cur = piece
+            else:
+                for line in piece.splitlines():
+                    line_cand = f"{cur}\n{line}" if cur else line
+                    if len(line_cand) <= limit:
+                        cur = line_cand
+                    else:
+                        if cur:
+                            chunks.append(cur)
+                        cur = line[:limit]
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+def _send_telegram_chunks(text: str, prefix: str = "", parse_mode: str | None = None) -> None:
     full = f"{prefix}{text}".strip()
     if not full:
         return
-    limit = 3800
-    for idx in range(0, len(full), limit):
-        _post_telegram_message(full[idx : idx + limit])
+    for chunk in _split_telegram_chunks(full, limit=3800):
+        if parse_mode:
+            _post_telegram_message(chunk, parse_mode=parse_mode)
+        else:
+            _post_telegram_message(chunk)
+
+
+def format_telegram_mobile_html(raw_text: str) -> str:
+    """
+    將 Gemini 輸出之 Markdown 轉為手機易讀 Telegram HTML：
+    - 徹底消除原始 ### / ** / ` / --- 雜訊，改為真正粗體與等寬標籤
+    - 14 字元短分隔線避免手機自動折行成殘缺符號
+    - 範疇標題、個股卡片與條列項目之間強制留空行，一眼分清所屬股票與類別
+    """
+    txt = str(raw_text or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not txt:
+        return ""
+
+    # 1) HTML 跳脫防注入或誤觸標籤
+    escaped = html.escape(txt, quote=False)
+
+    # 2) 處理行內格式：先處理 **`code`** 複合，再處理 **bold** 與 `code`
+    escaped = re.sub(r"\*\*`([^`\n]+)`\*\*", lambda m: f"<b><code>{m.group(1).strip()}</code></b>", escaped)
+    escaped = re.sub(r"\*\*([^*\n]+?)\*\*", lambda m: f"<b>{m.group(1).strip()}</b>", escaped)
+    escaped = re.sub(r"`([^`\n]+?)`", lambda m: f"<code>{m.group(1).strip()}</code>", escaped)
+
+    # 3) 逐行正規化：標題、分隔線、條列留白與股票卡片視覺區隔
+    out_lines: list[str] = []
+    seen_stock_card = False
+    for raw_line in escaped.split("\n"):
+        line = raw_line.strip()
+        if not line:
+            if out_lines and out_lines[-1] != "":
+                out_lines.append("")
+            continue
+
+        # 橫線統一收短為 14 字元（手機單行不折行）
+        if re.fullmatch(r"[-_=━─═]{3,}", line):
+            seen_stock_card = False
+            if out_lines and out_lines[-1] != "":
+                out_lines.append("")
+            if not out_lines or out_lines[-1] != MOBILE_DIVIDER:
+                out_lines.append(MOBILE_DIVIDER)
+            out_lines.append("")
+            continue
+
+        # Markdown 標題（### 第一區：...）轉為醒目區塊標頭
+        h_match = re.match(r"^#{1,4}\s*(.+)$", line)
+        if h_match:
+            seen_stock_card = False
+            title = re.sub(r"</?b>", "", h_match.group(1)).strip()
+            if out_lines and out_lines[-1] != "":
+                out_lines.append("")
+            out_lines.append(f"<b>▍ {title}</b>")
+            out_lines.append("")
+            continue
+
+        # 範疇標題行（📊 一、... / 🔍 二、... / ✅ 三、...）自動加粗與分隔
+        sec_match = re.match(r"^(?:<b>)?([📊🔍✅]\s*[一二三四五六七八九十1-9][、.．：:]?.+?)(?:</b>)?$", line)
+        if sec_match:
+            seen_stock_card = False
+            title = re.sub(r"</?b>", "", sec_match.group(1)).strip()
+            if out_lines and out_lines[-1] != "":
+                out_lines.append("")
+            if out_lines and out_lines[-1] != MOBILE_DIVIDER:
+                out_lines.append(MOBILE_DIVIDER)
+                out_lines.append("")
+            out_lines.append(f"<b>{title}</b>")
+            out_lines.append("")
+            continue
+
+        # 統一清單符號（- / * 轉為 •）
+        bullet_m = re.match(r"^[-*•]\s+(.+)$", line)
+        if bullet_m:
+            line = f"• {bullet_m.group(1).strip()}"
+
+        # 個股卡頭（📌 ...）：自動加粗，若同區已有上一隻股，插入短虛線清晰分隔不同股票
+        if line.startswith("📌"):
+            clean_stock_hdr = re.sub(r"</?b>", "", line).strip()
+            if out_lines and out_lines[-1] != "":
+                out_lines.append("")
+            if seen_stock_card:
+                out_lines.append(MOBILE_SUB_DIVIDER)
+                out_lines.append("")
+            out_lines.append(f"<b>{clean_stock_hdr}</b>")
+            seen_stock_card = True
+            continue
+
+        # 每個條列、編號重點或明確分類行前強制空一行
+        needs_gap = bool(
+            re.match(r"^(?:•\s|\d+\.\s|🔹|🎯|🛡️|⚠️|❌|🙌)", line)
+        )
+        # 單隻股票卡內的明細行（📌 後緊跟 • 止蝕 / • 止賺 / • 條件 / • 理由 / • 消息 / • 走勢 / • 防守）保持緊湊，不拆散單張股卡
+        prev_line = out_lines[-1] if out_lines else ""
+        is_card_detail = bool(re.match(r"^•\s*(?:<b>)?(?:止蝕|止賺|條件|理由|消息|走勢|防守|操作|參考)", line))
+        prev_is_card_row = bool(
+            re.match(r"^(?:<b>)?(?:📌|•\s*(?:<b>)?(?:止蝕|止賺|條件|理由|消息|走勢|防守|操作|參考))", prev_line)
+        )
+        if needs_gap and out_lines and prev_line != "" and prev_line not in (MOBILE_DIVIDER, MOBILE_SUB_DIVIDER):
+            if not (is_card_detail and prev_is_card_row):
+                out_lines.append("")
+
+        out_lines.append(line)
+
+    # 4) 收斂尾端多餘空行與重複分隔線
+    result = "\n".join(out_lines).strip()
+    result = re.sub(r"\n{3,}", "\n\n", result)
+    return result
 
 
 def extract_and_strip_antigravity_decisions(raw_text: str) -> tuple[str, list[dict[str, Any]]]:
@@ -458,15 +604,19 @@ def format_antigravity_telegram_message(
     model_name: str = DEFAULT_GEMINI_MODEL,
     created_hk: str = "",
 ) -> str:
-    """加上鮮明專屬紫色品牌標頭與頁腳，令手機一眼分辨 Antigravity vs Grok App"""
+    """加上鮮明專屬紫色品牌標頭、HTML 清晰分段與頁腳，令手機一眼分辨 Antigravity 範疇與股票"""
     ts = created_hk or datetime.now(HK_TZ).strftime("%Y-%m-%d %H:%M HKT")
+    safe_model = html.escape(str(model_name or DEFAULT_GEMINI_MODEL), quote=False)
+    safe_evt = html.escape(str(event_type or "平行試跑核對"), quote=False)
+    safe_ts = html.escape(str(ts), quote=False)
+    formatted_body = format_telegram_mobile_html(body_text)
     return (
-        f"🟣🟣🟣【Antigravity AI 顧問建議｜{model_name}】🟣🟣🟣\n"
-        f"⚠️ 此為 Antigravity 獨立評審（非 Grok App 回覆）｜請與 Grok 並排比較\n"
-        f"📌 事件：{event_type or '平行試跑核對'}｜{ts}\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n"
-        f"{str(body_text or '').strip()}\n"
-        f"━━━━━━━━━━━━━━━━━━━━\n"
+        f"🟣🟣🟣 <b>【Antigravity AI 顧問｜{safe_model}】</b>\n"
+        f"⚠️ 獨立評審（非 Grok App 回覆）｜請與 Grok 並排比較\n"
+        f"📌 事件：{safe_evt}｜{safe_ts}\n"
+        f"{MOBILE_DIVIDER}\n\n"
+        f"{formatted_body}\n\n"
+        f"{MOBILE_DIVIDER}\n"
         f"🏷️ 來源：Antigravity（Gemini＋富途雲端 MCP）｜已自動寫入 5 日 PK 成績表"
     )
 
@@ -483,9 +633,14 @@ def build_cloud_advisor_prompt(
         f"【Stock-Radar 雲端 Gemini 顧問任務：{event_type or '實盤排雷核對'}｜{now_hk}】",
         "請嚴格遵守系統指令（v3.7 最新規則），並使用 Google Search 即時核實新聞／配股／減持／財報／大行評級。",
         "重要限制：",
-        "1) 本次輸入的富途持倉快照已脫敏（不含任何金額與股數），請勿編造股數或總金額；輸出 3 區手機易讀排版（每隻修改單分 5 行）。",
-        "2) `active_orders` 欄位僅包含真正有效之未成交掛單（已自動過濾 `FILLED_ALL` 已成交與撤單）；若見到 `STOP`（觸價市價）單，只需簡短中性說明「與其他 `STOP_LIMIT` 觸價限價單不同：保證成交但防唔到裂口滑價」，切勿誇大警報。",
-        "3) 本次為獨立盲測評審，若訊號涉及評估候選買賣標的，請於回覆最尾另加一段機器可讀 JSON 標籤（無新候選標的則填 `[]`）：",
+        "1) 本次輸入的富途持倉快照已脫敏（不含任何金額與股數），請勿編造股數或總金額。",
+        "2) 【手機易讀卡片排版鐵律（必守）】：嚴禁寫成密麻麻大段落，不要用 Markdown 表格或 `###` / `---`；必須清晰分開 3 個範疇，每項之間留空行，每句限 1–2 行講清重點：",
+        "   - 頂部先寫一句總結論：`🎯 結論：...`",
+        "   - 範疇一：`📊 一、大市 ＆ 倉位快覽`（分開獨立短行：`• 大市：`、`• 現金：`、`• 掛單：`）",
+        "   - 範疇二：`🔍 二、個股排雷分析`（每隻股票必須獨立開一張卡，多隻股之間空一行分隔；每張卡頂行寫 `📌 代號（簡稱）｜結論標籤`，下面分 3 條短句：`• 消息：`、`• 走勢：`、`• 防守：`）",
+        "   - 範疇三：`✅ 三、今日富途操作`（無操作就寫 `🙌 今日無須買賣或改單`；有買賣／改單就每隻股獨立分 5 行：`📌 代號` / `• 止蝕：` / `• 止賺：` / `• 條件：` / `• 理由：`）",
+        "3) `active_orders` 欄位僅包含真正有效之未成交掛單（已自動過濾 `FILLED_ALL` 已成交與撤單）；若見到 `STOP`（觸價市價）單，只需簡短中性說明「與其他 `STOP_LIMIT` 觸價限價單不同：保證成交但防唔到裂口滑價」，切勿誇大警報。",
+        "4) 本次為獨立盲測評審，若訊號涉及評估候選買賣標的，請於回覆最尾另加一段機器可讀 JSON 標籤（無新候選標的則填 `[]`）：",
         "[ANTIGRAVITY_DECISIONS]",
         '[{"ticker":"FIGS","verdict":"BUY","price":22.16,"reason":"NEWS_CLEAR"}]',
         "[/ANTIGRAVITY_DECISIONS]",
@@ -583,7 +738,7 @@ def run_cloud_job_from_gist() -> int:
             model_name=reply_payload["model"] or DEFAULT_GEMINI_MODEL,
             created_hk=reply_payload["completed_at_hk"],
         )
-        _send_telegram_chunks(branded_msg)
+        _send_telegram_chunks(branded_msg, parse_mode="HTML")
     return 0
 
 
@@ -697,7 +852,7 @@ def dispatch_cloud_review(
                         model_name=str(reply.get("model") or DEFAULT_GEMINI_MODEL),
                         created_hk=str(reply.get("completed_at_hk") or ""),
                     )
-                    _send_telegram_chunks(branded_msg)
+                    _send_telegram_chunks(branded_msg, parse_mode="HTML")
             return reply
     return {"ok": False, "request_id": request_id, "error": f"等待雲端回覆逾時（{timeout_sec} 秒）"}
 
