@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-21 15:02 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-21 16:45 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-21 15:02 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-21 16:45 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **急修「30 分鐘紅燈重複觸發燒爆 Grok 額度（達週額 95%，84% 來自 Routines）」去重 Bug（`local_advisor.py`、`tests/test_local_advisor.py`）**：
+    - **根因查證（`webhook_delivery.log` 2026-12-21）**：今日 `09:46–15:46` 共發出 `13` 次 Webhook，其中 **`11` 次**屬 `0293.HK`/`0300.HK` 同一紅燈因盤中評分 `4.5/10 ⇄ 5.0/10` 跳動令 `_ticker_red_sig` 雜湊改變而每 30 分鐘重複轟炸。
+    - **修補方案**：新增 `_normalize_trigger_category()` 移除括號內浮動數字，並將紅燈去重改為「**單調分級鎖（`RED_BASE` ➔ `SEVERE_STOP`）**」（兼容舊版 hash 字串不補推）——每隻持倉每日一般紅燈最多推 `1` 次，僅於進一步跌至「距硬止蝕位 `<= 2%`」才允許升級再推 `1` 次，預計削減 **80–85% Routines Token 消耗**（同步保護 Grok 與免費 Gemini Prepay 額度）。
   - **正式啟動「方案 B：Grok vs Antigravity (Gemini) 盲測雙軌實戰 PK」＋ 修補富途 `FILLED_ALL` 已成交買單誤報 Bug ＋ 清晰紫色品牌區隔（`futu_mcp_client.py`、`gemini_advisor.py`、`grok_bridge.py`、`radar_excellence.py`、`tests/test_gemini_futu.py`）**：
     - **修補 `FILLED_ALL` Bug**：於 `futu_mcp_client.py` 新增 `_is_active_order_status()`，嚴格過濾富途 `account_orders_active` 夾帶之 `FILLED_ALL`、`CANCELLED_*`、`FAILED`、`DELETED` 等非有效掛單（徹底解決 `02269.HK` 已成交買單誤報問題）並保留 `order_status` 欄位供透明查核。
     - **修正 Grok Prompt 舊字眼誤導**：於 `grok_bridge.py` `build_grok_decision_prompt` 將「`轉弱下調OCO`」對齊至 `v3.7`（「`v3.7 已停用純技術轉弱下調`」），確保送給 Grok 的指示 100% 準確零矛盾，且兩邊輸入完全獨立盲測。

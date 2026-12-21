@@ -390,6 +390,58 @@ class TestLocalAdvisor(unittest.TestCase):
                 self.assertIn("SHAZ", mock_grok.call_args[0][1])
                 self.assertNotIn("DAL", mock_grok.call_args[0][1])
 
+    def test_red_grok_alert_dedups_intraday_score_oscillation_and_allows_stop_escalation(self):
+        def _make_cache(close_px: float, score_val: float) -> dict:
+            return {
+                "market_regime": {"US": "SPY 727 [🟢偏強]", "HK": "02800.HK 22.4 [🔴深度偏弱]"},
+                "US": {"all_items": []},
+                "HK": {
+                    "all_items": [
+                        {
+                            "ticker": "0293.HK",
+                            "name": "國泰航空",
+                            "close": close_px,
+                            "chg_pct": -0.5,
+                            "boll_mid": 15.0,
+                            "sup1_price": 14.0,
+                            "res1_price": 16.0,
+                            "total_score": score_val,
+                            "trend_ok": False,
+                            "rsi1": 45.0,
+                            "rvol": 1.0,
+                        }
+                    ]
+                },
+            }
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            st_file = os.path.join(tmpdir, "state.json")
+            dt_hk = datetime(2026, 12, 21, 9, 46, tzinfo=ZoneInfo("Asia/Hong_Kong"))
+            with patch.object(la.ds, "MY_HOLDINGS_US", []), patch.object(
+                la.ds, "MY_HOLDINGS_HK", ["0293.HK"]
+            ), patch.object(la, "_post_telegram_message", return_value=True), patch(
+                "grok_bridge.write_and_sync_live_signals"
+            ) as mock_grok:
+                # 1) 09:46 首次紅燈 (4.5/10) -> 觸發第 1 次
+                la.send_holdings_traffic_light_telegram(_make_cache(14.55, 4.5), state_path=st_file, now_dt=dt_hk)
+                self.assertEqual(mock_grok.call_count, 1)
+
+                # 2) 10:16 評分跳至 5.0/10 -> 去數字化去重，不可重複觸發
+                la.send_holdings_traffic_light_telegram(_make_cache(14.60, 5.0), state_path=st_file, now_dt=dt_hk)
+                self.assertEqual(mock_grok.call_count, 1)
+
+                # 3) 10:46 評分跳回 4.5/10 -> 依然鎖定，不可重複觸發
+                la.send_holdings_traffic_light_telegram(_make_cache(14.52, 4.5), state_path=st_file, now_dt=dt_hk)
+                self.assertEqual(mock_grok.call_count, 1)
+
+                # 4) 11:16 進一步跌至逼近硬止蝕位 (sup1=14.0 -> stop_ref=13.58; close=13.70 -> dist~0.9% <=2%) -> 允許升級推第 2 次
+                la.send_holdings_traffic_light_telegram(_make_cache(13.70, 4.0), state_path=st_file, now_dt=dt_hk)
+                self.assertEqual(mock_grok.call_count, 2)
+
+                # 5) 11:46 反彈回一般紅燈 -> 單調不降級，不可再推
+                la.send_holdings_traffic_light_telegram(_make_cache(14.50, 4.5), state_path=st_file, now_dt=dt_hk)
+                self.assertEqual(mock_grok.call_count, 2)
+
     def test_daily_picks_telegram_picks_up_to_2_and_deduplicates(self):
         cache_data = {
             "market_regime": {"US": "SPY 724 [偏弱]", "HK": "02800.HK 22.6 [偏弱]"},

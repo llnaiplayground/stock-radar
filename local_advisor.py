@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from datetime import datetime, time as dt_time
@@ -444,12 +445,35 @@ def format_holdings_traffic_light_telegram(
     return "\n".join(lines)
 
 
+def _normalize_trigger_category(trigger: str) -> str:
+    """移除觸發條件括號內隨盤中價格跳動之數字（例如 '轉弱(4.5/10)' -> '轉弱'），避免重複轟炸"""
+    return re.sub(r"\([^)]*\)", "", str(trigger or "")).strip()
+
+
+def _ticker_red_level(row_obj: dict) -> int:
+    """紅燈嚴重分級：2 = 跌穿防守1或逼近硬止蝕位 (SEVERE_STOP)，1 = 一般紅燈警戒 (RED_BASE)"""
+    act = str(row_obj.get("action") or "")
+    return 2 if ("距止蝕位僅" in act or "已破防守1" in act) else 1
+
+
+def _stored_red_level(val: object) -> int:
+    """兼容舊版 hash 字串狀態，防止升級當日重複補推已通知過之股票"""
+    if val is None or val == "" or val is False or val == 0:
+        return 0
+    s = str(val).strip().upper()
+    if s in ("2", "SEVERE_STOP"):
+        return 2
+    # 1 / RED_BASE / 舊版非空 hash 一律視為當日已推過一般紅燈
+    return 1
+
+
 def _compute_traffic_signature(rows: list[dict]) -> str:
-    relevant = [
-        f"{r['ticker']}:{r['light']}:{','.join(r.get('triggers') or [])}"
-        for r in rows
-        if r["light"] in ("RED", "YELLOW")
-    ]
+    relevant = []
+    for r in rows:
+        if r["light"] in ("RED", "YELLOW"):
+            cats = sorted({_normalize_trigger_category(t) for t in (r.get("triggers") or []) if _normalize_trigger_category(t)})
+            lvl = _ticker_red_level(r) if r["light"] == "RED" else 0
+            relevant.append(f"{r['ticker']}:{r['light']}:{lvl}:{','.join(cats)}")
     raw = "|".join(relevant)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16] if raw else ""
 
@@ -498,13 +522,10 @@ def send_holdings_traffic_light_telegram(
         else {}
     )
 
-    def _ticker_red_sig(row_obj: dict) -> str:
-        raw_t = ",".join(row_obj.get("triggers") or [])
-        return hashlib.sha256(f"{row_obj['ticker']}:{raw_t}".encode("utf-8")).hexdigest()[:12]
-
+    # 紅燈去重採「去數字化單調分級鎖」：每隻持倉每日一般紅燈最多推 1 次，僅於升級至逼近硬止蝕位 (<=2%) 時才允許再推 1 次
     new_red_rows = [
         r for r in eligible_red_rows
-        if force_send or prev_red_map.get(r["ticker"]) != _ticker_red_sig(r)
+        if force_send or _ticker_red_level(r) > _stored_red_level(prev_red_map.get(r["ticker"]))
     ]
 
     # 動態 OCO 止賺上調／下調自動轉交 Grok（按「股票代號 -> 已通知階段」跨日去重，避免同一階梯重複推播）
@@ -539,7 +560,8 @@ def send_holdings_traffic_light_telegram(
         )
         write_and_sync_live_signals("持倉紅燈緊急去留審核", red_body)
         for r in new_red_rows:
-            prev_red_map[r["ticker"]] = _ticker_red_sig(r)
+            next_lvl = max(_ticker_red_level(r), _stored_red_level(prev_red_map.get(r["ticker"])))
+            prev_red_map[r["ticker"]] = "SEVERE_STOP" if next_lvl >= 2 else "RED_BASE"
         grok_pushed = True
 
     oco_pushed = False

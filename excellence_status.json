@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-21 14:46 HKT",
+  "checked_at": "2026-12-21 15:46 HKT",
   "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -60,7 +60,7 @@
     "veto_total": 63,
     "veto_matured": 30,
     "veto_save_rate_pct": 96.7,
-    "veto_avg_post_ret_pct": -1.15,
+    "veto_avg_post_ret_pct": -1.14,
     "missed_winners": [
       {
         "ticker": "MRNA",
@@ -69,7 +69,22 @@
         "reason_cat": "REGIME"
       }
     ],
-    "summary_line": "累計歸檔 68 筆（待滿5日驗證 34 筆） ｜ ✅建議買入5日勝率 75.0% (均 +9.25%, PF 14.92) ｜ ❌否決真避雷率 96.7% (否決股後市均 -1.15%)"
+    "summary_line": "累計歸檔 68 筆（待滿5日驗證 34 筆） ｜ ✅建議買入5日勝率 75.0% (均 +9.25%, PF 14.92) ｜ ❌否決真避雷率 96.7% (否決股後市均 -1.14%)"
+  },
+  "antigravity_scorecard": {
+    "total_logged": 0,
+    "pending_count": 0,
+    "buy_total": 0,
+    "buy_matured": 0,
+    "buy_win_rate_pct": null,
+    "buy_avg_ret_pct": null,
+    "buy_pf": null,
+    "veto_total": 0,
+    "veto_matured": 0,
+    "veto_save_rate_pct": null,
+    "veto_avg_post_ret_pct": null,
+    "missed_winners": [],
+    "summary_line": "尚無 Grok 歸檔評語（完成 --setup-gist 綁定後，每次選股與否決將自動累積覆盤）"
   },
   "habit_audit": {
     "sample_size": {
@@ -98,7 +113,7 @@
         "id": "entry_chase_vs_pullback",
         "title": "高追 vs 貼線低吸實效",
         "status": "GOOD",
-        "metric": "貼線(<=5%): 7筆(+4.6%)｜延伸: 2筆｜高追(>10%): 2筆(+18.3%)",
+        "metric": "貼線(<=5%): 7筆(+4.6%)｜延伸: 2筆｜高追(>10%): 2筆(+17.1%)",
         "verdict": "買入位階大多貼近 20 日線或回踩承接區，未見過度追高失控。"
       },
       {
