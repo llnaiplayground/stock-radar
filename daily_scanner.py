@@ -711,6 +711,50 @@ def _render_single_row_and_card(
         except (TypeError, ValueError):
             pass
 
+    try:
+        res1_pct_num = float(res1_pct)
+    except (TypeError, ValueError):
+        res1_pct_num = 0.0
+    try:
+        rr_num = float(rr_ratio)
+    except (TypeError, ValueError):
+        rr_num = 0.0
+    opt_dict = item.get("options_intel") if isinstance(item.get("options_intel"), dict) else {}
+    cw_pct_raw = opt_dict.get("call_wall_pct") if mkt_key == "US" else None
+    cw_pct_val = None
+    if cw_pct_raw is not None:
+        try:
+            cw_pct_val = float(cw_pct_raw)
+        except (TypeError, ValueError):
+            cw_pct_val = None
+    near_call_wall = (cw_pct_val is not None and 0.0 <= cw_pct_val < 2.0)
+
+    is_space_ok = (res1_pct_num >= 3.0) and (rr_num >= 1.5) and (not near_call_wall)
+    if near_call_wall:
+        space_pill_html = (
+            f'<span class="mini-pill pill-warn" title="距美股期權 Call 牆僅 +{cw_pct_val:.1f}%，短期易遇阻力震盪">'
+            f'🧱 近Call牆 +{cw_pct_val:.1f}% · 1:{rr_num:.1f}</span>'
+        )
+    elif res1_pct_num < 3.0 or rr_num < 1.5:
+        tight_cls = "pill-warn" if (res1_pct_num < 1.5 or rr_num < 0.8) else "pill-wait"
+        if res1_pct_num < 0:
+            space_lbl = f"🧱 破上軌 {res1_pct_num:+.1f}% · 1:{rr_num:.1f}"
+            space_tip = "現價已高於第一阻力／布林上軌，留意短線回吐風險"
+        else:
+            space_lbl = f"🧱 近阻 {res1_pct_num:+.1f}% · 1:{rr_num:.1f}"
+            space_tip = "距第一阻力 < 3% 或賺蝕比 < 1:1.5，現價空間偏窄，宜等回踩或突破企穩"
+        space_pill_html = f'<span class="mini-pill {tight_cls}" title="{space_tip}">{space_lbl}</span>'
+    elif res1_pct_num >= 5.0 and rr_num >= 2.0:
+        space_pill_html = (
+            f'<span class="mini-pill pill-good" title="距第一阻力 ≥ 5% 且賺蝕比 ≥ 1:2.0，上望空間理想">'
+            f'🎯 空間 +{res1_pct_num:.1f}% · 1:{rr_num:.1f}</span>'
+        )
+    else:
+        space_pill_html = (
+            f'<span class="mini-pill pill-neutral" title="距第一阻力 ≥ 3% 且賺蝕比 ≥ 1:1.5，上望空間尚可">'
+            f'阻力 +{res1_pct_num:.1f}% · 1:{rr_num:.1f}</span>'
+        )
+
     news_vet = item.get("news_vetting") if isinstance(item.get("news_vetting"), dict) else {}
     news_status = str(news_vet.get("status") or "").upper()
     news_summary = str(news_vet.get("summary") or "").strip()
@@ -775,7 +819,7 @@ def _render_single_row_and_card(
         )
         insider_pill = f'<span class="mini-pill pill-insider">{insider_badge_txt}</span>' if insider_badge_txt else ""
         rs_pill = f'<span class="mini-pill pill-rs">{rs_str}</span>'
-        left_pills_html = f"{news_red_pill}{pos_pill_html}{news_mid_pill}{rs_pill}{rs_high_pill}{insider_pill}{vcp_pill}{news_unvetted_pill}"
+        left_pills_html = f"{news_red_pill}{pos_pill_html}{news_mid_pill}{space_pill_html}{rs_pill}{rs_high_pill}{insider_pill}{vcp_pill}{news_unvetted_pill}"
     else:
         if mkt_key == "HK" and source_tag == "日線 1D":
             engine_badge_txt = f"🇭🇰 港股四關轉勢｜總分 {total_score}/10"
@@ -836,19 +880,19 @@ def _render_single_row_and_card(
         vol_pill = f'<span class="mini-pill {vol_short_cls}" title="{vol_tooltip}">{vol_short_txt}</span>'
         if is_hk_early:
             score_sub_pill = f'<span class="mini-pill pill-neutral" title="港股放量起爆初段優先於純四關評分">四關 {total_score}/10</span>'
-            left_pills_html = f'{news_red_pill}{hk_extra_pill}{news_mid_pill}{out_pill}{vol_pill}{score_sub_pill}{news_unvetted_pill}'
+            left_pills_html = f'{news_red_pill}{hk_extra_pill}{news_mid_pill}{space_pill_html}{out_pill}{vol_pill}{score_sub_pill}{news_unvetted_pill}'
         elif total_score >= 8.0 and is_outperform:
             score_pill = f'<span class="mini-pill pill-good">🟢 <b>{total_score}</b>/10 · 順勢強股</span>'
-            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{out_pill}{vol_pill}{news_unvetted_pill}'
+            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{space_pill_html}{out_pill}{vol_pill}{news_unvetted_pill}'
         elif total_score >= 8.0:
             score_pill = f'<span class="mini-pill pill-wait" title="四關達標但尚未跑贏盈富大市，屬反彈梯隊">🟡 <b>{total_score}</b>/10 · 轉勢反彈</span>'
-            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{out_pill}{vol_pill}{news_unvetted_pill}'
+            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{space_pill_html}{out_pill}{vol_pill}{news_unvetted_pill}'
         elif is_hk_hot and total_score < 5.5:
             score_sub_pill = f'<span class="mini-pill pill-neutral">四關 {total_score}/10</span>'
-            left_pills_html = f'{news_red_pill}{hk_extra_pill}{news_mid_pill}{out_pill}{vol_pill}{score_sub_pill}{news_unvetted_pill}'
+            left_pills_html = f'{news_red_pill}{hk_extra_pill}{news_mid_pill}{space_pill_html}{out_pill}{vol_pill}{score_sub_pill}{news_unvetted_pill}'
         else:
             score_pill = f'<span class="mini-pill {score_cls}"><b>{total_score}</b>/10 · {style_label}</span>'
-            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{hk_extra_pill}{out_pill}{vol_pill}{news_unvetted_pill}'
+            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{space_pill_html}{hk_extra_pill}{out_pill}{vol_pill}{news_unvetted_pill}'
 
     if news_status == "RED":
         verdict_cls = "verdict-warn"
@@ -932,6 +976,7 @@ def _render_single_row_and_card(
         f'id="{anchor_id}" data-ticker="{norm_sym}" data-market="{mkt_key}" data-source="{source_tag}" '
         f'data-style="{style_label}" data-score="{total_score}" '
         f'data-vcp="{"1" if is_vcp else "0"}" data-near-mid="{"1" if (is_near_mid and not is_buyout_flat) else "0"}" '
+        f'data-space-ok="{"1" if is_space_ok else "0"}" '
         f'data-trend="{"1" if is_trend else "0"}" data-engine="{engine_badge_txt}" '
         f'data-search="{search_attr}"'
     )

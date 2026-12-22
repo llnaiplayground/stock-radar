@@ -1070,6 +1070,7 @@
                 <div class="filter-chips" id="us-filter-group">
                     <button type="button" class="filter-btn active" data-fval="ALL" onclick="filterRows('ALL')">全部領頭羊</button>
                     <button type="button" class="filter-btn" data-fval="US_NEAR_MID" onclick="filterRows('US_NEAR_MID')">🟢 貼20日線 (≤5%)</button>
+                    <button type="button" class="filter-btn" data-fval="SPACE_OK" onclick="filterRows('SPACE_OK')">🎯 空間充足 (≥3%·1:1.5+)</button>
                     <button type="button" class="filter-btn" data-fval="US_VCP" onclick="filterRows('US_VCP')">🔥 VCP收縮</button>
                     <button type="button" class="filter-btn" data-fval="US_EXTENDED" onclick="filterRows('US_EXTENDED')">⏳ 已延伸 (&gt;5%)</button>
                 </div>
@@ -1077,6 +1078,7 @@
                 <!-- 港股日線 / 週線篩選 -->
                 <div class="filter-chips" id="hk-filter-group" style="display:none;">
                     <button type="button" class="filter-btn active" data-fval="ALL" onclick="filterRows('ALL')">全部達標</button>
+                    <button type="button" class="filter-btn" data-fval="SPACE_OK" onclick="filterRows('SPACE_OK')">🎯 空間充足 (≥3%·1:1.5+)</button>
                     <button type="button" class="filter-btn" data-fval="TOP9" onclick="filterRows('TOP9')">👑 ≥9分頂級</button>
                     <button type="button" class="filter-btn" data-fval="嚴格順勢精選" onclick="filterRows('嚴格順勢精選')">🟢 ≥8分強勢</button>
                     <button type="button" class="filter-btn" data-fval="寬鬆機會波段" onclick="filterRows('寬鬆機會波段')">🟡 5.5–7.5分機會</button>
@@ -1503,6 +1505,7 @@ function matchesStyleAndScore(el, style) {
     if (style === "US_VCP") return el.getAttribute("data-vcp") === "1";
     if (style === "US_NEAR_MID") return el.getAttribute("data-near-mid") === "1";
     if (style === "US_EXTENDED") return el.getAttribute("data-near-mid") === "0";
+    if (style === "SPACE_OK") return el.getAttribute("data-space-ok") === "1";
     const itemStyle = el.getAttribute("data-style") || "";
     const itemScore = parseFloat(el.getAttribute("data-score") || "0");
     if (style === "TOP9") return itemScore >= 9.0;

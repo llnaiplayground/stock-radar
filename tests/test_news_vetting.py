@@ -202,6 +202,46 @@ class TestNewsVetting(unittest.TestCase):
         res = nv.fetch_gemini_news_vetting_batch([{"ticker": "AAPL", "name": "Apple"}], api_key="")
         self.assertEqual(res, {})
 
+    def test_space_and_rr_pills_and_filter_option_c(self):
+        # 1) Tight HK resistance + low R:R (0300.HK) -> 🧱 近阻 +0.9% · 1:0.6, data-space-ok="0"
+        midea = {
+            "ticker": "0300.HK", "name": "Midea Group", "close": 102.7, "boll_mid": 101.28,
+            "boll_up": 103.58, "boll_low": 98.95, "res1_price": 103.58, "res1_pct": 0.9,
+            "sup1_price": 101.27, "rr_ratio": 0.62, "total_score": 8.0, "trend_ok": False, "rs_value": -0.1,
+        }
+        m_html, _ = ds._render_single_row_and_card("5", midea, "HK", {}, source_tag="日線 1D")
+        m_pills = m_html[m_html.index("sli-bottom"):]
+        self.assertIn('data-space-ok="0"', m_html)
+        self.assertIn("🧱 近阻 +0.9% · 1:0.6", m_pills)
+        self.assertLess(m_pills.index("轉勢反彈"), m_pills.index("🧱 近阻 +0.9% · 1:0.6"))
+        self.assertLess(m_pills.index("🧱 近阻 +0.9% · 1:0.6"), m_pills.index("⚪ 未審新聞"))
+
+        # 2) US near Call Wall (< 2%) even when chart R1 is far -> 🧱 近Call牆, data-space-ok="0"
+        amzn = {
+            "ticker": "AMZN", "name": "Amazon", "close": 267.83, "boll_mid": 256.19,
+            "boll_up": 275.0, "boll_low": 245.19, "res1_price": 285.0, "res1_pct": 6.4,
+            "sup1_price": 256.19, "rr_ratio": 2.2, "trend_ok": True, "rs_value": 10.6, "total_score": 7.0,
+            "options_intel": {"call_wall_pct": 0.8},
+        }
+        a_html, _ = ds._render_single_row_and_card("4", amzn, "US", {}, source_tag="日線 1D")
+        self.assertIn('data-space-ok="0"', a_html)
+        self.assertIn("🧱 近Call牆 +0.8% · 1:2.2", a_html[a_html.index("sli-bottom"):])
+
+        # 3) Ample runway (MRNA: +7.6% & 1:2.4) -> 🎯 空間 +7.6% · 1:2.4, data-space-ok="1"
+        mrna = {
+            "ticker": "MRNA", "name": "Moderna", "close": 245.66, "boll_mid": 237.88,
+            "boll_up": 264.38, "boll_low": 211.0, "res1_price": 264.38, "res1_pct": 7.6,
+            "sup1_price": 237.88, "rr_ratio": 2.41, "trend_ok": True, "rs_value": 40.0, "total_score": 9.5,
+        }
+        mr_html, _ = ds._render_single_row_and_card("3", mrna, "US", {}, source_tag="日線 1D")
+        self.assertIn('data-space-ok="1"', mr_html)
+        self.assertIn("🎯 空間 +7.6% · 1:2.4", mr_html[mr_html.index("sli-bottom"):])
+
+        # 4) Both US and HK filter groups include SPACE_OK button + handler
+        tpl = open(os.path.join(ds.PROJECT_DIR, "radar_template.html"), encoding="utf-8").read()
+        self.assertEqual(tpl.count('data-fval="SPACE_OK"'), 2)
+        self.assertIn('style === "SPACE_OK"', tpl)
+
 
 if __name__ == "__main__":
     unittest.main()
