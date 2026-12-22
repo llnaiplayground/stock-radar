@@ -390,10 +390,10 @@ def _is_buyout_flatline(it: dict[str, Any]) -> bool:
 
 def _pick_vetting_targets(
     cache_data: dict[str, Any],
-    max_gemini_tickers: int = 6,
-    max_sec_tickers: int = 10,
+    max_gemini_tickers: int = 8,
+    max_sec_tickers: int = 12,
 ) -> tuple[list[dict[str, str]], list[str]]:
-    """挑選需排雷之 Top 候選（美股貼線領頭羊優先＋最多 2 隻港股強勢股，總數 <= max_gemini_tickers）"""
+    """挑選需排雷之 Top 候選（美股貼線前 5＋港股前 3，與公開網頁榜單排序對齊，總數 <= max_gemini_tickers）"""
     us_items = (cache_data.get("US") or {}).get("all_items") or (cache_data.get("US") or {}).get("items") or []
     hk_items = (cache_data.get("HK") or {}).get("all_items") or (cache_data.get("HK") or {}).get("items") or []
 
@@ -422,7 +422,10 @@ def _pick_vetting_targets(
     ]
     hk_leaders.sort(
         key=lambda it: (
-            1 if it.get("hk_early_breakout") else 0,
+            1 if (
+                (float(it.get("total_score") or 0.0) >= 8.0 and bool(it.get("trend_ok")) and float(it.get("rs_value") or -99.0) > 0.0)
+                or bool(it.get("hk_early_breakout"))
+            ) else 0,
             float(it.get("total_score") or 0.0),
             float(it.get("rs_value") or -99.0),
         ),
@@ -435,7 +438,7 @@ def _pick_vetting_targets(
         if sym and sym not in sec_syms:
             sec_syms.append(sym)
 
-    hk_pick = hk_leaders[:2]
+    hk_pick = hk_leaders[:3]
     us_quota = max(1, max_gemini_tickers - len(hk_pick))
     gemini_targets: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -450,7 +453,7 @@ def _pick_vetting_targets(
 def attach_news_vetting_to_cache(
     cache_data: dict[str, Any],
     now_dt: datetime | None = None,
-    max_gemini_tickers: int = 6,
+    max_gemini_tickers: int = 8,
     force_refresh: bool = False,
     enable_sec: bool = True,
     enable_gemini: bool = True,

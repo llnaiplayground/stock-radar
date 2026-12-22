@@ -135,15 +135,35 @@ class TestNewsVetting(unittest.TestCase):
         self.assertEqual(ranked[0]["ticker"], "FIGS")
         self.assertEqual(ranked[1]["ticker"], "KOD")
 
-        # Row HTML must render red pill + veto banner text + news_vetting in base64 payload
+        # Row HTML must render exact red pill + veto banner text + news_vetting in base64 payload
         row_html, _ = ds._render_single_row_and_card("1", kod, "US", {}, source_tag="日線 1D")
-        self.assertIn("🚨 排雷紅牌(勿買)", row_html)
+        self.assertIn("🚨 排雷紅牌(配股)", row_html)
         import base64, re
         m = re.search(r'data-ai-b64="([^"]+)"', row_html)
         self.assertIsNotNone(m)
         payload = json.loads(base64.b64decode(m.group(1)).decode("utf-8"))
         self.assertEqual(payload["news_vetting"]["status"], "RED")
         self.assertIn("新聞排雷一票否決", payload["verdict_text"])
+
+        # Unvetted daily row MUST display explicit neutral badge "⚪ 未審新聞"
+        unvetted_hk = {
+            "ticker": "0300.HK",
+            "name": "Midea Group",
+            "close": 102.9,
+            "boll_mid": 101.28,
+            "boll_up": 103.62,
+            "boll_low": 98.95,
+            "trend_ok": True,
+            "rs_value": 1.2,
+            "total_score": 8.5,
+        }
+        uv_html, _ = ds._render_single_row_and_card("1", unvetted_hk, "HK", {}, source_tag="日線 1D")
+        self.assertIn("⚪ 未審新聞", uv_html)
+
+        # HK top-ranked 8.5/10 trend+RS leader must be selected before lower-scored breakout
+        hk_brk = {"ticker": "2018.HK", "name": "AAC", "total_score": 4.0, "hk_early_breakout": True, "rs_value": 5.0}
+        targets, _ = nv._pick_vetting_targets({"US": {"all_items": []}, "HK": {"all_items": [hk_brk, unvetted_hk]}}, max_gemini_tickers=8)
+        self.assertEqual(targets[0]["ticker"], "0300.HK")
 
         # Regenerated template must contain risk disclaimer and unvetted fallback copy
         tpl = open(os.path.join(ds.PROJECT_DIR, "radar_template.html"), encoding="utf-8").read()

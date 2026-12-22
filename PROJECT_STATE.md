@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 11:30 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 11:45 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-22 11:30 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-22 11:45 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **補齊未審新聞「`⚪ 未審新聞`」左清單徽章 ＋ 排雷目標對齊網頁榜單首段（美股前 5／港股前 3，`daily_scanner.py`、`radar_signals/news_vetting.py`、`radar_template.html`、`tests/test_news_vetting.py`）**：
+    - 首輪雲端實戰（`2026-12-22 11:37 HKT`）成功捉正 `KOD`（`SEC+GEMINI`：`🚨 排雷紅牌(配股)`，`400 萬股增發 $5.04 億破發`）、`YOU`（`⚠️ 須留意(減持)`）、`FIGS`/`GKOS`/`2018.HK`（`✅ 新聞乾淨`）。
+    - 針對用戶發現未排雷之 `0300.HK`、`SN`、`INSM`、`KNSA`、`MRNA` 無明顯標記：① `daily_scanner.py` 為未附 `news_vetting` 之日線與自選股明確掛上 **`⚪ 未審新聞`**，並直接顯示精準徽章名稱（如 `🚨 排雷紅牌(配股)`／`⚠️ 須留意(減持)`）；② `news_vetting.py` 單次合併上限由 `6` 微調至 **`8` 隻**（美股前 `5`＋港股前 `3`），港股排序對齊網頁榜單確保 `#1 0300.HK` 優先納入；③ `radar_template.html` 風險提示同步更新。
+    - 驗證：全套 **`127/127` 單元測試通過**、`security_audit.py --strict` **`PASS`（0 Findings）**。
   - **正式落地公開網頁「方案 B：開市前 Top 6 Gemini 聯網新聞排雷 ＋ 免費 SEC 官方配股保險 ＋ 紅黃綠新聞牌與自動降排」（`radar_signals/news_vetting.py`、`daily_scanner.py`、`radar_template.html`、`.github/workflows/update_radar.yml`、`tests/test_news_vetting.py`）**：
     - **第一層（`HK$0` 免費永久保險）**：重用 SEC EDGAR 官方 `company_tickers.json` + `submissions`，自動偵測美股近 `21` 日實質公開增發／配股申報（`424B5`/`424B4`/`424B1`/`424B3`，剔除債券），命中即強制貼上 `RED`「🚨 排雷紅牌(配股)」。
     - **第二層（省額防刷爆）**：每日僅於非 `--custom-tickers` 日線掃描合併最多 `6` 隻 Top 候選成 **單一 1 次** Gemini Google Search 請求（直扣 Google AI Studio `Cloud Prepay`，**0 Grok Token**），`6h` 快取隨 `scan_cache.json` 持久化防重複扣費。

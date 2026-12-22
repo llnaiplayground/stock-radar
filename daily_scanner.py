@@ -714,13 +714,19 @@ def _render_single_row_and_card(
     news_vet = item.get("news_vetting") if isinstance(item.get("news_vetting"), dict) else {}
     news_status = str(news_vet.get("status") or "").upper()
     news_summary = str(news_vet.get("summary") or "").strip()
+    news_badge_txt = str(news_vet.get("badge") or "").strip()
     news_pill_html = ""
     if news_status == "RED":
-        news_pill_html = '<span class="mini-pill pill-warn" title="AI / SEC 新聞排雷紅牌：勿盲目買入">🚨 排雷紅牌(勿買)</span>'
+        lbl = news_badge_txt or "🚨 排雷紅牌(勿買)"
+        news_pill_html = f'<span class="mini-pill pill-warn" title="AI / SEC 新聞排雷紅牌：勿盲目買入">{lbl}</span>'
     elif news_status == "WARN":
-        news_pill_html = '<span class="mini-pill pill-wait" title="新聞排雷黃牌：買前請留意風險">⚠️ 新聞須留意</span>'
+        lbl = news_badge_txt or "⚠️ 新聞須留意"
+        news_pill_html = f'<span class="mini-pill pill-wait" title="新聞排雷黃牌：買前請留意風險">{lbl}</span>'
     elif news_status == "CLEAR":
-        news_pill_html = '<span class="mini-pill pill-good" title="近期新聞與 SEC 配股排雷暫無紅燈">✅ 新聞乾淨</span>'
+        lbl = news_badge_txt or "✅ 新聞乾淨"
+        news_pill_html = f'<span class="mini-pill pill-good" title="近期新聞與 SEC 配股排雷暫無紅燈">{lbl}</span>'
+    elif is_daily_row:
+        news_pill_html = '<span class="mini-pill pill-neutral" title="尚未經 AI 新聞排雷，買前請自行查核配股、減持與財報">⚪ 未審新聞</span>'
 
     if is_us_daily_mode:
         engine_badge_txt = f"🇺🇸 美股趨勢引擎｜{rs_str}"
