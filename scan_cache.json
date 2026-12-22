@@ -545,11 +545,11 @@
         "options_summary": "期權(01-08): Put牆$200(-19.9%,OI526) | 1W預期±10.6%(IV76%) [⚠️高波幅(1W±10.6%)]",
         "news_vetting": {
           "status": "WARN",
-          "badge": "⚠️ 新聞須留意",
-          "summary": "德銀降評賣出且總裁減持約2.2億美元。",
-          "reason_tag": "DOWNGRADE",
+          "badge": "⚠️ 須留意(減持)",
+          "summary": "總裁減持2.2億美元且德銀降至賣出，疫苗獲優先審查",
+          "reason_tag": "INSIDER_SELL",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -1096,10 +1096,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "無重大利空，獲券商上調估值，惟需留意缺貨與高估值。",
+          "summary": "近21日無重大利空，上調全年指引後股價維持強勢",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -1646,10 +1646,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "無重大利空，推進供應鏈數據追蹤與高端產品佈局。",
+          "summary": "無新利空，美銀升目標至205美元且供應鏈降本顯著",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -6441,12 +6441,12 @@
         },
         "options_summary": "期權(01-08): 1W預期±2.4%(IV17%)",
         "news_vetting": {
-          "status": "WARN",
-          "badge": "⚠️ 新聞須留意",
-          "summary": "巴菲特辭世由阿貝爾接棒，加州訴子公司油價操縱。",
-          "reason_tag": "LEGAL",
+          "status": "CLEAR",
+          "badge": "✅ 新聞乾淨",
+          "summary": "巴菲特辭世後交接平穩，阿貝爾領軍續增持達美航空",
+          "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -16033,10 +16033,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "增季息15%與160億美元回購，假日消費增5.7%。",
+          "summary": "上調季息15%推160億美元回購，假日消費增5.7%",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -16583,10 +16583,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "美假日消費增5%且Truist升目標價至482美元。",
+          "summary": "近21日無新利空，美國假日零售額年增5%帶動走強",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -19266,11 +19266,11 @@
         "options_summary": "期權(01-08): Put牆$200(-19.9%,OI526) | 1W預期±10.6%(IV76%) [⚠️高波幅(1W±10.6%)]",
         "news_vetting": {
           "status": "WARN",
-          "badge": "⚠️ 新聞須留意",
-          "summary": "德銀降評賣出且總裁減持約2.2億美元。",
-          "reason_tag": "DOWNGRADE",
+          "badge": "⚠️ 須留意(減持)",
+          "summary": "總裁減持2.2億美元且德銀降至賣出，疫苗獲優先審查",
+          "reason_tag": "INSIDER_SELL",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -19817,10 +19817,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "無重大利空，獲券商上調估值，惟需留意缺貨與高估值。",
+          "summary": "近21日無重大利空，上調全年指引後股價維持強勢",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -20367,10 +20367,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "無重大利空，推進供應鏈數據追蹤與高端產品佈局。",
+          "summary": "無新利空，美銀升目標至205美元且供應鏈降本顯著",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -25162,12 +25162,12 @@
         },
         "options_summary": "期權(01-08): 1W預期±2.4%(IV17%)",
         "news_vetting": {
-          "status": "WARN",
-          "badge": "⚠️ 新聞須留意",
-          "summary": "巴菲特辭世由阿貝爾接棒，加州訴子公司油價操縱。",
-          "reason_tag": "LEGAL",
+          "status": "CLEAR",
+          "badge": "✅ 新聞乾淨",
+          "summary": "巴菲特辭世後交接平穩，阿貝爾領軍續增持達美航空",
+          "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -34754,10 +34754,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "增季息15%與160億美元回購，假日消費增5.7%。",
+          "summary": "上調季息15%推160億美元回購，假日消費增5.7%",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -35304,10 +35304,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "美假日消費增5%且Truist升目標價至482美元。",
+          "summary": "近21日無新利空，美國假日零售額年增5%帶動走強",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -41128,12 +41128,12 @@
         },
         "options_summary": "期權(01-15): Call牆$280(+1.3%,OI510) | Put牆$260(-5.9%,OI2k) | 1W預期±7.3%(IV52%) [🧱近Call牆(+1.3%)]",
         "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "iDose TR獲醫保覆蓋定案，大行上調目標價並重申指引。",
-          "reason_tag": "NEWS_CLEAR",
+          "status": "WARN",
+          "badge": "⚠️ 須留意(減持)",
+          "summary": "近三月內部人減持約1億美元，多家大行上調目標價",
+          "reason_tag": "INSIDER_SELL",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -48525,11 +48525,11 @@
         "options_summary": "期權(01-15): Call牆$120(+15.4%,OI851) | 1W預期±7.6%(IV54%)",
         "news_vetting": {
           "status": "WARN",
-          "badge": "⚠️ 須留意(財報)",
-          "summary": "引進新藥付約6870萬美元初期款並上調研發開支指引。",
-          "reason_tag": "EARNINGS",
+          "badge": "⚠️ 須留意(減持)",
+          "summary": "12月財務長等高層減持，授權交易推高研發支出指引",
+          "reason_tag": "INSIDER_SELL",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -75659,10 +75659,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "無重大利空，僅常規關連交易與微額發股，獲首予增持。",
+          "summary": "近21日無配股盈警，僅少量期權行權，國泰海通首予增持",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 21:18 HKT"
+          "checked_at_hk": "2026-12-23 03:38 HKT"
         }
       },
       {
@@ -151085,9 +151085,9 @@
     ]
   },
   "market_regime": {
-    "US": "SPY 728.08 [🟢偏強(企穩20日線 +1.1%｜VIX 17.8｜標準倉1%)]",
-    "HK": "02800.HK 22.44 [🔴深度偏弱(跌穿50日線 -4.1%｜暫停日線新倉留現金)]",
-    "US_VIX": 17.83
+    "US": "SPY 727.71 [🟢偏強(企穩20日線 +1.0%｜VIX 17.4｜標準倉1%)]",
+    "HK": "02800.HK 22.19 [🔴深度偏弱(跌穿50日線 -5.4%｜暫停日線新倉留現金)]",
+    "US_VIX": 17.43
   },
   "news_vetting_cache": {
     "KOD": {
@@ -151102,14 +151102,14 @@
       }
     },
     "FIGS": {
-      "ts": 1797945498.1761477,
+      "ts": 1797968338.5419352,
       "data": {
         "status": "CLEAR",
         "badge": "✅ 新聞乾淨",
-        "summary": "無重大利空，獲券商上調估值，惟需留意缺貨與高估值。",
+        "summary": "近21日無重大利空，上調全年指引後股價維持強勢",
         "reason_tag": "NEWS_CLEAR",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-22 21:18 HKT"
+        "checked_at_hk": "2026-12-23 03:38 HKT"
       }
     },
     "2018.HK": {
@@ -151135,14 +151135,14 @@
       }
     },
     "GKOS": {
-      "ts": 1797945498.1761477,
+      "ts": 1797968338.5419352,
       "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "iDose TR獲醫保覆蓋定案，大行上調目標價並重申指引。",
-        "reason_tag": "NEWS_CLEAR",
+        "status": "WARN",
+        "badge": "⚠️ 須留意(減持)",
+        "summary": "近三月內部人減持約1億美元，多家大行上調目標價",
+        "reason_tag": "INSIDER_SELL",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-22 21:18 HKT"
+        "checked_at_hk": "2026-12-23 03:38 HKT"
       }
     },
     "2268.HK": {
@@ -151168,14 +151168,14 @@
       }
     },
     "1729.HK": {
-      "ts": 1797945498.1761477,
+      "ts": 1797968338.5419352,
       "data": {
         "status": "CLEAR",
         "badge": "✅ 新聞乾淨",
-        "summary": "無重大利空，僅常規關連交易與微額發股，獲首予增持。",
+        "summary": "近21日無配股盈警，僅少量期權行權，國泰海通首予增持",
         "reason_tag": "NEWS_CLEAR",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-22 21:18 HKT"
+        "checked_at_hk": "2026-12-23 03:38 HKT"
       }
     },
     "2228.HK": {
@@ -151234,69 +151234,69 @@
       }
     },
     "V": {
-      "ts": 1797945498.1761477,
+      "ts": 1797968338.5419352,
       "data": {
         "status": "CLEAR",
         "badge": "✅ 新聞乾淨",
-        "summary": "美假日消費增5%且Truist升目標價至482美元。",
+        "summary": "近21日無新利空，美國假日零售額年增5%帶動走強",
         "reason_tag": "NEWS_CLEAR",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-22 21:18 HKT"
+        "checked_at_hk": "2026-12-23 03:38 HKT"
       }
     },
     "MA": {
-      "ts": 1797945498.1761477,
+      "ts": 1797968338.5419352,
       "data": {
         "status": "CLEAR",
         "badge": "✅ 新聞乾淨",
-        "summary": "增季息15%與160億美元回購，假日消費增5.7%。",
+        "summary": "上調季息15%推160億美元回購，假日消費增5.7%",
         "reason_tag": "NEWS_CLEAR",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-22 21:18 HKT"
+        "checked_at_hk": "2026-12-23 03:38 HKT"
       }
     },
     "KNSA": {
-      "ts": 1797945498.1761477,
+      "ts": 1797968338.5419352,
       "data": {
         "status": "WARN",
-        "badge": "⚠️ 須留意(財報)",
-        "summary": "引進新藥付約6870萬美元初期款並上調研發開支指引。",
-        "reason_tag": "EARNINGS",
+        "badge": "⚠️ 須留意(減持)",
+        "summary": "12月財務長等高層減持，授權交易推高研發支出指引",
+        "reason_tag": "INSIDER_SELL",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-22 21:18 HKT"
+        "checked_at_hk": "2026-12-23 03:38 HKT"
       }
     },
     "PG": {
-      "ts": 1797945498.1761477,
+      "ts": 1797968338.5419352,
       "data": {
         "status": "CLEAR",
         "badge": "✅ 新聞乾淨",
-        "summary": "無重大利空，推進供應鏈數據追蹤與高端產品佈局。",
+        "summary": "無新利空，美銀升目標至205美元且供應鏈降本顯著",
         "reason_tag": "NEWS_CLEAR",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-22 21:18 HKT"
+        "checked_at_hk": "2026-12-23 03:38 HKT"
       }
     },
     "BRK-B": {
-      "ts": 1797945498.1761477,
+      "ts": 1797968338.5419352,
       "data": {
-        "status": "WARN",
-        "badge": "⚠️ 新聞須留意",
-        "summary": "巴菲特辭世由阿貝爾接棒，加州訴子公司油價操縱。",
-        "reason_tag": "LEGAL",
+        "status": "CLEAR",
+        "badge": "✅ 新聞乾淨",
+        "summary": "巴菲特辭世後交接平穩，阿貝爾領軍續增持達美航空",
+        "reason_tag": "NEWS_CLEAR",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-22 21:18 HKT"
+        "checked_at_hk": "2026-12-23 03:38 HKT"
       }
     },
     "MRNA": {
-      "ts": 1797945498.1761477,
+      "ts": 1797968338.5419352,
       "data": {
         "status": "WARN",
-        "badge": "⚠️ 新聞須留意",
-        "summary": "德銀降評賣出且總裁減持約2.2億美元。",
-        "reason_tag": "DOWNGRADE",
+        "badge": "⚠️ 須留意(減持)",
+        "summary": "總裁減持2.2億美元且德銀降至賣出，疫苗獲優先審查",
+        "reason_tag": "INSIDER_SELL",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-22 21:18 HKT"
+        "checked_at_hk": "2026-12-23 03:38 HKT"
       }
     },
     "U": {
