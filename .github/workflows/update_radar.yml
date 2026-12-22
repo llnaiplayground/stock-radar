@@ -68,6 +68,7 @@ jobs:
       - name: Run Stock Radar Scanner
         env:
           RADAR_ADMIN_KEY: ${{ secrets.RADAR_ADMIN_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AUTO_GIT_PUSH: "false"
         run: |
           MODE="${{ github.event.inputs.mode }}"

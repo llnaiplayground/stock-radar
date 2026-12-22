@@ -29,6 +29,11 @@ from analyzer import (
 )
 from radar_signals.trend_rs_vcp import evaluate_trend_rs_vcp
 from radar_signals.sec_form4 import fetch_us_insider_buy_signals, format_insider_buy_badge
+from radar_signals.news_vetting import (
+    attach_news_vetting_to_cache,
+    format_news_vetting_digest_note,
+    is_news_red_minefield,
+)
 from radar_signals.us_options import (
     fetch_us_options_intel,
     format_options_brief_tag,
@@ -706,6 +711,17 @@ def _render_single_row_and_card(
         except (TypeError, ValueError):
             pass
 
+    news_vet = item.get("news_vetting") if isinstance(item.get("news_vetting"), dict) else {}
+    news_status = str(news_vet.get("status") or "").upper()
+    news_summary = str(news_vet.get("summary") or "").strip()
+    news_pill_html = ""
+    if news_status == "RED":
+        news_pill_html = '<span class="mini-pill pill-warn" title="AI / SEC 新聞排雷紅牌：勿盲目買入">🚨 排雷紅牌(勿買)</span>'
+    elif news_status == "WARN":
+        news_pill_html = '<span class="mini-pill pill-wait" title="新聞排雷黃牌：買前請留意風險">⚠️ 新聞須留意</span>'
+    elif news_status == "CLEAR":
+        news_pill_html = '<span class="mini-pill pill-good" title="近期新聞與 SEC 配股排雷暫無紅燈">✅ 新聞乾淨</span>'
+
     if is_us_daily_mode:
         engine_badge_txt = f"🇺🇸 美股趨勢引擎｜{rs_str}"
         insider_note = f" ✨ 另偵測到近60日 SEC Form 4 {insider_badge_txt}（回測 1M PF 3.40 / 3M PF 4.96 強勢共振）！" if insider_badge_txt else ""
@@ -751,7 +767,7 @@ def _render_single_row_and_card(
         )
         insider_pill = f'<span class="mini-pill pill-insider">{insider_badge_txt}</span>' if insider_badge_txt else ""
         rs_pill = f'<span class="mini-pill pill-rs">{rs_str}</span>'
-        left_pills_html = f"{pos_pill_html}{rs_high_pill}{insider_pill}{rs_pill}{vcp_pill}"
+        left_pills_html = f"{news_pill_html}{pos_pill_html}{rs_high_pill}{insider_pill}{rs_pill}{vcp_pill}"
     else:
         if mkt_key == "HK" and source_tag == "日線 1D":
             engine_badge_txt = f"🇭🇰 港股四關轉勢｜總分 {total_score}/10"
@@ -810,11 +826,17 @@ def _render_single_row_and_card(
         if fakeout_cls == "vol-warn":
             vol_short_txt = f"⚠️ {vol_short_txt} 縮量"
         left_pills_html = (
+            f'{news_pill_html}'
             f'<span class="mini-pill {score_cls}"><b>{total_score}</b>/10 · {style_label}</span>'
             f'{hk_extra_pill}'
             f'{out_pill}'
             f'<span class="mini-pill {vol_short_cls}" title="{vol_tooltip}">{vol_short_txt}</span>'
         )
+
+    if news_status == "RED":
+        verdict_cls = "verdict-warn"
+        vet_prefix = f"🚨 【新聞排雷一票否決】{news_summary or '近期偵測到重大利空或配股增發風險'}（切勿因技術形態盲目買入！） "
+        verdict_text = f"{vet_prefix}{verdict_text}"
 
     ai_payload = {
         "idx_label": idx_label,
@@ -877,6 +899,7 @@ def _render_single_row_and_card(
         "badge_text": item.get("badge_text", ""),
         "insider_badge": insider_badge_txt,
         "earn_warn_badge": earn_warn_txt,
+        "news_vetting": news_vet,
         "engine_badge": engine_badge_txt,
         "verdict_cls": verdict_cls,
         "verdict_text": verdict_text,
@@ -1434,12 +1457,13 @@ def _us_investability_sort_key(item: dict) -> tuple:
     同層內按「RS63 強度 + RS線近63日頂加分 (+15, 2年 IS+OOS 雙盲測 +34.87% / Ret/DD 2.90) + VCP 收縮加分 (+5) + SEC Form 4 高層真金增持加分 (+12, 回測 PF 3.4~5.0)」由高至低排列。
     """
     is_flat, _ = _is_buyout_flatline_item(item)
+    is_news_red = is_news_red_minefield(item)
     earn_14d = _is_earnings_minefield_14d(item)
     dist_pct = _dist_to_boll_mid_pct(item)
 
     if is_flat:
         tier = 0
-    elif earn_14d:
+    elif earn_14d or is_news_red:
         tier = 1
     elif dist_pct is not None and -1.5 <= dist_pct <= 5.0:
         tier = 4
@@ -1481,6 +1505,7 @@ def _hk_investability_sort_key(item: dict) -> tuple:
     entry_tier = 2 if (rvol_healthy and good_entry_zone) else (1 if rvol_healthy else 0)
     return (
         0 if is_flat else 1,
+        0 if is_news_red_minefield(item) else 1,
         0 if is_defensive else 1,
         qual_tier,
         entry_tier,
@@ -1706,15 +1731,16 @@ def _format_digest_item_full(
             opt_sum = format_options_intel_summary(it.get("options_intel"))
         if opt_sum:
             opt_line = f"\n   [期權唯讀參考] {opt_sum}"
+    news_note_line = format_news_vetting_digest_note(it)
     if hide_four_gates:
         return (
             f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{rs_high_s}{insider_s}{earn_warn}{flat_warn}\n"
-            f"   20日線(BOLL中):{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} ({r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%) | 動能標籤:{tag_s}{atr_line}{opt_line}"
+            f"   20日線(BOLL中):{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} ({r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%) | 動能標籤:{tag_s}{news_note_line}{atr_line}{opt_line}"
         )
     return (
         f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | 總分:{it.get('total_score')}/10 (前:{it.get('prev_score', it.get('total_score'))}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{insider_s}{earn_warn}{flat_warn}\n"
         f"   BOLL中:{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} (距阻力1:{r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%)\n"
-        f"   四關: BOLL({it.get('boll_tag')}) / MACD({it.get('macd_tag')}) / KDJ({it.get('kdj_tag')}) / RSI({it.get('rsi1')},{it.get('divergence')}) | 標籤:{tag_s}{atr_line}{opt_line}"
+        f"   四關: BOLL({it.get('boll_tag')}) / MACD({it.get('macd_tag')}) / KDJ({it.get('kdj_tag')}) / RSI({it.get('rsi1')},{it.get('divergence')}) | 標籤:{tag_s}{news_note_line}{atr_line}{opt_line}"
     )
 
 
@@ -1747,6 +1773,7 @@ def generate_ai_digest(cache_data: dict):
     def _is_actionable_us_leader(it: dict) -> bool:
         return (
             not _is_buyout_flatline_item(it)[0]
+            and not is_news_red_minefield(it)
             and not _is_earnings_minefield_14d(it)
             and _is_near_sma20_buyable(it)
         )
@@ -2067,6 +2094,13 @@ def main(argv: list[str] | None = None):
                     "items": serializable_public,
                     "all_items": serializable_all,
                 }
+
+    if (not args.custom_tickers) and ("1d" in timeframes_to_run):
+        try:
+            vet_stats = attach_news_vetting_to_cache(cache_data)
+            print(f"[NEWS_VET] 摘要：SEC配股紅牌={vet_stats.get('sec_flagged', 0)} | Gemini更新={vet_stats.get('gemini_fetched', 0)} | 已掛牌={vet_stats.get('attached', 0)}")
+        except Exception as exc:
+            print(f"[WARN] 新聞排雷層執行異常（已安全略過）：{exc}")
 
     _update_market_regime_cache(cache_data, bench_close_map)
     save_cache(cache_data)

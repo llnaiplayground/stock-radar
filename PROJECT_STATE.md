@@ -1,9 +1,14 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 11:15 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 11:30 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-22 11:15 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-22 11:30 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地公開網頁「方案 B：開市前 Top 6 Gemini 聯網新聞排雷 ＋ 免費 SEC 官方配股保險 ＋ 紅黃綠新聞牌與自動降排」（`radar_signals/news_vetting.py`、`daily_scanner.py`、`radar_template.html`、`.github/workflows/update_radar.yml`、`tests/test_news_vetting.py`）**：
+    - **第一層（`HK$0` 免費永久保險）**：重用 SEC EDGAR 官方 `company_tickers.json` + `submissions`，自動偵測美股近 `21` 日實質公開增發／配股申報（`424B5`/`424B4`/`424B1`/`424B3`，剔除債券），命中即強制貼上 `RED`「🚨 排雷紅牌(配股)」。
+    - **第二層（省額防刷爆）**：每日僅於非 `--custom-tickers` 日線掃描合併最多 `6` 隻 Top 候選成 **單一 1 次** Gemini Google Search 請求（直扣 Google AI Studio `Cloud Prepay`，**0 Grok Token**），`6h` 快取隨 `scan_cache.json` 持久化防重複扣費。
+    - **自動降排防誤導**：`RED` 紅牌標的（如 `KOD` 配股破發）自動降出 `Tier 4` 第 1 位與 `🎯即食優先`；左清單顯示 `🚨 排雷紅牌(勿買)` / `⚠️ 新聞須留意` / `✅ 新聞乾淨` 徽章，右詳情頁新增「📰 新聞排雷結論」卡（未入 Top 6 者顯示 `⚪ 尚未經 AI 新聞排雷`），頂部新增公開版風險提示條。
+    - **驗證**：全套 **`127/127` 單元測試通過**、`security_audit.py --strict` **`PASS`（0 Findings）**。
   - **網頁「📜 展開已平倉交易紀錄」補齊股票名稱 ＋ 清除 `GKOS` 跨午夜重複開倉 Bug（`trade_ledger.py`、`trades_ledger.csv`、`grok_bridge.py`、`index.html`、`tests/`）**：
     - `trade_ledger.py` `_render_single_bucket_html()` 已平倉表格表頭改為 `<th>標的</th>`，每列同步顯示 **`代號` ＋ 灰色股票名稱**（如 `0100.HK MINIMAX-W`、`DUOL Duolingo`、`6862.HK 海底撈`、`SHAZ SharonAI Holdings`），與上方持有中表格完全統一。
     - 順手移除截圖發現之 `trades_ledger.csv` 重複紀錄 `T015`（`GKOS` 跨香港午夜多記 1 筆），並於 `grok_bridge.py` `parse_and_apply_futu_sync()` 放寬 `OPEN` 去重：兩日內同代號同價之 `OPEN` 紀錄視為同一筆，徹底根治美股跨午夜重複開倉問題。

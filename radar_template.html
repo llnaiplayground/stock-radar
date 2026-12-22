@@ -652,6 +652,39 @@
         .options-intel-lbl { font-size: 0.71rem; color: #8b949e; margin-bottom: 2px; }
         .options-intel-val { font-size: 0.92rem; font-weight: 700; color: #f0f6fc; }
         .options-intel-sub { font-size: 0.7rem; color: #8b949e; margin-top: 1px; }
+        .public-risk-strip {
+            margin: 8px 0 10px;
+            padding: 7px 12px;
+            border-radius: 8px;
+            background: rgba(210,153,34,0.08);
+            border: 1px solid rgba(210,153,34,0.32);
+            color: #e3b341;
+            font-size: 0.76rem;
+            line-height: 1.45;
+        }
+        .news-vet-card {
+            border-radius: 10px;
+            padding: 9px 12px;
+            margin-bottom: 12px;
+            font-size: 0.8rem;
+            line-height: 1.45;
+            border: 1px solid #30363d;
+            background: rgba(33,38,45,0.65);
+            color: #8b949e;
+        }
+        .news-vet-card.nv-clear { background: rgba(63,185,80,0.09); border-color: rgba(63,185,80,0.38); color: #c9d1d9; }
+        .news-vet-card.nv-warn { background: rgba(210,153,34,0.1); border-color: rgba(210,153,34,0.42); color: #e3b341; }
+        .news-vet-card.nv-red { background: rgba(248,81,73,0.13); border-color: rgba(248,81,73,0.5); color: #ff7b72; }
+        .news-vet-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            font-weight: 700;
+            margin-bottom: 3px;
+        }
+        .news-vet-meta { font-size: 0.71rem; color: #8b949e; font-weight: 400; }
         @media (max-width: 640px) {
             .options-intel-grid { grid-template-columns: 1fr; }
         }
@@ -1010,6 +1043,10 @@
     </header>
 
     <div id="trigger-status"></div>
+
+    <div class="public-risk-strip">
+        🛡️ <b>公開版風險提示：</b>榜單前 6 名附開市前 AI＋SEC 新聞排雷牌（✅乾淨／⚠️留意／🚨紅牌勿買）；<b>未附新聞牌個股切勿單憑技術圖盲買</b>，落單前請自行核實配股、減持與財報。僅供技術研究參考，不構成投資建議。
+    </div>
 
     <!-- 實戰成績獨立分頁 -->
     <div id="showcase-tab-wrap" style="display:none;">
@@ -1606,6 +1643,34 @@ function renderDetailPane(d) {
     const holdingHtml = isHolding ? `<span class="holding-pill">💼 現有持倉</span>` : "";
     const volCls = d.fakeout_cls === "vol-ok" ? "pill-good" : (d.fakeout_cls === "vol-warn" ? "pill-warn" : "pill-neutral");
 
+    let newsVetHtml = "";
+    const nv = (d.news_vetting && typeof d.news_vetting === "object") ? d.news_vetting : null;
+    if (nv && nv.status) {
+        const nvSt = String(nv.status).toUpperCase();
+        const nvCls = nvSt === "RED" ? "nv-red" : (nvSt === "WARN" ? "nv-warn" : "nv-clear");
+        const nvBadge = nv.badge || (nvSt === "RED" ? "🚨 排雷紅牌(勿買)" : (nvSt === "WARN" ? "⚠️ 新聞須留意" : "✅ 新聞乾淨"));
+        const nvSrc = nv.source === "SEC+GEMINI" ? "SEC 官方＋AI 聯網" : (nv.source === "SEC_OFFERING" ? "SEC 官方配股申報" : "AI 聯網搜尋");
+        const nvTime = nv.checked_at_hk ? ` · ${escapeHtml(nv.checked_at_hk)}` : "";
+        const nvSum = nv.summary ? escapeHtml(nv.summary) : "暫無進一步摘要。";
+        newsVetHtml = `
+        <div class="news-vet-card ${nvCls}">
+            <div class="news-vet-head">
+                <span>📰 新聞排雷結論：${escapeHtml(nvBadge)}</span>
+                <span class="news-vet-meta">${escapeHtml(nvSrc)}${nvTime}</span>
+            </div>
+            <div>${nvSum}</div>
+        </div>`;
+    } else {
+        newsVetHtml = `
+        <div class="news-vet-card">
+            <div class="news-vet-head">
+                <span>⚪ 尚未經 AI 新聞排雷</span>
+                <span class="news-vet-meta">僅涵蓋技術指標掃描</span>
+            </div>
+            <div>本股不在每日開市前 Top 6 自動聯網排雷名單內，買入前請自行查核近 14 日有否配股增發、高層巨額減持、財報或突發利空。</div>
+        </div>`;
+    }
+
     let optionsCardHtml = "";
     const opt = (d.market === "US" && d.options_intel && typeof d.options_intel === "object") ? d.options_intel : null;
     if (opt && d.options_summary) {
@@ -1707,6 +1772,7 @@ function renderDetailPane(d) {
         <div class="verdict-banner ${escapeHtml(d.verdict_cls)}">
             ${escapeHtml(d.verdict_text)}
         </div>
+        ${newsVetHtml}
 
         <!-- 紅—藍—綠 視覺價位進度尺 -->
         <div class="ruler-card">
