@@ -10,6 +10,6 @@ T008,US,GEV,GE Vernova,US_First2H,AI,2026-12-14,723.95,4.3,672.58,,,12-14 22:46 
 T009,US,NXPI,NXP Semiconductors,波段,AI,2026-12-15,246.08,4.4,230.4,,,22:51 HKT 首2H買入，grok_decisions 判 BUY
 T010,HK,0100.HK,MINIMAX-W,波段,PERSONAL,2026-12-16,201.8,7.4,175.9,2026-12-21,250.0,13:06 HKT 買入，LLN 自主買入，非建議或雷達推薦 | 富途雲端MCP自動同步平倉
 T011,US,SMCI,Super Micro Computer,波段,AI,2026-12-16,22.495,5.1,20.86,,,23:06 HKT 首2H買入，grok_decisions 判 BUY；OCO止蝕20.86已掛
-T012,HK,6869.HK,長飛光纖光纜,波段,PERSONAL,2026-12-17,87.05,11.3,80.1,,,09:30 HKT 買入，LLN 自主買入（當日晨間評港股冇建議買入，13:16 grok_decisions 判 VETO 不加倉）；OCO止賺102.70／止蝕80.10已掛
+T012,HK,6869.HK,長飛光纖光纜,波段,PERSONAL,2026-12-17,87.05,11.3,80.1,2026-12-22,80.1,09:30 HKT 買入，LLN 自主買入（當日晨間評港股冇建議買入，13:16 grok_decisions 判 VETO 不加倉）；OCO止賺102.70／止蝕80.10已掛 | 富途雲端MCP自動同步平倉
 T013,HK,2269.HK,WUXI BIO,波段,PERSONAL,2026-12-21,50.0,6.2,46.0,,,富途雲端MCP自動同步買入
 T014,US,GKOS,Glaukos,波段,PERSONAL,2026-12-21,268.5,7.8,238.0,,,富途雲端MCP自動同步買入
