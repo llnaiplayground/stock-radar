@@ -779,6 +779,41 @@
             cursor: pointer;
         }
         .btn-rr-reset:hover, .btn-token:hover { border-color: #8b949e; color: #f0f6fc; }
+        .btn-rr-preset {
+            background: rgba(56,139,253,0.12);
+            color: #79c0ff;
+            border: 1px solid rgba(88,166,255,0.4);
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-rr-preset:hover { background: rgba(56,139,253,0.24); color: #fff; }
+        .rr-fee-notes { display: flex; flex-direction: column; gap: 4px; margin-top: 7px; }
+        .rr-fee-note {
+            font-size: 0.76rem;
+            padding: 5px 8px;
+            border-radius: 6px;
+            border-left: 3px solid #d29922;
+            background: rgba(210,153,34,0.10);
+            color: #e3b341;
+        }
+        .rr-fee-note.ok {
+            border-left-color: #3fb950;
+            background: rgba(63,185,80,0.09);
+            color: #9be9a8;
+        }
+        .hk-cost-banner {
+            margin-top: 8px;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(210,153,34,0.10);
+            border: 1px solid rgba(210,153,34,0.35);
+            font-size: 0.76rem;
+            line-height: 1.5;
+            color: #e3b341;
+        }
         .btn-trigger {
             background: #238636;
             color: #fff;
@@ -1082,6 +1117,9 @@
                     <button type="button" class="filter-btn" data-fval="TOP9" onclick="filterRows('TOP9')">👑 ≥9分頂級</button>
                     <button type="button" class="filter-btn" data-fval="嚴格順勢精選" onclick="filterRows('嚴格順勢精選')">🟢 ≥8分強勢</button>
                     <button type="button" class="filter-btn" data-fval="寬鬆機會波段" onclick="filterRows('寬鬆機會波段')">🟡 5.5–7.5分機會</button>
+                </div>
+                <div id="hk-cost-banner" class="hk-cost-banner" style="display:none;">
+                    💡 <b>港股稅費提醒（約美股 3 倍）：</b>雙邊印花稅＋平台費約 <b>0.35%–0.40%</b>。建議優先部署 <b>🇺🇸 美股順風股</b>；港股僅揀目標 <b>≥ 10%–24%</b> 中長波段（空間不足已封頂 ≤6.5 分），並可切換上方 <b>週線 1W</b> 核對大級別空間。<a href="guide.html#fees" style="color:#79c0ff; text-decoration:underline; margin-left:4px;">睇稅費實證 ➔</a>
                 </div>
 
                 <!-- 持倉與監測市場篩選 -->
@@ -1537,12 +1575,14 @@ function applyViewAndFilter(autoSelectFirst) {
     const tfBox = document.getElementById("tf-switch-box");
     const usGrp = document.getElementById("us-filter-group");
     const hkGrp = document.getElementById("hk-filter-group");
+    const hkCostBanner = document.getElementById("hk-cost-banner");
     const wlGrp = document.getElementById("wl-filter-group");
 
     const isMktTab = (currentTab === "US" || currentTab === "HK");
     if (tfBox) tfBox.style.display = isMktTab ? "inline-flex" : "none";
     if (usGrp) usGrp.style.display = (currentTab === "US" && currentTimeframe === "1D") ? "flex" : "none";
     if (hkGrp) hkGrp.style.display = ((currentTab === "HK") || (isMktTab && currentTimeframe === "1W")) ? "flex" : "none";
+    if (hkCostBanner) hkCostBanner.style.display = (currentTab === "HK") ? "block" : "none";
     if (wlGrp) wlGrp.style.display = (currentTab === "WATCHLIST") ? "flex" : "none";
 
     const activeSecId = getActiveSectionId();
@@ -1642,7 +1682,8 @@ function renderDetailPane(d) {
         pinPct = Math.max(3, Math.min(97, ((currVal - stopVal) / (targVal - stopVal)) * 100));
     }
 
-    const rrEval = evaluateRrText(currVal, stopVal, targVal);
+    const rrEval = evaluateRrText(currVal, stopVal, targVal, d.market);
+    const rrWarnHtml = renderRrFeeWarningsHtml(rrEval.warnings);
     const holdingHtml = isHolding ? `<span class="holding-pill">💼 現有持倉</span>` : "";
     const volCls = d.fakeout_cls === "vol-ok" ? "pill-good" : (d.fakeout_cls === "vol-warn" ? "pill-warn" : "pill-neutral");
 
@@ -1824,8 +1865,12 @@ function renderDetailPane(d) {
         <!-- 自訂入市／止蝕／目標 賺蝕比試算器 -->
         <div class="rr-calc-box" id="detail-rr-box" data-def-entry="${d.def_entry}" data-def-stop="${d.def_stop}" data-def-target="${d.def_target}">
             <div class="rr-calc-head">
-                <span>⚖️ 自訂價位賺蝕比試算器 <small style="color:#8b949e; font-weight:400;">（修改價位會即時連動上方圖表標線）</small></span>
-                <button type="button" class="btn-rr-reset" onclick="resetDetailRrCalc()">↺ 重設參考位</button>
+                <span>⚖️ 自訂價位賺蝕比試算器 <small style="color:#8b949e; font-weight:400;">（已扣估計雙邊稅費，修改價位即時連動圖表）</small></span>
+                <span style="display:flex; gap:5px; flex-wrap:wrap;">
+                    <button type="button" class="btn-rr-preset" onclick="applyPresetTargetPct(15)">+15% 波段</button>
+                    <button type="button" class="btn-rr-preset" onclick="applyPresetTargetPct(24)">+24% 中長</button>
+                    <button type="button" class="btn-rr-reset" onclick="resetDetailRrCalc()">↺ 重設參考位</button>
+                </span>
             </div>
             <div class="rr-calc-grid">
                 <label class="rr-field"><span>入市價</span><input type="number" step="any" id="rr-in-entry" value="${d.def_entry}" oninput="onDetailRrInput()"></label>
@@ -1833,6 +1878,7 @@ function renderDetailPane(d) {
                 <label class="rr-field"><span>目標價</span><input type="number" step="any" id="rr-in-target" value="${d.def_target}" oninput="onDetailRrInput()"></label>
                 <span class="rr-result-pill ${rrEval.cls}" id="rr-calc-output">${escapeHtml(rrEval.text)}</span>
             </div>
+            <div id="rr-fee-warnings" class="rr-fee-notes">${rrWarnHtml}</div>
         </div>
 
         <!-- 市場專屬技術指標明細 -->
@@ -1850,14 +1896,28 @@ function onDetailRrInput() {
     const stop = parseFloat(document.getElementById("rr-in-stop")?.value);
     const target = parseFloat(document.getElementById("rr-in-target")?.value);
     const outEl = document.getElementById("rr-calc-output");
-    const res = evaluateRrText(entry, stop, target);
+    const warnEl = document.getElementById("rr-fee-warnings");
+    const mkt = currentDetailData ? currentDetailData.market : "US";
+    const res = evaluateRrText(entry, stop, target, mkt);
     if (outEl) {
         outEl.className = "rr-result-pill " + res.cls;
         outEl.textContent = res.text;
     }
+    if (warnEl) {
+        warnEl.innerHTML = renderRrFeeWarningsHtml(res.warnings);
+    }
     if (currentDetailData) {
         drawDetailKlineChart(currentDetailData, stop, target, null);
     }
+}
+
+function applyPresetTargetPct(pct) {
+    const entryInput = document.getElementById("rr-in-entry");
+    const targInput = document.getElementById("rr-in-target");
+    const entry = parseFloat(entryInput?.value);
+    if (!(entry > 0) || !targInput) return;
+    targInput.value = (entry * (1 + Number(pct) / 100)).toFixed(2);
+    onDetailRrInput();
 }
 
 function resetDetailRrCalc() {
@@ -2521,22 +2581,55 @@ async function triggerCloudScan(scanMode) {
     }
 }
 
-function evaluateRrText(entry, stop, target) {
+function renderRrFeeWarningsHtml(warnings) {
+    if (!Array.isArray(warnings) || warnings.length === 0) return "";
+    return warnings.map(w => {
+        const cls = (typeof w === "object" && w.ok) ? "rr-fee-note ok" : "rr-fee-note";
+        const msg = (typeof w === "object") ? w.text : String(w);
+        return `<div class="${cls}">${escapeHtml(msg)}</div>`;
+    }).join("");
+}
+
+function evaluateRrText(entry, stop, target, market) {
     if (!(entry > 0) || !(stop > 0) || !(target > 0)) {
-        return { cls: "rr-mid", text: "請輸入有效正數價位" };
+        return { cls: "rr-mid", text: "請輸入有效正數價位", warnings: [] };
     }
-    if (stop >= entry) return { cls: "rr-warn", text: "⚠️ 止蝕價須低於入市價" };
-    if (target <= entry) return { cls: "rr-warn", text: "⚠️ 目標價須高於入市價" };
+    if (stop >= entry) return { cls: "rr-warn", text: "⚠️ 止蝕價須低於入市價", warnings: [] };
+    if (target <= entry) return { cls: "rr-warn", text: "⚠️ 目標價須高於入市價", warnings: [] };
+    const mkt = String(market || "US").toUpperCase();
     const riskPct = ((entry - stop) / entry) * 100;
     const rewardPct = ((target - entry) / entry) * 100;
-    const ratio = (target - entry) / (entry - stop);
-
-    if (ratio >= 2.0) {
-        return { cls: "rr-good", text: `🟢 賺蝕比 1 : ${ratio.toFixed(1)}（目標 +${rewardPct.toFixed(1)}% / 止蝕 -${riskPct.toFixed(1)}%｜空間理想）` };
-    } else if (ratio >= 1.5) {
-        return { cls: "rr-mid", text: `🟡 賺蝕比 1 : ${ratio.toFixed(1)}（目標 +${rewardPct.toFixed(1)}% / 止蝕 -${riskPct.toFixed(1)}%｜空間尚可）` };
+    let feePct = 0.27;
+    if (mkt === "HK") {
+        feePct = 0.38;
+    } else {
+        const refUsd = 1500;
+        const shares = entry > 0 ? (refUsd / entry) : 0;
+        const feeUsd = Math.max(4.0, 2 * shares * 0.0099 + 0.5);
+        feePct = (feeUsd / refUsd) * 100;
     }
-    return { cls: "rr-mid", text: `🟡 距阻力 1 : ${ratio.toFixed(1)}（+${rewardPct.toFixed(1)}% / -${riskPct.toFixed(1)}%｜近上軌阻力，宜配催化劑或等回踩）` };
+    const netRewardPct = rewardPct - feePct;
+    const netRiskPct = riskPct + feePct;
+    const netRatio = netRewardPct > 0 ? (netRewardPct / netRiskPct) : 0;
+
+    const warnings = [];
+    if (rewardPct < 10.0) {
+        warnings.push({ ok: false, text: `⚠️ 目標波段僅 +${rewardPct.toFixed(1)}%（< 10%），扣費後值博率偏低；建議放大目標至 10%–24% 或優先揀美股順風股。` });
+    }
+    if (mkt === "US" && entry > 0 && entry < 10.0) {
+        warnings.push({ ok: false, text: `⚠️ 美股股價低於 $10，按股計費下估計來回費用 ~${feePct.toFixed(2)}%（約正價股 3 倍以上），留意成本磨蝕。` });
+    }
+    if (mkt === "HK" && rewardPct >= 10.0) {
+        warnings.push({ ok: true, text: `✅ 目標達 ${rewardPct.toFixed(1)}% 中長波段（已扣港股約 0.38% 雙邊稅費，淨回報 +${netRewardPct.toFixed(1)}%）。` });
+    }
+
+    const summary = `扣費淨賺蝕比 1 : ${netRatio.toFixed(1)}（目標 +${rewardPct.toFixed(1)}% / 止蝕 -${riskPct.toFixed(1)}%｜扣估計稅費 ~${feePct.toFixed(2)}%）`;
+    if (netRatio >= 2.0) {
+        return { cls: "rr-good", text: `🟢 ${summary}`, warnings };
+    } else if (netRatio >= 1.5) {
+        return { cls: "rr-mid", text: `🟡 ${summary}`, warnings };
+    }
+    return { cls: "rr-mid", text: `🟡 ${summary}｜空間偏窄`, warnings };
 }
 
 window.addEventListener("DOMContentLoaded", async () => {

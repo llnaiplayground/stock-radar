@@ -1,9 +1,18 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 14:27 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 15:39 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-22 14:27 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-22 15:39 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地「方案 2：交易成本實證教學 ＋ 港股波段空間封頂 (`<=6.5`) ＋ 扣費後淨賺蝕比試算器 ＋ 美股 `<$10` 費貴黃牌」（`guide.html`、`daily_scanner.py`、`radar_template.html`、`index.html`、`ai_digest.txt`、`tests/test_news_vetting.py`）**：
+    - **2 年零未來函數實證（扣足實質雙邊稅費：港股 `0.38%`／美股按股收費）**：
+      - 港股同一批進場訊號（`N=1,503`）：短炒 `TP +8%`（20日）均淨賺僅 **`+0.21%` (PF 1.07)** vs 波段 `TP +15%`（35日）**`+0.44%` (PF 1.12)** vs 中長 `TP +24%`（50日配 E4 鎖利）**`+0.64%` (PF 1.17，短炒 3 倍)**。
+      - 港股進場阻力空間：近阻窄空間 `Res1 < 5%` 近 6 個月盲測倒蝕 **`-1.79%` (PF 0.57)** vs `Res1 5%–10%` 盲測大賺 **`+2.63%` (勝率 62.5% / PF 1.91)**。
+      - 美股不套用上軌封頂：最強引擎 `📈 RS線近頂`（2 年雙盲測 `+34.87%`）有 **89%（101/114 筆）** 於起飛當日緊貼上軌，保留美股原排序零誤殺。
+    - **`guide.html`**：新增 **第 6 節「💰 交易成本與市場選擇鐵律」**（港股雙邊 `0.35%–0.40%` 稅費真相、美股 `<US$10` 按股收費陷阱、2 年實證表；嚴格公開百分比例子，零個人私隱金額）。
+    - **`daily_scanner.py`**：新增 `_hk_effective_score_and_cap()`，港股日線原始評分 `>6.5` 且（`Res1 < 5%` 或 `60日最大空間 < 10%`）時展示與排序自動封頂 **`6.5/10 · 空間偏窄(原X)`**（不改動 `scan_cache.json` 原始分，保留 `週線 1W` 不封頂）；美股 `<US$10` 自動掛上 **`⚠️ <$10費貴`** 黃牌（零改動美股排序）。
+    - **`radar_template.html`**：港股分頁新增稅費與「優先美股／港股切換週線 1W」提醒橫幅；右側試算器升級為 **扣費後淨賺蝕比**（港股扣 `0.38%`／美股按股估計），目標 `<10%` 及美股 `<$10` 自動亮黃牌，新增 **`+15% 波段`** / **`+24% 中長`** 一鍵目標掣。
+    - **驗證**：已重建 `index.html`、`ai_digest.txt`；全套 **`131/131` 單元測試通過**、`security_audit.py --strict` **`PASS`（0 Findings）**。
   - **正式落地「方案 A：0-Token 富途雲端 MCP 真實每週／每月扣費賺蝕報告引擎」（`pnl_report.py`、`grok_bridge.py`、`tests/test_pnl_report.py`）**：
     - 純唯讀呼叫富途官方雲端 MCP（`account_fills_history` 分頁向前追溯 90 日、`account_order_fees` 逐張 `order_id` 快取真實逐項費用、`account_cash_logs` 提取股息／利息），零 AI Token、零落單權限。
     - 嚴格執行 **FIFO 先進先出配對** 並按成交股數比例分攤買賣單真實費用（絕不重複計算分批成交），精準拆解佣金、平台費、香港印花稅、交收費、交易及監管徵費、美股監管費，並對照 `trades_ledger.csv` 輸出 **港美市場** 與 **AI vs 私人操作** 扣費後淨利對比。

@@ -173,7 +173,7 @@ class TestNewsVetting(unittest.TestCase):
         self.assertLess(brk_pills.index("🔥 放量起爆初段"), brk_pills.index("四關 2.0/10"))
         self.assertLess(brk_pills.index("四關 2.0/10"), brk_pills.index("⚪ 未審新聞"))
 
-        # 5) HK 8.0/10 rebound without outperforming (0300.HK): shows 轉勢反彈 (pill-wait) & keeps data-style="嚴格順勢精選"
+        # 5) HK 8.0/10 narrow-runway rebound (0300.HK): capped at 6.5/10 (Option 2) while preserving raw_score=8.0
         unvetted_hk = {
             "ticker": "0300.HK", "name": "Midea Group", "close": 102.9, "boll_mid": 101.28,
             "boll_up": 103.62, "boll_low": 98.95, "trend_ok": False, "rs_value": -0.1,
@@ -181,9 +181,11 @@ class TestNewsVetting(unittest.TestCase):
         }
         uv_html, _ = ds._render_single_row_and_card("5", unvetted_hk, "HK", {}, source_tag="日線 1D")
         uv_pills = uv_html[uv_html.index("sli-bottom"):]
-        self.assertIn("轉勢反彈", uv_pills)
-        self.assertIn('data-style="嚴格順勢精選"', uv_html)
-        self.assertLess(uv_pills.index("轉勢反彈"), uv_pills.index("⚪ 未審新聞"))
+        self.assertIn("空間偏窄(原8)", uv_pills)
+        self.assertIn('data-score="6.5"', uv_html)
+        self.assertIn('data-raw-score="8.0"', uv_html)
+        self.assertIn('data-style="寬鬆機會波段"', uv_html)
+        self.assertLess(uv_pills.index("空間偏窄(原8)"), uv_pills.index("⚪ 未審新聞"))
 
         # HK top-ranked 8.5/10 trend+RS leader must be selected before lower-scored breakout
         hk_strong = {
@@ -213,7 +215,7 @@ class TestNewsVetting(unittest.TestCase):
         m_pills = m_html[m_html.index("sli-bottom"):]
         self.assertIn('data-space-ok="0"', m_html)
         self.assertIn("🧱 近阻 +0.9% · 1:0.6", m_pills)
-        self.assertLess(m_pills.index("轉勢反彈"), m_pills.index("🧱 近阻 +0.9% · 1:0.6"))
+        self.assertLess(m_pills.index("空間偏窄(原8)"), m_pills.index("🧱 近阻 +0.9% · 1:0.6"))
         self.assertLess(m_pills.index("🧱 近阻 +0.9% · 1:0.6"), m_pills.index("⚪ 未審新聞"))
 
         # 2) US near Call Wall (< 2%) even when chart R1 is far -> 🧱 近Call牆, data-space-ok="0"
@@ -241,6 +243,81 @@ class TestNewsVetting(unittest.TestCase):
         tpl = open(os.path.join(ds.PROJECT_DIR, "radar_template.html"), encoding="utf-8").read()
         self.assertEqual(tpl.count('data-fval="SPACE_OK"'), 2)
         self.assertIn('style === "SPACE_OK"', tpl)
+
+    def test_hk_runway_score_cap_and_us_low_price_fee_warn(self):
+        import base64, re
+
+        # 1) HK stock with ample runway (res1=6.5%, res2=18.0%) is NOT capped and outranks narrow 9.0->6.5 HK stock
+        hk_good = {
+            "ticker": "0700.HK", "name": "騰訊控股", "close": 350.0, "boll_mid": 340.0,
+            "boll_up": 372.75, "boll_low": 307.25, "res1_price": 372.75, "res1_pct": 6.5,
+            "res2_price": 413.0, "res2_pct": 18.0, "sup1_price": 330.0, "total_score": 8.5,
+            "trend_ok": False, "rs_value": 2.0,
+        }
+        hk_narrow = {
+            "ticker": "0293.HK", "name": "國泰航空", "close": 14.93, "boll_mid": 14.5,
+            "boll_up": 15.15, "boll_low": 13.85, "res1_price": 15.15, "res1_pct": 1.5,
+            "res2_price": 16.27, "res2_pct": 9.0, "sup1_price": 13.85, "total_score": 9.0,
+            "trend_ok": False, "rs_value": -3.6,
+        }
+        g_html, _ = ds._render_single_row_and_card("1", hk_good, "HK", {}, source_tag="日線 1D")
+        self.assertIn('data-score="8.5"', g_html)
+        self.assertIn('data-style="嚴格順勢精選"', g_html)
+        self.assertIn("轉勢反彈", g_html[g_html.index("sli-bottom"):])
+
+        ranked_hk = sorted([hk_narrow, hk_good], key=ds._hk_investability_sort_key, reverse=True)
+        self.assertEqual(ranked_hk[0]["ticker"], "0700.HK")
+        self.assertEqual(ranked_hk[1]["ticker"], "0293.HK")
+        # Raw cache score must not be mutated
+        self.assertEqual(hk_narrow["total_score"], 9.0)
+
+        # 2) HK weekly (1W) with narrow res1 is NOT capped
+        sc_w, capped_w, _, _ = ds._hk_effective_score_and_cap(hk_narrow, "週線 1W")
+        self.assertEqual(sc_w, 9.0)
+        self.assertFalse(capped_w)
+
+        # 3) US leader with RS line near high and narrow res1=2.0% is NOT capped and stays top ranked
+        us_lead = {
+            "ticker": "VRT", "name": "Vertiv", "close": 100.0, "boll_mid": 98.0,
+            "boll_up": 102.0, "boll_low": 94.0, "res1_price": 102.0, "res1_pct": 2.0,
+            "res2_price": 103.0, "res2_pct": 3.0, "trend_ok": True, "rs_value": 55.0,
+            "rs_line_near_high": True, "total_score": 8.0,
+        }
+        us_other = {
+            "ticker": "XYZ", "name": "Other Corp", "close": 50.0, "boll_mid": 49.0,
+            "boll_up": 56.0, "boll_low": 42.0, "res1_price": 56.0, "res1_pct": 12.0,
+            "res2_price": 62.0, "res2_pct": 24.0, "trend_ok": True, "rs_value": 30.0,
+            "rs_line_near_high": False, "total_score": 8.0,
+        }
+        ranked_us = sorted([us_other, us_lead], key=ds._us_investability_sort_key, reverse=True)
+        self.assertEqual(ranked_us[0]["ticker"], "VRT")
+        u_html, _ = ds._render_single_row_and_card("1", us_lead, "US", {}, source_tag="日線 1D")
+        self.assertIn('data-score="8.0"', u_html)
+        self.assertNotIn("空間偏窄(原", u_html)
+
+        # 4) US sub-$10 stock displays ⚠️ <$10費貴 pill and payload flag without altering US rank
+        us_penny = {
+            "ticker": "ASPI", "name": "ASP Isotopes", "close": 2.58, "boll_mid": 2.50,
+            "boll_up": 3.00, "boll_low": 2.00, "res1_price": 3.00, "res1_pct": 16.3,
+            "trend_ok": True, "rs_value": 60.0, "total_score": 7.0,
+        }
+        p_html, _ = ds._render_single_row_and_card("1", us_penny, "US", {}, source_tag="日線 1D")
+        self.assertIn("⚠️ &lt;$10費貴", p_html[p_html.index("sli-bottom"):])
+        m = re.search(r'data-ai-b64="([^"]+)"', p_html)
+        self.assertIsNotNone(m)
+        payload = json.loads(base64.b64decode(m.group(1)).decode("utf-8"))
+        self.assertTrue(payload["us_low_price_fee_warn"])
+        ranked_us2 = sorted([us_lead, us_penny], key=ds._us_investability_sort_key, reverse=True)
+        self.assertEqual(ranked_us2[0]["ticker"], "VRT")
+
+        # 5) guide.html & radar_template.html contain Option 2 teaching and fee calculator assets
+        guide = open(os.path.join(ds.PROJECT_DIR, "guide.html"), encoding="utf-8").read()
+        self.assertIn('id="fees"', guide)
+        self.assertIn("交易成本與市場選擇鐵律", guide)
+        tpl = open(os.path.join(ds.PROJECT_DIR, "radar_template.html"), encoding="utf-8").read()
+        self.assertIn("hk-cost-banner", tpl)
+        self.assertIn("applyPresetTargetPct", tpl)
+        self.assertIn("0.38", tpl)
 
 
 if __name__ == "__main__":

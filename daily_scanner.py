@@ -619,10 +619,14 @@ def _render_single_row_and_card(
     chg_cls = "pos" if chg_val >= 0 else "neg"
     chg_sign = "+" if chg_val >= 0 else ""
 
-    total_score = float(item.get("total_score", 0.0))
-    prev_score = float(item.get("prev_score", total_score))
+    raw_score = float(item.get("total_score", 0.0))
+    if mkt_key == "HK" and source_tag == "日線 1D":
+        total_score, is_hk_capped, hk_r1_pct, hk_max_runway = _hk_effective_score_and_cap(item, source_tag)
+    else:
+        total_score, is_hk_capped, hk_r1_pct, hk_max_runway = raw_score, False, 0.0, 0.0
+    prev_score = float(item.get("prev_score", raw_score))
     compare_unit = item.get("compare_unit", "較上日")
-    score_diff = float(item.get("score_diff", round(total_score - prev_score, 1)))
+    score_diff = float(item.get("score_diff", round(raw_score - prev_score, 1)))
 
     session_badge = item.get("session_badge", "已收市確認")
     fakeout_status = item.get("fakeout_status", f"量比 {item.get('rvol', 1.0)}x")
@@ -680,8 +684,14 @@ def _render_single_row_and_card(
     rsi_t = item.get("rsi_tag", "-")
     divergence = item.get("divergence", "無明顯背離")
 
-    style_label = item.get("style_label") or (
-        "嚴格順勢精選" if total_score >= 8.0 else ("寬鬆機會波段" if total_score >= 5.5 else "觀察名單")
+    style_label = (
+        "寬鬆機會波段"
+        if is_hk_capped
+        else (
+            item.get("style_label") or (
+                "嚴格順勢精選" if total_score >= 8.0 else ("寬鬆機會波段" if total_score >= 5.5 else "觀察名單")
+            )
+        )
     )
 
     is_daily_row = (source_tag == "日線 1D" or source_tag == "自選查詢")
@@ -774,6 +784,13 @@ def _render_single_row_and_card(
     elif is_daily_row:
         news_unvetted_pill = '<span class="mini-pill pill-neutral" title="尚未經 AI 新聞排雷，買前請自行查核配股、減持與財報">⚪ 未審新聞</span>'
 
+    us_low_px_warn = (mkt_key == "US" and 0.0 < close_v < 10.0)
+    us_low_px_pill = (
+        '<span class="mini-pill pill-warn" title="美股按股收費（約 US$0.0099/股/邊），股價低於 US$10 買入股數多，來回費率可達正價股 3 倍以上">⚠️ &lt;$10費貴</span>'
+        if us_low_px_warn
+        else ""
+    )
+
     if is_us_daily_mode:
         engine_badge_txt = f"🇺🇸 美股趨勢引擎｜{rs_str}"
         insider_note = f" ✨ 另偵測到近60日 SEC Form 4 {insider_badge_txt}（回測 1M PF 3.40 / 3M PF 4.96 強勢共振）！" if insider_badge_txt else ""
@@ -819,7 +836,7 @@ def _render_single_row_and_card(
         )
         insider_pill = f'<span class="mini-pill pill-insider">{insider_badge_txt}</span>' if insider_badge_txt else ""
         rs_pill = f'<span class="mini-pill pill-rs">{rs_str}</span>'
-        left_pills_html = f"{news_red_pill}{pos_pill_html}{news_mid_pill}{space_pill_html}{rs_pill}{rs_high_pill}{insider_pill}{vcp_pill}{news_unvetted_pill}"
+        left_pills_html = f"{news_red_pill}{pos_pill_html}{news_mid_pill}{space_pill_html}{us_low_px_pill}{rs_pill}{rs_high_pill}{insider_pill}{vcp_pill}{news_unvetted_pill}"
     else:
         if mkt_key == "HK" and source_tag == "日線 1D":
             engine_badge_txt = f"🇭🇰 港股四關轉勢｜總分 {total_score}/10"
@@ -830,7 +847,13 @@ def _render_single_row_and_card(
         is_hk_hot = bool(item.get("hk_overheated_leader")) and mkt_key == "HK" and source_tag == "日線 1D"
         rvol_num = item.get("rvol")
 
-        if total_score >= 8.0 and is_outperform:
+        if is_hk_capped and not is_hk_early:
+            verdict_cls = "verdict-wait"
+            verdict_text = (
+                f"⏳ 原始四關 {raw_score:g}/10，惟距第一阻力 ({hk_r1_pct:+.1f}%) 過近或 60 日波段空間 ({hk_max_runway:+.1f}%) 不足 10%，港股扣約 0.38% 雙邊稅費後短炒值博率偏低，已自動封頂為 6.5/10；建議等回踩 20 日線 ({boll_mid_v}) 留足 10%–24% 中長波段空間，或優先檢視美股順風標的。"
+            )
+            score_cls = "pill-wait"
+        elif total_score >= 8.0 and is_outperform:
             verdict_cls = "verdict-good"
             verdict_text = (
                 f"🟢 四關總分 {total_score}/10 且企穩中期均線跑贏大市（順勢達標）；{fakeout_status}，若部署須嚴守止蝕參考位 {def_stop}。"
@@ -880,19 +903,26 @@ def _render_single_row_and_card(
         vol_pill = f'<span class="mini-pill {vol_short_cls}" title="{vol_tooltip}">{vol_short_txt}</span>'
         if is_hk_early:
             score_sub_pill = f'<span class="mini-pill pill-neutral" title="港股放量起爆初段優先於純四關評分">四關 {total_score}/10</span>'
-            left_pills_html = f'{news_red_pill}{hk_extra_pill}{news_mid_pill}{space_pill_html}{out_pill}{vol_pill}{score_sub_pill}{news_unvetted_pill}'
+            left_pills_html = f'{news_red_pill}{hk_extra_pill}{news_mid_pill}{space_pill_html}{us_low_px_pill}{out_pill}{vol_pill}{score_sub_pill}{news_unvetted_pill}'
+        elif is_hk_capped:
+            score_pill = (
+                f'<span class="mini-pill pill-wait" '
+                f'title="原始四關 {raw_score:g}/10；因距阻力1 ({hk_r1_pct:+.1f}%) &lt; 5% 或 60 日空間 ({hk_max_runway:+.1f}%) &lt; 10%，已自動封頂 6.5/10">'
+                f'⏳ <b>6.5</b>/10 · 空間偏窄(原{raw_score:g})</span>'
+            )
+            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{space_pill_html}{out_pill}{vol_pill}{news_unvetted_pill}'
         elif total_score >= 8.0 and is_outperform:
             score_pill = f'<span class="mini-pill pill-good">🟢 <b>{total_score}</b>/10 · 順勢強股</span>'
-            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{space_pill_html}{out_pill}{vol_pill}{news_unvetted_pill}'
+            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{space_pill_html}{us_low_px_pill}{out_pill}{vol_pill}{news_unvetted_pill}'
         elif total_score >= 8.0:
             score_pill = f'<span class="mini-pill pill-wait" title="四關達標但尚未跑贏盈富大市，屬反彈梯隊">🟡 <b>{total_score}</b>/10 · 轉勢反彈</span>'
-            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{space_pill_html}{out_pill}{vol_pill}{news_unvetted_pill}'
+            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{space_pill_html}{us_low_px_pill}{out_pill}{vol_pill}{news_unvetted_pill}'
         elif is_hk_hot and total_score < 5.5:
             score_sub_pill = f'<span class="mini-pill pill-neutral">四關 {total_score}/10</span>'
-            left_pills_html = f'{news_red_pill}{hk_extra_pill}{news_mid_pill}{space_pill_html}{out_pill}{vol_pill}{score_sub_pill}{news_unvetted_pill}'
+            left_pills_html = f'{news_red_pill}{hk_extra_pill}{news_mid_pill}{space_pill_html}{us_low_px_pill}{out_pill}{vol_pill}{score_sub_pill}{news_unvetted_pill}'
         else:
             score_pill = f'<span class="mini-pill {score_cls}"><b>{total_score}</b>/10 · {style_label}</span>'
-            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{space_pill_html}{hk_extra_pill}{out_pill}{vol_pill}{news_unvetted_pill}'
+            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{space_pill_html}{us_low_px_pill}{hk_extra_pill}{out_pill}{vol_pill}{news_unvetted_pill}'
 
     if news_status == "RED":
         verdict_cls = "verdict-warn"
@@ -909,6 +939,9 @@ def _render_single_row_and_card(
         "close": close_v,
         "chg_pct": chg_val,
         "score": total_score,
+        "raw_score": raw_score,
+        "hk_space_capped": is_hk_capped,
+        "us_low_price_fee_warn": us_low_px_warn,
         "prev_score": prev_score,
         "score_diff": score_diff,
         "compare_unit": compare_unit,
@@ -974,7 +1007,7 @@ def _render_single_row_and_card(
     anchor_id = f"{anchor_prefix}{norm_sym.replace('.', '-')}"
     data_attrs = (
         f'id="{anchor_id}" data-ticker="{norm_sym}" data-market="{mkt_key}" data-source="{source_tag}" '
-        f'data-style="{style_label}" data-score="{total_score}" '
+        f'data-style="{style_label}" data-score="{total_score}" data-raw-score="{raw_score}" '
         f'data-vcp="{"1" if is_vcp else "0"}" data-near-mid="{"1" if (is_near_mid and not is_buyout_flat) else "0"}" '
         f'data-space-ok="{"1" if is_space_ok else "0"}" '
         f'data-trend="{"1" if is_trend else "0"}" data-engine="{engine_badge_txt}" '
@@ -1542,13 +1575,34 @@ def _us_investability_sort_key(item: dict) -> tuple:
     return (tier, alpha_score, float(item.get("total_score") or 0.0))
 
 
+def _hk_effective_score_and_cap(item: dict, source_tag: str = "日線 1D") -> tuple[float, bool, float, float]:
+    """
+    港股日線波段空間封頂規則（方案 2，2 年零未來函數＋扣 0.38% 雙邊稅費實證）：
+    若原始評分 > 6.5 且 (距第一阻力 < 5.0% 或 60日最大波段空間 < 10.0%)，
+    展示與排序評分自動封頂為 6.5，避免近頂窄空間股佔用高分榜；不改動 scan_cache.json 原始 total_score。
+    """
+    raw_score = float(item.get("total_score") or 0.0)
+    close_v = float(item.get("close") or 0.0)
+    boll_up_v = float(item.get("boll_up") or item.get("boll_mid") or close_v)
+    res1_p = float(item.get("res1_price") or boll_up_v or close_v)
+    res2_p = float(item.get("res2_price") or boll_up_v or res1_p)
+    res1_pct = float(item["res1_pct"]) if item.get("res1_pct") is not None else _calc_pct_diff(res1_p, close_v)
+    res2_pct = float(item["res2_pct"]) if item.get("res2_pct") is not None else _calc_pct_diff(res2_p, close_v)
+    max_runway_pct = max(res1_pct, res2_pct)
+    if source_tag != "日線 1D":
+        return raw_score, False, round(res1_pct, 1), round(max_runway_pct, 1)
+    if raw_score > 6.5 and (res1_pct < 5.0 or max_runway_pct < 10.0):
+        return 6.5, True, round(res1_pct, 1), round(max_runway_pct, 1)
+    return raw_score, False, round(res1_pct, 1), round(max_runway_pct, 1)
+
+
 def _hk_investability_sort_key(item: dict) -> tuple:
     """港股日線「值得投資程度由高至低」排序尺：非橫線 ➔ 非高息防守股 ➔ (>=8分順勢 或 🔥放量起爆初段) ➔ >=8分反彈 ➔ 5.5~7.5分 ➔ ⏳連升過熱觀察(墊底勿追)"""
     sym = normalize_ticker_for_yf(item.get("ticker", ""))
     name_upper = str(item.get("name", "")).upper()
     is_flat, _ = _is_buyout_flatline_item(item)
     is_defensive = (sym in EXCLUDED_HK_DEFENSIVE_TICKERS) or any(kw in name_upper for kw in EXCLUDED_HK_DEFENSIVE_KEYWORDS)
-    score = float(item.get("total_score") or 0.0)
+    score, _, _, _ = _hk_effective_score_and_cap(item, "日線 1D")
     outperform = bool(item.get("trend_ok")) and (item.get("rs_value") is not None and float(item.get("rs_value")) > 0.0)
     is_early_brk = bool(item.get("hk_early_breakout"))
     rvol = float(item.get("rvol") or 1.0)
@@ -1919,7 +1973,7 @@ def generate_ai_digest(cache_data: dict):
     wk_us_top = [x for x in wk_us_all if x.get("total_score", 0) >= 9.0]
     wk_hk_top = [x for x in wk_hk_all if x.get("total_score", 0) >= 8.0]
     hk_daily_top = sorted(
-        [x for x in hk_all if x.get("total_score", 0) >= 8.0 or x.get("hk_early_breakout")],
+        [x for x in hk_all if _hk_effective_score_and_cap(x, "日線 1D")[0] >= 8.0 or x.get("hk_early_breakout")],
         key=_hk_investability_sort_key,
         reverse=True,
     )

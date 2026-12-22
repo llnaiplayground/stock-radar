@@ -263,6 +263,7 @@
         <a href="#research" class="nav-pill">3. 真功夫 vs 被淘汰迷思</a>
         <a href="#architecture" class="nav-pill">4. 四步協同運作圖</a>
         <a href="#playbook" class="nav-pill">5. 新手睇盤 4 步＋雙軌差異</a>
+        <a href="#fees" class="nav-pill">6. 稅費陷阱與市場優先</a>
     </div>
 
     <!-- Hero 總覽 -->
@@ -517,6 +518,77 @@
 
         <div class="danger-note" style="margin-top: 14px;">
             <b>給所有朋友的防誤讀底線：</b>任何歷史回測（即使嚴守零偷看未來與雙盲測）都係用過去市場環境去驗算邏輯合理性，<b>絕對唔等於未來保證賺錢</b>；亦因為個別成分股樣本存在倖存者偏差，所有真實資金決策請務必結合自身承受能力獨立負責。
+        </div>
+    </div>
+
+    <!-- 第六節：交易成本與市場選擇鐵律 -->
+    <div class="card" id="fees">
+        <h2>六、交易成本與市場選擇鐵律（點解優先美股、港股打中長線？）</h2>
+        <p class="sec-intro">
+            好多新手只睇賬面升跌幅，忽略咗雙邊交易成本其實會直接食走短炒期望值。以下用公開標準費率同本地 2 年零未來函數回測，拆解點樣減少幫券商打工：
+        </p>
+
+        <div class="grid-2" style="margin-bottom: 14px;">
+            <div class="ind-box">
+                <div class="ind-title"><span>1. 港股 vs 美股稅費真相（相差約 3 倍）</span><span class="pill pill-hk">港股打中長線</span></div>
+                <span class="analogy-tag">核心例子：假設每單投入等值 HK$10,000（來回一買一賣）</span>
+                <div>
+                    • <b>港股雙邊成本約 0.35%–0.40%</b>：雙邊合計 <b>0.20% 印花稅</b> ＋ 雙邊平台費及交易所徵費；如果只做 <code>+1%~+3%</code> 短炒或打平走，好大一截利潤甚至本金會被稅費磨蝕。<br>
+                    • <b>正價美股成本低得多</b>：美股零印花稅，以標準正價股計，來回費率通常遠低於港股。<br>
+                    • <b>實戰結論</b>：<b>優先部署美股順風股</b>；港股出手必須預留 <b>10%–24% 中長波段空間</b>（可切換 <b>週線 1W</b> 核對大級別空間），減少頻密換馬。
+                </div>
+            </div>
+
+            <div class="ind-box">
+                <div class="ind-title"><span>2. 美股低價股（&lt; US$10）按股收費陷阱</span><span class="pill pill-us">⚠️ &lt;$10費貴</span></div>
+                <span class="analogy-tag">核心例子：同樣投入 HK$10,000，買 US$2.5 vs US$100</span>
+                <div>
+                    • 券商美股佣金／平台費普遍<b>按股數計算</b>（約 <code>US$0.0099 / 股 / 邊</code>）。<br>
+                    • 同樣金額買 <b>US$100 正價股</b>只係買十幾股，來回費率極輕；但如果買 <b>US$2.5 低價股</b>就要買幾百股，<b>來回手續費可高達正價股 3 倍以上</b>！<br>
+                    • <b>系統提醒</b>：當美股股價低於 <code>US$10</code> 時，網頁清單會自動亮起 <code>⚠️ &lt;$10費貴</code> 黃牌，右側試算器亦會扣返按股估計費率。
+                </div>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>2 年零未來函數實證項目（扣足實質雙邊稅費）</th>
+                        <th>對比組結果</th>
+                        <th>實務與系統落地</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><b>港股同一批進場訊號：短炒 vs 中長波段</b><br><span style="font-size:0.78rem; color:#8b949e;">（扣除 0.38% 港股雙邊稅費，N = 1,503 筆）</span></td>
+                        <td>
+                            • 短炒 <code>TP +8%</code> (20日)：均淨賺 <span class="neu">+0.21%</span>（PF 1.07）<br>
+                            • 波段 <code>TP +15%</code> (35日)：均淨賺 <span class="pos">+0.44%</span>（PF 1.12）<br>
+                            • 中長 <code>TP +24%</code> (50日配 E4 鎖利)：均淨賺 <span class="pos">+0.64%</span>（PF 1.17，短炒 <b>3 倍</b>）
+                        </td>
+                        <td>少出手、打大波段；右側試算器新增 <b>+15% / +24%</b> 一鍵目標掣，並即時顯示扣費淨賺蝕比。</td>
+                    </tr>
+                    <tr>
+                        <td><b>港股進場阻力空間：貼頂 vs 留足空間</b><br><span style="font-size:0.78rem; color:#8b949e;">（近 6 個月樣本外盲測 OOS）</span></td>
+                        <td>
+                            • <code>Res1 &lt; 5%</code> 近阻窄空間：盲測倒蝕 <span class="neg">-1.79%</span>（PF 0.57）<br>
+                            • <code>Res1 5%–10%</code> 空間充足：盲測大賺 <span class="pos">+2.63%</span>（勝率 <b>62.5%</b> / PF 1.91）
+                        </td>
+                        <td>港股日線若 <code>Res1 &lt; 5%</code> 或 <code>60日最大空間 &lt; 10%</code>，系統自動<b>封頂 ≤ 6.5 分</b>（不進高分榜，保留原分供對照）。</td>
+                    </tr>
+                    <tr>
+                        <td><b>點解美股唔一刀切按上軌封頂？</b><br><span style="font-size:0.78rem; color:#8b949e;">（避免錯殺強勢突破龍頭）</span></td>
+                        <td>
+                            • <code>📈 RS線近頂</code>（2 年雙盲測 +34.87%）有 <b>89%</b> 喺蓄勢起飛嗰日緊貼布林上軌（<code>Res1 &lt; 5%</code>）。
+                        </td>
+                        <td><b>美股保留原評分與排序</b>，改由 2.5×ATR 動態波段目標同右側扣費淨賺蝕比把關，零誤殺真領頭羊。</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="tip-note">
+            <b>一句話記住：</b>「微利短炒養券商，<b>大波段先養自己</b>」——優先睇美股，港股出手前先問自己：「扣完 0.38% 稅費，呢隻有冇 10%–24% 空間行？」
         </div>
     </div>
 
