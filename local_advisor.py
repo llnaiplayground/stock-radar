@@ -355,7 +355,10 @@ def evaluate_holdings_traffic_light(
             action = f"【純知會・已有富途 OCO 免操作】短線回踩20日線但 Trend+RS 仍在（未觸發 Grok；OCO 止損參考 {stop_ref:.2f}，收復 {r1:.2f} 轉強）"
         elif any(("阻力1" in t or "超買" in t or "頂背離" in t or "縮量" in t) for t in triggers):
             light, badge = "YELLOW", "🟡 黃燈止賺/上移"
-            action = f"【純知會・已有富途 OCO 免操作】升近阻力 {r1:.2f} 或超買（未觸發 Grok；交由現有 OCO 止盈單自動處理，浮盈厚者可按需上移止損至 {stop_ref:.2f}）"
+            action = (
+                f"【免改單・守實原 OCO】升近阻力 {r1:.2f} 或短線超買，"
+                f"未達 +10% 升階門檻，按 1B 規則交由原設 OCO 處理，勿提前收緊止蝕"
+            )
         elif triggers:
             light, badge = "YELLOW", "🟡 黃燈轉弱留意"
             action = f"【純知會・已有富途 OCO 免操作】觸發 {'、'.join(triggers)}（未觸發 Grok；確認富途 OCO 止損 {stop_ref:.2f} 在位即可）"
@@ -478,12 +481,188 @@ def _compute_traffic_signature(rows: list[dict]) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16] if raw else ""
 
 
+def _load_live_futu_orders_map(
+    futu_snapshot: dict | None = None,
+    fetch_if_none: bool = False,
+) -> tuple[dict[str, dict], bool]:
+    """解析富途雲端 MCP 脫敏持倉快照，統一港股 4 碼代號並提取有效止蝕／止賺價"""
+    snap = futu_snapshot
+    if snap is None and fetch_if_none:
+        try:
+            import futu_mcp_client  # noqa: PLC0415
+
+            snap = futu_mcp_client.fetch_sanitized_portfolio_snapshot()
+        except Exception as exc:
+            print(f"[WARN] 無法讀取富途雲端 MCP 實單（退回保守提示模式）：{exc}")
+            return {}, False
+    if not isinstance(snap, dict) or not isinstance(snap.get("holdings"), list):
+        return {}, False
+
+    orders_map: dict[str, dict] = {}
+    for h in snap.get("holdings") or []:
+        if not isinstance(h, dict) or not h.get("ticker"):
+            continue
+        sym = normalize_ticker_for_yf(str(h["ticker"]))
+        sl_prices: list[float] = []
+        tp_prices: list[float] = []
+        for od in h.get("active_orders") or []:
+            if not isinstance(od, dict):
+                continue
+            if str(od.get("side") or "").upper() != "SELL":
+                continue
+            otype = str(od.get("order_type") or "").upper()
+            if otype in ("STOP", "STOP_LIMIT"):
+                raw_px = od.get("aux_price") if od.get("aux_price") is not None else od.get("price")
+                if raw_px not in (None, ""):
+                    try:
+                        sl_prices.append(float(raw_px))
+                    except (TypeError, ValueError):
+                        pass
+            elif otype == "LIMIT":
+                raw_px = od.get("price")
+                if raw_px not in (None, ""):
+                    try:
+                        tp_prices.append(float(raw_px))
+                    except (TypeError, ValueError):
+                        pass
+        orders_map[sym] = {
+            "ticker": sym,
+            "has_sl_order": bool(h.get("has_sl_order")) or bool(sl_prices),
+            "has_tp_order": bool(h.get("has_tp_order")) or bool(tp_prices),
+            "sl_px": max(sl_prices) if sl_prices else None,
+            "tp_px": max(tp_prices) if tp_prices else None,
+            "pl_ratio_pct": float(h["pl_ratio_pct"]) if h.get("pl_ratio_pct") is not None else None,
+            "cost_price": float(h["cost_price"]) if h.get("cost_price") is not None else None,
+            "current_price": float(h["current_price"]) if h.get("current_price") is not None else None,
+        }
+    return orders_map, bool(orders_map)
+
+
+def _is_futu_oco_compliant(futu_row: dict | None, dyn_oco: dict | None) -> bool:
+    """核實富途實單是否已符合 1B 動態階梯上調（容許 0.5% 碎位誤差，避免誤報改單）"""
+    if not isinstance(futu_row, dict) or not isinstance(dyn_oco, dict):
+        return False
+    if str(dyn_oco.get("direction") or "").upper() != "UP":
+        return False
+    sl_px = futu_row.get("sl_px")
+    tp_px = futu_row.get("tp_px")
+    req_sl = float(dyn_oco.get("new_sl") or 0.0)
+    req_tp = float(dyn_oco.get("new_tp") or 0.0)
+    sl_ok = (sl_px is not None) and (req_sl <= 0 or float(sl_px) >= req_sl * 0.995)
+    tp_ok = (tp_px is not None) and (req_tp <= 0 or float(tp_px) >= req_tp * 0.995)
+    return bool(sl_ok and tp_ok)
+
+
+def _parse_digest_candidate_blocks(
+    digest_path: str | None = None,
+    max_us: int = 4,
+    max_hk: int = 2,
+) -> tuple[list[str], str]:
+    """從權威 ai_digest.txt（第 3 / 4 區）擷取最新港美候選池，杜絕本機過期快取彈出淘汰股"""
+    path = digest_path or os.path.join(PROJECT_DIR, "ai_digest.txt")
+    if not path or not os.path.exists(path):
+        return [], ""
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            raw = f.read()
+    except Exception:
+        return [], ""
+
+    ts_match = re.search(r"=== STOCK-RADAR AI DIGEST \(([^)]+)\) ===", raw)
+    digest_ts = ts_match.group(1).strip() if ts_match else ""
+
+    def _extract_section(header_prefix: str) -> str:
+        pat = rf"\[{re.escape(header_prefix)}[^\]]*\]\s*\n(.*?)(?=\n\[[0-9]+\.|\Z)"
+        m = re.search(pat, raw, flags=re.DOTALL)
+        return m.group(1).strip() if m else ""
+
+    def _parse_entries(sec_text: str, limit: int, mkt_tag: str) -> list[str]:
+        if not sec_text or "暫無" in sec_text.splitlines()[0]:
+            return []
+        entries: list[dict[str, str]] = []
+        cur: dict[str, str] | None = None
+        for line in sec_text.splitlines():
+            s = line.strip()
+            if not s:
+                continue
+            head_m = re.match(r"^\d+\.\s+([A-Za-z0-9._-]+)\(([^)]*)\)\s*\|\s*現價:([^\s|]+)\s*\(([^)]+)\)(.*)$", s)
+            if head_m:
+                if cur:
+                    entries.append(cur)
+                cur = {
+                    "ticker": head_m.group(1).strip(),
+                    "name": head_m.group(2).strip()[:22],
+                    "price": head_m.group(3).strip(),
+                    "chg": head_m.group(4).strip(),
+                    "rest": head_m.group(5).strip(),
+                    "details": "",
+                }
+            elif cur is not None:
+                cur["details"] = f"{cur['details']} | {s}" if cur["details"] else s
+        if cur:
+            entries.append(cur)
+
+        blocks: list[str] = []
+        for idx, e in enumerate(entries[:limit], start=1):
+            det = e["details"]
+            all_txt = f"{e['rest']} | {det}"
+            tags: list[str] = []
+            rs_m = re.search(r"RS\s*([+\-]?\d+(?:\.\d+)?%)", all_txt)
+            if rs_m:
+                tags.append(f"RS {rs_m.group(1)}")
+            if "VCP波動收縮" in all_txt:
+                tags.append("VCP")
+            if "RS線近" in all_txt:
+                tags.append("RS線近頂")
+            if "高層增持" in all_txt:
+                tags.append("高層增持")
+            dist_m = re.search(r"貼近(?:20日線\([^)]+\)|中軌\([^)]+\))", all_txt)
+            if dist_m:
+                tags.append(dist_m.group(0))
+            tag_line = "｜".join(tags) if tags else mkt_tag
+
+            sl_m = re.search(r"建議OCO止蝕:([0-9.]+\s*\([^)]+\))", det)
+            tp_m = re.search(r"初始止賺:([0-9.]+\s*\([^)]+\))", det)
+            sz_m = re.search(r"注碼係數:([0-9.]+x)", det)
+            plan_parts: list[str] = []
+            if sl_m:
+                plan_parts.append(f"止蝕 {sl_m.group(1)}")
+            if tp_m:
+                plan_parts.append(f"止賺 {tp_m.group(1)}")
+            if sz_m:
+                plan_parts.append(f"注碼 {sz_m.group(1)}")
+            warns: list[str] = []
+            if "近Call牆" in det:
+                cw_m = re.search(r"\[(🧱近Call牆[^]]+)\]", det)
+                warns.append(cw_m.group(1) if cw_m else "近Call牆")
+            if "高波幅" in det:
+                hw_m = re.search(r"\[(⚠️高波幅[^]]+)\]", det)
+                warns.append(hw_m.group(1) if hw_m else "高波幅")
+
+            lines_out = [
+                f"{idx}. {e['ticker']} ({e['name']})｜現 {e['price']} ({e['chg']})",
+                f"   標籤：{tag_line}",
+            ]
+            if plan_parts:
+                plan_str = "｜".join(plan_parts)
+                if warns:
+                    plan_str += f"｜{'、'.join(warns)}"
+                lines_out.append(f"   {plan_str}")
+            blocks.append("\n".join(lines_out))
+        return blocks
+
+    us_blocks = _parse_entries(_extract_section("3. 美股日線動能領頭羊精選"), max_us, "美股動能領頭羊")
+    hk_blocks = _parse_entries(_extract_section("4. 港股日線順勢精選"), max_hk, "港股順勢")
+    return us_blocks + hk_blocks, digest_ts
+
+
 def send_holdings_traffic_light_telegram(
     cache_data: dict,
     force_send: bool = False,
     state_path: str = HOLDINGS_STATE_PATH,
     now_dt: datetime | None = None,
     open_trades: list[dict] | None = None,
+    futu_snapshot: dict | None = None,
 ) -> bool:
     """僅在出現紅/黃燈且狀態與今日上次通知不同（或 force_send=True）時發送 Telegram"""
     ref_dt = now_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))
@@ -528,11 +707,14 @@ def send_holdings_traffic_light_telegram(
         if force_send or _ticker_red_level(r) > _stored_red_level(prev_red_map.get(r["ticker"]))
     ]
 
-    # 動態 OCO 止賺上調／下調自動轉交 Grok（按「股票代號 -> 已通知階段」跨日去重，避免同一階梯重複推播）
+    # 動態 OCO 止賺上調／下調自動轉交 Grok（按「股票代號 -> 已通知階段」跨日去重；若富途實單已到位則跳過免打擾）
+    futu_map, has_futu = _load_live_futu_orders_map(futu_snapshot, fetch_if_none=False)
     prev_oco_stages = dict(last_state.get("oco_grok_stages") or {})
     new_oco_rows = []
     for r in rows:
         if r.get("needs_grok_oco") and isinstance(r.get("dynamic_oco"), dict):
+            if has_futu and _is_futu_oco_compliant(futu_map.get(r["ticker"]), r["dynamic_oco"]):
+                continue
             stg = str(r["dynamic_oco"].get("stage") or "")
             if force_send or prev_oco_stages.get(r["ticker"]) != stg:
                 new_oco_rows.append(r)
@@ -928,20 +1110,31 @@ def build_morning_summary_telegram(
     spillover_lines: list[str] | None = None,
     check_earnings: bool = True,
     now_dt: datetime | None = None,
+    futu_snapshot: dict | None = None,
+    digest_path: str | None = None,
 ) -> str:
-    """組裝 05:30 HKT 起床專用：隔夜美股收市跨市場啟示 ＋ 持倉紅黃綠燈 ＋ 今日最多 4 隻港美候選早報"""
+    """組裝 05:30 HKT 起床專用：隔夜美股啟示 ＋ 富途實單核對清單 ＋ 最新 ai_digest.txt 候選池"""
     ref_dt = now_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))
     now_hk = ref_dt.strftime("%Y-%m-%d %H:%M HKT")
     spill = spillover_lines if spillover_lines is not None else fetch_overnight_us_spillover_lines()
-    rows = evaluate_holdings_traffic_light(cache_data)
-    selected, _ = collect_daily_swing_picks(
-        cache_data,
-        equity_hkd=equity_hkd,
-        cash_hkd=cash_hkd,
-        check_earnings=check_earnings,
-        now_dt=ref_dt,
-        max_per_market=2,
-    )
+    rows = evaluate_holdings_traffic_light(cache_data, now_dt=ref_dt)
+    futu_map, has_futu = _load_live_futu_orders_map(futu_snapshot, fetch_if_none=False)
+
+    digest_blocks: list[str] = []
+    digest_ts = ""
+    if digest_path is not None:
+        digest_blocks, digest_ts = _parse_digest_candidate_blocks(digest_path=digest_path)
+
+    selected: list[dict] = []
+    if not digest_blocks:
+        selected, _ = collect_daily_swing_picks(
+            cache_data,
+            equity_hkd=equity_hkd,
+            cash_hkd=cash_hkd,
+            check_earnings=check_earnings,
+            now_dt=ref_dt,
+            max_per_market=2,
+        )
 
     red_n = sum(1 for r in rows if r["light"] == "RED")
     yel_n = sum(1 for r in rows if r["light"] == "YELLOW")
@@ -985,23 +1178,88 @@ def build_morning_summary_telegram(
     except Exception:
         pass
 
-    lines.extend([
-        "",
-        "━━━━━━━━━━━━━━",
-        f"🚦 【2. 現有持倉收市狀態（🔴{red_n} 警戒｜🟡{yel_n} 留意｜🟢{grn_n} 正常）】",
-    ])
-    h_blocks = [
-        f"{r['badge']} {r['ticker']}({r['name']}) 現:{r['close']:.2f} ({r['chg_pct']:+.2f}%)\n  👉 {r['action']}"
-        for r in rows
-    ]
-    lines.append("\n\n".join(h_blocks) if h_blocks else "暫無持倉資料")
+    if has_futu:
+        must_modify_blocks: list[str] = []
+        red_watch_lines: list[str] = []
+        ok_locked_tks: list[str] = []
+        ok_hold_tks: list[str] = []
+        no_tp_fyi: list[str] = []
 
-    lines.extend([
-        "",
-        "━━━━━━━━━━━━━━",
-        "🎯 【3. 今日港美候選池（Top 3–4 隻供排雷／汰弱留強）】",
-    ])
-    if not selected:
+        for r in rows:
+            sym = r["ticker"]
+            fr = futu_map.get(sym)
+            dyn = r.get("dynamic_oco") if isinstance(r.get("dynamic_oco"), dict) else None
+            sl_cur = f"{fr['sl_px']:.2f}" if (fr and fr.get("sl_px") is not None) else "未掛"
+            tp_cur = f"{fr['tp_px']:.2f}" if (fr and fr.get("tp_px") is not None) else "未掛"
+
+            if fr and not fr.get("has_sl_order"):
+                stop_ref = round(r["close"] * 0.92, 2) if r["market"] == "HK" else round(r["close"] * 0.93, 2)
+                must_modify_blocks.append(
+                    f"📌 {sym}({r['name']})｜🚨 漏掛硬止蝕\n"
+                    f"• 止蝕：現 未掛 ➔ 立即補掛 {stop_ref:.2f}（STOP_LIMIT）\n"
+                    f"• 依據：硬風控鐵律（100% 持倉必備止蝕）"
+                )
+            elif dyn and str(dyn.get("direction") or "").upper() == "UP" and fr and not _is_futu_oco_compliant(fr, dyn):
+                stg_lbl = "二階鎖利(+8%/+38%)" if dyn.get("stage") == "STEP_UP_L2" else "一階鎖利(+5%/+24%)"
+                must_modify_blocks.append(
+                    f"📌 {sym}({r['name']})｜🚀 {stg_lbl}\n"
+                    f"• 止蝕：現 {sl_cur} ➔ 改 {dyn['new_sl']:.2f}\n"
+                    f"• 止賺：現 {tp_cur} ➔ 改 {dyn['new_tp']:.2f}\n"
+                    f"• 依據：浮盈 {dyn['gain_pct']:+.1f}% 企穩 20MA（1B 階梯規則）"
+                )
+            elif r["light"] == "RED":
+                red_watch_lines.append(f"• 🔴 {sym}({r['name']}) 現:{r['close']:.2f}｜富途止蝕 {sl_cur} 在位（等 AI 排雷）")
+            else:
+                if dyn and str(dyn.get("direction") or "").upper() == "UP" and fr and _is_futu_oco_compliant(fr, dyn):
+                    ok_locked_tks.append(f"{sym}(+{dyn['gain_pct']:.1f}%)")
+                else:
+                    ok_hold_tks.append(sym)
+                    if fr and (not fr.get("has_tp_order")) and (not r.get("is_etf")):
+                        no_tp_fyi.append(sym)
+
+        lines.extend(["", "━━━━━━━━━━━━━━", "🚦 【2. 富途實單核對 ＆ 今日操作清單】"])
+        if must_modify_blocks:
+            lines.append(f"🔧 今日必須改單（{len(must_modify_blocks)} 隻）：")
+            lines.append("\n\n".join(must_modify_blocks))
+        else:
+            lines.append("✅ 今日 0 隻要改單（全倉止蝕／止賺已按 1B 規則到位）")
+
+        if red_watch_lines:
+            lines.append("")
+            lines.append(f"🔴 紅燈警戒（只守止蝕・等 AI 新聞排雷｜{len(red_watch_lines)} 隻）：")
+            lines.extend(red_watch_lines)
+
+        ok_total = len(ok_locked_tks) + len(ok_hold_tks)
+        if ok_total > 0:
+            lines.append("")
+            lines.append(f"✅ 已到位免改（{ok_total} 隻）：")
+            if ok_locked_tks:
+                lines.append("• 已鎖利(+5%/+24%)：" + "、".join(ok_locked_tks))
+            if ok_hold_tks:
+                lines.append("• 止蝕在位續抱：" + "、".join(ok_hold_tks))
+            if no_tp_fyi:
+                lines.append("• 備註：未掛止賺單（已有止蝕）：" + "、".join(no_tp_fyi))
+    else:
+        lines.extend([
+            "",
+            "━━━━━━━━━━━━━━",
+            f"🚦 【2. 現有持倉收市狀態（🔴{red_n} 警戒｜🟡{yel_n} 留意｜🟢{grn_n} 正常）】",
+        ])
+        h_blocks = [
+            f"{r['badge']} {r['ticker']}({r['name']}) 現:{r['close']:.2f} ({r['chg_pct']:+.2f}%)\n  👉 {r['action']}"
+            for r in rows
+        ]
+        lines.append("\n\n".join(h_blocks) if h_blocks else "暫無持倉資料")
+
+    sec3_title = (
+        f"🎯 【3. 今日港美候選池（同步最新掃描 {digest_ts}）】"
+        if digest_blocks and digest_ts
+        else "🎯 【3. 今日港美候選池（Top 3–4 隻供排雷／汰弱留強）】"
+    )
+    lines.extend(["", "━━━━━━━━━━━━━━", sec3_title])
+    if digest_blocks:
+        lines.append("\n\n".join(digest_blocks))
+    elif not selected:
         lines.append("今日暫無新增達標波段候選，以管理現有持倉為主。")
     else:
         p_blocks = []
@@ -1027,8 +1285,10 @@ def send_morning_summary_telegram(
     now_dt: datetime | None = None,
     spillover_lines: list[str] | None = None,
     check_earnings: bool = True,
+    futu_snapshot: dict | None = None,
+    digest_path: str | None = None,
 ) -> bool:
-    """每日清晨最多發送一次 05:30 晨間總結至 Telegram，並同步觸發 Grok Webhook / GitHub Raw"""
+    """每日清晨最多發送一次 05:30 晨間總結至 Telegram，直連富途 MCP 核單並同步最新 ai_digest.txt"""
     from grok_bridge import write_and_sync_live_signals
 
     ref_dt = now_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))
@@ -1045,6 +1305,17 @@ def send_morning_summary_telegram(
     if (not force_send) and last_state.get("morning_date") == today_str:
         return False
 
+    live_snap = futu_snapshot
+    if live_snap is None:
+        try:
+            import futu_mcp_client  # noqa: PLC0415
+
+            live_snap = futu_mcp_client.fetch_sanitized_portfolio_snapshot()
+        except Exception as exc:
+            print(f"[WARN] 早報暫未連上富途雲端 MCP（退回保守提示模式）：{exc}")
+            live_snap = None
+
+    eff_digest = digest_path or os.path.join(PROJECT_DIR, "ai_digest.txt")
     msg = build_morning_summary_telegram(
         cache_data,
         equity_hkd=equity_hkd,
@@ -1052,6 +1323,8 @@ def send_morning_summary_telegram(
         spillover_lines=spillover_lines,
         check_earnings=check_earnings,
         now_dt=ref_dt,
+        futu_snapshot=live_snap,
+        digest_path=eff_digest,
     )
     ok = _post_telegram_message(msg)
     if ok:
@@ -1391,7 +1664,16 @@ def main(argv: list[str] | None = None) -> int:
                     from grok_bridge import poll_and_push_hk_daytime_picks
 
                     cache_data = refresh_holdings_only_cache()
-                    send_holdings_traffic_light_telegram(cache_data, force_send=False, now_dt=now_dt)
+                    _live_snap = None
+                    try:
+                        import futu_mcp_client  # noqa: PLC0415
+
+                        _live_snap = futu_mcp_client.fetch_sanitized_portfolio_snapshot()
+                    except Exception:
+                        _live_snap = None
+                    send_holdings_traffic_light_telegram(
+                        cache_data, force_send=False, now_dt=now_dt, futu_snapshot=_live_snap
+                    )
                     poll_and_push_hk_daytime_picks(now_dt=now_dt)
                 except Exception as exc:
                     print(f"[{now_hk}] [WARN] 持倉巡檢異常：{exc}")

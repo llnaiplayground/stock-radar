@@ -295,7 +295,7 @@ class TestLocalAdvisor(unittest.TestCase):
             self.assertIn("🔴 紅燈警戒 COST", msg_sent)
             self.assertIn("已自動轉交 Grok 查新聞審核", msg_sent)
             self.assertIn("🟡 黃燈止賺/上移 LLY", msg_sent)
-            self.assertIn("純知會・已有富途 OCO 免操作", msg_sent)
+            self.assertIn("免改單・守實原 OCO", msg_sent)
             self.assertNotIn("必選盤前盤後+夜盤", msg_sent)
             self.assertIn("🟢 綠燈續抱 6078.HK(海吉亞醫療) 現:10.40 (+2.00%) 分:7.5/10", msg_sent)
             self.assertIn("\n\n", msg_sent)
@@ -693,6 +693,153 @@ class TestLocalAdvisor(unittest.TestCase):
             now_dt=datetime(2026, 12, 19, 5, 30, tzinfo=hk_tz),
         )
         self.assertIn("05:30 週六美股收市總結（週末休市・下週一開市前參考）", sat_msg)
+
+    def test_morning_summary_verifies_futu_orders_and_folds_compliant_positions(self):
+        hk_tz = ZoneInfo("Asia/Hong_Kong")
+        dt_now = datetime(2026, 12, 22, 8, 30, tzinfo=hk_tz)
+        cache_data = {
+            "market_regime": {"US": "SPY 731 [偏強]", "HK": "02800.HK 22.19 [偏弱]"},
+            "US": {
+                "all_items": [
+                    {
+                        "ticker": "COST",
+                        "name": "Costco",
+                        "close": 1120.0,  # +12% -> STEP_UP_L1 (req SL 1050, TP 1240)
+                        "chg_pct": 1.5,
+                        "boll_mid": 1050.0,
+                        "sup1_price": 1040.0,
+                        "res1_price": 1150.0,
+                        "total_score": 8.0,
+                        "trend_ok": True,
+                        "rsi1": 64.0,
+                    },
+                    {
+                        "ticker": "LLY",
+                        "name": "Eli Lilly",
+                        "close": 900.0,  # Near resistance -> must NOT show vague "浮盈厚者可按需上移"
+                        "chg_pct": 1.0,
+                        "boll_mid": 860.0,
+                        "sup1_price": 840.0,
+                        "res1_price": 905.0,
+                        "total_score": 7.0,
+                        "trend_ok": True,
+                        "rsi1": 74.0,
+                    },
+                ]
+            },
+            "HK": {"all_items": []},
+        }
+        open_trades = [
+            {"ticker": "COST", "status": "OPEN", "entry_price": 1000.0, "entry_date": "2026-12-10"},
+            {"ticker": "LLY", "status": "OPEN", "entry_price": 890.0, "entry_date": "2026-12-18"},
+        ]
+
+        # 1) All compliant snapshot -> "今日 0 隻要改單"
+        compliant_snap = {
+            "holdings": [
+                {
+                    "ticker": "COST",
+                    "has_sl_order": True,
+                    "has_tp_order": True,
+                    "active_orders": [
+                        {"side": "SELL", "order_type": "STOP_LIMIT", "aux_price": 1050.0, "price": 1050.0},
+                        {"side": "SELL", "order_type": "LIMIT", "price": 1240.0},
+                    ],
+                },
+                {
+                    "ticker": "LLY",
+                    "has_sl_order": True,
+                    "has_tp_order": True,
+                    "active_orders": [
+                        {"side": "SELL", "order_type": "STOP_LIMIT", "aux_price": 830.0, "price": 830.0},
+                        {"side": "SELL", "order_type": "LIMIT", "price": 1020.0},
+                    ],
+                },
+            ]
+        }
+        with patch.object(la.ds, "MY_HOLDINGS_US", ["COST", "LLY"]), patch.object(
+            la.ds, "MY_HOLDINGS_HK", []
+        ), patch("trade_ledger.load_trades", return_value=open_trades):
+            msg_ok = la.build_morning_summary_telegram(
+                cache_data,
+                equity_hkd=400_000.0,
+                cash_hkd=100_000.0,
+                spillover_lines=[],
+                check_earnings=False,
+                now_dt=dt_now,
+                futu_snapshot=compliant_snap,
+            )
+            self.assertIn("今日 0 隻要改單", msg_ok)
+            self.assertIn("已到位免改（2 隻）", msg_ok)
+            self.assertIn("COST(+12.0%)", msg_ok)
+            self.assertNotIn("若富途已改妥可忽略", msg_ok)
+            self.assertNotIn("浮盈厚者可按需上移", msg_ok)
+
+            # 2) Non-compliant COST (SL too low) + LLY missing SL -> explicit "今日必須改單（2 隻）"
+            non_compliant_snap = {
+                "holdings": [
+                    {
+                        "ticker": "COST",
+                        "has_sl_order": True,
+                        "has_tp_order": True,
+                        "active_orders": [
+                            {"side": "SELL", "order_type": "STOP_LIMIT", "aux_price": 980.0, "price": 980.0},
+                            {"side": "SELL", "order_type": "LIMIT", "price": 1150.0},
+                        ],
+                    },
+                    {
+                        "ticker": "LLY",
+                        "has_sl_order": False,
+                        "has_tp_order": False,
+                        "active_orders": [],
+                    },
+                ]
+            }
+            msg_fix = la.build_morning_summary_telegram(
+                cache_data,
+                equity_hkd=400_000.0,
+                cash_hkd=100_000.0,
+                spillover_lines=[],
+                check_earnings=False,
+                now_dt=dt_now,
+                futu_snapshot=non_compliant_snap,
+            )
+            self.assertIn("今日必須改單（2 隻）", msg_fix)
+            self.assertIn("現 980.00 ➔ 改 1050.00", msg_fix)
+            self.assertIn("現 1150.00 ➔ 改 1240.00", msg_fix)
+            self.assertIn("漏掛硬止蝕", msg_fix)
+
+    def test_parse_digest_candidate_blocks_uses_authoritative_digest(self):
+        sample_digest = (
+            "=== STOCK-RADAR AI DIGEST (2026-12-22 05:52 HKT) ===\n"
+            "[3. 美股日線動能領頭羊精選 (Trend+RS63+VCP)]\n"
+            "1. FIGS(FIGS, Inc.) | 現價:22.96 (+0.44%) | 量比 0.02x | 🎯即食優先 | ✅貼近20日線(+4.5%<=5%)優先部署\n"
+            "   20日線(BOLL中):21.97 | 動能標籤:US趨勢+RS63 · RS +82.86%\n"
+            "   [ATR波動配倉] 14日波幅ATR:4.15% | 建議OCO止蝕:20.58 (-10.4%) | 初始止賺:28.06 (+22.2%) | 注碼係數:0.67x\n"
+            "   [期權唯讀參考] 期權(01-15): Call牆$25(+8.9%,OI554) | 1W預期±10.9%(IV77%) [⚠️高波幅(1W±10.9%)]\n"
+            "2. BRK-B(Berkshire Hathaway) | 現價:576.68 (+0.09%) | ✅貼近中軌(<=3%)可現價掛單 | 🕵️ 高層增持 $308.67M\n"
+            "   動能標籤:US趨勢+RS63 | VCP波動收縮 · RS +20.10%\n"
+            "   [ATR波動配倉] 14日波幅ATR:1.52% | 建議OCO止蝕:547.85 (-5.0%) | 初始止賺:638.38 (+10.7%) | 注碼係數:1.25x\n"
+            "\n"
+            "[4. 港股日線順勢精選 (1D >= 8.0分)]\n"
+            "暫無 >= 8.0 分或放量起爆初段標的\n"
+            "[5. 我的現有持倉技術防守位]\n"
+            "1. VNT(Old Stale) | 現價:43.89\n"
+        )
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dp = os.path.join(tmpdir, "ai_digest.txt")
+            with open(dp, "w", encoding="utf-8") as f:
+                f.write(sample_digest)
+            blocks, ts = la._parse_digest_candidate_blocks(digest_path=dp)
+        self.assertEqual(ts, "2026-12-22 05:52 HKT")
+        self.assertEqual(len(blocks), 2)
+        joined = "\n".join(blocks)
+        self.assertIn("FIGS (FIGS, Inc.)", joined)
+        self.assertIn("止蝕 20.58 (-10.4%)", joined)
+        self.assertIn("高波幅", joined)
+        self.assertIn("BRK-B", joined)
+        self.assertIn("高層增持", joined)
+        self.assertNotIn("VNT", joined)
 
 
 if __name__ == "__main__":

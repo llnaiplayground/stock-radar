@@ -1,9 +1,14 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-21 21:55 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 08:40 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-21 21:55 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-22 08:40 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **永久根治晨間早報「盲眼重複提示／模稜兩可文案／過期候選 `VNT`」三大漏洞（`local_advisor.py`、`tests/test_local_advisor.py`）**：
+    - 新增 `_load_live_futu_orders_map()` 與 `_is_futu_oco_compliant()`：早報及背景巡檢直連富途雲端 MCP 實單核對（0 Token、嚴格脫敏），已按 `1B` 規則到位之持倉自動收摺至 `✅ 已到位免改（N 隻）`，**只有**「漏掛硬止蝕」或「浮盈達 `STEP_UP_L1/L2` 但富途現單未達標」才彈出果斷指令 `🔧 今日必須改單（現 X ➔ 改 Y ＋ 規則依據）`，同時消除重複打擾 Grok/Gemini。
+    - 徹底移除 `evaluate_holdings_traffic_light()` 內模稜兩可字眼（「浮盈厚者可按需上移」），改為明確果斷文案（「免改單・守實原 OCO，未達 +10% 升階門檻勿提前收緊止蝕」）。
+    - 新增 `_parse_digest_candidate_blocks()`：第 3 區候選池統一讀取最新權威 `ai_digest.txt`（附時間戳），杜絕本機過期 `scan_cache.json` 殘留淘汰股（如 `VNT`）。
+    - 驗證：全套 **`121/121` 單元測試通過**、`security_audit.py --strict` **`PASS`（0 Findings）**，並已用實時富途快照完成預覽核實。
   - **全面升級 Antigravity 紫色 Telegram 手機易讀卡片排版（`gemini_advisor.py`、`hk_intraday_radar.py`、`tests/test_gemini_futu.py`）**：
     - `_post_telegram_message()` 新增可選 `parse_mode="HTML"` 與 HTTP 400 自動純文字降級補發防漏機制（100% 向下相容現有推播）。
     - `gemini_advisor.py` 雙層保障：① 強化雲端 Prompt 手機卡片模板（頂部一句 `🎯 結論`、3 大清晰範疇 `📊 一、大市 ＆ 倉位快覽` / `🔍 二、個股排雷分析` / `✅ 三、今日富途操作`，每隻股獨立開卡）；② 新增確定性後處理 `format_telegram_mobile_html()` 徹底消除原始 `###` / `**` / `` ` `` / `---` Markdown 雜訊，轉為真正粗體與等寬字、收短分隔線至 14 字元（`━━━━━━━━━━━━━━` 防手機折行），並強制於不同範疇、不同個股（`──────────────`）與長項目間留空行。
