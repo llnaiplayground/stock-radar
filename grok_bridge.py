@@ -1498,6 +1498,12 @@ def run_scheduled_tick(now_dt: datetime | None = None) -> dict:
     tg_sync = poll_telegram_for_futu_sync()
     remote_sync = poll_remote_futu_sync_url()
     macro_sync = poll_remote_macro_events()
+    try:
+        from pnl_report import maybe_run_scheduled_pnl_reports
+
+        maybe_run_scheduled_pnl_reports(now_dt=ref_dt)
+    except Exception:
+        pass
     p_state = load_portfolio_state()
     eff_eq = float(p_state.get("equity_hkd") or 400_000.0)
     eff_cash = float(p_state.get("cash_hkd") or 200_000.0)

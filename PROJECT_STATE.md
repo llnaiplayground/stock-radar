@@ -1,9 +1,14 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 13:50 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 14:27 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-22 13:50 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-22 14:27 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地「方案 A：0-Token 富途雲端 MCP 真實每週／每月扣費賺蝕報告引擎」（`pnl_report.py`、`grok_bridge.py`、`tests/test_pnl_report.py`）**：
+    - 純唯讀呼叫富途官方雲端 MCP（`account_fills_history` 分頁向前追溯 90 日、`account_order_fees` 逐張 `order_id` 快取真實逐項費用、`account_cash_logs` 提取股息／利息），零 AI Token、零落單權限。
+    - 嚴格執行 **FIFO 先進先出配對** 並按成交股數比例分攤買賣單真實費用（絕不重複計算分批成交），精準拆解佣金、平台費、香港印花稅、交收費、交易及監管徵費、美股監管費，並對照 `trades_ledger.csv` 輸出 **港美市場** 與 **AI vs 私人操作** 扣費後淨利對比。
+    - 雙重私密輸出（嚴守公開倉庫零私隱紅線）：私密 Telegram HTML 精簡簡報 ＋ 倉庫外 `%LOCALAPPDATA%\stock-radar\reports\pnl_*.html` / `.csv`（Excel UTF-8 BOM）；已接入既有每 30m `run_scheduled_tick()` 自動於 **逢週六 `>=09:10 HKT`** 發週報、**每月 1–5 號 `>=09:00 HKT`** 發上月月報（休眠後開機自動補跑）。
+    - 驗證：全套 **`130/130` 單元測試通過**、`security_audit.py --strict` **`PASS`（0 Findings）**。
   - **正式落地公開網頁「方案 C：左清單『距阻力 1% ＋ 賺蝕比 R:R ＋ 美股 Call 牆』精簡空間膠囊 ＋ 一鍵『🎯 空間充足』篩選掣」（`daily_scanner.py`、`radar_template.html`、`index.html`、`tests/test_news_vetting.py`）**：
     - 每張港美日線／週線左清單卡自動計算並顯示對應空間標籤（緊貼排位主因與已審新聞之後、`RS` 與 `⚪ 未審新聞` 之前，絕不搶 `🚨 排雷紅牌` 第 1 格）：
       - 黃／紅警戒 **`🧱 近阻 +X% · 1:Y`**（或美股 **`🧱 近Call牆 +X% · 1:Y`**／`🧱 破上軌`）：距阻力 1 `< 3%` 或 `R:R < 1.5` 或 Call 牆 `< 2%`（`<1.5%` 或 `<0.8` 加重為紅底 `pill-warn`），未撳入詳情頁即知貼頂唔抵博。
