@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-22 11:48 HKT",
+  "checked_at": "2026-12-22 11:46 HKT",
   "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -30,9 +30,9 @@
     },
     {
       "id": "local_bridge_sched",
-      "label": "本機橋樑與排程環境檢查",
+      "label": "本機 5 大橋樑金鑰與 Windows 背景排程",
       "status": "PASS",
-      "detail": "雲端／非 Windows 執行環境（由 GitHub Secrets 託管）"
+      "detail": "5 項金鑰與 6 項排程全綠燈（富途最後同步：2026-12-22）"
     },
     {
       "id": "ledger_health",
@@ -41,36 +41,62 @@
       "detail": "帳本結構正常（記錄在案：持倉中 8 筆｜已結算 6 筆）"
     }
   ],
-  "hygiene_checks": [],
+  "hygiene_checks": [
+    {
+      "id": "token_hygiene",
+      "label": "GitHub Token 有效性與輪換衛生",
+      "status": "PASS",
+      "detail": "Token 有效（已啟用 12 日，下次建議輪換：48 日後）"
+    }
+  ],
   "grok_scorecard": {
-    "total_logged": 0,
-    "pending_count": 0,
-    "buy_total": 0,
-    "buy_matured": 0,
-    "buy_win_rate_pct": null,
-    "buy_avg_ret_pct": null,
-    "buy_pf": null,
-    "veto_total": 0,
-    "veto_matured": 0,
-    "veto_save_rate_pct": null,
-    "veto_avg_post_ret_pct": null,
-    "missed_winners": [],
-    "summary_line": "尚無 Grok 歸檔評語（完成 --setup-gist 綁定後，每次選股與否決將自動累積覆盤）"
+    "total_logged": 72,
+    "pending_count": 29,
+    "buy_total": 5,
+    "buy_matured": 4,
+    "buy_win_rate_pct": 75.0,
+    "buy_avg_ret_pct": 9.89,
+    "buy_pf": 20.88,
+    "veto_total": 65,
+    "veto_matured": 37,
+    "veto_save_rate_pct": 83.8,
+    "veto_avg_post_ret_pct": -0.28,
+    "missed_winners": [
+      {
+        "ticker": "GKOS",
+        "date": "2026-12-14",
+        "ret_5d_pct": 7.48,
+        "reason_cat": "REGIME"
+      },
+      {
+        "ticker": "GKOS",
+        "date": "2026-12-15",
+        "ret_5d_pct": 7.48,
+        "reason_cat": "REGIME"
+      },
+      {
+        "ticker": "GKOS",
+        "date": "2026-12-16",
+        "ret_5d_pct": 7.48,
+        "reason_cat": "REGIME"
+      }
+    ],
+    "summary_line": "累計歸檔 72 筆（待滿5日驗證 29 筆） ｜ ✅建議買入5日勝率 75.0% (均 +9.89%, PF 20.88) ｜ ❌否決真避雷率 83.8% (否決股後市均 -0.28%)"
   },
   "antigravity_scorecard": {
-    "total_logged": 0,
-    "pending_count": 0,
+    "total_logged": 3,
+    "pending_count": 2,
     "buy_total": 0,
     "buy_matured": 0,
     "buy_win_rate_pct": null,
     "buy_avg_ret_pct": null,
     "buy_pf": null,
-    "veto_total": 0,
+    "veto_total": 2,
     "veto_matured": 0,
     "veto_save_rate_pct": null,
     "veto_avg_post_ret_pct": null,
     "missed_winners": [],
-    "summary_line": "尚無 Grok 歸檔評語（完成 --setup-gist 綁定後，每次選股與否決將自動累積覆盤）"
+    "summary_line": "累計歸檔 3 筆（待滿5日驗證 2 筆）"
   },
   "habit_audit": {
     "sample_size": {
@@ -113,8 +139,8 @@
         "id": "payoff_and_veto_pk",
         "title": "盈虧比・持倉節奏 ＆ 逆否決對賭",
         "status": "GOOD",
-        "metric": "盈虧比 2.93x（均賺 +13.4% / 均蝕 -4.6%）｜持倉日 贏7.3d vs 蝕3.3d｜逆Grok否決 1筆（1勝｜均+5.0%）",
-        "verdict": "目前已平倉賺幅表現健康（盈虧比 2.93x）；逆 Grok 否決自行買入 1 筆目前平均 +5.0%，持續追蹤誰眼光更準。"
+        "metric": "盈虧比 2.93x（均賺 +13.4% / 均蝕 -4.6%）｜持倉日 贏7.3d vs 蝕3.3d｜逆Grok否決 4筆（3勝｜均+1.0%）",
+        "verdict": "目前已平倉賺幅表現健康（盈虧比 2.93x）；逆 Grok 否決自行買入 4 筆目前平均 +1.0%，持續追蹤誰眼光更準。"
       },
       {
         "id": "sector_concentration",

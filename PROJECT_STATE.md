@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 11:45 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 12:00 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-22 11:45 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-22 12:00 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **統一港美股左側清單「5 格固定標記優先序（方案 1）」＋ 修正港股「2 分壓 8 分」標籤錯位（`daily_scanner.py`、`index.html`、`tests/test_news_vetting.py`）**：
+    - 全站統一左➔右順序：**① 排雷紅牌（如有・永遠置最左）➔ ② 排位主因（美股 `🟢 貼20日線`／港股 `🔥 放量起爆初段` 或四關梯隊）➔ ③ 已審新聞（`✅ 新聞乾淨`／`⚠️ 須留意`）➔ ④ 輔助動能／量能／加權（美股 `RS ➔ 📈RS線近頂 ➔ 🕵️高層增持 ➔ 🔥VCP`；港股 `量比 ➔ 四關 X/10`）➔ ⑤ `⚪ 未審新聞`（統一退至最尾）**。
+    - 明確區分港股標籤（保留 `data-style` 篩選器相容）：`>=8.0` 跑贏大市顯示 `🟢 順勢強股`、`>=8.0` 未跑贏大市（如 `0300.HK` / `0700.HK`）改標 **`🟡 轉勢反彈`**、`🔥 放量起爆初段` 置最左並把 `四關 X/10` 降為灰色輔助。
+    - 驗證：已從最新雲端 `scan_cache.json`（含 `8` 隻已審快取）重建 `index.html`；全套 **`127/127` 單元測試通過**、`security_audit.py --strict` **`PASS`（0 Findings）**。
   - **補齊未審新聞「`⚪ 未審新聞`」左清單徽章 ＋ 排雷目標對齊網頁榜單首段（美股前 5／港股前 3，`daily_scanner.py`、`radar_signals/news_vetting.py`、`radar_template.html`、`tests/test_news_vetting.py`）**：
     - 首輪雲端實戰（`2026-12-22 11:37 HKT`）成功捉正 `KOD`（`SEC+GEMINI`：`🚨 排雷紅牌(配股)`，`400 萬股增發 $5.04 億破發`）、`YOU`（`⚠️ 須留意(減持)`）、`FIGS`/`GKOS`/`2018.HK`（`✅ 新聞乾淨`）。
     - 針對用戶發現未排雷之 `0300.HK`、`SN`、`INSM`、`KNSA`、`MRNA` 無明顯標記：① `daily_scanner.py` 為未附 `news_vetting` 之日線與自選股明確掛上 **`⚪ 未審新聞`**，並直接顯示精準徽章名稱（如 `🚨 排雷紅牌(配股)`／`⚠️ 須留意(減持)`）；② `news_vetting.py` 單次合併上限由 `6` 微調至 **`8` 隻**（美股前 `5`＋港股前 `3`），港股排序對齊網頁榜單確保 `#1 0300.HK` 優先納入；③ `radar_template.html` 風險提示同步更新。

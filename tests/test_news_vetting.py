@@ -135,9 +135,11 @@ class TestNewsVetting(unittest.TestCase):
         self.assertEqual(ranked[0]["ticker"], "FIGS")
         self.assertEqual(ranked[1]["ticker"], "KOD")
 
-        # Row HTML must render exact red pill + veto banner text + news_vetting in base64 payload
+        # 1) US RED stock (KOD): red pill MUST be slot 1 (before pos pill)
         row_html, _ = ds._render_single_row_and_card("1", kod, "US", {}, source_tag="日線 1D")
-        self.assertIn("🚨 排雷紅牌(配股)", row_html)
+        kod_pills = row_html[row_html.index("sli-bottom"):]
+        self.assertIn("🚨 排雷紅牌(配股)", kod_pills)
+        self.assertLess(kod_pills.index("🚨 排雷紅牌(配股)"), kod_pills.index("貼20日線"))
         import base64, re
         m = re.search(r'data-ai-b64="([^"]+)"', row_html)
         self.assertIsNotNone(m)
@@ -145,24 +147,50 @@ class TestNewsVetting(unittest.TestCase):
         self.assertEqual(payload["news_vetting"]["status"], "RED")
         self.assertIn("新聞排雷一票否決", payload["verdict_text"])
 
-        # Unvetted daily row MUST display explicit neutral badge "⚪ 未審新聞"
-        unvetted_hk = {
-            "ticker": "0300.HK",
-            "name": "Midea Group",
-            "close": 102.9,
-            "boll_mid": 101.28,
-            "boll_up": 103.62,
-            "boll_low": 98.95,
-            "trend_ok": True,
-            "rs_value": 1.2,
-            "total_score": 8.5,
+        # 2) US CLEAR stock (FIGS): slot order = pos -> ✅ 新聞乾淨 -> RS
+        figs_html, _ = ds._render_single_row_and_card("1", figs, "US", {}, source_tag="日線 1D")
+        figs_pills = figs_html[figs_html.index("sli-bottom"):]
+        self.assertLess(figs_pills.index("貼20日線"), figs_pills.index("✅ 新聞乾淨"))
+        self.assertLess(figs_pills.index("✅ 新聞乾淨"), figs_pills.index("RS +80.5%"))
+
+        # 3) US unvetted stock (SN): ⚪ 未審新聞 MUST sit at the very end (after RS)
+        sn = {
+            "ticker": "SN", "name": "SharkNinja", "close": 253.36, "boll_mid": 245.64,
+            "boll_up": 266.89, "boll_low": 224.4, "trend_ok": True, "rs_value": 55.3, "total_score": 4.0,
         }
-        uv_html, _ = ds._render_single_row_and_card("1", unvetted_hk, "HK", {}, source_tag="日線 1D")
-        self.assertIn("⚪ 未審新聞", uv_html)
+        sn_html, _ = ds._render_single_row_and_card("4", sn, "US", {}, source_tag="日線 1D")
+        sn_pills = sn_html[sn_html.index("sli-bottom"):]
+        self.assertLess(sn_pills.index("RS +55.3%"), sn_pills.index("⚪ 未審新聞"))
+
+        # 4) HK early breakout (1024.HK): 🔥 放量起爆初段 before 四關 2.0/10, and ⚪ 未審新聞 at end
+        hk_brk = {
+            "ticker": "1024.HK", "name": "快手-W", "close": 23.38, "boll_mid": 21.14,
+            "boll_up": 23.16, "boll_low": 19.13, "total_score": 2.0, "hk_early_breakout": True,
+            "rs_value": 16.9, "rvol": 1.56,
+        }
+        brk_html, _ = ds._render_single_row_and_card("4", hk_brk, "HK", {}, source_tag="日線 1D")
+        brk_pills = brk_html[brk_html.index("sli-bottom"):]
+        self.assertLess(brk_pills.index("🔥 放量起爆初段"), brk_pills.index("四關 2.0/10"))
+        self.assertLess(brk_pills.index("四關 2.0/10"), brk_pills.index("⚪ 未審新聞"))
+
+        # 5) HK 8.0/10 rebound without outperforming (0300.HK): shows 轉勢反彈 (pill-wait) & keeps data-style="嚴格順勢精選"
+        unvetted_hk = {
+            "ticker": "0300.HK", "name": "Midea Group", "close": 102.9, "boll_mid": 101.28,
+            "boll_up": 103.62, "boll_low": 98.95, "trend_ok": False, "rs_value": -0.1,
+            "total_score": 8.0,
+        }
+        uv_html, _ = ds._render_single_row_and_card("5", unvetted_hk, "HK", {}, source_tag="日線 1D")
+        uv_pills = uv_html[uv_html.index("sli-bottom"):]
+        self.assertIn("轉勢反彈", uv_pills)
+        self.assertIn('data-style="嚴格順勢精選"', uv_html)
+        self.assertLess(uv_pills.index("轉勢反彈"), uv_pills.index("⚪ 未審新聞"))
 
         # HK top-ranked 8.5/10 trend+RS leader must be selected before lower-scored breakout
-        hk_brk = {"ticker": "2018.HK", "name": "AAC", "total_score": 4.0, "hk_early_breakout": True, "rs_value": 5.0}
-        targets, _ = nv._pick_vetting_targets({"US": {"all_items": []}, "HK": {"all_items": [hk_brk, unvetted_hk]}}, max_gemini_tickers=8)
+        hk_strong = {
+            "ticker": "0300.HK", "name": "Midea Group", "total_score": 8.5,
+            "trend_ok": True, "rs_value": 1.2,
+        }
+        targets, _ = nv._pick_vetting_targets({"US": {"all_items": []}, "HK": {"all_items": [hk_brk, hk_strong]}}, max_gemini_tickers=8)
         self.assertEqual(targets[0]["ticker"], "0300.HK")
 
         # Regenerated template must contain risk disclaimer and unvetted fallback copy

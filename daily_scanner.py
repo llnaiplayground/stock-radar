@@ -715,18 +715,20 @@ def _render_single_row_and_card(
     news_status = str(news_vet.get("status") or "").upper()
     news_summary = str(news_vet.get("summary") or "").strip()
     news_badge_txt = str(news_vet.get("badge") or "").strip()
-    news_pill_html = ""
+    news_red_pill = ""
+    news_mid_pill = ""
+    news_unvetted_pill = ""
     if news_status == "RED":
         lbl = news_badge_txt or "🚨 排雷紅牌(勿買)"
-        news_pill_html = f'<span class="mini-pill pill-warn" title="AI / SEC 新聞排雷紅牌：勿盲目買入">{lbl}</span>'
+        news_red_pill = f'<span class="mini-pill pill-warn" title="AI / SEC 新聞排雷紅牌：勿盲目買入">{lbl}</span>'
     elif news_status == "WARN":
         lbl = news_badge_txt or "⚠️ 新聞須留意"
-        news_pill_html = f'<span class="mini-pill pill-wait" title="新聞排雷黃牌：買前請留意風險">{lbl}</span>'
+        news_mid_pill = f'<span class="mini-pill pill-wait" title="新聞排雷黃牌：買前請留意風險">{lbl}</span>'
     elif news_status == "CLEAR":
         lbl = news_badge_txt or "✅ 新聞乾淨"
-        news_pill_html = f'<span class="mini-pill pill-good" title="近期新聞與 SEC 配股排雷暫無紅燈">{lbl}</span>'
+        news_mid_pill = f'<span class="mini-pill pill-good" title="近期新聞與 SEC 配股排雷暫無紅燈">{lbl}</span>'
     elif is_daily_row:
-        news_pill_html = '<span class="mini-pill pill-neutral" title="尚未經 AI 新聞排雷，買前請自行查核配股、減持與財報">⚪ 未審新聞</span>'
+        news_unvetted_pill = '<span class="mini-pill pill-neutral" title="尚未經 AI 新聞排雷，買前請自行查核配股、減持與財報">⚪ 未審新聞</span>'
 
     if is_us_daily_mode:
         engine_badge_txt = f"🇺🇸 美股趨勢引擎｜{rs_str}"
@@ -773,7 +775,7 @@ def _render_single_row_and_card(
         )
         insider_pill = f'<span class="mini-pill pill-insider">{insider_badge_txt}</span>' if insider_badge_txt else ""
         rs_pill = f'<span class="mini-pill pill-rs">{rs_str}</span>'
-        left_pills_html = f"{news_pill_html}{pos_pill_html}{rs_high_pill}{insider_pill}{rs_pill}{vcp_pill}"
+        left_pills_html = f"{news_red_pill}{pos_pill_html}{news_mid_pill}{rs_pill}{rs_high_pill}{insider_pill}{vcp_pill}{news_unvetted_pill}"
     else:
         if mkt_key == "HK" and source_tag == "日線 1D":
             engine_badge_txt = f"🇭🇰 港股四關轉勢｜總分 {total_score}/10"
@@ -831,13 +833,22 @@ def _render_single_row_and_card(
         vol_short_txt = f"量比 {float(rvol_num):.2f}x" if rvol_num is not None else fakeout_status
         if fakeout_cls == "vol-warn":
             vol_short_txt = f"⚠️ {vol_short_txt} 縮量"
-        left_pills_html = (
-            f'{news_pill_html}'
-            f'<span class="mini-pill {score_cls}"><b>{total_score}</b>/10 · {style_label}</span>'
-            f'{hk_extra_pill}'
-            f'{out_pill}'
-            f'<span class="mini-pill {vol_short_cls}" title="{vol_tooltip}">{vol_short_txt}</span>'
-        )
+        vol_pill = f'<span class="mini-pill {vol_short_cls}" title="{vol_tooltip}">{vol_short_txt}</span>'
+        if is_hk_early:
+            score_sub_pill = f'<span class="mini-pill pill-neutral" title="港股放量起爆初段優先於純四關評分">四關 {total_score}/10</span>'
+            left_pills_html = f'{news_red_pill}{hk_extra_pill}{news_mid_pill}{out_pill}{vol_pill}{score_sub_pill}{news_unvetted_pill}'
+        elif total_score >= 8.0 and is_outperform:
+            score_pill = f'<span class="mini-pill pill-good">🟢 <b>{total_score}</b>/10 · 順勢強股</span>'
+            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{out_pill}{vol_pill}{news_unvetted_pill}'
+        elif total_score >= 8.0:
+            score_pill = f'<span class="mini-pill pill-wait" title="四關達標但尚未跑贏盈富大市，屬反彈梯隊">🟡 <b>{total_score}</b>/10 · 轉勢反彈</span>'
+            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{out_pill}{vol_pill}{news_unvetted_pill}'
+        elif is_hk_hot and total_score < 5.5:
+            score_sub_pill = f'<span class="mini-pill pill-neutral">四關 {total_score}/10</span>'
+            left_pills_html = f'{news_red_pill}{hk_extra_pill}{news_mid_pill}{out_pill}{vol_pill}{score_sub_pill}{news_unvetted_pill}'
+        else:
+            score_pill = f'<span class="mini-pill {score_cls}"><b>{total_score}</b>/10 · {style_label}</span>'
+            left_pills_html = f'{news_red_pill}{score_pill}{news_mid_pill}{hk_extra_pill}{out_pill}{vol_pill}{news_unvetted_pill}'
 
     if news_status == "RED":
         verdict_cls = "verdict-warn"
