@@ -1,6 +1,6 @@
 {
   "US": {
-    "updated_at": "2026-12-22 13:18 HKT",
+    "updated_at": "2026-12-22 21:18 HKT",
     "items": [
       {
         "ticker": "V",
@@ -536,13 +536,21 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 20.3,
-          "expected_move_1w_pct": 2.9,
-          "near_pc_oi_ratio": 0.74,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 0.72,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): 1W預期±2.9%(IV20%)"
+        "options_summary": "期權(01-08): 1W預期±0.9%(IV6%)",
+        "news_vetting": {
+          "status": "CLEAR",
+          "badge": "✅ 新聞乾淨",
+          "summary": "美假日消費增5%且Truist升目標價至482美元。",
+          "reason_tag": "NEWS_CLEAR",
+          "source": "GEMINI_SEARCH",
+          "checked_at_hk": "2026-12-22 21:18 HKT"
+        }
       },
       {
         "ticker": "TENB",
@@ -1075,16 +1083,16 @@
           "call_wall": null,
           "call_wall_oi": null,
           "call_wall_pct": null,
-          "put_wall": 55.0,
-          "put_wall_oi": 3005,
-          "put_wall_pct": -1.2,
-          "atm_iv_pct": 70.1,
-          "expected_move_1w_pct": 9.9,
-          "near_pc_oi_ratio": 3.72,
+          "put_wall": 50.0,
+          "put_wall_oi": 3050,
+          "put_wall_pct": -10.1,
+          "atm_iv_pct": 9.4,
+          "expected_move_1w_pct": 1.3,
+          "near_pc_oi_ratio": 7.31,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Put牆$55(-1.2%,OI3k) | 1W預期±9.9%(IV70%)"
+        "options_summary": "期權(01-15): Put牆$50(-10.1%,OI3k) | 1W預期±1.3%(IV9%)"
       },
       {
         "ticker": "MRNA",
@@ -1620,13 +1628,21 @@
           "put_wall": 200.0,
           "put_wall_oi": 526,
           "put_wall_pct": -18.6,
-          "atm_iv_pct": 75.7,
-          "expected_move_1w_pct": 10.7,
-          "near_pc_oi_ratio": 1.32,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 1.27,
           "cw_tight_tag": "",
-          "iv_risk_tag": "⚠️高波幅(1W±10.7%)"
+          "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): Put牆$200(-18.6%,OI526) | 1W預期±10.7%(IV76%) [⚠️高波幅(1W±10.7%)]"
+        "options_summary": "期權(01-08): Put牆$200(-18.6%,OI526) | 1W預期±0.9%(IV6%)",
+        "news_vetting": {
+          "status": "WARN",
+          "badge": "⚠️ 新聞須留意",
+          "summary": "德銀降評賣出且總裁減持約2.2億美元。",
+          "reason_tag": "DOWNGRADE",
+          "source": "GEMINI_SEARCH",
+          "checked_at_hk": "2026-12-22 21:18 HKT"
+        }
       },
       {
         "ticker": "PTC",
@@ -2686,13 +2702,21 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 23.4,
-          "expected_move_1w_pct": 3.3,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": null,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): 1W預期±3.3%(IV23%)"
+        "options_summary": "期權(01-08): 1W預期±0.9%(IV6%)",
+        "news_vetting": {
+          "status": "CLEAR",
+          "badge": "✅ 新聞乾淨",
+          "summary": "增季息15%與160億美元回購，假日消費增5.7%。",
+          "reason_tag": "NEWS_CLEAR",
+          "source": "GEMINI_SEARCH",
+          "checked_at_hk": "2026-12-22 21:18 HKT"
+        }
       },
       {
         "ticker": "SN",
@@ -3228,20 +3252,20 @@
           "put_wall": 220.0,
           "put_wall_oi": 2541,
           "put_wall_pct": -13.2,
-          "atm_iv_pct": 44.8,
-          "expected_move_1w_pct": 6.3,
-          "near_pc_oi_ratio": 2.18,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 2.15,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$270(+6.6%,OI1k) | Put牆$220(-13.2%,OI3k) | 1W預期±6.3%(IV45%)",
+        "options_summary": "期權(01-15): Call牆$270(+6.6%,OI1k) | Put牆$220(-13.2%,OI3k) | 1W預期±0.9%(IV6%)",
         "news_vetting": {
           "status": "WARN",
           "badge": "⚠️ 須留意(減持)",
-          "summary": "12月初納入標普500，惟CEO於12月8至10日減持75萬股約1.9億美元",
+          "summary": "CEO12月減持約1.9億美元，公司警示成本壓力。",
           "reason_tag": "INSIDER_SELL",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 11:47 HKT"
+          "checked_at_hk": "2026-12-22 21:18 HKT"
         }
       },
       {
@@ -3778,20 +3802,20 @@
           "put_wall": 22.5,
           "put_wall_oi": 1084,
           "put_wall_pct": -0.7,
-          "atm_iv_pct": 59.9,
-          "expected_move_1w_pct": 8.4,
+          "atm_iv_pct": 12.5,
+          "expected_move_1w_pct": 1.8,
           "near_pc_oi_ratio": 2.15,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$25(+10.3%,OI554) | Put牆$22.5(-0.7%,OI1k) | 1W預期±8.4%(IV60%)",
+        "options_summary": "期權(01-15): Call牆$25(+10.3%,OI554) | Put牆$22.5(-0.7%,OI1k) | 1W預期±1.8%(IV12%)",
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "近21日無新增重大利空；獲Cantor上調目標價至27美元",
+          "summary": "無重大利空，獲券商上調估值，惟需留意缺貨與高估值。",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 11:37 HKT"
+          "checked_at_hk": "2026-12-22 21:18 HKT"
         }
       },
       {
@@ -5364,548 +5388,25 @@
         "vcp_tight": false,
         "near_sma20": false,
         "badge_text": "US趨勢+RS63 · RS +57.05%",
-        "raw_four_gate_score": 7.0
-      },
-      {
-        "ticker": "NXPI",
-        "name": "NXP Semiconductors N.V.",
-        "market": "US",
-        "timeframe": "1d",
-        "close": 272.35,
-        "chg_pct": -0.45,
-        "total_score": 7.5,
-        "prev_score": 5.5,
-        "score_diff": 2.0,
-        "compare_unit": "較上日",
-        "session_badge": "已收市確認",
-        "rvol": 0.54,
-        "rr_ratio": 0.8,
-        "fakeout_status": "量比 0.54x (已收市)",
-        "fakeout_cls": "vol-neutral",
-        "style_label": "寬鬆機會波段",
-        "style_badge": "badge-opp",
-        "boll_score": 2.0,
-        "macd_score": 3.0,
-        "kdj_score": 0.0,
-        "rsi_score": 2.0,
-        "boll_max": 2,
-        "macd_max": 3,
-        "kdj_max": 3,
-        "rsi_max": 2,
-        "boll_tag": "企穩中軌強勢區",
-        "macd_tag": "零軸上多頭確認",
-        "kdj_tag": "高位超買或死叉",
-        "rsi_tag": "氣力充沛無背離",
-        "boll_mid": 258.54,
-        "boll_up": 283.4,
-        "boll_low": 233.68,
-        "res1_price": 283.4,
-        "res1_label": "BOLL上軌",
-        "res1_pct": 4.1,
-        "res2_price": 287.14,
-        "res2_label": "60日波段頂",
-        "res2_pct": 5.4,
-        "sup1_price": 258.54,
-        "sup1_label": "BOLL中軌",
-        "sup1_pct": -5.1,
-        "sup2_price": 227.09,
-        "sup2_label": "30日心理底",
-        "sup2_pct": -16.6,
-        "dif": 3.21,
-        "dea": 1.925,
-        "macd_hist": 2.5703,
-        "prev_macd_hist": 1.3997,
-        "k": 70.9,
-        "d": 51.8,
-        "j": 109.0,
-        "rsi1": 64.9,
-        "atr14_pct": 4.81,
-        "atr_risk_parity": {
-          "atr14_pct": 4.81,
-          "stop_pct": 12.0,
-          "stop_px": 239.67,
-          "tp_pct": 25.7,
-          "tp_px": 342.34,
-          "size_mult": 0.58
-        },
-        "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 7.5/10（較上日 5.5/10）】【🇺🇸 美股強勢趨勢 +0.5 分】中長線上升趨勢完整且近 3 個月跑贏標普 +20.1%；現價已升離 20 日平均線（258.54）較遠，切忌盲目高追，宜等股價回落靠近 20 日線企穩先考慮。【⚠️ 賺蝕空間提醒】現價貼近第一阻力 283.40，潛在賺蝕比僅 1 : 0.8，宜等回落靠近 20 日線或放量突破後再部署。 【已收市確認】日線已正式定型（量比 0.54x），指標無盤中變動風險。 1. BOLL：現價 272.35 企穩喺布林中軌 (258.54) 之上，處於強勢賽道，上方阻力留意上軌 283.40。 2. MACD：DIF (3.21) 與 DEA (1.93) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (70.9) / J (109.0) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 64.9（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 283.40（BOLL上軌，+4.1%）及前頂 287.14（+5.4%）；下行心理防守位留意 258.54（BOLL中軌，-5.1%）及近期低位 227.09（-16.6%）（⚠️ 潛在賺蝕比約 1 : 0.8，距離上方阻力較近，慎防高追撞頂）。",
-        "chart_bars": [
-          [
-            "2026-10-19",
-            234.78,
-            235.34,
-            228.86,
-            230.19,
-            233.878,
-            246.27,
-            221.485
-          ],
-          [
-            "2026-10-20",
-            227.69,
-            240.06,
-            226.7,
-            237.6,
-            233.879,
-            246.274,
-            221.484
-          ],
-          [
-            "2026-10-21",
-            237.17,
-            243.0,
-            236.05,
-            242.36,
-            234.225,
-            247.15,
-            221.3
-          ],
-          [
-            "2026-10-22",
-            237.38,
-            242.34,
-            235.18,
-            237.79,
-            234.607,
-            247.479,
-            221.734
-          ],
-          [
-            "2026-10-23",
-            236.15,
-            240.7,
-            233.95,
-            234.92,
-            234.449,
-            247.224,
-            221.673
-          ],
-          [
-            "2026-10-26",
-            239.34,
-            249.72,
-            238.02,
-            245.83,
-            234.924,
-            248.618,
-            221.23
-          ],
-          [
-            "2026-10-27",
-            247.37,
-            255.31,
-            246.02,
-            253.5,
-            235.776,
-            251.686,
-            219.865
-          ],
-          [
-            "2026-10-28",
-            238.14,
-            252.44,
-            235.0,
-            251.69,
-            236.484,
-            253.838,
-            219.129
-          ],
-          [
-            "2026-10-29",
-            249.49,
-            266.98,
-            246.57,
-            266.0,
-            237.824,
-            259.429,
-            216.219
-          ],
-          [
-            "2026-10-30",
-            259.53,
-            265.44,
-            251.05,
-            259.61,
-            238.622,
-            262.123,
-            215.12
-          ],
-          [
-            "2026-11-02",
-            264.43,
-            270.96,
-            256.67,
-            257.24,
-            239.385,
-            264.226,
-            214.544
-          ],
-          [
-            "2026-11-03",
-            264.72,
-            267.33,
-            259.16,
-            262.79,
-            240.306,
-            267.106,
-            213.505
-          ],
-          [
-            "2026-11-04",
-            263.6,
-            272.08,
-            258.8,
-            265.01,
-            241.795,
-            270.54,
-            213.05
-          ],
-          [
-            "2026-11-05",
-            259.67,
-            265.47,
-            244.42,
-            244.43,
-            242.463,
-            270.798,
-            214.128
-          ],
-          [
-            "2026-11-06",
-            249.02,
-            251.16,
-            242.13,
-            248.29,
-            243.501,
-            271.082,
-            215.921
-          ],
-          [
-            "2026-11-09",
-            248.5,
-            261.99,
-            247.03,
-            256.42,
-            245.062,
-            271.847,
-            218.277
-          ],
-          [
-            "2026-11-10",
-            251.82,
-            263.12,
-            250.59,
-            261.56,
-            246.824,
-            273.077,
-            220.571
-          ],
-          [
-            "2026-11-11",
-            266.65,
-            274.21,
-            262.32,
-            269.51,
-            249.258,
-            274.423,
-            224.093
-          ],
-          [
-            "2026-11-12",
-            266.55,
-            273.44,
-            263.03,
-            267.29,
-            251.068,
-            275.952,
-            226.184
-          ],
-          [
-            "2026-11-13",
-            267.44,
-            267.44,
-            253.31,
-            265.09,
-            252.856,
-            276.334,
-            229.378
-          ],
-          [
-            "2026-11-16",
-            261.47,
-            262.5,
-            253.51,
-            254.19,
-            254.056,
-            275.105,
-            233.007
-          ],
-          [
-            "2026-11-17",
-            261.2,
-            261.2,
-            247.74,
-            252.51,
-            254.801,
-            274.478,
-            235.125
-          ],
-          [
-            "2026-11-18",
-            254.46,
-            256.18,
-            248.1,
-            252.47,
-            255.307,
-            274.182,
-            236.432
-          ],
-          [
-            "2026-11-19",
-            256.51,
-            261.83,
-            249.49,
-            251.76,
-            256.006,
-            273.195,
-            238.816
-          ],
-          [
-            "2026-11-20",
-            250.22,
-            253.91,
-            233.69,
-            235.15,
-            256.017,
-            273.15,
-            238.884
-          ],
-          [
-            "2026-11-23",
-            259.09,
-            260.43,
-            252.3,
-            256.03,
-            256.527,
-            273.012,
-            240.042
-          ],
-          [
-            "2026-11-24",
-            246.3,
-            247.99,
-            233.99,
-            239.4,
-            255.822,
-            273.894,
-            237.75
-          ],
-          [
-            "2026-11-25",
-            233.12,
-            243.29,
-            227.09,
-            242.96,
-            255.385,
-            274.24,
-            236.531
-          ],
-          [
-            "2026-11-27",
-            248.13,
-            255.71,
-            244.91,
-            253.19,
-            254.745,
-            272.974,
-            236.516
-          ],
-          [
-            "2026-11-30",
-            254.94,
-            261.13,
-            251.38,
-            257.75,
-            254.652,
-            272.8,
-            236.504
-          ],
-          [
-            "2026-12-01",
-            260.59,
-            271.1,
-            259.45,
-            270.27,
-            255.304,
-            274.671,
-            235.936
-          ],
-          [
-            "2026-12-02",
-            267.55,
-            269.13,
-            261.29,
-            263.51,
-            255.34,
-            274.765,
-            235.914
-          ],
-          [
-            "2026-12-03",
-            262.92,
-            287.14,
-            259.0,
-            286.82,
-            256.43,
-            279.926,
-            232.934
-          ],
-          [
-            "2026-12-04",
-            277.6,
-            282.87,
-            267.98,
-            268.6,
-            257.639,
-            281.028,
-            234.249
-          ],
-          [
-            "2026-12-07",
-            266.0,
-            268.0,
-            257.38,
-            258.26,
-            258.137,
-            281.13,
-            235.144
-          ],
-          [
-            "2026-12-08",
-            262.08,
-            263.38,
-            254.39,
-            255.08,
-            258.07,
-            281.09,
-            235.05
-          ],
-          [
-            "2026-12-09",
-            252.13,
-            262.2,
-            250.14,
-            262.06,
-            258.095,
-            281.131,
-            235.059
-          ],
-          [
-            "2026-12-10",
-            257.39,
-            258.7,
-            248.02,
-            251.26,
-            257.183,
-            279.779,
-            234.586
-          ],
-          [
-            "2026-12-11",
-            254.0,
-            258.17,
-            250.08,
-            252.0,
-            256.418,
-            278.627,
-            234.209
-          ],
-          [
-            "2026-12-14",
-            249.3,
-            252.39,
-            240.3,
-            240.55,
-            255.191,
-            278.05,
-            232.332
-          ],
-          [
-            "2026-12-15",
-            244.33,
-            249.33,
-            241.34,
-            241.66,
-            254.565,
-            278.173,
-            230.956
-          ],
-          [
-            "2026-12-16",
-            251.55,
-            255.74,
-            247.11,
-            252.66,
-            254.572,
-            278.178,
-            230.966
-          ],
-          [
-            "2026-12-17",
-            261.0,
-            273.62,
-            258.73,
-            272.76,
-            255.587,
-            280.454,
-            230.719
-          ],
-          [
-            "2026-12-18",
-            270.2,
-            275.92,
-            267.69,
-            273.59,
-            256.678,
-            282.669,
-            230.687
-          ],
-          [
-            "2026-12-21",
-            271.9,
-            272.75,
-            264.85,
-            272.35,
-            258.538,
-            283.4,
-            233.676
-          ]
-        ],
-        "trend_ok": true,
-        "rs_value": 20.06,
-        "rs_line_near_high": false,
-        "vcp_tight": false,
-        "near_sma20": false,
-        "badge_text": "US趨勢+RS63 · RS +20.06%",
         "raw_four_gate_score": 7.0,
+        "earnings_days": 92,
         "options_intel": {
-          "spot": 272.35,
-          "expiry": "2027-01-08",
-          "dte": 17,
-          "call_wall": null,
-          "call_wall_oi": null,
-          "call_wall_pct": null,
+          "spot": 31.79,
+          "expiry": "2027-01-15",
+          "dte": 24,
+          "call_wall": 35.0,
+          "call_wall_oi": 4703,
+          "call_wall_pct": 10.1,
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 48.1,
-          "expected_move_1w_pct": 6.8,
-          "near_pc_oi_ratio": null,
+          "atm_iv_pct": 9.4,
+          "expected_move_1w_pct": 1.3,
+          "near_pc_oi_ratio": 0.08,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): 1W預期±6.8%(IV48%)"
+        "options_summary": "期權(01-15): Call牆$35(+10.1%,OI5k) | 1W預期±1.3%(IV9%)"
       },
       {
         "ticker": "PG",
@@ -6441,13 +5942,21 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 21.1,
-          "expected_move_1w_pct": 3.0,
-          "near_pc_oi_ratio": 0.97,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 1.02,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): Call牆$172.5(-0.3%,OI530) | 1W預期±3.0%(IV21%)"
+        "options_summary": "期權(01-08): Call牆$172.5(-0.3%,OI530) | 1W預期±0.9%(IV6%)",
+        "news_vetting": {
+          "status": "CLEAR",
+          "badge": "✅ 新聞乾淨",
+          "summary": "無重大利空，推進供應鏈數據追蹤與高端產品佈局。",
+          "reason_tag": "NEWS_CLEAR",
+          "source": "GEMINI_SEARCH",
+          "checked_at_hk": "2026-12-22 21:18 HKT"
+        }
       },
       {
         "ticker": "MKSI",
@@ -8031,13 +7540,13 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 34.9,
-          "expected_move_1w_pct": 4.9,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": null,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): 1W預期±4.9%(IV35%)"
+        "options_summary": "期權(01-15): 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "MU",
@@ -9610,24 +9119,6 @@
         "near_sma20": true,
         "badge_text": "US趨勢+RS63 | VCP波動收縮 · RS +46.22%",
         "raw_four_gate_score": 5.5,
-        "earnings_days": 58,
-        "options_intel": {
-          "spot": 170.12,
-          "expiry": "2027-01-08",
-          "dte": 17,
-          "call_wall": null,
-          "call_wall_oi": null,
-          "call_wall_pct": null,
-          "put_wall": null,
-          "put_wall_oi": null,
-          "put_wall_pct": null,
-          "atm_iv_pct": 32.5,
-          "expected_move_1w_pct": 4.6,
-          "near_pc_oi_ratio": null,
-          "cw_tight_tag": "",
-          "iv_risk_tag": ""
-        },
-        "options_summary": "期權(01-08): 1W預期±4.6%(IV32%)",
         "news_vetting": {
           "status": "WARN",
           "badge": "⚠️ 須留意(減持)",
@@ -13315,13 +12806,13 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 72.4,
-          "expected_move_1w_pct": 10.2,
-          "near_pc_oi_ratio": 0.29,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 0.3,
           "cw_tight_tag": "",
-          "iv_risk_tag": "⚠️高波幅(1W±10.2%)"
+          "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$40(+3.3%,OI4k) | 1W預期±10.2%(IV72%) [⚠️高波幅(1W±10.2%)]"
+        "options_summary": "期權(01-15): Call牆$40(+3.3%,OI4k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "ALKS",
@@ -13857,13 +13348,13 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 53.5,
-          "expected_move_1w_pct": 7.5,
+          "atm_iv_pct": 9.4,
+          "expected_move_1w_pct": 1.3,
           "near_pc_oi_ratio": null,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): 1W預期±7.5%(IV54%)"
+        "options_summary": "期權(01-15): 1W預期±1.3%(IV9%)"
       },
       {
         "ticker": "S",
@@ -18070,13 +17561,21 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 16.1,
-          "expected_move_1w_pct": 2.3,
-          "near_pc_oi_ratio": 1.03,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 1.09,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): 1W預期±2.3%(IV16%)"
+        "options_summary": "期權(01-08): 1W預期±0.9%(IV6%)",
+        "news_vetting": {
+          "status": "WARN",
+          "badge": "⚠️ 新聞須留意",
+          "summary": "巴菲特辭世由阿貝爾接棒，加州訴子公司油價操縱。",
+          "reason_tag": "LEGAL",
+          "source": "GEMINI_SEARCH",
+          "checked_at_hk": "2026-12-22 21:18 HKT"
+        }
       },
       {
         "ticker": "YOU",
@@ -18612,20 +18111,20 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 56.4,
-          "expected_move_1w_pct": 7.9,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.29,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$64.8(+13.4%,OI1k) | 1W預期±7.9%(IV56%)",
+        "options_summary": "期權(01-15): Call牆$64.8(+13.4%,OI1k) | 1W預期±0.9%(IV6%)",
         "news_vetting": {
           "status": "WARN",
           "badge": "⚠️ 須留意(減持)",
-          "summary": "CEO於12月上旬減持約2520萬美元股份並清倉直接持股",
+          "summary": "CEO於12月非預定減持約2524萬美元並清空直接持股。",
           "reason_tag": "INSIDER_SELL",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 11:37 HKT"
+          "checked_at_hk": "2026-12-22 21:18 HKT"
         }
       },
       {
@@ -19156,26 +18655,26 @@
           "spot": 275.0,
           "expiry": "2027-01-15",
           "dte": 24,
-          "call_wall": null,
-          "call_wall_oi": null,
-          "call_wall_pct": null,
+          "call_wall": 280.0,
+          "call_wall_oi": 510,
+          "call_wall_pct": 1.8,
           "put_wall": 260.0,
           "put_wall_oi": 1508,
           "put_wall_pct": -5.5,
-          "atm_iv_pct": 52.6,
-          "expected_move_1w_pct": 7.4,
-          "near_pc_oi_ratio": 3.55,
-          "cw_tight_tag": "",
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 3.39,
+          "cw_tight_tag": "🧱近Call牆(+1.8%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Put牆$260(-5.5%,OI2k) | 1W預期±7.4%(IV53%)",
+        "options_summary": "期權(01-15): Call牆$280(+1.8%,OI510) | Put牆$260(-5.5%,OI2k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+1.8%)]",
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "無重大利空；iDose TR獲醫保覆蓋，重申財測且多家大行上調目標價",
+          "summary": "iDose TR獲醫保覆蓋定案，大行上調目標價並重申指引。",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 11:37 HKT"
+          "checked_at_hk": "2026-12-22 21:18 HKT"
         }
       },
       {
@@ -19712,13 +19211,13 @@
           "put_wall": 50.0,
           "put_wall_oi": 1076,
           "put_wall_pct": -4.7,
-          "atm_iv_pct": 58.4,
-          "expected_move_1w_pct": 8.2,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.36,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$60(+14.3%,OI3k) | Put牆$50(-4.7%,OI1k) | 1W預期±8.2%(IV58%)"
+        "options_summary": "期權(01-15): Call牆$60(+14.3%,OI3k) | Put牆$50(-4.7%,OI1k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "APH",
@@ -20254,13 +19753,13 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 44.8,
-          "expected_move_1w_pct": 6.3,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": null,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): 1W預期±6.3%(IV45%)"
+        "options_summary": "期權(01-08): 1W預期±0.9%(IV6%)"
       }
     ],
     "all_items": [
@@ -20798,13 +20297,21 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 20.3,
-          "expected_move_1w_pct": 2.9,
-          "near_pc_oi_ratio": 0.74,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 0.72,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): 1W預期±2.9%(IV20%)"
+        "options_summary": "期權(01-08): 1W預期±0.9%(IV6%)",
+        "news_vetting": {
+          "status": "CLEAR",
+          "badge": "✅ 新聞乾淨",
+          "summary": "美假日消費增5%且Truist升目標價至482美元。",
+          "reason_tag": "NEWS_CLEAR",
+          "source": "GEMINI_SEARCH",
+          "checked_at_hk": "2026-12-22 21:18 HKT"
+        }
       },
       {
         "ticker": "TENB",
@@ -21337,16 +20844,16 @@
           "call_wall": null,
           "call_wall_oi": null,
           "call_wall_pct": null,
-          "put_wall": 55.0,
-          "put_wall_oi": 3005,
-          "put_wall_pct": -1.2,
-          "atm_iv_pct": 70.1,
-          "expected_move_1w_pct": 9.9,
-          "near_pc_oi_ratio": 3.72,
+          "put_wall": 50.0,
+          "put_wall_oi": 3050,
+          "put_wall_pct": -10.1,
+          "atm_iv_pct": 9.4,
+          "expected_move_1w_pct": 1.3,
+          "near_pc_oi_ratio": 7.31,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Put牆$55(-1.2%,OI3k) | 1W預期±9.9%(IV70%)"
+        "options_summary": "期權(01-15): Put牆$50(-10.1%,OI3k) | 1W預期±1.3%(IV9%)"
       },
       {
         "ticker": "MRNA",
@@ -21882,13 +21389,21 @@
           "put_wall": 200.0,
           "put_wall_oi": 526,
           "put_wall_pct": -18.6,
-          "atm_iv_pct": 75.7,
-          "expected_move_1w_pct": 10.7,
-          "near_pc_oi_ratio": 1.32,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 1.27,
           "cw_tight_tag": "",
-          "iv_risk_tag": "⚠️高波幅(1W±10.7%)"
+          "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): Put牆$200(-18.6%,OI526) | 1W預期±10.7%(IV76%) [⚠️高波幅(1W±10.7%)]"
+        "options_summary": "期權(01-08): Put牆$200(-18.6%,OI526) | 1W預期±0.9%(IV6%)",
+        "news_vetting": {
+          "status": "WARN",
+          "badge": "⚠️ 新聞須留意",
+          "summary": "德銀降評賣出且總裁減持約2.2億美元。",
+          "reason_tag": "DOWNGRADE",
+          "source": "GEMINI_SEARCH",
+          "checked_at_hk": "2026-12-22 21:18 HKT"
+        }
       },
       {
         "ticker": "PTC",
@@ -22948,13 +22463,21 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 23.4,
-          "expected_move_1w_pct": 3.3,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": null,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): 1W預期±3.3%(IV23%)"
+        "options_summary": "期權(01-08): 1W預期±0.9%(IV6%)",
+        "news_vetting": {
+          "status": "CLEAR",
+          "badge": "✅ 新聞乾淨",
+          "summary": "增季息15%與160億美元回購，假日消費增5.7%。",
+          "reason_tag": "NEWS_CLEAR",
+          "source": "GEMINI_SEARCH",
+          "checked_at_hk": "2026-12-22 21:18 HKT"
+        }
       },
       {
         "ticker": "SN",
@@ -23490,20 +23013,20 @@
           "put_wall": 220.0,
           "put_wall_oi": 2541,
           "put_wall_pct": -13.2,
-          "atm_iv_pct": 44.8,
-          "expected_move_1w_pct": 6.3,
-          "near_pc_oi_ratio": 2.18,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 2.15,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$270(+6.6%,OI1k) | Put牆$220(-13.2%,OI3k) | 1W預期±6.3%(IV45%)",
+        "options_summary": "期權(01-15): Call牆$270(+6.6%,OI1k) | Put牆$220(-13.2%,OI3k) | 1W預期±0.9%(IV6%)",
         "news_vetting": {
           "status": "WARN",
           "badge": "⚠️ 須留意(減持)",
-          "summary": "12月初納入標普500，惟CEO於12月8至10日減持75萬股約1.9億美元",
+          "summary": "CEO12月減持約1.9億美元，公司警示成本壓力。",
           "reason_tag": "INSIDER_SELL",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 11:47 HKT"
+          "checked_at_hk": "2026-12-22 21:18 HKT"
         }
       },
       {
@@ -24040,20 +23563,20 @@
           "put_wall": 22.5,
           "put_wall_oi": 1084,
           "put_wall_pct": -0.7,
-          "atm_iv_pct": 59.9,
-          "expected_move_1w_pct": 8.4,
+          "atm_iv_pct": 12.5,
+          "expected_move_1w_pct": 1.8,
           "near_pc_oi_ratio": 2.15,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$25(+10.3%,OI554) | Put牆$22.5(-0.7%,OI1k) | 1W預期±8.4%(IV60%)",
+        "options_summary": "期權(01-15): Call牆$25(+10.3%,OI554) | Put牆$22.5(-0.7%,OI1k) | 1W預期±1.8%(IV12%)",
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "近21日無新增重大利空；獲Cantor上調目標價至27美元",
+          "summary": "無重大利空，獲券商上調估值，惟需留意缺貨與高估值。",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 11:37 HKT"
+          "checked_at_hk": "2026-12-22 21:18 HKT"
         }
       },
       {
@@ -25626,548 +25149,25 @@
         "vcp_tight": false,
         "near_sma20": false,
         "badge_text": "US趨勢+RS63 · RS +57.05%",
-        "raw_four_gate_score": 7.0
-      },
-      {
-        "ticker": "NXPI",
-        "name": "NXP Semiconductors N.V.",
-        "market": "US",
-        "timeframe": "1d",
-        "close": 272.35,
-        "chg_pct": -0.45,
-        "total_score": 7.5,
-        "prev_score": 5.5,
-        "score_diff": 2.0,
-        "compare_unit": "較上日",
-        "session_badge": "已收市確認",
-        "rvol": 0.54,
-        "rr_ratio": 0.8,
-        "fakeout_status": "量比 0.54x (已收市)",
-        "fakeout_cls": "vol-neutral",
-        "style_label": "寬鬆機會波段",
-        "style_badge": "badge-opp",
-        "boll_score": 2.0,
-        "macd_score": 3.0,
-        "kdj_score": 0.0,
-        "rsi_score": 2.0,
-        "boll_max": 2,
-        "macd_max": 3,
-        "kdj_max": 3,
-        "rsi_max": 2,
-        "boll_tag": "企穩中軌強勢區",
-        "macd_tag": "零軸上多頭確認",
-        "kdj_tag": "高位超買或死叉",
-        "rsi_tag": "氣力充沛無背離",
-        "boll_mid": 258.54,
-        "boll_up": 283.4,
-        "boll_low": 233.68,
-        "res1_price": 283.4,
-        "res1_label": "BOLL上軌",
-        "res1_pct": 4.1,
-        "res2_price": 287.14,
-        "res2_label": "60日波段頂",
-        "res2_pct": 5.4,
-        "sup1_price": 258.54,
-        "sup1_label": "BOLL中軌",
-        "sup1_pct": -5.1,
-        "sup2_price": 227.09,
-        "sup2_label": "30日心理底",
-        "sup2_pct": -16.6,
-        "dif": 3.21,
-        "dea": 1.925,
-        "macd_hist": 2.5703,
-        "prev_macd_hist": 1.3997,
-        "k": 70.9,
-        "d": 51.8,
-        "j": 109.0,
-        "rsi1": 64.9,
-        "atr14_pct": 4.81,
-        "atr_risk_parity": {
-          "atr14_pct": 4.81,
-          "stop_pct": 12.0,
-          "stop_px": 239.67,
-          "tp_pct": 25.7,
-          "tp_px": 342.34,
-          "size_mult": 0.58
-        },
-        "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 7.5/10（較上日 5.5/10）】【🇺🇸 美股強勢趨勢 +0.5 分】中長線上升趨勢完整且近 3 個月跑贏標普 +20.1%；現價已升離 20 日平均線（258.54）較遠，切忌盲目高追，宜等股價回落靠近 20 日線企穩先考慮。【⚠️ 賺蝕空間提醒】現價貼近第一阻力 283.40，潛在賺蝕比僅 1 : 0.8，宜等回落靠近 20 日線或放量突破後再部署。 【已收市確認】日線已正式定型（量比 0.54x），指標無盤中變動風險。 1. BOLL：現價 272.35 企穩喺布林中軌 (258.54) 之上，處於強勢賽道，上方阻力留意上軌 283.40。 2. MACD：DIF (3.21) 與 DEA (1.93) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (70.9) / J (109.0) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 64.9（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 283.40（BOLL上軌，+4.1%）及前頂 287.14（+5.4%）；下行心理防守位留意 258.54（BOLL中軌，-5.1%）及近期低位 227.09（-16.6%）（⚠️ 潛在賺蝕比約 1 : 0.8，距離上方阻力較近，慎防高追撞頂）。",
-        "chart_bars": [
-          [
-            "2026-10-19",
-            234.78,
-            235.34,
-            228.86,
-            230.19,
-            233.878,
-            246.27,
-            221.485
-          ],
-          [
-            "2026-10-20",
-            227.69,
-            240.06,
-            226.7,
-            237.6,
-            233.879,
-            246.274,
-            221.484
-          ],
-          [
-            "2026-10-21",
-            237.17,
-            243.0,
-            236.05,
-            242.36,
-            234.225,
-            247.15,
-            221.3
-          ],
-          [
-            "2026-10-22",
-            237.38,
-            242.34,
-            235.18,
-            237.79,
-            234.607,
-            247.479,
-            221.734
-          ],
-          [
-            "2026-10-23",
-            236.15,
-            240.7,
-            233.95,
-            234.92,
-            234.449,
-            247.224,
-            221.673
-          ],
-          [
-            "2026-10-26",
-            239.34,
-            249.72,
-            238.02,
-            245.83,
-            234.924,
-            248.618,
-            221.23
-          ],
-          [
-            "2026-10-27",
-            247.37,
-            255.31,
-            246.02,
-            253.5,
-            235.776,
-            251.686,
-            219.865
-          ],
-          [
-            "2026-10-28",
-            238.14,
-            252.44,
-            235.0,
-            251.69,
-            236.484,
-            253.838,
-            219.129
-          ],
-          [
-            "2026-10-29",
-            249.49,
-            266.98,
-            246.57,
-            266.0,
-            237.824,
-            259.429,
-            216.219
-          ],
-          [
-            "2026-10-30",
-            259.53,
-            265.44,
-            251.05,
-            259.61,
-            238.622,
-            262.123,
-            215.12
-          ],
-          [
-            "2026-11-02",
-            264.43,
-            270.96,
-            256.67,
-            257.24,
-            239.385,
-            264.226,
-            214.544
-          ],
-          [
-            "2026-11-03",
-            264.72,
-            267.33,
-            259.16,
-            262.79,
-            240.306,
-            267.106,
-            213.505
-          ],
-          [
-            "2026-11-04",
-            263.6,
-            272.08,
-            258.8,
-            265.01,
-            241.795,
-            270.54,
-            213.05
-          ],
-          [
-            "2026-11-05",
-            259.67,
-            265.47,
-            244.42,
-            244.43,
-            242.463,
-            270.798,
-            214.128
-          ],
-          [
-            "2026-11-06",
-            249.02,
-            251.16,
-            242.13,
-            248.29,
-            243.501,
-            271.082,
-            215.921
-          ],
-          [
-            "2026-11-09",
-            248.5,
-            261.99,
-            247.03,
-            256.42,
-            245.062,
-            271.847,
-            218.277
-          ],
-          [
-            "2026-11-10",
-            251.82,
-            263.12,
-            250.59,
-            261.56,
-            246.824,
-            273.077,
-            220.571
-          ],
-          [
-            "2026-11-11",
-            266.65,
-            274.21,
-            262.32,
-            269.51,
-            249.258,
-            274.423,
-            224.093
-          ],
-          [
-            "2026-11-12",
-            266.55,
-            273.44,
-            263.03,
-            267.29,
-            251.068,
-            275.952,
-            226.184
-          ],
-          [
-            "2026-11-13",
-            267.44,
-            267.44,
-            253.31,
-            265.09,
-            252.856,
-            276.334,
-            229.378
-          ],
-          [
-            "2026-11-16",
-            261.47,
-            262.5,
-            253.51,
-            254.19,
-            254.056,
-            275.105,
-            233.007
-          ],
-          [
-            "2026-11-17",
-            261.2,
-            261.2,
-            247.74,
-            252.51,
-            254.801,
-            274.478,
-            235.125
-          ],
-          [
-            "2026-11-18",
-            254.46,
-            256.18,
-            248.1,
-            252.47,
-            255.307,
-            274.182,
-            236.432
-          ],
-          [
-            "2026-11-19",
-            256.51,
-            261.83,
-            249.49,
-            251.76,
-            256.006,
-            273.195,
-            238.816
-          ],
-          [
-            "2026-11-20",
-            250.22,
-            253.91,
-            233.69,
-            235.15,
-            256.017,
-            273.15,
-            238.884
-          ],
-          [
-            "2026-11-23",
-            259.09,
-            260.43,
-            252.3,
-            256.03,
-            256.527,
-            273.012,
-            240.042
-          ],
-          [
-            "2026-11-24",
-            246.3,
-            247.99,
-            233.99,
-            239.4,
-            255.822,
-            273.894,
-            237.75
-          ],
-          [
-            "2026-11-25",
-            233.12,
-            243.29,
-            227.09,
-            242.96,
-            255.385,
-            274.24,
-            236.531
-          ],
-          [
-            "2026-11-27",
-            248.13,
-            255.71,
-            244.91,
-            253.19,
-            254.745,
-            272.974,
-            236.516
-          ],
-          [
-            "2026-11-30",
-            254.94,
-            261.13,
-            251.38,
-            257.75,
-            254.652,
-            272.8,
-            236.504
-          ],
-          [
-            "2026-12-01",
-            260.59,
-            271.1,
-            259.45,
-            270.27,
-            255.304,
-            274.671,
-            235.936
-          ],
-          [
-            "2026-12-02",
-            267.55,
-            269.13,
-            261.29,
-            263.51,
-            255.34,
-            274.765,
-            235.914
-          ],
-          [
-            "2026-12-03",
-            262.92,
-            287.14,
-            259.0,
-            286.82,
-            256.43,
-            279.926,
-            232.934
-          ],
-          [
-            "2026-12-04",
-            277.6,
-            282.87,
-            267.98,
-            268.6,
-            257.639,
-            281.028,
-            234.249
-          ],
-          [
-            "2026-12-07",
-            266.0,
-            268.0,
-            257.38,
-            258.26,
-            258.137,
-            281.13,
-            235.144
-          ],
-          [
-            "2026-12-08",
-            262.08,
-            263.38,
-            254.39,
-            255.08,
-            258.07,
-            281.09,
-            235.05
-          ],
-          [
-            "2026-12-09",
-            252.13,
-            262.2,
-            250.14,
-            262.06,
-            258.095,
-            281.131,
-            235.059
-          ],
-          [
-            "2026-12-10",
-            257.39,
-            258.7,
-            248.02,
-            251.26,
-            257.183,
-            279.779,
-            234.586
-          ],
-          [
-            "2026-12-11",
-            254.0,
-            258.17,
-            250.08,
-            252.0,
-            256.418,
-            278.627,
-            234.209
-          ],
-          [
-            "2026-12-14",
-            249.3,
-            252.39,
-            240.3,
-            240.55,
-            255.191,
-            278.05,
-            232.332
-          ],
-          [
-            "2026-12-15",
-            244.33,
-            249.33,
-            241.34,
-            241.66,
-            254.565,
-            278.173,
-            230.956
-          ],
-          [
-            "2026-12-16",
-            251.55,
-            255.74,
-            247.11,
-            252.66,
-            254.572,
-            278.178,
-            230.966
-          ],
-          [
-            "2026-12-17",
-            261.0,
-            273.62,
-            258.73,
-            272.76,
-            255.587,
-            280.454,
-            230.719
-          ],
-          [
-            "2026-12-18",
-            270.2,
-            275.92,
-            267.69,
-            273.59,
-            256.678,
-            282.669,
-            230.687
-          ],
-          [
-            "2026-12-21",
-            271.9,
-            272.75,
-            264.85,
-            272.35,
-            258.538,
-            283.4,
-            233.676
-          ]
-        ],
-        "trend_ok": true,
-        "rs_value": 20.06,
-        "rs_line_near_high": false,
-        "vcp_tight": false,
-        "near_sma20": false,
-        "badge_text": "US趨勢+RS63 · RS +20.06%",
         "raw_four_gate_score": 7.0,
+        "earnings_days": 92,
         "options_intel": {
-          "spot": 272.35,
-          "expiry": "2027-01-08",
-          "dte": 17,
-          "call_wall": null,
-          "call_wall_oi": null,
-          "call_wall_pct": null,
+          "spot": 31.79,
+          "expiry": "2027-01-15",
+          "dte": 24,
+          "call_wall": 35.0,
+          "call_wall_oi": 4703,
+          "call_wall_pct": 10.1,
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 48.1,
-          "expected_move_1w_pct": 6.8,
-          "near_pc_oi_ratio": null,
+          "atm_iv_pct": 9.4,
+          "expected_move_1w_pct": 1.3,
+          "near_pc_oi_ratio": 0.08,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): 1W預期±6.8%(IV48%)"
+        "options_summary": "期權(01-15): Call牆$35(+10.1%,OI5k) | 1W預期±1.3%(IV9%)"
       },
       {
         "ticker": "PG",
@@ -26703,13 +25703,21 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 21.1,
-          "expected_move_1w_pct": 3.0,
-          "near_pc_oi_ratio": 0.97,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 1.02,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): Call牆$172.5(-0.3%,OI530) | 1W預期±3.0%(IV21%)"
+        "options_summary": "期權(01-08): Call牆$172.5(-0.3%,OI530) | 1W預期±0.9%(IV6%)",
+        "news_vetting": {
+          "status": "CLEAR",
+          "badge": "✅ 新聞乾淨",
+          "summary": "無重大利空，推進供應鏈數據追蹤與高端產品佈局。",
+          "reason_tag": "NEWS_CLEAR",
+          "source": "GEMINI_SEARCH",
+          "checked_at_hk": "2026-12-22 21:18 HKT"
+        }
       },
       {
         "ticker": "MKSI",
@@ -28293,13 +27301,13 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 34.9,
-          "expected_move_1w_pct": 4.9,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": null,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): 1W預期±4.9%(IV35%)"
+        "options_summary": "期權(01-15): 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "MU",
@@ -29872,24 +28880,6 @@
         "near_sma20": true,
         "badge_text": "US趨勢+RS63 | VCP波動收縮 · RS +46.22%",
         "raw_four_gate_score": 5.5,
-        "earnings_days": 58,
-        "options_intel": {
-          "spot": 170.12,
-          "expiry": "2027-01-08",
-          "dte": 17,
-          "call_wall": null,
-          "call_wall_oi": null,
-          "call_wall_pct": null,
-          "put_wall": null,
-          "put_wall_oi": null,
-          "put_wall_pct": null,
-          "atm_iv_pct": 32.5,
-          "expected_move_1w_pct": 4.6,
-          "near_pc_oi_ratio": null,
-          "cw_tight_tag": "",
-          "iv_risk_tag": ""
-        },
-        "options_summary": "期權(01-08): 1W預期±4.6%(IV32%)",
         "news_vetting": {
           "status": "WARN",
           "badge": "⚠️ 須留意(減持)",
@@ -33577,13 +32567,13 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 72.4,
-          "expected_move_1w_pct": 10.2,
-          "near_pc_oi_ratio": 0.29,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 0.3,
           "cw_tight_tag": "",
-          "iv_risk_tag": "⚠️高波幅(1W±10.2%)"
+          "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$40(+3.3%,OI4k) | 1W預期±10.2%(IV72%) [⚠️高波幅(1W±10.2%)]"
+        "options_summary": "期權(01-15): Call牆$40(+3.3%,OI4k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "ALKS",
@@ -34119,13 +33109,13 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 53.5,
-          "expected_move_1w_pct": 7.5,
+          "atm_iv_pct": 9.4,
+          "expected_move_1w_pct": 1.3,
           "near_pc_oi_ratio": null,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): 1W預期±7.5%(IV54%)"
+        "options_summary": "期權(01-15): 1W預期±1.3%(IV9%)"
       },
       {
         "ticker": "S",
@@ -38332,13 +37322,21 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 16.1,
-          "expected_move_1w_pct": 2.3,
-          "near_pc_oi_ratio": 1.03,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 1.09,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): 1W預期±2.3%(IV16%)"
+        "options_summary": "期權(01-08): 1W預期±0.9%(IV6%)",
+        "news_vetting": {
+          "status": "WARN",
+          "badge": "⚠️ 新聞須留意",
+          "summary": "巴菲特辭世由阿貝爾接棒，加州訴子公司油價操縱。",
+          "reason_tag": "LEGAL",
+          "source": "GEMINI_SEARCH",
+          "checked_at_hk": "2026-12-22 21:18 HKT"
+        }
       },
       {
         "ticker": "YOU",
@@ -38874,20 +37872,20 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 56.4,
-          "expected_move_1w_pct": 7.9,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.29,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$64.8(+13.4%,OI1k) | 1W預期±7.9%(IV56%)",
+        "options_summary": "期權(01-15): Call牆$64.8(+13.4%,OI1k) | 1W預期±0.9%(IV6%)",
         "news_vetting": {
           "status": "WARN",
           "badge": "⚠️ 須留意(減持)",
-          "summary": "CEO於12月上旬減持約2520萬美元股份並清倉直接持股",
+          "summary": "CEO於12月非預定減持約2524萬美元並清空直接持股。",
           "reason_tag": "INSIDER_SELL",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 11:37 HKT"
+          "checked_at_hk": "2026-12-22 21:18 HKT"
         }
       },
       {
@@ -39418,26 +38416,26 @@
           "spot": 275.0,
           "expiry": "2027-01-15",
           "dte": 24,
-          "call_wall": null,
-          "call_wall_oi": null,
-          "call_wall_pct": null,
+          "call_wall": 280.0,
+          "call_wall_oi": 510,
+          "call_wall_pct": 1.8,
           "put_wall": 260.0,
           "put_wall_oi": 1508,
           "put_wall_pct": -5.5,
-          "atm_iv_pct": 52.6,
-          "expected_move_1w_pct": 7.4,
-          "near_pc_oi_ratio": 3.55,
-          "cw_tight_tag": "",
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 3.39,
+          "cw_tight_tag": "🧱近Call牆(+1.8%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Put牆$260(-5.5%,OI2k) | 1W預期±7.4%(IV53%)",
+        "options_summary": "期權(01-15): Call牆$280(+1.8%,OI510) | Put牆$260(-5.5%,OI2k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+1.8%)]",
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "無重大利空；iDose TR獲醫保覆蓋，重申財測且多家大行上調目標價",
+          "summary": "iDose TR獲醫保覆蓋定案，大行上調目標價並重申指引。",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 11:37 HKT"
+          "checked_at_hk": "2026-12-22 21:18 HKT"
         }
       },
       {
@@ -39974,13 +38972,13 @@
           "put_wall": 50.0,
           "put_wall_oi": 1076,
           "put_wall_pct": -4.7,
-          "atm_iv_pct": 58.4,
-          "expected_move_1w_pct": 8.2,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.36,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$60(+14.3%,OI3k) | Put牆$50(-4.7%,OI1k) | 1W預期±8.2%(IV58%)"
+        "options_summary": "期權(01-15): Call牆$60(+14.3%,OI3k) | Put牆$50(-4.7%,OI1k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "APH",
@@ -40516,13 +39514,13 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 44.8,
-          "expected_move_1w_pct": 6.3,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": null,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): 1W預期±6.3%(IV45%)"
+        "options_summary": "期權(01-08): 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "META",
@@ -51005,6 +50003,530 @@
         "raw_four_gate_score": 3.5
       },
       {
+        "ticker": "GOOGN",
+        "name": "Alphabet Inc. - Depositary Shares representing a 1/20th Interest in a Share of Series B Mandatory Convertible Preferred Stock",
+        "market": "US",
+        "timeframe": "1d",
+        "close": 42.72,
+        "chg_pct": 1.96,
+        "total_score": 3.5,
+        "prev_score": 7.0,
+        "score_diff": -3.5,
+        "compare_unit": "較上日",
+        "session_badge": "已收市確認",
+        "rvol": 1.13,
+        "rr_ratio": 0.71,
+        "fakeout_status": "量比 1.13x (已收市)",
+        "fakeout_cls": "vol-neutral",
+        "style_label": "觀察名單",
+        "style_badge": "badge-watch",
+        "boll_score": 2.0,
+        "macd_score": 1.0,
+        "kdj_score": 0.0,
+        "rsi_score": 0.5,
+        "boll_max": 2,
+        "macd_max": 3,
+        "kdj_max": 3,
+        "rsi_max": 2,
+        "boll_tag": "企穩中軌強勢區",
+        "macd_tag": "零軸下超賣反彈",
+        "kdj_tag": "高位超買或死叉",
+        "rsi_tag": "氣力偏弱觀察",
+        "boll_mid": 41.43,
+        "boll_up": 43.64,
+        "boll_low": 39.21,
+        "res1_price": 43.64,
+        "res1_label": "BOLL上軌",
+        "res1_pct": 2.2,
+        "res2_price": 50.04,
+        "res2_label": "60日波段頂",
+        "res2_pct": 17.1,
+        "sup1_price": 41.43,
+        "sup1_label": "BOLL中軌",
+        "sup1_pct": -3.0,
+        "sup2_price": 39.1,
+        "sup2_label": "30日心理底",
+        "sup2_pct": -8.5,
+        "dif": -0.448,
+        "dea": -0.695,
+        "macd_hist": 0.4935,
+        "prev_macd_hist": 0.2545,
+        "k": 62.8,
+        "d": 45.3,
+        "j": 97.9,
+        "rsi1": 71.7,
+        "atr14_pct": 2.26,
+        "atr_risk_parity": {
+          "atr14_pct": 2.26,
+          "stop_pct": 5.7,
+          "stop_px": 40.31,
+          "tp_pct": 12.1,
+          "tp_px": 47.89,
+          "size_mult": 1.24
+        },
+        "divergence": "無明顯背離",
+        "summary_comment": "【觀察名單｜總分 3.5/10（較上日 7.0/10）】【🇺🇸 美股波段觀察】目前未完全符合中長線領頭羊條件（近 3 個月大市強弱數據不足），主要按四關短線指標評估；現價處於 20 日平均線附近整固，宜等成交量放大並企穩阻力位先確認跟進。【⚠️ 賺蝕空間提醒】現價貼近第一阻力 43.64，潛在賺蝕比僅 1 : 0.7，宜等回落靠近 20 日線或放量突破後再部署。 【已收市確認】日線已正式定型（量比 1.13x），指標無盤中變動風險。 1. BOLL：現價 42.72 企穩喺布林中軌 (41.43) 之上，處於強勢賽道，上方阻力留意上軌 43.64。 2. MACD：DIF (-0.45) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (62.8) / J (97.9) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 71.7，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 43.64（BOLL上軌，+2.2%）及前頂 50.04（+17.1%）；下行心理防守位留意 41.43（BOLL中軌，-3.0%）及近期低位 39.10（-8.5%）（⚠️ 潛在賺蝕比約 1 : 0.7，距離上方阻力較近，慎防高追撞頂）。",
+        "chart_bars": [
+          [
+            "2026-10-19",
+            48.64,
+            48.78,
+            48.38,
+            48.47,
+            48.787,
+            49.699,
+            47.875
+          ],
+          [
+            "2026-10-20",
+            48.54,
+            48.57,
+            47.96,
+            48.18,
+            48.735,
+            49.659,
+            47.81
+          ],
+          [
+            "2026-10-21",
+            48.0,
+            48.17,
+            47.13,
+            47.46,
+            48.708,
+            49.741,
+            47.674
+          ],
+          [
+            "2026-10-22",
+            47.0,
+            47.14,
+            46.23,
+            46.49,
+            48.613,
+            50.025,
+            47.201
+          ],
+          [
+            "2026-10-23",
+            46.2,
+            46.59,
+            46.13,
+            46.18,
+            48.489,
+            50.254,
+            46.723
+          ],
+          [
+            "2026-10-26",
+            46.31,
+            46.33,
+            45.69,
+            45.8,
+            48.351,
+            50.468,
+            46.233
+          ],
+          [
+            "2026-10-27",
+            45.92,
+            46.36,
+            45.72,
+            46.16,
+            48.24,
+            50.563,
+            45.917
+          ],
+          [
+            "2026-10-28",
+            46.46,
+            46.7,
+            46.3,
+            46.62,
+            48.147,
+            50.57,
+            45.723
+          ],
+          [
+            "2026-10-29",
+            42.97,
+            43.01,
+            42.25,
+            42.53,
+            47.868,
+            51.314,
+            44.423
+          ],
+          [
+            "2026-10-30",
+            41.61,
+            41.68,
+            41.06,
+            41.39,
+            47.508,
+            51.941,
+            43.076
+          ],
+          [
+            "2026-11-02",
+            41.95,
+            42.02,
+            41.23,
+            41.25,
+            47.128,
+            52.28,
+            41.977
+          ],
+          [
+            "2026-11-03",
+            41.5,
+            41.52,
+            41.08,
+            41.17,
+            46.733,
+            52.414,
+            41.053
+          ],
+          [
+            "2026-11-04",
+            41.82,
+            42.96,
+            41.62,
+            42.16,
+            46.373,
+            52.251,
+            40.496
+          ],
+          [
+            "2026-11-05",
+            42.68,
+            42.9,
+            41.05,
+            41.62,
+            46.001,
+            52.09,
+            39.913
+          ],
+          [
+            "2026-11-06",
+            41.84,
+            42.34,
+            41.82,
+            41.86,
+            45.624,
+            51.756,
+            39.492
+          ],
+          [
+            "2026-11-09",
+            42.47,
+            42.91,
+            42.0,
+            42.0,
+            45.247,
+            51.299,
+            39.196
+          ],
+          [
+            "2026-11-10",
+            42.27,
+            42.74,
+            41.72,
+            41.92,
+            44.875,
+            50.781,
+            38.969
+          ],
+          [
+            "2026-11-11",
+            42.11,
+            42.8,
+            42.03,
+            42.61,
+            44.564,
+            50.257,
+            38.872
+          ],
+          [
+            "2026-11-12",
+            42.57,
+            43.49,
+            42.57,
+            43.18,
+            44.264,
+            49.572,
+            38.957
+          ],
+          [
+            "2026-11-13",
+            43.74,
+            43.76,
+            42.57,
+            42.87,
+            43.996,
+            49.007,
+            38.985
+          ],
+          [
+            "2026-11-16",
+            42.65,
+            42.65,
+            41.49,
+            41.56,
+            43.65,
+            48.321,
+            38.98
+          ],
+          [
+            "2026-11-17",
+            41.57,
+            41.57,
+            41.08,
+            41.18,
+            43.3,
+            47.595,
+            39.006
+          ],
+          [
+            "2026-11-18",
+            41.45,
+            41.64,
+            41.09,
+            41.44,
+            42.999,
+            46.912,
+            39.087
+          ],
+          [
+            "2026-11-19",
+            42.72,
+            42.72,
+            40.51,
+            40.59,
+            42.704,
+            46.404,
+            39.005
+          ],
+          [
+            "2026-11-20",
+            40.8,
+            41.5,
+            39.56,
+            39.73,
+            42.382,
+            45.935,
+            38.829
+          ],
+          [
+            "2026-11-23",
+            41.78,
+            41.78,
+            40.71,
+            41.38,
+            42.161,
+            45.369,
+            38.953
+          ],
+          [
+            "2026-11-24",
+            41.44,
+            41.44,
+            40.88,
+            41.24,
+            41.915,
+            44.565,
+            39.265
+          ],
+          [
+            "2026-11-25",
+            39.89,
+            40.69,
+            39.5,
+            40.63,
+            41.615,
+            43.217,
+            40.014
+          ],
+          [
+            "2026-11-27",
+            41.22,
+            41.22,
+            40.34,
+            40.82,
+            41.53,
+            43.11,
+            39.95
+          ],
+          [
+            "2026-11-30",
+            41.11,
+            42.94,
+            41.11,
+            42.84,
+            41.602,
+            43.28,
+            39.925
+          ],
+          [
+            "2026-12-01",
+            42.8,
+            43.43,
+            42.8,
+            43.4,
+            41.71,
+            43.551,
+            39.869
+          ],
+          [
+            "2026-12-02",
+            43.16,
+            43.35,
+            42.4,
+            42.63,
+            41.783,
+            43.648,
+            39.918
+          ],
+          [
+            "2026-12-03",
+            42.3,
+            42.59,
+            42.26,
+            42.52,
+            41.801,
+            43.687,
+            39.915
+          ],
+          [
+            "2026-12-04",
+            42.37,
+            42.75,
+            41.66,
+            41.9,
+            41.815,
+            43.7,
+            39.93
+          ],
+          [
+            "2026-12-07",
+            42.35,
+            42.51,
+            42.05,
+            42.13,
+            41.829,
+            43.718,
+            39.939
+          ],
+          [
+            "2026-12-08",
+            42.46,
+            42.46,
+            41.7,
+            41.8,
+            41.819,
+            43.706,
+            39.931
+          ],
+          [
+            "2026-12-09",
+            41.87,
+            41.94,
+            41.14,
+            41.63,
+            41.804,
+            43.693,
+            39.915
+          ],
+          [
+            "2026-12-10",
+            41.06,
+            41.52,
+            40.26,
+            40.37,
+            41.692,
+            43.641,
+            39.743
+          ],
+          [
+            "2026-12-11",
+            40.0,
+            40.49,
+            39.51,
+            39.97,
+            41.532,
+            43.493,
+            39.57
+          ],
+          [
+            "2026-12-14",
+            40.09,
+            40.74,
+            39.9,
+            39.92,
+            41.384,
+            43.364,
+            39.404
+          ],
+          [
+            "2026-12-15",
+            39.87,
+            40.16,
+            39.44,
+            39.44,
+            41.278,
+            43.429,
+            39.127
+          ],
+          [
+            "2026-12-16",
+            39.57,
+            39.86,
+            39.1,
+            39.8,
+            41.209,
+            43.454,
+            38.964
+          ],
+          [
+            "2026-12-17",
+            40.45,
+            41.8,
+            40.31,
+            41.5,
+            41.212,
+            43.459,
+            38.965
+          ],
+          [
+            "2026-12-18",
+            41.89,
+            41.99,
+            41.14,
+            41.9,
+            41.278,
+            43.524,
+            39.031
+          ],
+          [
+            "2026-12-21",
+            43.0,
+            43.28,
+            42.5,
+            42.72,
+            41.427,
+            43.64,
+            39.214
+          ]
+        ],
+        "trend_ok": false,
+        "rs_value": null,
+        "rs_line_near_high": false,
+        "vcp_tight": false,
+        "near_sma20": false,
+        "badge_text": "",
+        "raw_four_gate_score": 3.5
+      },
+      {
         "ticker": "GOOGL",
         "name": "Alphabet Inc.",
         "market": "US",
@@ -52048,530 +51570,6 @@
         "rs_value": -12.3,
         "rs_line_near_high": false,
         "vcp_tight": true,
-        "near_sma20": false,
-        "badge_text": "",
-        "raw_four_gate_score": 3.5
-      },
-      {
-        "ticker": "GOOGN",
-        "name": "Alphabet Inc. - Depositary Shares representing a 1/20th Interest in a Share of Series B Mandatory Convertible Preferred Stock",
-        "market": "US",
-        "timeframe": "1d",
-        "close": 42.72,
-        "chg_pct": 1.96,
-        "total_score": 3.5,
-        "prev_score": 7.0,
-        "score_diff": -3.5,
-        "compare_unit": "較上日",
-        "session_badge": "已收市確認",
-        "rvol": 1.13,
-        "rr_ratio": 0.71,
-        "fakeout_status": "量比 1.13x (已收市)",
-        "fakeout_cls": "vol-neutral",
-        "style_label": "觀察名單",
-        "style_badge": "badge-watch",
-        "boll_score": 2.0,
-        "macd_score": 1.0,
-        "kdj_score": 0.0,
-        "rsi_score": 0.5,
-        "boll_max": 2,
-        "macd_max": 3,
-        "kdj_max": 3,
-        "rsi_max": 2,
-        "boll_tag": "企穩中軌強勢區",
-        "macd_tag": "零軸下超賣反彈",
-        "kdj_tag": "高位超買或死叉",
-        "rsi_tag": "氣力偏弱觀察",
-        "boll_mid": 41.43,
-        "boll_up": 43.64,
-        "boll_low": 39.21,
-        "res1_price": 43.64,
-        "res1_label": "BOLL上軌",
-        "res1_pct": 2.2,
-        "res2_price": 50.04,
-        "res2_label": "60日波段頂",
-        "res2_pct": 17.1,
-        "sup1_price": 41.43,
-        "sup1_label": "BOLL中軌",
-        "sup1_pct": -3.0,
-        "sup2_price": 39.1,
-        "sup2_label": "30日心理底",
-        "sup2_pct": -8.5,
-        "dif": -0.448,
-        "dea": -0.695,
-        "macd_hist": 0.4935,
-        "prev_macd_hist": 0.2545,
-        "k": 62.8,
-        "d": 45.3,
-        "j": 97.9,
-        "rsi1": 71.7,
-        "atr14_pct": 2.26,
-        "atr_risk_parity": {
-          "atr14_pct": 2.26,
-          "stop_pct": 5.7,
-          "stop_px": 40.31,
-          "tp_pct": 12.1,
-          "tp_px": 47.89,
-          "size_mult": 1.24
-        },
-        "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 3.5/10（較上日 7.0/10）】【🇺🇸 美股波段觀察】目前未完全符合中長線領頭羊條件（近 3 個月大市強弱數據不足），主要按四關短線指標評估；現價處於 20 日平均線附近整固，宜等成交量放大並企穩阻力位先確認跟進。【⚠️ 賺蝕空間提醒】現價貼近第一阻力 43.64，潛在賺蝕比僅 1 : 0.7，宜等回落靠近 20 日線或放量突破後再部署。 【已收市確認】日線已正式定型（量比 1.13x），指標無盤中變動風險。 1. BOLL：現價 42.72 企穩喺布林中軌 (41.43) 之上，處於強勢賽道，上方阻力留意上軌 43.64。 2. MACD：DIF (-0.45) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (62.8) / J (97.9) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 71.7，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 43.64（BOLL上軌，+2.2%）及前頂 50.04（+17.1%）；下行心理防守位留意 41.43（BOLL中軌，-3.0%）及近期低位 39.10（-8.5%）（⚠️ 潛在賺蝕比約 1 : 0.7，距離上方阻力較近，慎防高追撞頂）。",
-        "chart_bars": [
-          [
-            "2026-10-19",
-            48.64,
-            48.78,
-            48.38,
-            48.47,
-            48.787,
-            49.699,
-            47.875
-          ],
-          [
-            "2026-10-20",
-            48.54,
-            48.57,
-            47.96,
-            48.18,
-            48.735,
-            49.659,
-            47.81
-          ],
-          [
-            "2026-10-21",
-            48.0,
-            48.17,
-            47.13,
-            47.46,
-            48.708,
-            49.741,
-            47.674
-          ],
-          [
-            "2026-10-22",
-            47.0,
-            47.14,
-            46.23,
-            46.49,
-            48.613,
-            50.025,
-            47.201
-          ],
-          [
-            "2026-10-23",
-            46.2,
-            46.59,
-            46.13,
-            46.18,
-            48.489,
-            50.254,
-            46.723
-          ],
-          [
-            "2026-10-26",
-            46.31,
-            46.33,
-            45.69,
-            45.8,
-            48.351,
-            50.468,
-            46.233
-          ],
-          [
-            "2026-10-27",
-            45.92,
-            46.36,
-            45.72,
-            46.16,
-            48.24,
-            50.563,
-            45.917
-          ],
-          [
-            "2026-10-28",
-            46.46,
-            46.7,
-            46.3,
-            46.62,
-            48.147,
-            50.57,
-            45.723
-          ],
-          [
-            "2026-10-29",
-            42.97,
-            43.01,
-            42.25,
-            42.53,
-            47.868,
-            51.314,
-            44.423
-          ],
-          [
-            "2026-10-30",
-            41.61,
-            41.68,
-            41.06,
-            41.39,
-            47.508,
-            51.941,
-            43.076
-          ],
-          [
-            "2026-11-02",
-            41.95,
-            42.02,
-            41.23,
-            41.25,
-            47.128,
-            52.28,
-            41.977
-          ],
-          [
-            "2026-11-03",
-            41.5,
-            41.52,
-            41.08,
-            41.17,
-            46.733,
-            52.414,
-            41.053
-          ],
-          [
-            "2026-11-04",
-            41.82,
-            42.96,
-            41.62,
-            42.16,
-            46.373,
-            52.251,
-            40.496
-          ],
-          [
-            "2026-11-05",
-            42.68,
-            42.9,
-            41.05,
-            41.62,
-            46.001,
-            52.09,
-            39.913
-          ],
-          [
-            "2026-11-06",
-            41.84,
-            42.34,
-            41.82,
-            41.86,
-            45.624,
-            51.756,
-            39.492
-          ],
-          [
-            "2026-11-09",
-            42.47,
-            42.91,
-            42.0,
-            42.0,
-            45.247,
-            51.299,
-            39.196
-          ],
-          [
-            "2026-11-10",
-            42.27,
-            42.74,
-            41.72,
-            41.92,
-            44.875,
-            50.781,
-            38.969
-          ],
-          [
-            "2026-11-11",
-            42.11,
-            42.8,
-            42.03,
-            42.61,
-            44.564,
-            50.257,
-            38.872
-          ],
-          [
-            "2026-11-12",
-            42.57,
-            43.49,
-            42.57,
-            43.18,
-            44.264,
-            49.572,
-            38.957
-          ],
-          [
-            "2026-11-13",
-            43.74,
-            43.76,
-            42.57,
-            42.87,
-            43.996,
-            49.007,
-            38.985
-          ],
-          [
-            "2026-11-16",
-            42.65,
-            42.65,
-            41.49,
-            41.56,
-            43.65,
-            48.321,
-            38.98
-          ],
-          [
-            "2026-11-17",
-            41.57,
-            41.57,
-            41.08,
-            41.18,
-            43.3,
-            47.595,
-            39.006
-          ],
-          [
-            "2026-11-18",
-            41.45,
-            41.64,
-            41.09,
-            41.44,
-            42.999,
-            46.912,
-            39.087
-          ],
-          [
-            "2026-11-19",
-            42.72,
-            42.72,
-            40.51,
-            40.59,
-            42.704,
-            46.404,
-            39.005
-          ],
-          [
-            "2026-11-20",
-            40.8,
-            41.5,
-            39.56,
-            39.73,
-            42.382,
-            45.935,
-            38.829
-          ],
-          [
-            "2026-11-23",
-            41.78,
-            41.78,
-            40.71,
-            41.38,
-            42.161,
-            45.369,
-            38.953
-          ],
-          [
-            "2026-11-24",
-            41.44,
-            41.44,
-            40.88,
-            41.24,
-            41.915,
-            44.565,
-            39.265
-          ],
-          [
-            "2026-11-25",
-            39.89,
-            40.69,
-            39.5,
-            40.63,
-            41.615,
-            43.217,
-            40.014
-          ],
-          [
-            "2026-11-27",
-            41.22,
-            41.22,
-            40.34,
-            40.82,
-            41.53,
-            43.11,
-            39.95
-          ],
-          [
-            "2026-11-30",
-            41.11,
-            42.94,
-            41.11,
-            42.84,
-            41.602,
-            43.28,
-            39.925
-          ],
-          [
-            "2026-12-01",
-            42.8,
-            43.43,
-            42.8,
-            43.4,
-            41.71,
-            43.551,
-            39.869
-          ],
-          [
-            "2026-12-02",
-            43.16,
-            43.35,
-            42.4,
-            42.63,
-            41.783,
-            43.648,
-            39.918
-          ],
-          [
-            "2026-12-03",
-            42.3,
-            42.59,
-            42.26,
-            42.52,
-            41.801,
-            43.687,
-            39.915
-          ],
-          [
-            "2026-12-04",
-            42.37,
-            42.75,
-            41.66,
-            41.9,
-            41.815,
-            43.7,
-            39.93
-          ],
-          [
-            "2026-12-07",
-            42.35,
-            42.51,
-            42.05,
-            42.13,
-            41.829,
-            43.718,
-            39.939
-          ],
-          [
-            "2026-12-08",
-            42.46,
-            42.46,
-            41.7,
-            41.8,
-            41.819,
-            43.706,
-            39.931
-          ],
-          [
-            "2026-12-09",
-            41.87,
-            41.94,
-            41.14,
-            41.63,
-            41.804,
-            43.693,
-            39.915
-          ],
-          [
-            "2026-12-10",
-            41.06,
-            41.52,
-            40.26,
-            40.37,
-            41.692,
-            43.641,
-            39.743
-          ],
-          [
-            "2026-12-11",
-            40.0,
-            40.49,
-            39.51,
-            39.97,
-            41.532,
-            43.493,
-            39.57
-          ],
-          [
-            "2026-12-14",
-            40.09,
-            40.74,
-            39.9,
-            39.92,
-            41.384,
-            43.364,
-            39.404
-          ],
-          [
-            "2026-12-15",
-            39.87,
-            40.16,
-            39.44,
-            39.44,
-            41.278,
-            43.429,
-            39.127
-          ],
-          [
-            "2026-12-16",
-            39.57,
-            39.86,
-            39.1,
-            39.8,
-            41.209,
-            43.454,
-            38.964
-          ],
-          [
-            "2026-12-17",
-            40.45,
-            41.8,
-            40.31,
-            41.5,
-            41.212,
-            43.459,
-            38.965
-          ],
-          [
-            "2026-12-18",
-            41.89,
-            41.99,
-            41.14,
-            41.9,
-            41.278,
-            43.524,
-            39.031
-          ],
-          [
-            "2026-12-21",
-            43.0,
-            43.28,
-            42.5,
-            42.72,
-            41.427,
-            43.64,
-            39.214
-          ]
-        ],
-        "trend_ok": false,
-        "rs_value": null,
-        "rs_line_near_high": false,
-        "vcp_tight": false,
         "near_sma20": false,
         "badge_text": "",
         "raw_four_gate_score": 3.5
@@ -56253,13 +55251,13 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 47.8,
-          "expected_move_1w_pct": 6.7,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 1.1,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): 1W預期±6.7%(IV48%)"
+        "options_summary": "期權(01-08): 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "SMCI",
@@ -56791,16 +55789,16 @@
           "call_wall": 30.0,
           "call_wall_oi": 642,
           "call_wall_pct": 13.4,
-          "put_wall": null,
-          "put_wall_oi": null,
-          "put_wall_pct": null,
-          "atm_iv_pct": 60.4,
-          "expected_move_1w_pct": 8.5,
-          "near_pc_oi_ratio": 0.49,
+          "put_wall": 25.0,
+          "put_wall_oi": 651,
+          "put_wall_pct": -5.5,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 0.67,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): Call牆$30(+13.4%,OI642) | 1W預期±8.5%(IV60%)"
+        "options_summary": "期權(01-08): Call牆$30(+13.4%,OI642) | Put牆$25(-5.5%,OI651) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "DAL",
@@ -57330,18 +56328,18 @@
           "expiry": "2027-01-08",
           "dte": 17,
           "call_wall": 90.0,
-          "call_wall_oi": 1641,
+          "call_wall_oi": 1652,
           "call_wall_pct": 9.5,
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 36.6,
-          "expected_move_1w_pct": 5.2,
-          "near_pc_oi_ratio": 0.6,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 0.62,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-08): Call牆$90(+9.5%,OI2k) | 1W預期±5.2%(IV37%)"
+        "options_summary": "期權(01-08): Call牆$90(+9.5%,OI2k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "KNSA",
@@ -57877,13 +56875,21 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 55.1,
-          "expected_move_1w_pct": 7.8,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.22,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$120(+15.7%,OI851) | 1W預期±7.8%(IV55%)"
+        "options_summary": "期權(01-15): Call牆$120(+15.7%,OI851) | 1W預期±0.9%(IV6%)",
+        "news_vetting": {
+          "status": "WARN",
+          "badge": "⚠️ 須留意(財報)",
+          "summary": "引進新藥付約6870萬美元初期款並上調研發開支指引。",
+          "reason_tag": "EARNINGS",
+          "source": "GEMINI_SEARCH",
+          "checked_at_hk": "2026-12-22 21:18 HKT"
+        }
       },
       {
         "ticker": "RPRX",
@@ -59470,13 +58476,13 @@
           "put_wall": 110.0,
           "put_wall_oi": 2685,
           "put_wall_pct": -6.2,
-          "atm_iv_pct": 64.6,
-          "expected_move_1w_pct": 9.1,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.74,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$130(+10.8%,OI2k) | Put牆$110(-6.2%,OI3k) | 1W預期±9.1%(IV65%)",
+        "options_summary": "期權(01-15): Call牆$130(+10.8%,OI2k) | Put牆$110(-6.2%,OI3k) | 1W預期±0.9%(IV6%)",
         "news_vetting": {
           "status": "RED",
           "badge": "🚨 排雷紅牌(配股)",
@@ -59489,7 +58495,7 @@
     ]
   },
   "HK": {
-    "updated_at": "2026-12-22 16:56 HKT",
+    "updated_at": "2026-12-22 21:17 HKT",
     "items": [
       {
         "ticker": "0300.HK",
@@ -67807,525 +66813,6 @@
         "vcp_tight": false,
         "near_sma20": false,
         "badge_text": "HK中趨勢+RS20 · RS +20.84%",
-        "hk_early_breakout": false,
-        "hk_overheated_leader": false,
-        "raw_four_gate_score": 5.0
-      },
-      {
-        "ticker": "2382.HK",
-        "name": "舜宇光學科技",
-        "market": "HK",
-        "timeframe": "1d",
-        "close": 67.85,
-        "chg_pct": 0.07,
-        "total_score": 5.5,
-        "prev_score": 5.0,
-        "score_diff": 0.5,
-        "compare_unit": "較上日",
-        "session_badge": "已收市確認",
-        "rvol": 0.72,
-        "rr_ratio": 0.53,
-        "fakeout_status": "量比 0.72x (已收市)",
-        "fakeout_cls": "vol-neutral",
-        "style_label": "寬鬆機會波段",
-        "style_badge": "badge-opp",
-        "boll_score": 2.0,
-        "macd_score": 3.0,
-        "kdj_score": 0.0,
-        "rsi_score": 0.0,
-        "boll_max": 2,
-        "macd_max": 3,
-        "kdj_max": 3,
-        "rsi_max": 2,
-        "boll_tag": "企穩中軌強勢區",
-        "macd_tag": "零軸上多頭確認",
-        "kdj_tag": "高位超買或死叉",
-        "rsi_tag": "過熱或頂背離風險",
-        "boll_mid": 64.77,
-        "boll_up": 69.49,
-        "boll_low": 60.05,
-        "res1_price": 69.49,
-        "res1_label": "BOLL上軌",
-        "res1_pct": 2.4,
-        "res2_price": 69.49,
-        "res2_label": "通道延伸頂",
-        "res2_pct": 2.4,
-        "sup1_price": 64.77,
-        "sup1_label": "BOLL中軌",
-        "sup1_pct": -4.5,
-        "sup2_price": 56.75,
-        "sup2_label": "30日心理底",
-        "sup2_pct": -16.4,
-        "dif": 0.904,
-        "dea": 0.473,
-        "macd_hist": 0.8627,
-        "prev_macd_hist": 0.756,
-        "k": 80.6,
-        "d": 69.4,
-        "j": 103.0,
-        "rsi1": 76.3,
-        "atr14_pct": 3.18,
-        "atr_risk_parity": null,
-        "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +8.9%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 62.42）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 69.49 空間有限，潛在賺蝕比僅 1 : 0.5，切忌高追。 【已收市確認】日線已正式定型（量比 0.72x），指標無盤中變動風險。 1. BOLL：現價 67.85 企穩喺布林中軌 (64.77) 之上，處於強勢賽道，上方阻力留意上軌 69.49。 2. MACD：DIF (0.90) 與 DEA (0.47) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (80.6) / J (103.0) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 76.3（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 69.49（BOLL上軌，+2.4%）及前頂 69.49（+2.4%）；下行心理防守位留意 64.77（BOLL中軌，-4.5%）及近期低位 56.75（-16.4%）（⚠️ 潛在賺蝕比約 1 : 0.5，距離上方阻力較近，慎防高追撞頂）。",
-        "chart_bars": [
-          [
-            "2026-10-21",
-            61.5,
-            63.0,
-            60.6,
-            61.6,
-            61.875,
-            67.364,
-            56.386
-          ],
-          [
-            "2026-10-22",
-            61.6,
-            61.95,
-            59.8,
-            60.15,
-            61.527,
-            66.506,
-            56.549
-          ],
-          [
-            "2026-10-23",
-            59.95,
-            63.65,
-            59.05,
-            63.15,
-            61.435,
-            66.217,
-            56.653
-          ],
-          [
-            "2026-10-26",
-            63.8,
-            63.8,
-            62.0,
-            62.95,
-            61.323,
-            65.844,
-            56.801
-          ],
-          [
-            "2026-10-27",
-            63.85,
-            64.8,
-            62.75,
-            63.35,
-            61.245,
-            65.567,
-            56.923
-          ],
-          [
-            "2026-10-28",
-            63.5,
-            66.9,
-            63.0,
-            65.8,
-            61.42,
-            66.162,
-            56.678
-          ],
-          [
-            "2026-10-29",
-            65.6,
-            66.15,
-            63.8,
-            64.05,
-            61.488,
-            66.337,
-            56.638
-          ],
-          [
-            "2026-10-30",
-            64.05,
-            64.55,
-            62.6,
-            63.3,
-            61.485,
-            66.331,
-            56.639
-          ],
-          [
-            "2026-11-02",
-            63.3,
-            64.7,
-            61.55,
-            63.55,
-            61.56,
-            66.484,
-            56.636
-          ],
-          [
-            "2026-11-03",
-            62.95,
-            63.75,
-            61.5,
-            62.05,
-            61.565,
-            66.491,
-            56.639
-          ],
-          [
-            "2026-11-04",
-            62.05,
-            63.95,
-            61.35,
-            63.8,
-            61.55,
-            66.447,
-            56.653
-          ],
-          [
-            "2026-11-05",
-            64.1,
-            66.4,
-            63.85,
-            65.7,
-            61.582,
-            66.58,
-            56.585
-          ],
-          [
-            "2026-11-06",
-            63.8,
-            65.3,
-            62.9,
-            64.05,
-            61.783,
-            66.838,
-            56.727
-          ],
-          [
-            "2026-11-09",
-            64.05,
-            65.2,
-            62.65,
-            63.0,
-            61.908,
-            66.954,
-            56.861
-          ],
-          [
-            "2026-11-10",
-            63.8,
-            66.7,
-            63.8,
-            66.65,
-            62.3,
-            67.536,
-            57.064
-          ],
-          [
-            "2026-11-11",
-            65.55,
-            67.4,
-            64.9,
-            65.9,
-            62.653,
-            67.861,
-            57.444
-          ],
-          [
-            "2026-11-12",
-            65.9,
-            66.4,
-            63.8,
-            64.3,
-            62.925,
-            67.873,
-            57.977
-          ],
-          [
-            "2026-11-13",
-            64.3,
-            66.85,
-            63.8,
-            65.85,
-            63.36,
-            67.692,
-            59.028
-          ],
-          [
-            "2026-11-16",
-            65.7,
-            65.7,
-            63.2,
-            63.65,
-            63.658,
-            67.125,
-            60.19
-          ],
-          [
-            "2026-11-17",
-            63.0,
-            63.0,
-            60.5,
-            62.0,
-            63.743,
-            66.95,
-            60.535
-          ],
-          [
-            "2026-11-18",
-            61.55,
-            61.9,
-            60.2,
-            61.2,
-            63.723,
-            66.988,
-            60.457
-          ],
-          [
-            "2026-11-19",
-            60.7,
-            61.0,
-            59.0,
-            60.15,
-            63.723,
-            66.988,
-            60.457
-          ],
-          [
-            "2026-11-20",
-            59.2,
-            59.2,
-            56.75,
-            58.5,
-            63.49,
-            67.469,
-            59.511
-          ],
-          [
-            "2026-11-23",
-            58.5,
-            62.8,
-            57.75,
-            62.45,
-            63.465,
-            67.464,
-            59.466
-          ],
-          [
-            "2026-11-24",
-            63.25,
-            65.95,
-            62.8,
-            63.35,
-            63.465,
-            67.464,
-            59.466
-          ],
-          [
-            "2026-11-25",
-            63.35,
-            64.35,
-            60.7,
-            61.15,
-            63.233,
-            67.202,
-            59.263
-          ],
-          [
-            "2026-11-26",
-            62.3,
-            62.6,
-            60.8,
-            60.85,
-            63.073,
-            67.153,
-            58.992
-          ],
-          [
-            "2026-11-27",
-            60.85,
-            65.15,
-            60.5,
-            64.75,
-            63.145,
-            67.291,
-            58.999
-          ],
-          [
-            "2026-11-30",
-            65.2,
-            69.45,
-            65.05,
-            69.2,
-            63.428,
-            68.343,
-            58.512
-          ],
-          [
-            "2026-12-01",
-            67.2,
-            69.25,
-            67.2,
-            67.8,
-            63.715,
-            68.938,
-            58.492
-          ],
-          [
-            "2026-12-02",
-            67.55,
-            69.4,
-            64.4,
-            65.7,
-            63.81,
-            69.104,
-            58.516
-          ],
-          [
-            "2026-12-03",
-            65.05,
-            66.7,
-            65.05,
-            66.05,
-            63.828,
-            69.149,
-            58.506
-          ],
-          [
-            "2026-12-04",
-            65.2,
-            66.8,
-            63.65,
-            64.85,
-            63.868,
-            69.207,
-            58.528
-          ],
-          [
-            "2026-12-07",
-            64.35,
-            64.7,
-            62.05,
-            62.55,
-            63.845,
-            69.203,
-            58.487
-          ],
-          [
-            "2026-12-08",
-            62.65,
-            63.3,
-            61.4,
-            63.1,
-            63.668,
-            68.875,
-            58.46
-          ],
-          [
-            "2026-12-09",
-            62.7,
-            64.0,
-            61.85,
-            62.25,
-            63.485,
-            68.622,
-            58.348
-          ],
-          [
-            "2026-12-10",
-            62.25,
-            63.4,
-            61.6,
-            62.55,
-            63.397,
-            68.536,
-            58.259
-          ],
-          [
-            "2026-12-11",
-            61.0,
-            62.7,
-            60.65,
-            62.2,
-            63.215,
-            68.25,
-            58.18
-          ],
-          [
-            "2026-12-14",
-            63.5,
-            64.6,
-            63.2,
-            64.15,
-            63.24,
-            68.288,
-            58.192
-          ],
-          [
-            "2026-12-15",
-            63.05,
-            64.15,
-            62.5,
-            64.1,
-            63.345,
-            68.373,
-            58.317
-          ],
-          [
-            "2026-12-16",
-            63.1,
-            66.15,
-            63.05,
-            65.7,
-            63.57,
-            68.597,
-            58.543
-          ],
-          [
-            "2026-12-17",
-            65.2,
-            66.65,
-            65.15,
-            66.1,
-            63.867,
-            68.752,
-            58.983
-          ],
-          [
-            "2026-12-18",
-            66.8,
-            67.8,
-            66.15,
-            66.7,
-            64.277,
-            68.639,
-            59.916
-          ],
-          [
-            "2026-12-21",
-            67.0,
-            68.8,
-            66.9,
-            67.8,
-            64.545,
-            69.079,
-            60.011
-          ],
-          [
-            "2026-12-22",
-            67.6,
-            68.9,
-            66.65,
-            67.85,
-            64.77,
-            69.487,
-            60.053
-          ]
-        ],
-        "trend_ok": true,
-        "rs_value": 8.91,
-        "rs_line_near_high": false,
-        "vcp_tight": true,
-        "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +8.91%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 5.0
@@ -77180,525 +75667,6 @@
         "raw_four_gate_score": 5.0
       },
       {
-        "ticker": "2382.HK",
-        "name": "舜宇光學科技",
-        "market": "HK",
-        "timeframe": "1d",
-        "close": 67.85,
-        "chg_pct": 0.07,
-        "total_score": 5.5,
-        "prev_score": 5.0,
-        "score_diff": 0.5,
-        "compare_unit": "較上日",
-        "session_badge": "已收市確認",
-        "rvol": 0.72,
-        "rr_ratio": 0.53,
-        "fakeout_status": "量比 0.72x (已收市)",
-        "fakeout_cls": "vol-neutral",
-        "style_label": "寬鬆機會波段",
-        "style_badge": "badge-opp",
-        "boll_score": 2.0,
-        "macd_score": 3.0,
-        "kdj_score": 0.0,
-        "rsi_score": 0.0,
-        "boll_max": 2,
-        "macd_max": 3,
-        "kdj_max": 3,
-        "rsi_max": 2,
-        "boll_tag": "企穩中軌強勢區",
-        "macd_tag": "零軸上多頭確認",
-        "kdj_tag": "高位超買或死叉",
-        "rsi_tag": "過熱或頂背離風險",
-        "boll_mid": 64.77,
-        "boll_up": 69.49,
-        "boll_low": 60.05,
-        "res1_price": 69.49,
-        "res1_label": "BOLL上軌",
-        "res1_pct": 2.4,
-        "res2_price": 69.49,
-        "res2_label": "通道延伸頂",
-        "res2_pct": 2.4,
-        "sup1_price": 64.77,
-        "sup1_label": "BOLL中軌",
-        "sup1_pct": -4.5,
-        "sup2_price": 56.75,
-        "sup2_label": "30日心理底",
-        "sup2_pct": -16.4,
-        "dif": 0.904,
-        "dea": 0.473,
-        "macd_hist": 0.8627,
-        "prev_macd_hist": 0.756,
-        "k": 80.6,
-        "d": 69.4,
-        "j": 103.0,
-        "rsi1": 76.3,
-        "atr14_pct": 3.18,
-        "atr_risk_parity": null,
-        "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +8.9%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 62.42）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 69.49 空間有限，潛在賺蝕比僅 1 : 0.5，切忌高追。 【已收市確認】日線已正式定型（量比 0.72x），指標無盤中變動風險。 1. BOLL：現價 67.85 企穩喺布林中軌 (64.77) 之上，處於強勢賽道，上方阻力留意上軌 69.49。 2. MACD：DIF (0.90) 與 DEA (0.47) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (80.6) / J (103.0) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 76.3（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 69.49（BOLL上軌，+2.4%）及前頂 69.49（+2.4%）；下行心理防守位留意 64.77（BOLL中軌，-4.5%）及近期低位 56.75（-16.4%）（⚠️ 潛在賺蝕比約 1 : 0.5，距離上方阻力較近，慎防高追撞頂）。",
-        "chart_bars": [
-          [
-            "2026-10-21",
-            61.5,
-            63.0,
-            60.6,
-            61.6,
-            61.875,
-            67.364,
-            56.386
-          ],
-          [
-            "2026-10-22",
-            61.6,
-            61.95,
-            59.8,
-            60.15,
-            61.527,
-            66.506,
-            56.549
-          ],
-          [
-            "2026-10-23",
-            59.95,
-            63.65,
-            59.05,
-            63.15,
-            61.435,
-            66.217,
-            56.653
-          ],
-          [
-            "2026-10-26",
-            63.8,
-            63.8,
-            62.0,
-            62.95,
-            61.323,
-            65.844,
-            56.801
-          ],
-          [
-            "2026-10-27",
-            63.85,
-            64.8,
-            62.75,
-            63.35,
-            61.245,
-            65.567,
-            56.923
-          ],
-          [
-            "2026-10-28",
-            63.5,
-            66.9,
-            63.0,
-            65.8,
-            61.42,
-            66.162,
-            56.678
-          ],
-          [
-            "2026-10-29",
-            65.6,
-            66.15,
-            63.8,
-            64.05,
-            61.488,
-            66.337,
-            56.638
-          ],
-          [
-            "2026-10-30",
-            64.05,
-            64.55,
-            62.6,
-            63.3,
-            61.485,
-            66.331,
-            56.639
-          ],
-          [
-            "2026-11-02",
-            63.3,
-            64.7,
-            61.55,
-            63.55,
-            61.56,
-            66.484,
-            56.636
-          ],
-          [
-            "2026-11-03",
-            62.95,
-            63.75,
-            61.5,
-            62.05,
-            61.565,
-            66.491,
-            56.639
-          ],
-          [
-            "2026-11-04",
-            62.05,
-            63.95,
-            61.35,
-            63.8,
-            61.55,
-            66.447,
-            56.653
-          ],
-          [
-            "2026-11-05",
-            64.1,
-            66.4,
-            63.85,
-            65.7,
-            61.582,
-            66.58,
-            56.585
-          ],
-          [
-            "2026-11-06",
-            63.8,
-            65.3,
-            62.9,
-            64.05,
-            61.783,
-            66.838,
-            56.727
-          ],
-          [
-            "2026-11-09",
-            64.05,
-            65.2,
-            62.65,
-            63.0,
-            61.908,
-            66.954,
-            56.861
-          ],
-          [
-            "2026-11-10",
-            63.8,
-            66.7,
-            63.8,
-            66.65,
-            62.3,
-            67.536,
-            57.064
-          ],
-          [
-            "2026-11-11",
-            65.55,
-            67.4,
-            64.9,
-            65.9,
-            62.653,
-            67.861,
-            57.444
-          ],
-          [
-            "2026-11-12",
-            65.9,
-            66.4,
-            63.8,
-            64.3,
-            62.925,
-            67.873,
-            57.977
-          ],
-          [
-            "2026-11-13",
-            64.3,
-            66.85,
-            63.8,
-            65.85,
-            63.36,
-            67.692,
-            59.028
-          ],
-          [
-            "2026-11-16",
-            65.7,
-            65.7,
-            63.2,
-            63.65,
-            63.658,
-            67.125,
-            60.19
-          ],
-          [
-            "2026-11-17",
-            63.0,
-            63.0,
-            60.5,
-            62.0,
-            63.743,
-            66.95,
-            60.535
-          ],
-          [
-            "2026-11-18",
-            61.55,
-            61.9,
-            60.2,
-            61.2,
-            63.723,
-            66.988,
-            60.457
-          ],
-          [
-            "2026-11-19",
-            60.7,
-            61.0,
-            59.0,
-            60.15,
-            63.723,
-            66.988,
-            60.457
-          ],
-          [
-            "2026-11-20",
-            59.2,
-            59.2,
-            56.75,
-            58.5,
-            63.49,
-            67.469,
-            59.511
-          ],
-          [
-            "2026-11-23",
-            58.5,
-            62.8,
-            57.75,
-            62.45,
-            63.465,
-            67.464,
-            59.466
-          ],
-          [
-            "2026-11-24",
-            63.25,
-            65.95,
-            62.8,
-            63.35,
-            63.465,
-            67.464,
-            59.466
-          ],
-          [
-            "2026-11-25",
-            63.35,
-            64.35,
-            60.7,
-            61.15,
-            63.233,
-            67.202,
-            59.263
-          ],
-          [
-            "2026-11-26",
-            62.3,
-            62.6,
-            60.8,
-            60.85,
-            63.073,
-            67.153,
-            58.992
-          ],
-          [
-            "2026-11-27",
-            60.85,
-            65.15,
-            60.5,
-            64.75,
-            63.145,
-            67.291,
-            58.999
-          ],
-          [
-            "2026-11-30",
-            65.2,
-            69.45,
-            65.05,
-            69.2,
-            63.428,
-            68.343,
-            58.512
-          ],
-          [
-            "2026-12-01",
-            67.2,
-            69.25,
-            67.2,
-            67.8,
-            63.715,
-            68.938,
-            58.492
-          ],
-          [
-            "2026-12-02",
-            67.55,
-            69.4,
-            64.4,
-            65.7,
-            63.81,
-            69.104,
-            58.516
-          ],
-          [
-            "2026-12-03",
-            65.05,
-            66.7,
-            65.05,
-            66.05,
-            63.828,
-            69.149,
-            58.506
-          ],
-          [
-            "2026-12-04",
-            65.2,
-            66.8,
-            63.65,
-            64.85,
-            63.868,
-            69.207,
-            58.528
-          ],
-          [
-            "2026-12-07",
-            64.35,
-            64.7,
-            62.05,
-            62.55,
-            63.845,
-            69.203,
-            58.487
-          ],
-          [
-            "2026-12-08",
-            62.65,
-            63.3,
-            61.4,
-            63.1,
-            63.668,
-            68.875,
-            58.46
-          ],
-          [
-            "2026-12-09",
-            62.7,
-            64.0,
-            61.85,
-            62.25,
-            63.485,
-            68.622,
-            58.348
-          ],
-          [
-            "2026-12-10",
-            62.25,
-            63.4,
-            61.6,
-            62.55,
-            63.397,
-            68.536,
-            58.259
-          ],
-          [
-            "2026-12-11",
-            61.0,
-            62.7,
-            60.65,
-            62.2,
-            63.215,
-            68.25,
-            58.18
-          ],
-          [
-            "2026-12-14",
-            63.5,
-            64.6,
-            63.2,
-            64.15,
-            63.24,
-            68.288,
-            58.192
-          ],
-          [
-            "2026-12-15",
-            63.05,
-            64.15,
-            62.5,
-            64.1,
-            63.345,
-            68.373,
-            58.317
-          ],
-          [
-            "2026-12-16",
-            63.1,
-            66.15,
-            63.05,
-            65.7,
-            63.57,
-            68.597,
-            58.543
-          ],
-          [
-            "2026-12-17",
-            65.2,
-            66.65,
-            65.15,
-            66.1,
-            63.867,
-            68.752,
-            58.983
-          ],
-          [
-            "2026-12-18",
-            66.8,
-            67.8,
-            66.15,
-            66.7,
-            64.277,
-            68.639,
-            59.916
-          ],
-          [
-            "2026-12-21",
-            67.0,
-            68.8,
-            66.9,
-            67.8,
-            64.545,
-            69.079,
-            60.011
-          ],
-          [
-            "2026-12-22",
-            67.6,
-            68.9,
-            66.65,
-            67.85,
-            64.77,
-            69.487,
-            60.053
-          ]
-        ],
-        "trend_ok": true,
-        "rs_value": 8.91,
-        "rs_line_near_high": false,
-        "vcp_tight": true,
-        "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +8.91%",
-        "hk_early_breakout": false,
-        "hk_overheated_leader": false,
-        "raw_four_gate_score": 5.0
-      },
-      {
         "ticker": "2228.HK",
         "name": "XtalPi Holdings Limited",
         "market": "HK",
@@ -80822,10 +78790,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "無重大利空；12月獲納入恒生科技指數及港交所AI指數",
+          "summary": "無重大利空，僅常規關連交易與微額發股，獲首予增持。",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-22 11:47 HKT"
+          "checked_at_hk": "2026-12-22 21:18 HKT"
         }
       },
       {
@@ -81341,6 +79309,525 @@
         "rs_value": 3.0,
         "rs_line_near_high": false,
         "vcp_tight": true,
+        "near_sma20": false,
+        "badge_text": "",
+        "hk_early_breakout": false,
+        "hk_overheated_leader": false,
+        "raw_four_gate_score": 5.0
+      },
+      {
+        "ticker": "2556.HK",
+        "name": "Marketingforce Management Ltd",
+        "market": "HK",
+        "timeframe": "1d",
+        "close": 35.72,
+        "chg_pct": -5.25,
+        "total_score": 5.0,
+        "prev_score": 2.0,
+        "score_diff": 3.0,
+        "compare_unit": "較上日",
+        "session_badge": "已收市確認",
+        "rvol": 1.23,
+        "rr_ratio": 0.67,
+        "fakeout_status": "量比 1.23x (已收市)",
+        "fakeout_cls": "vol-neutral",
+        "style_label": "觀察名單",
+        "style_badge": "badge-watch",
+        "boll_score": 2.0,
+        "macd_score": 1.0,
+        "kdj_score": 0.0,
+        "rsi_score": 2.0,
+        "boll_max": 2,
+        "macd_max": 3,
+        "kdj_max": 3,
+        "rsi_max": 2,
+        "boll_tag": "企穩中軌強勢區",
+        "macd_tag": "零軸下超賣反彈",
+        "kdj_tag": "高位超買或死叉",
+        "rsi_tag": "氣力充沛無背離",
+        "boll_mid": 33.51,
+        "boll_up": 37.19,
+        "boll_low": 29.83,
+        "res1_price": 37.19,
+        "res1_label": "BOLL上軌",
+        "res1_pct": 4.1,
+        "res2_price": 55.9,
+        "res2_label": "60日波段頂",
+        "res2_pct": 56.5,
+        "sup1_price": 33.51,
+        "sup1_label": "BOLL中軌",
+        "sup1_pct": -6.2,
+        "sup2_price": 30.18,
+        "sup2_label": "30日心理底",
+        "sup2_pct": -15.5,
+        "dif": -1.109,
+        "dea": -1.954,
+        "macd_hist": 1.6916,
+        "prev_macd_hist": 1.6216,
+        "k": 68.5,
+        "d": 62.5,
+        "j": 80.4,
+        "rsi1": 60.7,
+        "atr14_pct": 5.64,
+        "atr_risk_parity": null,
+        "divergence": "底背離支持",
+        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 2.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +8.1%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 32.86）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 37.19 空間有限，潛在賺蝕比僅 1 : 0.7，切忌高追。 【已收市確認】日線已正式定型（量比 1.23x），指標無盤中變動風險。 1. BOLL：現價 35.72 企穩喺布林中軌 (33.51) 之上，處於強勢賽道，上方阻力留意上軌 37.19。 2. MACD：DIF (-1.11) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (68.5) / J (80.4) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 60.7（50 中軸強勢區且未過熱），底背離支持，續航力充足。 【持倉參考】上行壓力留意 37.19（BOLL上軌，+4.1%）及前頂 55.90（+56.5%）；下行心理防守位留意 33.51（BOLL中軌，-6.2%）及近期低位 30.18（-15.5%）（⚠️ 潛在賺蝕比約 1 : 0.7，距離上方阻力較近，慎防高追撞頂）。",
+        "chart_bars": [
+          [
+            "2026-10-21",
+            48.38,
+            49.28,
+            47.2,
+            47.48,
+            50.508,
+            57.42,
+            43.596
+          ],
+          [
+            "2026-10-22",
+            47.48,
+            47.76,
+            44.38,
+            45.26,
+            49.958,
+            56.703,
+            43.214
+          ],
+          [
+            "2026-10-23",
+            45.46,
+            49.76,
+            44.52,
+            48.96,
+            49.681,
+            56.104,
+            43.259
+          ],
+          [
+            "2026-10-26",
+            46.9,
+            47.6,
+            43.1,
+            46.88,
+            49.3,
+            55.432,
+            43.169
+          ],
+          [
+            "2026-10-27",
+            48.1,
+            49.16,
+            44.98,
+            45.18,
+            48.867,
+            54.876,
+            42.858
+          ],
+          [
+            "2026-10-28",
+            45.64,
+            48.2,
+            45.56,
+            48.2,
+            48.802,
+            54.81,
+            42.794
+          ],
+          [
+            "2026-10-29",
+            48.08,
+            48.08,
+            44.32,
+            44.4,
+            48.49,
+            54.726,
+            42.253
+          ],
+          [
+            "2026-10-30",
+            44.0,
+            44.0,
+            39.1,
+            41.06,
+            47.858,
+            54.408,
+            41.307
+          ],
+          [
+            "2026-11-02",
+            41.06,
+            42.86,
+            40.4,
+            41.6,
+            47.355,
+            54.2,
+            40.51
+          ],
+          [
+            "2026-11-03",
+            41.32,
+            42.2,
+            40.0,
+            40.54,
+            46.742,
+            53.721,
+            39.763
+          ],
+          [
+            "2026-11-04",
+            41.0,
+            42.2,
+            39.12,
+            42.0,
+            46.1,
+            52.297,
+            39.902
+          ],
+          [
+            "2026-11-05",
+            43.2,
+            45.12,
+            42.78,
+            44.0,
+            45.637,
+            50.948,
+            40.326
+          ],
+          [
+            "2026-11-06",
+            42.18,
+            43.98,
+            40.64,
+            43.12,
+            45.479,
+            50.891,
+            40.067
+          ],
+          [
+            "2026-11-09",
+            44.0,
+            46.18,
+            43.54,
+            43.7,
+            45.219,
+            50.445,
+            39.993
+          ],
+          [
+            "2026-11-10",
+            45.44,
+            47.42,
+            45.04,
+            46.96,
+            45.172,
+            50.317,
+            40.027
+          ],
+          [
+            "2026-11-11",
+            47.1,
+            47.16,
+            44.66,
+            45.18,
+            45.051,
+            50.075,
+            40.027
+          ],
+          [
+            "2026-11-12",
+            45.2,
+            46.12,
+            43.7,
+            43.94,
+            44.867,
+            49.769,
+            39.965
+          ],
+          [
+            "2026-11-13",
+            44.8,
+            44.8,
+            40.76,
+            40.96,
+            44.743,
+            49.902,
+            39.584
+          ],
+          [
+            "2026-11-16",
+            40.96,
+            40.96,
+            38.04,
+            38.3,
+            44.272,
+            49.951,
+            38.593
+          ],
+          [
+            "2026-11-17",
+            37.62,
+            38.5,
+            36.74,
+            36.74,
+            43.723,
+            50.049,
+            37.397
+          ],
+          [
+            "2026-11-18",
+            36.12,
+            37.24,
+            35.2,
+            36.8,
+            43.189,
+            49.945,
+            36.433
+          ],
+          [
+            "2026-11-19",
+            36.8,
+            36.8,
+            33.54,
+            34.82,
+            42.667,
+            50.263,
+            35.071
+          ],
+          [
+            "2026-11-20",
+            33.66,
+            33.74,
+            31.8,
+            32.18,
+            41.828,
+            50.132,
+            33.524
+          ],
+          [
+            "2026-11-23",
+            31.1,
+            33.56,
+            30.98,
+            33.12,
+            41.14,
+            49.922,
+            32.358
+          ],
+          [
+            "2026-11-24",
+            35.94,
+            36.0,
+            32.32,
+            32.9,
+            40.526,
+            49.796,
+            31.256
+          ],
+          [
+            "2026-11-25",
+            33.0,
+            34.16,
+            31.2,
+            31.4,
+            39.686,
+            49.066,
+            30.306
+          ],
+          [
+            "2026-11-26",
+            32.0,
+            33.22,
+            31.74,
+            32.38,
+            39.085,
+            48.717,
+            29.453
+          ],
+          [
+            "2026-11-27",
+            32.92,
+            36.78,
+            32.88,
+            36.4,
+            38.852,
+            48.507,
+            29.197
+          ],
+          [
+            "2026-11-30",
+            37.24,
+            38.56,
+            35.76,
+            36.68,
+            38.606,
+            48.219,
+            28.993
+          ],
+          [
+            "2026-12-01",
+            37.0,
+            37.16,
+            34.52,
+            34.9,
+            38.324,
+            48.024,
+            28.624
+          ],
+          [
+            "2026-12-02",
+            35.58,
+            36.1,
+            33.64,
+            34.32,
+            37.94,
+            47.636,
+            28.244
+          ],
+          [
+            "2026-12-03",
+            34.46,
+            34.46,
+            32.2,
+            32.7,
+            37.375,
+            46.908,
+            27.842
+          ],
+          [
+            "2026-12-04",
+            33.2,
+            33.88,
+            30.44,
+            30.56,
+            36.747,
+            46.338,
+            27.156
+          ],
+          [
+            "2026-12-07",
+            30.66,
+            32.54,
+            30.18,
+            31.72,
+            36.148,
+            45.418,
+            26.878
+          ],
+          [
+            "2026-12-08",
+            32.0,
+            32.62,
+            31.36,
+            32.3,
+            35.415,
+            43.376,
+            27.454
+          ],
+          [
+            "2026-12-09",
+            31.8,
+            32.58,
+            31.52,
+            32.1,
+            34.761,
+            41.453,
+            28.069
+          ],
+          [
+            "2026-12-10",
+            32.44,
+            33.2,
+            31.6,
+            32.8,
+            34.204,
+            39.445,
+            28.963
+          ],
+          [
+            "2026-12-11",
+            31.8,
+            32.58,
+            30.98,
+            32.46,
+            33.779,
+            38.048,
+            29.51
+          ],
+          [
+            "2026-12-14",
+            33.04,
+            34.2,
+            32.36,
+            33.76,
+            33.552,
+            37.284,
+            29.82
+          ],
+          [
+            "2026-12-15",
+            33.16,
+            33.36,
+            32.74,
+            33.0,
+            33.365,
+            36.802,
+            29.928
+          ],
+          [
+            "2026-12-16",
+            32.98,
+            33.24,
+            32.22,
+            33.08,
+            33.179,
+            36.234,
+            30.124
+          ],
+          [
+            "2026-12-17",
+            33.08,
+            33.88,
+            32.68,
+            33.2,
+            33.098,
+            36.059,
+            30.137
+          ],
+          [
+            "2026-12-18",
+            33.6,
+            34.16,
+            32.6,
+            32.94,
+            33.136,
+            36.068,
+            30.204
+          ],
+          [
+            "2026-12-21",
+            33.3,
+            38.48,
+            33.24,
+            37.7,
+            33.365,
+            36.908,
+            29.822
+          ],
+          [
+            "2026-12-22",
+            37.46,
+            37.5,
+            35.5,
+            35.72,
+            33.506,
+            37.186,
+            29.826
+          ]
+        ],
+        "trend_ok": false,
+        "rs_value": 8.12,
+        "rs_line_near_high": false,
+        "vcp_tight": false,
         "near_sma20": false,
         "badge_text": "",
         "hk_early_breakout": false,
@@ -94559,7 +93046,8 @@
     "HNGE": "Hinge Health, Inc.",
     "TLN": "Talen Energy Corporation",
     "1138.HK": "COSCO SHIPPING Energy Transportation Co., Ltd. Class H",
-    "0425.HK": "Minth Group Limited"
+    "0425.HK": "Minth Group Limited",
+    "2556.HK": "Marketingforce Management Ltd"
   },
   "CUSTOM": {
     "3988.HK": {
@@ -155718,13 +154206,13 @@
     ]
   },
   "market_regime": {
-    "US": "SPY 731.48 [🟢偏強(企穩20日線 +1.6%｜VIX 17.5｜標準倉1%)]",
+    "US": "SPY 731.48 [🟢偏強(企穩20日線 +1.6%｜VIX 18.0｜標準倉1%)]",
     "HK": "02800.HK 22.44 [🔴深度偏弱(跌穿50日線 -4.1%｜暫停日線新倉留現金)]",
-    "US_VIX": 17.51
+    "US_VIX": 18.0
   },
   "news_vetting_cache": {
     "KOD": {
-      "ts": 1797929782.0576189,
+      "ts": 1797945498.1761477,
       "data": {
         "status": "RED",
         "badge": "🚨 排雷紅牌(配股)",
@@ -155735,14 +154223,14 @@
       }
     },
     "FIGS": {
-      "ts": 1797910640.5369015,
+      "ts": 1797945498.1761477,
       "data": {
         "status": "CLEAR",
         "badge": "✅ 新聞乾淨",
-        "summary": "近21日無新增重大利空；獲Cantor上調目標價至27美元",
+        "summary": "無重大利空，獲券商上調估值，惟需留意缺貨與高估值。",
         "reason_tag": "NEWS_CLEAR",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-22 11:37 HKT"
+        "checked_at_hk": "2026-12-22 21:18 HKT"
       }
     },
     "2018.HK": {
@@ -155757,25 +154245,25 @@
       }
     },
     "YOU": {
-      "ts": 1797910640.5369015,
+      "ts": 1797945498.1761477,
       "data": {
         "status": "WARN",
         "badge": "⚠️ 須留意(減持)",
-        "summary": "CEO於12月上旬減持約2520萬美元股份並清倉直接持股",
+        "summary": "CEO於12月非預定減持約2524萬美元並清空直接持股。",
         "reason_tag": "INSIDER_SELL",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-22 11:37 HKT"
+        "checked_at_hk": "2026-12-22 21:18 HKT"
       }
     },
     "GKOS": {
-      "ts": 1797910640.5369015,
+      "ts": 1797945498.1761477,
       "data": {
         "status": "CLEAR",
         "badge": "✅ 新聞乾淨",
-        "summary": "無重大利空；iDose TR獲醫保覆蓋，重申財測且多家大行上調目標價",
+        "summary": "iDose TR獲醫保覆蓋定案，大行上調目標價並重申指引。",
         "reason_tag": "NEWS_CLEAR",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-22 11:37 HKT"
+        "checked_at_hk": "2026-12-22 21:18 HKT"
       }
     },
     "2268.HK": {
@@ -155790,25 +154278,25 @@
       }
     },
     "SN": {
-      "ts": 1797911254.6199908,
+      "ts": 1797945498.1761477,
       "data": {
         "status": "WARN",
         "badge": "⚠️ 須留意(減持)",
-        "summary": "12月初納入標普500，惟CEO於12月8至10日減持75萬股約1.9億美元",
+        "summary": "CEO12月減持約1.9億美元，公司警示成本壓力。",
         "reason_tag": "INSIDER_SELL",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-22 11:47 HKT"
+        "checked_at_hk": "2026-12-22 21:18 HKT"
       }
     },
     "1729.HK": {
-      "ts": 1797911254.6199908,
+      "ts": 1797945498.1761477,
       "data": {
         "status": "CLEAR",
         "badge": "✅ 新聞乾淨",
-        "summary": "無重大利空；12月獲納入恒生科技指數及港交所AI指數",
+        "summary": "無重大利空，僅常規關連交易與微額發股，獲首予增持。",
         "reason_tag": "NEWS_CLEAR",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-22 11:47 HKT"
+        "checked_at_hk": "2026-12-22 21:18 HKT"
       }
     },
     "2228.HK": {
@@ -155864,6 +154352,72 @@
         "reason_tag": "INSIDER_SELL",
         "source": "GEMINI_SEARCH",
         "checked_at_hk": "2026-12-22 16:56 HKT"
+      }
+    },
+    "V": {
+      "ts": 1797945498.1761477,
+      "data": {
+        "status": "CLEAR",
+        "badge": "✅ 新聞乾淨",
+        "summary": "美假日消費增5%且Truist升目標價至482美元。",
+        "reason_tag": "NEWS_CLEAR",
+        "source": "GEMINI_SEARCH",
+        "checked_at_hk": "2026-12-22 21:18 HKT"
+      }
+    },
+    "MA": {
+      "ts": 1797945498.1761477,
+      "data": {
+        "status": "CLEAR",
+        "badge": "✅ 新聞乾淨",
+        "summary": "增季息15%與160億美元回購，假日消費增5.7%。",
+        "reason_tag": "NEWS_CLEAR",
+        "source": "GEMINI_SEARCH",
+        "checked_at_hk": "2026-12-22 21:18 HKT"
+      }
+    },
+    "KNSA": {
+      "ts": 1797945498.1761477,
+      "data": {
+        "status": "WARN",
+        "badge": "⚠️ 須留意(財報)",
+        "summary": "引進新藥付約6870萬美元初期款並上調研發開支指引。",
+        "reason_tag": "EARNINGS",
+        "source": "GEMINI_SEARCH",
+        "checked_at_hk": "2026-12-22 21:18 HKT"
+      }
+    },
+    "PG": {
+      "ts": 1797945498.1761477,
+      "data": {
+        "status": "CLEAR",
+        "badge": "✅ 新聞乾淨",
+        "summary": "無重大利空，推進供應鏈數據追蹤與高端產品佈局。",
+        "reason_tag": "NEWS_CLEAR",
+        "source": "GEMINI_SEARCH",
+        "checked_at_hk": "2026-12-22 21:18 HKT"
+      }
+    },
+    "BRK-B": {
+      "ts": 1797945498.1761477,
+      "data": {
+        "status": "WARN",
+        "badge": "⚠️ 新聞須留意",
+        "summary": "巴菲特辭世由阿貝爾接棒，加州訴子公司油價操縱。",
+        "reason_tag": "LEGAL",
+        "source": "GEMINI_SEARCH",
+        "checked_at_hk": "2026-12-22 21:18 HKT"
+      }
+    },
+    "MRNA": {
+      "ts": 1797945498.1761477,
+      "data": {
+        "status": "WARN",
+        "badge": "⚠️ 新聞須留意",
+        "summary": "德銀降評賣出且總裁減持約2.2億美元。",
+        "reason_tag": "DOWNGRADE",
+        "source": "GEMINI_SEARCH",
+        "checked_at_hk": "2026-12-22 21:18 HKT"
       }
     }
   }
