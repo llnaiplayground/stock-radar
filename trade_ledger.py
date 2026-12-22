@@ -900,7 +900,7 @@ def _render_single_bucket_html(bucket: dict, empty_msg: str) -> str:
         hold_s = f"{c['hold_days']}日" if c.get("hold_days") is not None else "-"
         closed_rows += (
             f"<tr>"
-            f"<td><b>{html.escape(c['ticker'])}</b></td>"
+            f"<td><b>{html.escape(c['ticker'])}</b> <span style='color:#8b949e;'>{html.escape(c['name'])}</span></td>"
             f"<td>{html.escape(c['strategy'])}</td>"
             f"<td>{html.escape(c['entry_date'])} → {html.escape(c['exit_date'])} ({hold_s})</td>"
             f"<td>{c['entry_price']:.2f} → {c['exit_price']:.2f}</td>"
@@ -916,7 +916,7 @@ def _render_single_bucket_html(bucket: dict, empty_msg: str) -> str:
             <summary style="cursor:pointer; color:#79c0ff; font-size:0.84rem; font-weight:600;">📜 展開已平倉交易紀錄（最近 {min(20, bucket['closed_count'])} 筆）</summary>
             <div class="table-wrap" style="margin-top:8px; margin-bottom:4px;">
                 <table>
-                    <thead><tr><th>代號</th><th>策略</th><th>持有期</th><th>買入 → 賣出價</th><th>單筆報酬%</th><th>倉位%</th></tr></thead>
+                    <thead><tr><th>標的</th><th>策略</th><th>持有期</th><th>買入 → 賣出價</th><th>單筆報酬%</th><th>倉位%</th></tr></thead>
                     <tbody>{closed_rows}</tbody>
                 </table>
             </div>

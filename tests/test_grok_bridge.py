@@ -496,6 +496,39 @@ Trades_Today:
         self.assertIn("富途 OCO 已到位免改", prompt)
         self.assertIn("禁止靜默鐵律", prompt)
 
+    def test_parse_and_apply_futu_sync_dedups_cross_midnight_open_trade(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ledger_csv = os.path.join(tmpdir, "trades_ledger.csv")
+            state_json = os.path.join(tmpdir, "portfolio_state.json")
+            scanner_py = os.path.join(tmpdir, "daily_scanner.py")
+            with open(scanner_py, "w", encoding="utf-8") as f:
+                f.write('MY_HOLDINGS_US = ["GKOS"]\nMY_HOLDINGS_HK = []\n')
+            with open(ledger_csv, "w", encoding="utf-8") as f:
+                f.write(
+                    "trade_id,market,ticker,name,strategy,source,entry_date,entry_price,weight_pct,stop_price,exit_date,exit_price,notes\n"
+                    "T001,US,GKOS,Glaukos,波段,PERSONAL,2026-12-21,268.5,7.8,238.0,,,富途雲端MCP自動同步買入\n"
+                )
+            sync_text = """
+[FUTU_SYNC_FOR_ANTIGRAVITY]
+Date: 2026-12-22
+Holdings_US: [GKOS]
+Holdings_HK: []
+Trades_Today:
+- OPEN | US | GKOS | Glaukos | 波段 | 2026-12-22 | 268.50 | 8.0% | 238.00 | PERSONAL | 富途雲端MCP自動同步買入
+[/FUTU_SYNC_FOR_ANTIGRAVITY]
+"""
+            res = gb.parse_and_apply_futu_sync(
+                sync_text,
+                ledger_path=ledger_csv,
+                state_path=state_json,
+                scanner_path=scanner_py,
+            )
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["trades_opened"], 0)
+            saved_trades = gb.load_trades(ledger_csv)
+            self.assertEqual(len(saved_trades), 1)
+            self.assertEqual(saved_trades[0]["entry_date"], "2026-12-21")
+
 
 if __name__ == "__main__":
     unittest.main()

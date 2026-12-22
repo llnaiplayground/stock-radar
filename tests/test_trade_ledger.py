@@ -47,6 +47,8 @@ class TestTradeLedger(unittest.TestCase):
             html_out = tl.render_showcase_html(summary, "2026-12-19 16:00 HKT")
             self.assertIn("6078.HK", html_out)
             self.assertIn("GMAB", html_out)
+            self.assertIn("<b>GMAB</b> <span style='color:#8b949e;'>Genmab</span>", html_out)
+            self.assertIn("<th>標的</th><th>策略</th><th>持有期</th>", html_out)
             self.assertIn("+2.00%", html_out)
 
     def test_empty_ledger_renders_placeholder_cleanly(self):

@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 08:40 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 11:15 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-22 08:40 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-22 11:15 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **網頁「📜 展開已平倉交易紀錄」補齊股票名稱 ＋ 清除 `GKOS` 跨午夜重複開倉 Bug（`trade_ledger.py`、`trades_ledger.csv`、`grok_bridge.py`、`index.html`、`tests/`）**：
+    - `trade_ledger.py` `_render_single_bucket_html()` 已平倉表格表頭改為 `<th>標的</th>`，每列同步顯示 **`代號` ＋ 灰色股票名稱**（如 `0100.HK MINIMAX-W`、`DUOL Duolingo`、`6862.HK 海底撈`、`SHAZ SharonAI Holdings`），與上方持有中表格完全統一。
+    - 順手移除截圖發現之 `trades_ledger.csv` 重複紀錄 `T015`（`GKOS` 跨香港午夜多記 1 筆），並於 `grok_bridge.py` `parse_and_apply_futu_sync()` 放寬 `OPEN` 去重：兩日內同代號同價之 `OPEN` 紀錄視為同一筆，徹底根治美股跨午夜重複開倉問題。
+    - 驗證：已重新生成 `index.html`（4 筆已平倉均顯示名稱、`GKOS` 僅餘 1 筆）；全套 **`122/122` 單元測試通過**、`security_audit.py --strict` **`PASS`（0 Findings）**。
   - **永久根治晨間早報「盲眼重複提示／模稜兩可文案／過期候選 `VNT`」三大漏洞（`local_advisor.py`、`tests/test_local_advisor.py`）**：
     - 新增 `_load_live_futu_orders_map()` 與 `_is_futu_oco_compliant()`：早報及背景巡檢直連富途雲端 MCP 實單核對（0 Token、嚴格脫敏），已按 `1B` 規則到位之持倉自動收摺至 `✅ 已到位免改（N 隻）`，**只有**「漏掛硬止蝕」或「浮盈達 `STEP_UP_L1/L2` 但富途現單未達標」才彈出果斷指令 `🔧 今日必須改單（現 X ➔ 改 Y ＋ 規則依據）`，同時消除重複打擾 Grok/Gemini。
     - 徹底移除 `evaluate_holdings_traffic_light()` 內模稜兩可字眼（「浮盈厚者可按需上移」），改為明確果斷文案（「免改單・守實原 OCO，未達 +10% 升階門檻勿提前收緊止蝕」）。

@@ -469,10 +469,23 @@ def parse_and_apply_futu_sync(
                     digest_path=digest_path,
                     live_signals_path=live_signals_path,
                 )
-                already = any(
-                    r["ticker"] == tk_norm and r["entry_date"] == t_date and abs(float(r["entry_price"]) - e_px) < 1e-3
-                    for r in existing_trades
-                )
+                def _is_duplicate_open(row: dict) -> bool:
+                    if row["ticker"] != tk_norm or abs(float(row["entry_price"]) - e_px) >= 1e-3:
+                        return False
+                    if row["entry_date"] == t_date:
+                        return True
+                    # 美股開市交易日橫跨香港午夜（例：12-21 晚成交、12-22 早再同步），同價 OPEN 紀錄兩日內視作同一筆
+                    if row.get("status") == "OPEN":
+                        try:
+                            d_old = datetime.strptime(str(row["entry_date"])[:10], "%Y-%m-%d").date()
+                            d_new = datetime.strptime(str(t_date)[:10], "%Y-%m-%d").date()
+                            if abs((d_new - d_old).days) <= 2:
+                                return True
+                        except ValueError:
+                            return False
+                    return False
+
+                already = any(_is_duplicate_open(r) for r in existing_trades)
                 if not already:
                     rec = record_trade(
                         ticker=tk_norm,
