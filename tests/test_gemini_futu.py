@@ -555,6 +555,83 @@ class TestGeminiAdvisor(unittest.TestCase):
         self.assertTrue(written_payload["ok"])
         self.assertEqual(written_payload["text"], "✅ 現倉無須改單")
 
+    def test_sanitized_snapshot_includes_live_sector_exposure_without_dollars(self):
+        fake_client = MagicMock()
+
+        def fake_call(tool_name, args=None):
+            def _wrap(obj):
+                return {"content": [{"type": "text", "text": json.dumps(obj)}]}
+
+            if tool_name == "account_authorized_trd_accs":
+                return _wrap({"accounts": [{"account_id_str": "ACC_HIDDEN_999"}]})
+            if tool_name == "account_positions":
+                return _wrap(
+                    {
+                        "positions": [
+                            {"code": "US.GKOS", "stock_name": "Glaukos", "qty": 15, "cost_price": 268.5, "nominal_price": 275.0, "market_val": 4125.0, "pl_ratio": 2.42, "currency": "USD"},
+                            {"code": "US.MRNA", "stock_name": "Moderna", "qty": 8, "cost_price": 241.0, "nominal_price": 245.0, "market_val": 1960.0, "pl_ratio": 1.66, "currency": "USD"},
+                            {"code": "HK.02269", "stock_name": "WUXI BIO", "qty": 500, "cost_price": 50.0, "nominal_price": 50.5, "market_val": 25250.0, "pl_ratio": 1.0, "currency": "HKD"},
+                        ]
+                    }
+                )
+            if tool_name == "account_funds":
+                return _wrap({"total_assets": 400000.0, "max_withdrawal": 80000.0, "cash": 80000.0})
+            return _wrap({"orders": []})
+
+        fake_client.call_tool.side_effect = fake_call
+        snap = fmc.fetch_sanitized_portfolio_snapshot(client=fake_client)
+        # Must expose aggregated healthcare sector weight from LIVE holdings (incl. newly bought MRNA)
+        sec_list = snap.get("sector_exposure_pct") or []
+        self.assertTrue(len(sec_list) >= 1)
+        med = next((s for s in sec_list if s["sector"] == "醫藥/醫療"), None)
+        self.assertIsNotNone(med)
+        self.assertEqual(len(med["tickers"]), 3)
+        self.assertGreater(med["weight_pct"], 15.0)
+        # Strict privacy: zero raw account id or dollar figures in sanitized snapshot
+        raw_dump = json.dumps(snap, ensure_ascii=False)
+        for bad in ("ACC_HIDDEN_999", "400000", "25250", "4125"):
+            self.assertNotIn(bad, raw_dump)
+
+    def test_inject_local_order_sizing_us_shares_margin_warn_and_hk_lots(self):
+        # 1) US GILD 5% @ $162 with $50,606 total & $8,603 USD cash -> 15 shares, $2,430, SL -$165
+        reply_us = (
+            "✅ 三、今日富途操作\n\n"
+            "📌 GILD（買入 5% 倉｜Limit $162.00）\n"
+            "• 止蝕：$151.00（觸價限價）\n"
+            "• 止賺：$178.60（限價）\n"
+            "• 理由：FDA 批新藥催化"
+        )
+        funds_ok = {"total_assets_usd": 50606.0, "total_assets_hkd": 394726.0, "us_cash_usd": 8603.0, "hk_cash_hkd": 70000.0}
+        out_us = ga.inject_local_order_sizing_into_reply(reply_us, [{"ticker": "GILD", "verdict": "BUY", "price": 162.0}], funds_ok)
+        self.assertIn("買入 15 股", out_us)
+        self.assertIn("US$2,430", out_us)
+        self.assertIn("實佔 4.8%", out_us)
+        self.assertIn("足夠免孖展", out_us)
+        self.assertIn("-$165", out_us)
+        # Idempotent if called twice
+        self.assertEqual(ga.inject_local_order_sizing_into_reply(out_us, [], funds_ok), out_us)
+
+        # 2) Insufficient USD cash must warn against margin
+        funds_low = {"total_assets_usd": 50606.0, "total_assets_hkd": 394726.0, "us_cash_usd": 1000.0, "hk_cash_hkd": 70000.0}
+        out_low = ga.inject_local_order_sizing_into_reply(reply_us, [], funds_low)
+        self.assertIn("不足", out_low)
+        self.assertIn("防借孖展", out_low)
+
+        # 3) HK stock board-lot sizing
+        reply_hk = (
+            "📌 0700.HK（買入 10% 倉｜Limit $350.00）\n"
+            "• 止蝕：$322.00（觸價限價）"
+        )
+        with patch.dict("local_advisor.HK_LOT_SIZES", {"0700.HK": 100}):
+            out_hk = ga.inject_local_order_sizing_into_reply(reply_hk, [], funds_ok)
+        self.assertIn("買入 1 手（100 股", out_hk)
+        self.assertIn("HK$35,000", out_hk)
+
+        # 4) Cloud prompt enforces >22% sector overlap rule
+        prompt = ga.build_cloud_advisor_prompt("首2H訊號", "評審 GILD", {"sector_exposure_pct": [{"sector": "醫藥/醫療", "weight_pct": 18.8}]})
+        self.assertIn("sector_exposure_pct", prompt)
+        self.assertIn("22%", prompt)
+
 
 if __name__ == "__main__":
     unittest.main()

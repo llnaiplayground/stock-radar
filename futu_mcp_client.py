@@ -706,11 +706,19 @@ def fetch_sanitized_portfolio_snapshot(client: FutuMcpClient | None = None) -> d
         if not is_etf:
             non_etf_returns.append({"ticker": ticker, "pl_ratio_pct": pl_ratio_pct})
 
+        try:
+            from trade_ledger import _infer_trade_sector  # noqa: PLC0415
+
+            sector_name = _infer_trade_sector(ticker, name)
+        except Exception:
+            sector_name = "其他個股"
+
         sanitized_holdings.append(
             {
                 "ticker": ticker,
                 "name": name,
                 "market": market,
+                "sector": sector_name,
                 "cost_price": round(cost_px, 4) if cost_px > 0 else None,
                 "current_price": round(curr_px, 4) if curr_px > 0 else None,
                 "pl_ratio_pct": pl_ratio_pct,
@@ -724,15 +732,80 @@ def fetch_sanitized_portfolio_snapshot(client: FutuMcpClient | None = None) -> d
     sanitized_holdings.sort(key=lambda x: (x["market"], x["ticker"]))
     lowest_non_etf = min(non_etf_returns, key=lambda x: x["pl_ratio_pct"]) if non_etf_returns else None
 
+    sector_buckets: dict[str, dict[str, Any]] = {}
+    for h in sanitized_holdings:
+        sec = str(h.get("sector") or "其他個股")
+        if sec == "ETF/指數":
+            continue
+        w = float(h.get("weight_pct") or 0.0)
+        if w <= 0:
+            continue
+        ent = sector_buckets.setdefault(sec, {"sector": sec, "weight_pct": 0.0, "tickers": []})
+        ent["weight_pct"] = round(ent["weight_pct"] + w, 1)
+        ent["tickers"].append(f"{h['ticker']}({w:.1f}%)")
+    sector_exposure_pct = sorted(sector_buckets.values(), key=lambda x: x["weight_pct"], reverse=True)
+
     return {
         "updated_at_hk": datetime.now(HK_TZ).strftime("%Y-%m-%d %H:%M HKT"),
         "cash_ratio_pct": cash_ratio_pct,
         "holdings_count": len(sanitized_holdings),
         "holdings": sanitized_holdings,
+        "sector_exposure_pct": sector_exposure_pct,
         "lowest_non_etf": lowest_non_etf,
         "sl_coverage_ok": len(missing_sl_tickers) == 0,
         "missing_sl_tickers": missing_sl_tickers,
     }
+
+
+def fetch_local_buying_power(client: FutuMcpClient | None = None) -> dict[str, float]:
+    """
+    【僅限本機記憶體使用・絕不上傳 Gist／Gemini／GitHub】
+    透過富途雲端 MCP 唯讀取得總資產與可用美元／港幣現金，供本機推播私密 Telegram 前自動換算精準股數／手數與防孖展檢查。
+    """
+    mcp = client or FutuMcpClient()
+    accs_d = _extract_mcp_data(mcp.call_tool("account_authorized_trd_accs", {}))
+    acc_list = accs_d.get("accounts") if isinstance(accs_d, dict) else (accs_d if isinstance(accs_d, list) else [])
+
+    out = {
+        "total_assets_usd": 0.0,
+        "total_assets_hkd": 0.0,
+        "us_cash_usd": 0.0,
+        "hk_cash_hkd": 0.0,
+    }
+    for acc in acc_list or []:
+        if not isinstance(acc, dict):
+            continue
+        aid = str(acc.get("account_id_str") or acc.get("account_id") or "").strip()
+        if not aid:
+            continue
+        try:
+            pos_d = _extract_mcp_data(mcp.call_tool("account_positions", {"acc_id": aid}))
+            pos_list = pos_d if isinstance(pos_d, list) else (pos_d.get("positions") or pos_d.get("position_list") or [] if isinstance(pos_d, dict) else [])
+            if not any(abs(_to_float(p.get("qty"), 0.0)) > 0 for p in pos_list if isinstance(p, dict)):
+                continue
+        except Exception:
+            continue
+        try:
+            fd_usd = _extract_mcp_data(mcp.call_tool("account_funds", {"acc_id": aid, "currency": "USD"}))
+            if isinstance(fd_usd, dict):
+                out["total_assets_usd"] += max(_to_float(fd_usd.get("total_assets"), 0.0), 0.0)
+                out["us_cash_usd"] += max(_to_float(fd_usd.get("us_cash"), 0.0), 0.0)
+                out["hk_cash_hkd"] += max(_to_float(fd_usd.get("hk_cash"), 0.0), 0.0)
+        except Exception:
+            pass
+        try:
+            fd_hkd = _extract_mcp_data(mcp.call_tool("account_funds", {"acc_id": aid, "currency": "HKD"}))
+            if isinstance(fd_hkd, dict):
+                out["total_assets_hkd"] += max(_to_float(fd_hkd.get("total_assets"), 0.0), 0.0)
+                if out["hk_cash_hkd"] <= 0:
+                    out["hk_cash_hkd"] += max(_to_float(fd_hkd.get("hk_cash"), 0.0), 0.0)
+        except Exception:
+            pass
+    if out["total_assets_hkd"] <= 0 and out["total_assets_usd"] > 0:
+        out["total_assets_hkd"] = round(out["total_assets_usd"] * 7.8, 2)
+    if out["total_assets_usd"] <= 0 and out["total_assets_hkd"] > 0:
+        out["total_assets_usd"] = round(out["total_assets_hkd"] / 7.8, 2)
+    return out
 
 
 def fetch_today_fills(client: FutuMcpClient | None = None) -> list[dict[str, Any]]:

@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 18:13 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 22:59 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-22 18:13 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-22 22:59 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **升級 Antigravity Telegram 行動卡：自動於本機換算精準股數／手數＋防孖展檢查 ＋ 富途實時板塊重疊把關（`gemini_advisor.py`、`futu_mcp_client.py`、`trade_ledger.py`、`tests/test_gemini_futu.py`）**：
+    - **零私隱外洩本機算股數**：新增 `futu_mcp_client.fetch_local_buying_power()`（僅存本機 RAM，絕不上傳 Gist／Gemini／GitHub）與 `gemini_advisor.inject_local_order_sizing_into_reply()`；推播私密 Telegram 前自動將「買入 X% 倉｜Limit $價位」換算為 **實際美股股數／港股手數、投入金額、可用美元／港幣免孖展核對及觸止蝕最大虧損**，直接嵌入操作卡，免用戶自己計數。
+    - **即時板塊重疊把關（`>22%` 主動減半）**：擴充 `trade_ledger._SECTOR_TICKER_MAP["醫藥/醫療"]`（補齊 `GKOS`/`MRNA`/`GILD`/`INSM`/`2268.HK` 等）；`futu_mcp_client.fetch_sanitized_portfolio_snapshot()` 即時按最新富途實倉聚合 `sector_exposure_pct`（純百分比零金額，連剛成交 5 分鐘嘅新倉都即時計入）；`build_cloud_advisor_prompt()` 強制要求買入後若同板塊超 `22%` 必須於建議中點明並主動減半注碼。
+    - **驗證**：全套 **`134/134` 單元測試通過**、`security_audit.py --strict` **`PASS`（0 Findings）**。
   - **正式落地「方案 A：補齊 `ATR14 < 0.8%` 新近併購鎖價偵測（即場攔截 `INSM` Sanofi `$175` 現金收購雷）＋ 公開網頁新聞排雷名額擴至 Top 13（美股前 10 ＋ 港股前 3）」（`daily_scanner.py`、`local_advisor.py`、`radar_signals/news_vetting.py`、`radar_template.html`、`index.html`、`ai_digest.txt`、`tests/test_news_vetting.py`）**：
     - **實戰避雷升級**：核實 `INSM` 已獲 Sanofi 以每股 `US$175` 全現金收購（現價 `$170.12` 上方僅剩 `+2.87%` 鎖死），因跳空前波幅殘留 20 日布林帶而避開舊 `BOLL<3%` 門檻，惟其 14 日波幅已縮至 `ATR14 = 0.28%`。全線於 `daily_scanner.py`、`local_advisor.py`、`news_vetting.py` 補上 **`ATR14% < 0.8%`** 併購鎖價判定（實測 `scan_cache.json` 100% 精準命中 `INSM`/`PTC`/`BRZE`，對 `0941.HK (0.90%)`/`2800.HK (1.40%)` 及所有正常美股 0 誤殺），即時將 `INSM` 降落美股榜底並剔出 `ai_digest.txt` 第 3 區。
     - **新聞排雷覆蓋倍增**：將開市前單次合併 Gemini Search 排雷名額由「美 5＋港 3＝8 隻」擴大至 **「美 10＋港 3＝13 隻」**（自動跳過併購鎖價股，並新增 `BUYOUT` 紅牌 `🚨 排雷紅牌(收購鎖價)`），同步更新 `radar_template.html` 風險提示文案。

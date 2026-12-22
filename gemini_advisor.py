@@ -636,13 +636,14 @@ def build_cloud_advisor_prompt(
         "1) 本次輸入的富途持倉快照已脫敏（不含任何金額與股數），請勿編造股數或總金額。",
         "2) 【手機易讀卡片排版鐵律（必守）】：嚴禁寫成密麻麻大段落，不要用 Markdown 表格或 `###` / `---`；必須清晰分開 3 個範疇，每項之間留空行，每句限 1–2 行講清重點：",
         "   - 頂部先寫一句總結論：`🎯 結論：...`",
-        "   - 範疇一：`📊 一、大市 ＆ 倉位快覽`（分開獨立短行：`• 大市：`、`• 現金：`、`• 掛單：`）",
+        "   - 範疇一：`📊 一、大市 ＆ 倉位快覽`（分開獨立短行：`• 大市：`、`• 現金：`、`• 板塊：`列出任何 >= 15% 之重疊板塊、`• 掛單：`）",
         "   - 範疇二：`🔍 二、個股排雷分析`（每隻股票必須獨立開一張卡，多隻股之間空一行分隔；每張卡頂行寫 `📌 代號（簡稱）｜結論標籤`，下面分 3 條短句：`• 消息：`、`• 走勢：`、`• 防守：`）",
-        "   - 範疇三：`✅ 三、今日富途操作`（無操作就寫 `🙌 今日無須買賣或改單`；有買賣／改單就每隻股獨立分 5 行：`📌 代號` / `• 止蝕：` / `• 止賺：` / `• 條件：` / `• 理由：`）",
-        "3) `active_orders` 欄位僅包含真正有效之未成交掛單（已自動過濾 `FILLED_ALL` 已成交與撤單）；若見到 `STOP`（觸價市價）單，只需簡短中性說明「與其他 `STOP_LIMIT` 觸價限價單不同：保證成交但防唔到裂口滑價」，切勿誇大警報。",
-        "4) 本次為獨立盲測評審，若訊號涉及評估候選買賣標的，請於回覆最尾另加一段機器可讀 JSON 標籤（無新候選標的則填 `[]`）：",
+        "   - 範疇三：`✅ 三、今日富途操作`（無操作就寫 `🙌 今日無須買賣或改單`；有買賣／改單就每隻股獨立分 5 行：`📌 代號（買入 X% 倉｜Limit $價位）` / `• 止蝕：` / `• 止賺：` / `• 條件：` / `• 理由：`）",
+        "3) 【即時板塊重疊把關鐵律（必守）】：開倉評估前必須核對富途快照入面嘅 `sector_exposure_pct`（即時反映剛買入之最新持倉）。若按標準倉位（如 5%）買入後會令同一板塊總比重超過 `22%` 警戒線（例如醫藥／醫療現佔 18–19%，再買 5% 變 23–24%），必須直接於「個股排雷分析」與「今日富途操作」明確註明『買入後【X板塊】將升至 Y%（超 22% 警戒）』，並主動將建議倉位調低至 2.5%–3%（令板塊守住 22% 以內）或清楚列明減半防重疊原因，嚴禁忽略板塊重疊！",
+        "4) `active_orders` 欄位僅包含真正有效之未成交掛單（已自動過濾 `FILLED_ALL` 已成交與撤單）；若見到 `STOP`（觸價市價）單，只需簡短中性說明「與其他 `STOP_LIMIT` 觸價限價單不同：保證成交但防唔到裂口滑價」，切勿誇大警報。",
+        "5) 本次為獨立盲測評審，若訊號涉及評估候選買賣標的，請於回覆最尾另加一段機器可讀 JSON 標籤（無新候選標的則填 `[]`；BUY 建議請附 `weight_pct` 數值供本機自動換算精準股數）：",
         "[ANTIGRAVITY_DECISIONS]",
-        '[{"ticker":"FIGS","verdict":"BUY","price":22.16,"reason":"NEWS_CLEAR"}]',
+        '[{"ticker":"FIGS","verdict":"BUY","price":22.16,"weight_pct":5.0,"reason":"NEWS_CLEAR"}]',
         "[/ANTIGRAVITY_DECISIONS]",
         "",
         f"--- 用戶指令 ---\n{str(user_prompt or '').strip()}",
@@ -796,6 +797,132 @@ def spawn_async_antigravity_review(
         return False
 
 
+def inject_local_order_sizing_into_reply(
+    reply_text: str,
+    parsed_decisions: list[dict[str, Any]] | None,
+    local_funds: dict[str, float] | None,
+) -> str:
+    """
+    【僅於本機推播私密 Telegram 前執行・絕不寫回 Gist 或倉庫】
+    自動將回覆中「買入 X% 倉｜Limit $價位」依富途實時總資產與可用現金，
+    精準換算為實際美股股數／港股手數、投入金額、可用現金防孖展檢查及觸止蝕最大虧損，
+    直接注入對應個股操作卡內，免用戶自己計數。
+    """
+    txt = str(reply_text or "")
+    if not txt.strip() or not isinstance(local_funds, dict):
+        return txt
+
+    tot_usd = float(local_funds.get("total_assets_usd") or 0.0)
+    tot_hkd = float(local_funds.get("total_assets_hkd") or 0.0)
+    us_cash = float(local_funds.get("us_cash_usd") or 0.0)
+    hk_cash = float(local_funds.get("hk_cash_hkd") or 0.0)
+    if tot_usd <= 0 and tot_hkd <= 0:
+        return txt
+    if tot_hkd <= 0 and tot_usd > 0:
+        tot_hkd = tot_usd * 7.8
+    if tot_usd <= 0 and tot_hkd > 0:
+        tot_usd = tot_hkd / 7.8
+
+    dec_by_tk: dict[str, dict[str, Any]] = {}
+    for d in parsed_decisions or []:
+        if isinstance(d, dict) and d.get("ticker"):
+            tk_u = str(d["ticker"]).strip().upper()
+            dec_by_tk[tk_u] = d
+
+    lines = txt.replace("\r\n", "\n").split("\n")
+    out_lines: list[str] = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        out_lines.append(line)
+        stripped = line.strip()
+
+        # 僅處理行動卡標題行（含 📌 與 買入／加倉／開倉）
+        if stripped.startswith("📌") and any(k in stripped for k in ("買入", "加倉", "開倉", "BUY")):
+            already_has = (i + 1 < len(lines) and "實際落單" in lines[i + 1])
+            if not already_has:
+                m_tk = re.search(r"📌\s*[*`]*([A-Z]{1,6}(?:-[A-Z])?|\d{4,5}\.HK)", stripped.upper())
+                tk = m_tk.group(1) if m_tk else ""
+                dec = dec_by_tk.get(tk) or {}
+
+                m_pct = re.search(r"(\d+(?:\.\d+)?)\s*%", stripped)
+                weight_pct = float(m_pct.group(1)) if m_pct else float(dec.get("weight_pct") or 0.0)
+
+                m_px = re.search(r"(?:LIMIT|限價|入市|買入價|@)\s*(?:US\$|HK\$|\$)?\s*(\d+(?:\.\d+)?)", stripped, re.IGNORECASE)
+                if not m_px:
+                    m_px = re.search(r"(?:US\$|HK\$|\$)\s*(\d+(?:\.\d+)?)", stripped)
+                entry_px = float(m_px.group(1)) if m_px else float(dec.get("price") or 0.0)
+
+                # 向下偷看 1–4 行尋找止蝕價
+                sl_px = 0.0
+                for look in range(i + 1, min(len(lines), i + 5)):
+                    l_s = lines[look].strip()
+                    if l_s.startswith("📌") or not l_s:
+                        break
+                    if "止蝕" in l_s or "止損" in l_s:
+                        m_sl = re.search(r"(?:US\$|HK\$|\$)?\s*(\d+(?:\.\d+)?)", l_s.split("止", 1)[-1])
+                        if m_sl:
+                            sl_px = float(m_sl.group(1))
+                        break
+
+                if tk and weight_pct > 0 and entry_px > 0:
+                    is_hk = tk.endswith(".HK")
+                    if is_hk:
+                        budget_hkd = tot_hkd * (weight_pct / 100.0)
+                        lot_sz = 100
+                        try:
+                            import local_advisor as la  # noqa: PLC0415
+
+                            hk_key = tk.lstrip("0") if tk.endswith(".HK") else tk
+                            if hk_key.endswith(".HK"):
+                                hk_key = f"{hk_key[:-3].zfill(4)}.HK"
+                            lot_sz = max(1, int(la.HK_LOT_SIZES.get(hk_key, la.HK_LOT_SIZES.get(tk, 100))))
+                        except Exception:
+                            lot_sz = 100
+                        lots = int((budget_hkd // entry_px) // lot_sz)
+                        if lots <= 0 and budget_hkd >= entry_px * lot_sz * 0.85:
+                            lots = 1
+                        shares = lots * lot_sz
+                        cost_hkd = shares * entry_px
+                        act_pct = (cost_hkd / tot_hkd * 100.0) if tot_hkd > 0 else 0.0
+                        if shares <= 0:
+                            sizing_line = f"• 實際落單：目標 {weight_pct:g}%（約 HK${budget_hkd:,.0f}）不足 1 手（{lot_sz} 股需 HK${entry_px * lot_sz:,.0f}），請自行決定略過或調倉"
+                        else:
+                            cash_note = (
+                                "可用港幣足夠免孖展"
+                                if hk_cash >= cost_hkd
+                                else f"⚠️ 可用港幣 HK${hk_cash:,.0f} 不足，請減手或先兌匯防借孖展"
+                            )
+                            sl_note = ""
+                            if 0 < sl_px < entry_px:
+                                max_loss = (entry_px - sl_px) * shares
+                                sl_note = f"｜觸止蝕 -HK${max_loss:,.0f} (-{max_loss / tot_hkd * 100.0:.2f}%)"
+                            sizing_line = f"• 實際落單：買入 {lots} 手（{shares:,} 股｜約 HK${cost_hkd:,.0f}｜實佔 {act_pct:.1f}%｜{cash_note}{sl_note}）"
+                    else:
+                        budget_usd = tot_usd * (weight_pct / 100.0)
+                        shares = int(budget_usd // entry_px)
+                        if shares <= 0 and budget_usd >= entry_px * 0.8:
+                            shares = 1
+                        cost_usd = shares * entry_px
+                        act_pct = (cost_usd / tot_usd * 100.0) if tot_usd > 0 else 0.0
+                        if shares <= 0:
+                            sizing_line = f"• 實際落單：目標 {weight_pct:g}%（約 US${budget_usd:,.0f}）不足 1 股（現價 US${entry_px:,.2f}）"
+                        else:
+                            cash_note = (
+                                f"可用美元 ${us_cash:,.0f} 足夠免孖展"
+                                if us_cash >= cost_usd
+                                else f"⚠️ 可用美元 ${us_cash:,.0f} 不足，請減股或先兌匯防借孖展"
+                            )
+                            sl_note = ""
+                            if 0 < sl_px < entry_px:
+                                max_loss = (entry_px - sl_px) * shares
+                                sl_note = f"｜觸止蝕 -${max_loss:,.0f} (-{max_loss / tot_usd * 100.0:.2f}%)"
+                            sizing_line = f"• 實際落單：買入 {shares} 股（約 US${cost_usd:,.0f}｜實佔 {act_pct:.1f}%｜{cash_note}{sl_note}）"
+                    out_lines.append(sizing_line)
+        i += 1
+    return "\n".join(out_lines)
+
+
 def dispatch_cloud_review(
     event_type: str,
     prompt_text: str,
@@ -806,11 +933,18 @@ def dispatch_cloud_review(
 ) -> dict[str, Any]:
     """於本機執行：抓取脫敏富途快照 ➔ 寫入 Secret Gist ➔ 觸發 GitHub Actions 美國 IP 跑 Gemini ➔ 輪詢回覆"""
     portfolio: dict[str, Any] = {}
+    local_funds: dict[str, float] = {}
     if include_futu:
         try:
             import futu_mcp_client  # noqa: PLC0415
 
-            portfolio = futu_mcp_client.fetch_sanitized_portfolio_snapshot()
+            mcp_client = futu_mcp_client.FutuMcpClient()
+            portfolio = futu_mcp_client.fetch_sanitized_portfolio_snapshot(client=mcp_client)
+            if send_tg_locally:
+                try:
+                    local_funds = futu_mcp_client.fetch_local_buying_power(client=mcp_client)
+                except Exception:
+                    local_funds = {}
         except Exception as exc:
             print(f"[WARN] 暫未取得富途雲端 MCP 快照（改用無持倉模式）：{scrub_secrets(str(exc))}")
 
@@ -846,9 +980,10 @@ def dispatch_cloud_review(
                 if parsed_decisions:
                     append_antigravity_decisions(parsed_decisions, event_type=event_type)
                 if send_tg_locally:
+                    tg_body = inject_local_order_sizing_into_reply(clean_txt, parsed_decisions, local_funds)
                     branded_msg = format_antigravity_telegram_message(
                         event_type,
-                        clean_txt,
+                        tg_body,
                         model_name=str(reply.get("model") or DEFAULT_GEMINI_MODEL),
                         created_hk=str(reply.get("completed_at_hk") or ""),
                     )
