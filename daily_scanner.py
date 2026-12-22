@@ -704,7 +704,7 @@ def _render_single_row_and_card(
     rs_str = f"RS {float(rs_val):+.1f}%" if rs_val is not None else "RS N/A"
 
     boll_width_pct = ((boll_up_v - boll_low_v) / boll_mid_v * 100.0) if boll_mid_v > 0 else 99.0
-    is_buyout_flat = (boll_mid_v > 0 and 0.0 < boll_width_pct < 3.0)
+    is_buyout_flat, flat_metric = _is_buyout_flatline_item(item)
 
     is_outperform = is_daily_row and is_trend and (rs_val is not None and float(rs_val) > 0)
     insider_buy_usd = float(item.get("insider_buy_usd_60d") or 0.0)
@@ -796,8 +796,12 @@ def _render_single_row_and_card(
         insider_note = f" ✨ 另偵測到近60日 SEC Form 4 {insider_badge_txt}（回測 1M PF 3.40 / 3M PF 4.96 強勢共振）！" if insider_badge_txt else ""
         if is_buyout_flat:
             verdict_cls = "verdict-warn"
+            if boll_mid_v > 0 and 0.0 < boll_width_pct < 3.0:
+                flat_reason = f"布林通道極窄 ({boll_width_pct:.1f}%) 呈水平橫線"
+            else:
+                flat_reason = f"近 14 日波幅 ATR 極低 ({flat_metric:.2f}%) 呈死水橫行"
             verdict_text = (
-                f"⚠️ 布林通道極窄 ({boll_width_pct:.1f}%) 呈水平橫線，疑似現金收購鎖價或無波幅標的，上方空間受限，切勿盲目買入。"
+                f"⚠️ {flat_reason}，疑似現金收購鎖價或無波幅標的，上方空間受限，切勿盲目買入。"
             )
             pos_pill_html = '<span class="mini-pill pill-warn">⚠️ 橫線鎖死(疑收購)</span>'
         elif is_earn_14d:
@@ -1515,7 +1519,7 @@ def _is_excluded_digest_candidate(item: dict, mkt_hint: str, held_set: set[str])
 
 
 def _is_buyout_flatline_item(item: dict) -> tuple[bool, float]:
-    """偵測布林通道異常極窄（上下軌寬度 < 3.0%），常見於現金收購鎖價橫線股"""
+    """偵測布林通道異常極窄（< 3.0%）或近 14 日 ATR 波幅極低（< 0.8%），常見於現金收購鎖價橫線股（如 INSM / BRZE）"""
     b_mid = float(item.get("boll_mid") or 0.0)
     b_up = float(item.get("boll_up") or 0.0)
     b_low = float(item.get("boll_low") or 0.0)
@@ -1523,6 +1527,14 @@ def _is_buyout_flatline_item(item: dict) -> tuple[bool, float]:
         bw_pct = (b_up - b_low) / b_mid * 100.0
         if bw_pct < 3.0:
             return True, round(bw_pct, 1)
+    atr_pct = item.get("atr14_pct")
+    if atr_pct is None:
+        atr_pct = estimate_atr14_pct_from_chart_bars(item.get("chart_bars"))
+    try:
+        if atr_pct is not None and 0.0 < float(atr_pct) < 0.8:
+            return True, round(float(atr_pct), 2)
+    except (TypeError, ValueError):
+        pass
     return False, 0.0
 
 
@@ -1810,8 +1822,16 @@ def _format_digest_item_full(
     r2_pct = it.get("res2_pct") if it.get("res2_pct") is not None else _calc_pct_diff(r2_v, close_v)
     s1_pct = it.get("sup1_pct") if it.get("sup1_pct") is not None else _calc_pct_diff(s1_v, close_v)
     s2_pct = it.get("sup2_pct") if it.get("sup2_pct") is not None else _calc_pct_diff(s2_v, close_v)
-    is_flat, bw_pct = _is_buyout_flatline_item(it)
-    flat_warn = f" | ⚠️BOLL寬僅{bw_pct:.1f}%(疑似併購鎖價/封頂)" if is_flat else ""
+    is_flat, flat_metric = _is_buyout_flatline_item(it)
+    b_mid_chk = float(it.get("boll_mid") or 0.0)
+    b_up_chk = float(it.get("boll_up") or 0.0)
+    b_low_chk = float(it.get("boll_low") or 0.0)
+    is_narrow_bw = (b_mid_chk > 0 and b_up_chk > b_low_chk > 0 and ((b_up_chk - b_low_chk) / b_mid_chk * 100.0) < 3.0)
+    flat_warn = (
+        (f" | ⚠️BOLL寬僅{flat_metric:.1f}%(疑似併購鎖價/封頂)" if is_narrow_bw else f" | ⚠️ATR僅{flat_metric:.2f}%(疑似併購鎖價/封頂)")
+        if is_flat
+        else ""
+    )
     earn_warn = ""
     if it.get("earnings_days") is not None:
         try:

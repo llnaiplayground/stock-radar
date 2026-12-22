@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
 radar_signals/news_vetting.py
-公開網頁開市前 Top 6 Gemini 聯網新聞排雷 ＋ 免費 0 成本 SEC 官方配股檔案保險層
+公開網頁開市前 Top 13（美股前 10 ＋ 港股前 3）Gemini 聯網新聞排雷 ＋ 免費 0 成本 SEC 官方配股檔案保險層
 
 設計重點：
 1. 第一層（HK$0 永久免費保險）：檢查美股近 21 日有否提交實質公開增發／配股檔案（SEC 424B5 / 424B4 / 424B1 / 424B3），
    剔除純債券發行（notes / debentures），命中即強制標註 RED「🚨 排雷紅牌(配股)」。
-2. 第二層（低成本防刷爆）：每日開市前將未命中 6 小時快取之 Top 6 熱門候選（優先美股前段＋港股強勢）
+2. 第二層（低成本防刷爆）：每日開市前將未命中 6 小時快取之 Top 13 熱門候選（美股前 10 ＋ 港股前 3，自動跳過橫線鎖價／低 ATR 併購股）
    合併為「單一 1 次」Gemini 聯網搜尋請求（直扣 Google AI Studio Prepay 額度，0 Grok Token），
    輸出精簡中文結論（CLEAR / WARN / RED）並將快取隨 scan_cache.json 跨執行持久化。
 3. 安全降級：任何網路錯誤、無 Key、香港 IP 400 或 429 均安全靜默降級（SEC 層仍獨立運作），
@@ -26,6 +26,7 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+from analyzer import estimate_atr14_pct_from_chart_bars
 from radar_signals.sec_form4 import _sec_headers
 
 HK_TZ = ZoneInfo("Asia/Hong_Kong")
@@ -69,6 +70,8 @@ def make_news_badge(status: str, reason_tag: str = "") -> str:
     if st == "RED":
         if "OFFERING" in tag or "DILUT" in tag or "配股" in tag:
             return "🚨 排雷紅牌(配股)"
+        if "BUYOUT" in tag or "ACQUIS" in tag or "收購" in tag:
+            return "🚨 排雷紅牌(收購鎖價)"
         return "🚨 排雷紅牌(勿買)"
     if st == "WARN":
         if "INSIDER" in tag or "減持" in tag:
@@ -286,11 +289,11 @@ def fetch_gemini_news_vetting_batch(
     lines = [
         f"你係 Stock-Radar 公開網頁新聞排雷員（今日日期：{today_s}）。",
         "請用 Google Search 逐一核查以下股票近 21 日有否重大利空或需要注意之消息：",
-        "- RED（紅牌勿買）：公開配股增發／折讓抽水／配股破發、盈警／大幅下調指引、監管立案／詐欺、臨床嚴重失敗、重大訴訟或剛發布大幅不如預期財報。",
+        "- RED（紅牌勿買）：公開配股增發／折讓抽水／配股破發、已宣布現金收購／私有化鎖價（上方空間封死）、盈警／大幅下調指引、監管立案／詐欺、臨床嚴重失敗、重大訴訟或剛發布大幅不如預期財報。",
         "- WARN（黃牌留意）：CEO／高層近期巨額減持、臨近高風險催化劑、大行下調評級、關稅或成本逆風、高位解禁。",
         "- CLEAR（新聞乾淨）：無上述明顯地雷（可簡述大行上調目標、納入指數或基本面中性偏正面）。",
-        "請嚴格只回傳 JSON 陣列（繁體中文、每隻 summary <= 45 字、客觀陳述事實、絕不編造金額）：",
-        '[{"ticker":"SYM","status":"CLEAR|WARN|RED","reason_tag":"OFFERING|INSIDER_SELL|EARNINGS|DOWNGRADE|LEGAL|NEWS_CLEAR","summary":"一句重點事實"}]',
+        "請嚴格只回傳 JSON 陣列（繁體中文、每隻 summary <= 40 字、客觀陳述事實、絕不編造金額）：",
+        '[{"ticker":"SYM","status":"CLEAR|WARN|RED","reason_tag":"OFFERING|BUYOUT|INSIDER_SELL|EARNINGS|DOWNGRADE|LEGAL|NEWS_CLEAR","summary":"一句重點事實"}]',
         "",
         "待排雷股票：",
     ]
@@ -384,16 +387,25 @@ def _is_buyout_flatline(it: dict[str, Any]) -> bool:
     b_up = float(it.get("boll_up") or 0.0)
     b_low = float(it.get("boll_low") or 0.0)
     if b_mid > 0 and b_up > b_low > 0:
-        return ((b_up - b_low) / b_mid * 100.0) < 3.0
+        if ((b_up - b_low) / b_mid * 100.0) < 3.0:
+            return True
+    atr_pct = it.get("atr14_pct")
+    if atr_pct is None:
+        atr_pct = estimate_atr14_pct_from_chart_bars(it.get("chart_bars"))
+    try:
+        if atr_pct is not None and 0.0 < float(atr_pct) < 0.8:
+            return True
+    except (TypeError, ValueError):
+        pass
     return False
 
 
 def _pick_vetting_targets(
     cache_data: dict[str, Any],
-    max_gemini_tickers: int = 8,
-    max_sec_tickers: int = 12,
+    max_gemini_tickers: int = 13,
+    max_sec_tickers: int = 15,
 ) -> tuple[list[dict[str, str]], list[str]]:
-    """挑選需排雷之 Top 候選（美股貼線前 5＋港股前 3，與公開網頁榜單排序對齊，總數 <= max_gemini_tickers）"""
+    """挑選需排雷之 Top 候選（美股貼線前 10＋港股前 3，自動跳過併購鎖價股，與公開網頁榜單排序對齊，總數 <= max_gemini_tickers）"""
     us_items = (cache_data.get("US") or {}).get("all_items") or (cache_data.get("US") or {}).get("items") or []
     hk_items = (cache_data.get("HK") or {}).get("all_items") or (cache_data.get("HK") or {}).get("items") or []
 
@@ -453,7 +465,7 @@ def _pick_vetting_targets(
 def attach_news_vetting_to_cache(
     cache_data: dict[str, Any],
     now_dt: datetime | None = None,
-    max_gemini_tickers: int = 8,
+    max_gemini_tickers: int = 13,
     force_refresh: bool = False,
     enable_sec: bool = True,
     enable_gemini: bool = True,

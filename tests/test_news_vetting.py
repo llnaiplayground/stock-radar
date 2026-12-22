@@ -319,6 +319,65 @@ class TestNewsVetting(unittest.TestCase):
         self.assertIn("applyPresetTargetPct", tpl)
         self.assertIn("0.38", tpl)
 
+    def test_low_atr_buyout_detection_and_expanded_top13_quota(self):
+        import local_advisor as la
+
+        # 1) INSM-style post-buyout-gap stock: wide 20d BOLL (11%), dead 14d ATR (0.28% < 0.8%)
+        insm = {
+            "ticker": "INSM", "name": "Insmed Incorporated", "close": 170.12,
+            "boll_mid": 169.32, "boll_up": 178.62, "boll_low": 160.03,
+            "atr14_pct": 0.28, "trend_ok": True, "rs_value": 46.2, "total_score": 6.0,
+        }
+        mrna = {
+            "ticker": "MRNA", "name": "Moderna, Inc.", "close": 245.66,
+            "boll_mid": 237.88, "boll_up": 264.38, "boll_low": 211.0,
+            "atr14_pct": 6.5, "trend_ok": True, "rs_value": 40.0, "total_score": 7.0,
+        }
+        etf_ok = {
+            "ticker": "2800.HK", "name": "盈富基金", "close": 22.4,
+            "boll_mid": 22.5, "boll_up": 23.04, "boll_low": 21.96,
+            "atr14_pct": 1.4, "trend_ok": False, "rs_value": 0.0, "total_score": 7.0,
+        }
+        self.assertEqual(ds._is_buyout_flatline_item(insm), (True, 0.28))
+        self.assertEqual(la.is_suspected_buyout_flatline(insm), (True, 0.28))
+        self.assertTrue(nv._is_buyout_flatline(insm))
+        self.assertEqual(ds._is_buyout_flatline_item(etf_ok), (False, 0.0))
+        self.assertFalse(nv._is_buyout_flatline(etf_ok))
+
+        # INSM must be demoted to Tier 0 below healthy MRNA and render buyout warning
+        ranked = sorted([insm, mrna], key=ds._us_investability_sort_key, reverse=True)
+        self.assertEqual(ranked[0]["ticker"], "MRNA")
+        self.assertEqual(ranked[1]["ticker"], "INSM")
+        insm_html, _ = ds._render_single_row_and_card("13", insm, "US", {}, source_tag="日線 1D")
+        self.assertIn("⚠️ 橫線鎖死(疑收購)", insm_html)
+        self.assertIn('data-near-mid="0"', insm_html)
+
+        # 2) BUYOUT badge helper
+        self.assertEqual(nv.make_news_badge("RED", "BUYOUT"), "🚨 排雷紅牌(收購鎖價)")
+
+        # 3) Default Top-13 quota picks 10 US + 3 HK and skips low-ATR buyout INSM so #7 MRNA is vetted
+        us_pool = [
+            {"ticker": f"U{i}", "name": f"US{i}", "close": 100.0, "boll_mid": 98.0, "boll_up": 108.0, "boll_low": 88.0,
+             "atr14_pct": 3.0, "trend_ok": True, "rs_value": 90.0 - i * 3}
+            for i in range(1, 12)
+        ] + [insm, mrna]
+        hk_pool = [
+            {"ticker": f"000{i}.HK", "name": f"HK{i}", "close": 50.0, "boll_mid": 48.0, "boll_up": 54.0, "boll_low": 42.0,
+             "atr14_pct": 2.5, "total_score": 8.5, "trend_ok": True, "rs_value": 5.0}
+            for i in range(1, 5)
+        ]
+        targets, _ = nv._pick_vetting_targets({"US": {"all_items": us_pool}, "HK": {"all_items": hk_pool}})
+        tks = [t["ticker"] for t in targets]
+        self.assertEqual(len(targets), 13)
+        self.assertNotIn("INSM", tks)
+        self.assertEqual(sum(1 for t in tks if not t.endswith(".HK")), 10)
+        self.assertEqual(sum(1 for t in tks if t.endswith(".HK")), 3)
+
+        # 4) Template copy reflects US Top 10 / HK Top 3
+        with open(os.path.join(ds.PROJECT_DIR, "radar_template.html"), encoding="utf-8") as f:
+            tpl_txt = f.read()
+        self.assertIn("美股前 10／港股前 3", tpl_txt)
+
 
 if __name__ == "__main__":
     unittest.main()

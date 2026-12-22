@@ -1342,7 +1342,7 @@ def send_morning_summary_telegram(
 
 
 def is_suspected_buyout_flatline(item: dict) -> tuple[bool, float]:
-    """偵測布林通道異常極窄（上下軌寬度 < 3.0%），常見於現金收購鎖價（假 VCP）"""
+    """偵測布林通道異常極窄（< 3.0%）或近 14 日 ATR 波幅極低（< 0.8%），常見於現金收購鎖價（假 VCP）"""
     b_mid = float(item.get("boll_mid") or 0.0)
     b_up = float(item.get("boll_up") or 0.0)
     b_low = float(item.get("boll_low") or 0.0)
@@ -1350,6 +1350,14 @@ def is_suspected_buyout_flatline(item: dict) -> tuple[bool, float]:
         bw_pct = (b_up - b_low) / b_mid * 100.0
         if bw_pct < 3.0:
             return True, round(bw_pct, 1)
+    atr_pct = item.get("atr14_pct")
+    if atr_pct is None:
+        atr_pct = estimate_atr14_pct_from_chart_bars(item.get("chart_bars"))
+    try:
+        if atr_pct is not None and 0.0 < float(atr_pct) < 0.8:
+            return True, round(float(atr_pct), 2)
+    except (TypeError, ValueError):
+        pass
     return False, 0.0
 
 

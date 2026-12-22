@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 15:39 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 18:13 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-22 15:39 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-22 18:13 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地「方案 A：補齊 `ATR14 < 0.8%` 新近併購鎖價偵測（即場攔截 `INSM` Sanofi `$175` 現金收購雷）＋ 公開網頁新聞排雷名額擴至 Top 13（美股前 10 ＋ 港股前 3）」（`daily_scanner.py`、`local_advisor.py`、`radar_signals/news_vetting.py`、`radar_template.html`、`index.html`、`ai_digest.txt`、`tests/test_news_vetting.py`）**：
+    - **實戰避雷升級**：核實 `INSM` 已獲 Sanofi 以每股 `US$175` 全現金收購（現價 `$170.12` 上方僅剩 `+2.87%` 鎖死），因跳空前波幅殘留 20 日布林帶而避開舊 `BOLL<3%` 門檻，惟其 14 日波幅已縮至 `ATR14 = 0.28%`。全線於 `daily_scanner.py`、`local_advisor.py`、`news_vetting.py` 補上 **`ATR14% < 0.8%`** 併購鎖價判定（實測 `scan_cache.json` 100% 精準命中 `INSM`/`PTC`/`BRZE`，對 `0941.HK (0.90%)`/`2800.HK (1.40%)` 及所有正常美股 0 誤殺），即時將 `INSM` 降落美股榜底並剔出 `ai_digest.txt` 第 3 區。
+    - **新聞排雷覆蓋倍增**：將開市前單次合併 Gemini Search 排雷名額由「美 5＋港 3＝8 隻」擴大至 **「美 10＋港 3＝13 隻」**（自動跳過併購鎖價股，並新增 `BUYOUT` 紅牌 `🚨 排雷紅牌(收購鎖價)`），同步更新 `radar_template.html` 風險提示文案。
+    - **驗證**：全套 **`132/132` 單元測試通過**、`security_audit.py --strict` **`PASS`（0 Findings）**。
   - **正式落地「方案 2：交易成本實證教學 ＋ 港股波段空間封頂 (`<=6.5`) ＋ 扣費後淨賺蝕比試算器 ＋ 美股 `<$10` 費貴黃牌」（`guide.html`、`daily_scanner.py`、`radar_template.html`、`index.html`、`ai_digest.txt`、`tests/test_news_vetting.py`）**：
     - **2 年零未來函數實證（扣足實質雙邊稅費：港股 `0.38%`／美股按股收費）**：
       - 港股同一批進場訊號（`N=1,503`）：短炒 `TP +8%`（20日）均淨賺僅 **`+0.21%` (PF 1.07)** vs 波段 `TP +15%`（35日）**`+0.44%` (PF 1.12)** vs 中長 `TP +24%`（50日配 E4 鎖利）**`+0.64%` (PF 1.17，短炒 3 倍)**。
