@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 17:18 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 18:16 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-23 17:18 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-23 18:16 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **私密 Telegram 推播全面加入「單筆估計來回稅費 ＋ 本月／全年累計實付稅費紀律提醒」（100% 離線本機注入・絕不寫入公開檔，`pnl_report.py`、`local_advisor.py`、`gemini_advisor.py`、`us_open_hunter.py`）**：
+    - `pnl_report.py` 新增 `estimate_order_roundtrip_fee()`（估算港股含 `0.20%` 印花稅來回稅費及美股按股收費／`<$10` 低價股費貴警告）、`get_local_cumulative_fee_summary()`、`format_telegram_fee_reminder_line()` 與冪等 `append_local_fee_reminder()`（僅由倉庫外 `%LOCALAPPDATA%\stock-radar\reports\pnl_reports_store.json` 讀取實付金額）。
+    - **嚴格私隱隔離**：`local_advisor.py`（`05:30` 早報、持倉紅黃綠燈、每日波段精選）僅於 `_post_telegram_message()` 前附加累計費用提醒，`write_and_sync_live_signals()` 仍維持零個人金額之公開摘要；`gemini_advisor.py`（`inject_local_order_sizing_into_reply()`）與 `us_open_hunter.py`（`build_us_swing_telegram_message()`）同步於單筆落單行嵌入估計來回稅費並於文末附累計費用提醒，提醒精選高把握機會先出手。
   - **修補 SEC Form 4 `issuerCik`／`issuerTradingSymbol` 誤歸因漏洞（徹底根治巴郡增持 `DAL` `$308.67M` 誤標為 `BRK-B` 高層增持，`radar_signals/sec_form4.py`、`backtest/sec_form4_insider_backtest.py`、`tests/test_sec_form4_insider_backtest.py`）**：
     - `parse_form4_open_market_buy_xml()` 與 `parse_form4_xml()` 新增嚴格發行人核對：比對 `<issuer><issuerCik>`（或缺 CIK 時比對 `<issuerTradingSymbol>` 根代號，放行同公司雙股權如 `BRK.A`/`BRK-B`），凡不符即標記 `issuer_mismatch=True` 並歸零不計入。
     - `radar_signals/sec_form4.py` 快取升至 `CACHE_SCHEMA_VERSION = 2`，自動淘汰舊版誤存項目（如 `BRK-B $308.67M`），無須手動清快取。

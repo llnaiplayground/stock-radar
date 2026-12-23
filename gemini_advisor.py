@@ -803,23 +803,37 @@ def inject_local_order_sizing_into_reply(
     reply_text: str,
     parsed_decisions: list[dict[str, Any]] | None,
     local_funds: dict[str, float] | None,
+    reports_dir: str | None = None,
+    now_dt: datetime | None = None,
 ) -> str:
     """
     【僅於本機推播私密 Telegram 前執行・絕不寫回 Gist 或倉庫】
     自動將回覆中「買入 X% 倉｜Limit $價位」依富途實時總資產與可用現金，
-    精準換算為實際美股股數／港股手數、投入金額、可用現金防孖展檢查及觸止蝕最大虧損，
-    直接注入對應個股操作卡內，免用戶自己計數。
+    精準換算為實際美股股數／港股手數、投入金額、單筆估計來回稅費、可用現金防孖展檢查及觸止蝕最大虧損，
+    並於文末附加本月／全年累計費用紀律提醒。
     """
     txt = str(reply_text or "")
-    if not txt.strip() or not isinstance(local_funds, dict):
+    if not txt.strip():
         return txt
+
+    def _with_fee_footer(body: str) -> str:
+        try:
+            from pnl_report import REPORTS_DIR as _PNL_DIR, append_local_fee_reminder  # noqa: PLC0415
+
+            target_dir = reports_dir if reports_dir is not None else _PNL_DIR
+            return append_local_fee_reminder(body, reports_dir=target_dir, now_dt=now_dt)
+        except Exception:
+            return body
+
+    if not isinstance(local_funds, dict):
+        return _with_fee_footer(txt)
 
     tot_usd = float(local_funds.get("total_assets_usd") or 0.0)
     tot_hkd = float(local_funds.get("total_assets_hkd") or 0.0)
     us_cash = float(local_funds.get("us_cash_usd") or 0.0)
     hk_cash = float(local_funds.get("hk_cash_hkd") or 0.0)
     if tot_usd <= 0 and tot_hkd <= 0:
-        return txt
+        return _with_fee_footer(txt)
     if tot_hkd <= 0 and tot_usd > 0:
         tot_hkd = tot_usd * 7.8
     if tot_usd <= 0 and tot_hkd > 0:
@@ -899,7 +913,16 @@ def inject_local_order_sizing_into_reply(
                             if 0 < sl_px < entry_px:
                                 max_loss = (entry_px - sl_px) * shares
                                 sl_note = f"｜觸止蝕 -HK${max_loss:,.0f} (-{max_loss / tot_hkd * 100.0:.2f}%)"
-                            sizing_line = f"• 實際落單：買入 {lots} 手（{shares:,} 股｜約 HK${cost_hkd:,.0f}｜實佔 {act_pct:.1f}%｜{cash_note}{sl_note}）"
+                            fee_note = ""
+                            try:
+                                from pnl_report import estimate_order_roundtrip_fee  # noqa: PLC0415
+
+                                fe = estimate_order_roundtrip_fee("HK", shares, entry_px)
+                                if fe.get("short_label"):
+                                    fee_note = f"｜{fe['short_label']}"
+                            except Exception:
+                                fee_note = ""
+                            sizing_line = f"• 實際落單：買入 {lots} 手（{shares:,} 股｜約 HK${cost_hkd:,.0f}｜實佔 {act_pct:.1f}%｜{cash_note}{sl_note}{fee_note}）"
                     else:
                         budget_usd = tot_usd * (weight_pct / 100.0)
                         shares = int(budget_usd // entry_px)
@@ -919,10 +942,19 @@ def inject_local_order_sizing_into_reply(
                             if 0 < sl_px < entry_px:
                                 max_loss = (entry_px - sl_px) * shares
                                 sl_note = f"｜觸止蝕 -${max_loss:,.0f} (-{max_loss / tot_usd * 100.0:.2f}%)"
-                            sizing_line = f"• 實際落單：買入 {shares} 股（約 US${cost_usd:,.0f}｜實佔 {act_pct:.1f}%｜{cash_note}{sl_note}）"
+                            fee_note = ""
+                            try:
+                                from pnl_report import estimate_order_roundtrip_fee  # noqa: PLC0415
+
+                                fe = estimate_order_roundtrip_fee("US", shares, entry_px)
+                                if fe.get("short_label"):
+                                    fee_note = f"｜{fe['short_label']}"
+                            except Exception:
+                                fee_note = ""
+                            sizing_line = f"• 實際落單：買入 {shares} 股（約 US${cost_usd:,.0f}｜實佔 {act_pct:.1f}%｜{cash_note}{sl_note}{fee_note}）"
                     out_lines.append(sizing_line)
         i += 1
-    return "\n".join(out_lines)
+    return _with_fee_footer("\n".join(out_lines))
 
 
 def dispatch_cloud_review(

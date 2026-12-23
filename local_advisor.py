@@ -791,7 +791,14 @@ def send_holdings_traffic_light_telegram(
     ok = False
     if not already_sent_tg:
         msg = format_holdings_traffic_light_telegram(cache_data, rows, now_hk, now_dt=ref_dt)
-        ok = _post_telegram_message(msg)
+        tg_msg = msg
+        try:
+            from pnl_report import append_local_fee_reminder  # noqa: PLC0415
+
+            tg_msg = append_local_fee_reminder(msg, now_dt=ref_dt)
+        except Exception:
+            tg_msg = msg
+        ok = _post_telegram_message(tg_msg)
 
     red_sig = ""
     grok_pushed = False
@@ -1151,7 +1158,14 @@ def send_daily_picks_telegram(
         return False
 
     msg = format_daily_picks_telegram(cache_data, selected, skipped, now_hk)
-    ok = _post_telegram_message(msg)
+    tg_msg = msg
+    try:
+        from pnl_report import append_local_fee_reminder  # noqa: PLC0415
+
+        tg_msg = append_local_fee_reminder(msg, now_dt=ref_dt)
+    except Exception:
+        tg_msg = msg
+    ok = _post_telegram_message(tg_msg)
     if ok:
         from grok_bridge import write_and_sync_live_signals
 
@@ -1414,7 +1428,14 @@ def send_morning_summary_telegram(
         futu_snapshot=live_snap,
         digest_path=eff_digest,
     )
-    ok = _post_telegram_message(msg)
+    tg_msg = msg
+    try:
+        from pnl_report import append_local_fee_reminder  # noqa: PLC0415
+
+        tg_msg = append_local_fee_reminder(msg, now_dt=ref_dt)
+    except Exception:
+        tg_msg = msg
+    ok = _post_telegram_message(tg_msg)
     if ok:
         write_and_sync_live_signals("05:30 晨間美股收市總結與今日候選早報", msg)
         if state_path:

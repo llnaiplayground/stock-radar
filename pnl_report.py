@@ -852,6 +852,122 @@ def load_reports_store(reports_dir: str = REPORTS_DIR) -> dict[str, Any]:
     }
 
 
+def estimate_order_roundtrip_fee(market: str, shares: int, price: float) -> dict[str, Any]:
+    """估算單筆港股／美股一買一賣來回手續費與稅金（純本地估計，提醒避免微利短炒幫券商打工）。"""
+    mkt = str(market or "US").strip().upper()
+    qty = max(0, int(shares or 0))
+    px = max(0.0, float(price or 0.0))
+    turnover = qty * px
+    cur = "HK$" if mkt == "HK" else "US$"
+    if qty <= 0 or px <= 0 or turnover <= 0:
+        return {"currency": cur, "fee_native": 0.0, "pct": 0.0, "short_label": ""}
+
+    if mkt == "HK":
+        # 港股：雙邊印花稅 0.20% + 交易徵費/交收費 + 富途平台費 HK$15x2（估約 0.38%，最低 HK$36）
+        fee_val = round(max(36.0, turnover * 0.0038), 1)
+        pct = round((fee_val / turnover) * 100.0, 2)
+        return {
+            "currency": "HK$",
+            "fee_native": fee_val,
+            "pct": pct,
+            "short_label": f"估計來回稅費約 HK${fee_val:,.0f} ({pct:.2f}%・含0.2%印花稅)",
+        }
+
+    # 美股：富途佣金+平台費約 US$0.0099/股/邊（單邊最低 US$1.99，上限 1%）× 雙邊
+    one_side = max(1.99, min(qty * 0.0099, turnover * 0.01))
+    fee_val = round(one_side * 2.0, 2)
+    pct = round((fee_val / turnover) * 100.0, 2)
+    low_px_warn = "・⚠️<$10低價股費貴" if px < 10.0 else ""
+    return {
+        "currency": "US$",
+        "fee_native": fee_val,
+        "pct": pct,
+        "short_label": f"估計來回費約 US${fee_val:,.1f} ({pct:.2f}%{low_px_warn})",
+    }
+
+
+def get_local_cumulative_fee_summary(
+    reports_dir: str = REPORTS_DIR,
+    now_dt: datetime | None = None,
+) -> dict[str, Any] | None:
+    """僅從倉庫外 pnl_reports_store.json 讀取本月及全年實付手續費與稅金總額（絕不上雲或寫入公開檔）。"""
+    store_path = os.path.join(reports_dir, "pnl_reports_store.json")
+    if not reports_dir or not os.path.exists(store_path):
+        return None
+    store = load_reports_store(reports_dir)
+    monthly = store.get("monthly") or {}
+    if not monthly:
+        return None
+
+    ref_d = (now_dt or datetime.now(HK_TZ)).date()
+    cur_year = ref_d.strftime("%Y")
+    cur_month = ref_d.strftime("%Y-%m")
+
+    ytd_fees = 0.0
+    ytd_orders = 0
+    for k, rep in monthly.items():
+        if not isinstance(rep, dict) or not str(k).startswith(f"{cur_year}-"):
+            continue
+        ytd_fees += float(rep.get("period_cash_fees_hkd") or 0.0)
+        ytd_orders += int(
+            rep.get("period_order_count")
+            or (int(rep.get("period_buy_count") or 0) + int(rep.get("period_sell_count") or 0))
+        )
+
+    cur_rep = monthly.get(cur_month) if isinstance(monthly.get(cur_month), dict) else {}
+    mtd_fees = float(cur_rep.get("period_cash_fees_hkd") or 0.0)
+    mtd_orders = int(
+        cur_rep.get("period_order_count")
+        or (int(cur_rep.get("period_buy_count") or 0) + int(cur_rep.get("period_sell_count") or 0))
+    )
+
+    if ytd_fees <= 0.0 and mtd_fees <= 0.0:
+        return None
+    return {
+        "year": cur_year,
+        "month": cur_month,
+        "mtd_fees_hkd": round(mtd_fees, 2),
+        "ytd_fees_hkd": round(ytd_fees, 2),
+        "mtd_orders": mtd_orders,
+        "ytd_orders": ytd_orders,
+    }
+
+
+def format_telegram_fee_reminder_line(
+    reports_dir: str = REPORTS_DIR,
+    now_dt: datetime | None = None,
+) -> str:
+    """產出 1 行私密 Telegram 費用紀律提醒（無快取時回傳空字串，絕不影響測試與公開檔案）。"""
+    info = get_local_cumulative_fee_summary(reports_dir=reports_dir, now_dt=now_dt)
+    if not info:
+        return ""
+    if info["mtd_fees_hkd"] > 0:
+        return (
+            f"💸 費用紀律提醒：本月實付手續費及稅金約 HK${info['mtd_fees_hkd']:,.0f}"
+            f"（{info['year']} 全年累計 HK${info['ytd_fees_hkd']:,.0f}）"
+            "｜精選高把握機會先出手，免白蝕交易費！"
+        )
+    return (
+        f"💸 費用紀律提醒：{info['year']} 累計已付手續費及稅金約 HK${info['ytd_fees_hkd']:,.0f}"
+        "｜精選高把握機會先出手，免白蝕交易費！"
+    )
+
+
+def append_local_fee_reminder(
+    msg: str,
+    reports_dir: str = REPORTS_DIR,
+    now_dt: datetime | None = None,
+) -> str:
+    """【嚴格限私密 Telegram 推播前呼叫】冪等附加 1 行累計費用紀律提醒。"""
+    txt = str(msg or "")
+    if not txt.strip() or "費用紀律提醒" in txt:
+        return txt
+    line = format_telegram_fee_reminder_line(reports_dir=reports_dir, now_dt=now_dt)
+    if not line:
+        return txt
+    return f"{txt.rstrip()}\n\n──────────────\n{line}"
+
+
 def upsert_report_to_store(report: dict[str, Any], reports_dir: str = REPORTS_DIR) -> dict[str, Any]:
     """將月報或週報寫入倉庫外 pnl_reports_store.json（2026-12_MTD 自動正規化為 2026-12 方便月結無縫覆蓋）"""
     os.makedirs(reports_dir, exist_ok=True)

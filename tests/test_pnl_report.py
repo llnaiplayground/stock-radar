@@ -208,6 +208,47 @@ class TestPnlReport(unittest.TestCase):
             self.assertIn("每週報告", hub_txt)
             self.assertNotIn("<script src=", hub_txt)
 
+    def test_order_roundtrip_fee_estimator_and_private_tg_reminder(self):
+        # 1) HK round-trip fee (>= HK$36, ~0.38% incl. stamp duty)
+        fe_hk = pr.estimate_order_roundtrip_fee("HK", 100, 100.0)
+        self.assertEqual(fe_hk["currency"], "HK$")
+        self.assertAlmostEqual(fe_hk["fee_native"], 38.0, places=1)
+        self.assertIn("含0.2%印花稅", fe_hk["short_label"])
+
+        # 2) US normal stock & <$10 low-price warning
+        fe_us = pr.estimate_order_roundtrip_fee("US", 15, 162.0)
+        self.assertEqual(fe_us["currency"], "US$")
+        self.assertAlmostEqual(fe_us["fee_native"], 3.98, places=2)
+        self.assertNotIn("<$10", fe_us["short_label"])
+
+        fe_low = pr.estimate_order_roundtrip_fee("US", 500, 3.0)
+        self.assertIn("<$10低價股費貴", fe_low["short_label"])
+
+        # 3) Local cumulative fee reminder reads store outside repo and is idempotent
+        with tempfile.TemporaryDirectory() as tmpdir:
+            self.assertEqual(pr.format_telegram_fee_reminder_line(reports_dir=tmpdir), "")
+            store = {
+                "updated_at_hk": "2026-12-23 09:00 HKT",
+                "monthly": {
+                    "2026-01": {"period_cash_fees_hkd": 4200.0, "period_order_count": 30},
+                    "2026-12": {"period_cash_fees_hkd": 1850.0, "period_order_count": 12},
+                    "2025-12": {"period_cash_fees_hkd": 9999.0, "period_order_count": 50},
+                },
+                "weekly": {},
+            }
+            with open(os.path.join(tmpdir, "pnl_reports_store.json"), "w", encoding="utf-8") as f:
+                json.dump(store, f)
+            now_dt = datetime(2026, 12, 23, 18, 0, tzinfo=pr.HK_TZ)
+            line = pr.format_telegram_fee_reminder_line(reports_dir=tmpdir, now_dt=now_dt)
+            self.assertIn("HK$1,850", line)
+            self.assertIn("2026 全年累計 HK$6,050", line)
+            self.assertNotIn("9,999", line)
+
+            appended = pr.append_local_fee_reminder("測試訊息", reports_dir=tmpdir, now_dt=now_dt)
+            self.assertIn("費用紀律提醒", appended)
+            # Idempotent
+            self.assertEqual(pr.append_local_fee_reminder(appended, reports_dir=tmpdir, now_dt=now_dt), appended)
+
 
 if __name__ == "__main__":
     unittest.main()

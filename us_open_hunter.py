@@ -696,6 +696,7 @@ def build_us_swing_telegram_message(
     picked: list[dict],
     now_dt: datetime,
     equity_hkd: float = DEFAULT_EQUITY_HKD,
+    reports_dir: str | None = None,
 ) -> str:
     """組裝美股開市首兩小時 5 日短波段 Telegram 行動卡（Tier A 置頂分組標題＋手機隔行清爽版）"""
     hk_dt = now_dt.astimezone(HK_TZ) if now_dt.tzinfo else now_dt.replace(tzinfo=HK_TZ)
@@ -736,11 +737,20 @@ def build_us_swing_telegram_message(
         er_text = f"財報{er_days}日後" if er_days is not None else "無近期財報"
         sec_tag = row.get("Sector_Tag") or "⚪ 板塊狀態未標註"
         tier_badge = "🏆 Tier A (10%倉)" if row.get("Signal_Tier") == "Tier A" else "🥈 Tier B (5%倉)"
+        fee_seg = ""
+        try:
+            from pnl_report import estimate_order_roundtrip_fee  # noqa: PLC0415
+
+            fe = estimate_order_roundtrip_fee("US", shares, px)
+            if fe.get("short_label"):
+                fee_seg = f"｜{fe['short_label']}"
+        except Exception:
+            fee_seg = ""
         return (
             f"{icon} {row['Ticker']} ({short_nm})｜現 ${px:.2f} ({row['Chg_Pct']:+.2f}%)\n"
             f"{sec_tag}\n"
             f"📊 {tier_badge}｜量比 {row['RVOL']:.2f}x｜VWAP {row['VWAP_Diff_Pct']:+.2f}%｜{er_text}\n"
-            f"🛒 買入：{shares} 股 (約US${actual_usd:,.0f})｜Limit ${px:.2f} GTC (允許盤前盤後)\n"
+            f"🛒 買入：{shares} 股 (約US${actual_usd:,.0f}{fee_seg})｜Limit ${px:.2f} GTC (允許盤前盤後)\n"
             f"🛡️ 富途 OCO 止損：${sl_trig:.2f} (-{STOP_LOSS_PCT:.0f}%)｜止盈：${tp1:.2f} (+{TP1_PCT:.0f}%) ~ ${tp2:.2f} (+{TP2_PCT:.0f}%)｜GTC 盤前盤後【嚴禁夜盤】"
         )
 
@@ -769,7 +779,15 @@ def build_us_swing_telegram_message(
         "\n━━━━━━━━━━━━━━\n"
         f"💡 波段紀律：首日跌穿VWAP勿急斬，給予 {HOLD_TRADING_DAYS} 個交易日行出波段；第5日收市前平倉。"
     )
-    return f"{header}\n\n{body}{footer}"
+    msg = f"{header}\n\n{body}{footer}"
+    try:
+        from pnl_report import REPORTS_DIR as _PNL_DIR, append_local_fee_reminder  # noqa: PLC0415
+
+        target_dir = reports_dir if reports_dir is not None else _PNL_DIR
+        msg = append_local_fee_reminder(msg, reports_dir=target_dir, now_dt=hk_dt)
+    except Exception:
+        pass
+    return msg
 
 
 def run_once(

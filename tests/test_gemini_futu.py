@@ -608,8 +608,28 @@ class TestGeminiAdvisor(unittest.TestCase):
         self.assertIn("實佔 4.8%", out_us)
         self.assertIn("足夠免孖展", out_us)
         self.assertIn("-$165", out_us)
+        self.assertIn("估計來回費約 US$4.0", out_us)
         # Idempotent if called twice
         self.assertEqual(ga.inject_local_order_sizing_into_reply(out_us, [], funds_ok), out_us)
+
+        # Cumulative private fee reminder appended when local reports_dir exists
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with open(os.path.join(tmpdir, "pnl_reports_store.json"), "w", encoding="utf-8") as f:
+                json.dump({"monthly": {"2026-12": {"period_cash_fees_hkd": 1500.0}}}, f)
+            from datetime import datetime as _dt
+            out_with_fee = ga.inject_local_order_sizing_into_reply(
+                reply_us,
+                [{"ticker": "GILD", "verdict": "BUY", "price": 162.0}],
+                funds_ok,
+                reports_dir=tmpdir,
+                now_dt=_dt(2026, 12, 23, 18, 0, tzinfo=fmc.HK_TZ),
+            )
+            self.assertIn("費用紀律提醒", out_with_fee)
+            self.assertIn("HK$1,500", out_with_fee)
+            self.assertEqual(
+                ga.inject_local_order_sizing_into_reply(out_with_fee, [], funds_ok, reports_dir=tmpdir, now_dt=_dt(2026, 12, 23, 18, 0, tzinfo=fmc.HK_TZ)),
+                out_with_fee,
+            )
 
         # 2) Insufficient USD cash must warn against margin
         funds_low = {"total_assets_usd": 50606.0, "total_assets_hkd": 394726.0, "us_cash_usd": 1000.0, "hk_cash_hkd": 70000.0}

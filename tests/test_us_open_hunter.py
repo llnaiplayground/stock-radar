@@ -265,6 +265,25 @@ class TestUsOpenHunter(unittest.TestCase):
             movers = uoh.fetch_us_open_movers(sector_breadth=({"Electronic Technology": 10}, {"Semiconductors": 5}))
         self.assertEqual([m["Ticker"] for m in movers], ["MCHP"])
 
+    def test_us_swing_telegram_message_includes_estimated_fee_and_local_reminder(self):
+        import json
+        import os
+        import tempfile
+
+        picked = [{
+            "Ticker": "FIGS", "Name": "FIGS Inc", "Close": 22.67, "Chg_Pct": 3.2,
+            "RVOL": 3.1, "VWAP_Diff_Pct": 0.6, "Signal_Tier": "Tier A", "Alloc": 0.10,
+            "Sector_Tag": "🔥 資金共振板塊", "Earnings_Days": 64,
+        }]
+        dt_hk = datetime(2026, 12, 23, 22, 50, tzinfo=uoh.HK_TZ)
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with open(os.path.join(tmpdir, "pnl_reports_store.json"), "w", encoding="utf-8") as f:
+                json.dump({"monthly": {"2026-12": {"period_cash_fees_hkd": 1234.0}}}, f)
+            msg = uoh.build_us_swing_telegram_message(picked, dt_hk, equity_hkd=400_000.0, reports_dir=tmpdir)
+        self.assertIn("估計來回費約 US$", msg)
+        self.assertIn("費用紀律提醒", msg)
+        self.assertIn("HK$1,234", msg)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1038,6 +1038,43 @@ class TestLocalAdvisor(unittest.TestCase):
             msg_r = la.build_morning_summary_telegram(cache_red_us, 400_000.0, 100_000.0, [], False, dt_now, futu_snap)
             self.assertNotIn("港股難達 +15% ➔ 可評估轉移美股", msg_r)
 
+    def test_send_morning_summary_keeps_private_fee_reminder_out_of_public_live_signals(self):
+        dt_now = datetime(2026, 12, 23, 5, 30, tzinfo=ZoneInfo("Asia/Hong_Kong"))
+        cache_data = {
+            "market_regime": {"US": "SPY 731 [🟢偏強]", "HK": "02800.HK 22.8 [🟢偏強]"},
+            "US": {"all_items": []},
+            "HK": {"all_items": []},
+        }
+        fake_fee_line = "💸 費用紀律提醒：本月實付手續費及稅金約 HK$2,100（2026 全年累計 HK$53,700）｜精選高把握機會先出手，免白蝕交易費！"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            st_path = os.path.join(tmpdir, "state.json")
+            with patch.object(la.ds, "MY_HOLDINGS_US", []), patch.object(
+                la.ds, "MY_HOLDINGS_HK", []
+            ), patch("pnl_report.format_telegram_fee_reminder_line", return_value=fake_fee_line), patch.object(
+                la, "_post_telegram_message", return_value=True
+            ) as mock_tg, patch("grok_bridge.write_and_sync_live_signals") as mock_pub:
+                ok = la.send_morning_summary_telegram(
+                    cache_data,
+                    equity_hkd=400_000.0,
+                    cash_hkd=100_000.0,
+                    force_send=True,
+                    state_path=st_path,
+                    now_dt=dt_now,
+                    spillover_lines=["• 測試啟示"],
+                    check_earnings=False,
+                    futu_snapshot={"holdings": []},
+                )
+        self.assertTrue(ok)
+        mock_tg.assert_called_once()
+        mock_pub.assert_called_once()
+        tg_payload = mock_tg.call_args[0][0]
+        pub_payload = mock_pub.call_args[0][1]
+        self.assertIn("費用紀律提醒", tg_payload)
+        self.assertIn("HK$53,700", tg_payload)
+        # 嚴格私隱隔離：公開 live_signals.txt 絕不可出現個人累計費用金額！
+        self.assertNotIn("費用紀律提醒", pub_payload)
+        self.assertNotIn("HK$53,700", pub_payload)
+
 
 if __name__ == "__main__":
     unittest.main()
