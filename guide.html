@@ -258,6 +258,7 @@
     </div>
 
     <div class="nav-pills">
+        <a href="#pct-guide" class="nav-pill">0. 睇懂 3 種 % 實銀</a>
         <a href="#basics" class="nav-pill">1. 零基礎白話詞典</a>
         <a href="#evolution" class="nav-pill">2. 系統演變故事</a>
         <a href="#research" class="nav-pill">3. 真功夫 vs 被淘汰迷思</a>
@@ -282,17 +283,64 @@
             <div class="kpi-card">
                 <div class="kpi-label">美股策略進化結果（2 年實測）</div>
                 <div class="kpi-val pos">-13.4% ➔ +34.87%</div>
-                <div class="kpi-sub">勝率 52.5% ｜ 近 6 個月盲測轉正 +2.68%</div>
+                <div class="kpi-sub">勝率 52.5% ｜ 例：10 萬本金約變 <b>13.49 萬</b>（盲測 +2.68%）</div>
             </div>
             <div class="kpi-card">
                 <div class="kpi-label">嚴控最大本金回撤</div>
                 <div class="kpi-val" style="color:#3fb950;">-16.9% ➔ -12.0%</div>
-                <div class="kpi-sub">回報／回撤比由 1.39 提升至 <b>2.90</b></div>
+                <div class="kpi-sub">例：10 萬本金最大浮虧約 <b>1.2 萬</b>（Ret/DD 2.90）</div>
             </div>
             <div class="kpi-card">
                 <div class="kpi-label">親手推翻「聽落好勁」迷思</div>
                 <div class="kpi-val" style="color:#e3b341;">淘汰 8 大陷阱</div>
                 <div class="kpi-sub">拒絕無證據噪音，保住系統整體期望值</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 零基礎前置：睇懂網頁 3 種 % ＋ 實銀換算速查卡 -->
+    <div class="card" id="pct-guide" style="border-color:rgba(88,166,255,0.45);">
+        <h2>0. 新手必睇：網頁嘅「%」到底用咩做分母？點換算真實銀碼？</h2>
+        <p class="sec-intro">
+            網頁同教學成日出現 <code>+15%</code>、<code>0.38%</code>、<code>+0.64%</code>、<code>1% 風險</code> 等唔同數字。記住其實只分 <b>3 類分母</b>——下面統一用 <b>單注 HK$10,000</b> 同 <b>總本金 HK$100,000</b> 幫你一眼換算真銀：
+        </p>
+        <div class="flow-grid">
+            <div class="ind-box" style="border-color:rgba(63,185,80,0.4);">
+                <div class="ind-title"><span>① 股價升跌／止蝕／目標 %</span><span class="pill pill-hk">分母＝該股買入價</span></div>
+                <div style="font-size:0.86rem;">
+                    • <b>舉例</b>：花 <b>HK$10,000</b> 喺 <code>$100</code> 買入股票<br>
+                    • 目標 <code>+15%</code>（升去 <code>$115</code>）＝ 賬面賺 <b>+HK$1,500</b><br>
+                    • 止蝕 <code>-8%</code>（跌去 <code>$92</code>）＝ 最多蝕 <b>-HK$800</b>
+                </div>
+                <div class="tip-note" style="margin-top:0;">
+                    <b>點解回測表會出現「+0.64%」咁細嘅小數？</b><br>
+                    因為佢係「贏嘅單（如 +15%）＋輸嘅單（如 -8%）扣晒稅費，<b>平均攤落每一單</b>」嘅期望值——以單注 <b>HK$10,000</b> 計，即<b>每出手 1 次平均淨袋 HK$64</b>；累積做 100 單就賺 <b>+HK$6,400</b>！
+                </div>
+            </div>
+
+            <div class="ind-box" style="border-color:rgba(210,153,34,0.45);">
+                <div class="ind-title"><span>② 稅費／手續費 %</span><span class="pill pill-us">分母＝每次成交額</span></div>
+                <div style="font-size:0.86rem;">
+                    • <b>買同賣兩邊各計一次</b>（來回共計兩筆成交額）<br>
+                    • <b>港股單注 HK$50,000</b>：來回約 <code>0.35%–0.40%</code> ＝ 實蝕 <b>HK$175–$200</b><br>
+                    • <b>港股細注 HK$10,000</b>：因平台費有最低消費，來回實際約 <b>HK$55–$75</b>（約 <code>0.55%–0.75%</code>）<br>
+                    • <b>正價美股 HK$10,000</b>（股價 <code>US$100</code>）：來回僅約 <b>HK$31–$35</b>（<code>~0.3%</code>）
+                </div>
+                <div class="warn-note">
+                    <b>低價美股（&lt; US$10）陷阱</b>：同樣 HK$10,000 買 <code>US$2.5</code> 股數暴增，按股收費令來回飆至 <b>HK$100–$110</b>（<code>~1.0%</code>，正價股 3 倍以上）。
+                </div>
+            </div>
+
+            <div class="ind-box" style="border-color:rgba(88,166,255,0.45);">
+                <div class="ind-title"><span>③ 倉位／風險／總回報／回撤 %</span><span class="pill pill-blue">分母＝成個戶口總本金</span></div>
+                <div style="font-size:0.86rem;">
+                    假設你成個投資戶口總本金係 <b>HK$100,000</b>：<br>
+                    • <b>開倉 5%</b> ＝ 呢隻股投入 <b>HK$5,000</b><br>
+                    • <b>單筆風險 1%</b> ＝ 無論買幾多，打穿止蝕最多只蝕 <b>HK$1,000</b><br>
+                    • <b>板塊上限 22%</b> ＝ 同類股合計最多放 <b>HK$22,000</b><br>
+                    • <b>總回報 +34.87%</b> ＝ 本金由 10 萬變 <b>HK$134,870</b><br>
+                    • <b>最大回撤 -12.0%</b> ＝ 由最高點最多回吐 <b>-HK$12,000</b>
+                </div>
             </div>
         </div>
     </div>
@@ -404,10 +452,19 @@
             </div>
 
             <div class="log-item stage-win">
-                <div class="log-stage">階段 5｜最新完整形態（雙盲測認證）</div>
+                <div class="log-stage">階段 5｜核心策略完整形態（雙盲測認證）</div>
                 <div class="log-title">「ATR 2.5x 波動配倉」＋「📈 RS線近頂加權」＋「AI vs 私人雙軌檢討」</div>
                 <div class="log-body">
-                    最新將高波股固定 -7% 止蝕改為「2.5×ATR 動態止蝕（5–12%）＋ 自動縮細注碼」，再將相對 SPY 強弱線企穩 63 日頂部附近嘅真領頭羊排前（<b>2 年總回報 +34.87%、Ret/DD 2.90、近 6 月盲測 +2.68%</b>）。網頁「📊 實戰成績」亦獨立分拆「🤖 AI 建議」與「👤 私人自主決定」，讓真實成績公開對照、不斷複盤進化。
+                    將高波股固定 -7% 止蝕改為「2.5×ATR 動態止蝕（5–12%）＋ 自動縮細注碼」，再將相對 SPY 強弱線企穩 63 日頂部附近嘅真領頭羊排前（<b>2 年總回報 +34.87%、Ret/DD 2.90、近 6 月盲測 +2.68%</b>）。網頁「📊 實戰成績」亦獨立分拆「🤖 AI 建議」與「👤 私人自主決定」，讓真實成績公開對照、不斷複盤進化。
+                </div>
+            </div>
+
+            <div class="log-item stage-win" style="border-left-color:#a371f7;">
+                <div class="log-stage" style="color:#d2a8ff;">階段 6｜最新里程碑（雙 AI 平行盲測 PK ＋ 雲端排雷 ＋ 12 個月實戰審計）</div>
+                <div class="log-title">雙軌試用「Grok ＆ Antigravity (Gemini)」盲測 PK ＋ 富途官方雲端 MCP 直連</div>
+                <div class="log-body">
+                    由依賴單一付費 Grok 顧問，正式升級為 <b>雙 AI 平行盲測 PK</b>：兩套 AI 獨立讀取 <b>富途官方雲端 MCP 唯讀脫敏快照</b>（零總資產金額、零股數、零落單權限）並各自聯網查最新新聞／配股／減持，獨立寫入 <b>5 日實戰 PK 成績表</b>，用客觀勝率決定長線主力同時慳訂閱費。<br>
+                    同步落地三大防呆升級：① 公開網頁開市前 Top 13（美股前 10＋港股前 3）<b>AI＋SEC 官方配股與 <code>ATR14 &lt; 0.8%</code> 併購鎖價自動排雷</b>；② <b>港股近阻窄空間封頂 ≤6.5 分</b>＋扣費淨賺蝕比試算器；③ 本機私密推播前自動換算精準股數與防板塊重疊（<code>&gt;22%</code> 主動減半），配合純本機倉庫外 <b>12 個月扣費戰報整合儀表板</b>追蹤啟用 AI 前後嘅真實改善。
                 </div>
             </div>
         </div>
@@ -478,10 +535,10 @@
                 </div>
             </div>
             <div class="flow-step">
-                <span class="flow-num">STEP 3 · AI 即時排雷</span>
-                <div class="flow-title">🤖 Grok 顧問（唯讀＋聯網）</div>
+                <span class="flow-num">STEP 3 · 雙 AI 盲測 PK</span>
+                <div class="flow-title">🤖 Grok ＆ Antigravity（唯讀＋聯網）</div>
                 <div class="flow-desc">
-                    先核對券商可用現金與現倉盈虧（唔夠錢會評估先放回報最弱股換馬），再即時聯網查 X／新聞有冇增發配股或突發利空——踩雷即一票否決。
+                    兩套 AI 各自獨立讀取富途雲端 MCP 脫敏持倉與即時板塊比重（<code>&gt;22%</code> 主動減半），聯網排雷配股／減持／收購後獨立評分寫入 5 日 PK 成績表；本機推播私密通知前自動換算精準股數／手數與防孖展檢查。
                 </div>
             </div>
             <div class="flow-step">
@@ -531,11 +588,11 @@
         <div class="grid-2" style="margin-bottom: 14px;">
             <div class="ind-box">
                 <div class="ind-title"><span>1. 港股 vs 美股稅費真相（相差約 3 倍）</span><span class="pill pill-hk">港股打中長線</span></div>
-                <span class="analogy-tag">核心例子：假設每單投入等值 HK$10,000（來回一買一賣）</span>
+                <span class="analogy-tag">核心例子：單注投入等值 HK$10,000（或 HK$50,000）來回一買一賣</span>
                 <div>
-                    • <b>港股雙邊成本約 0.35%–0.40%</b>：雙邊合計 <b>0.20% 印花稅</b> ＋ 雙邊平台費及交易所徵費；如果只做 <code>+1%~+3%</code> 短炒或打平走，好大一截利潤甚至本金會被稅費磨蝕。<br>
-                    • <b>正價美股成本低得多</b>：美股零印花稅，以標準正價股計，來回費率通常遠低於港股。<br>
-                    • <b>實戰結論</b>：<b>優先部署美股順風股</b>；港股出手必須預留 <b>10%–24% 中長波段空間</b>（可切換 <b>週線 1W</b> 核對大級別空間），減少頻密換馬。
+                    • <b>港股雙邊成本約 0.35%–0.40%</b>（以大注 <b>HK$50,000</b> 計約實蝕 <b>HK$175–$200</b>；若細注 <b>HK$10,000</b> 因平台費最低消費實際達 <b>HK$55–$75</b>，約 <code>0.55%–0.75%</code>）：包含雙邊 <code>0.20%</code> 印花稅。如果只做 <code>+1%~+3%</code> 短炒（<b>HK$100–$300</b> 毛利），大半甚至本金都會被稅費食走。<br>
+                    • <b>正價美股成本低得多</b>：美股零印花稅，單注 <b>HK$10,000</b> 買 <code>US$100</code> 正價股來回僅約 <b>HK$31–$35</b>。<br>
+                    • <b>實戰結論</b>：<b>優先部署美股順風股</b>；港股出手必須預留 <b>10%–24% 中長波段空間</b>（單注 <b>HK$10,000</b> 瞄準 <b>HK$1,000–$2,400</b>，可切換 <b>週線 1W</b> 核對），減少頻密換馬。
                 </div>
             </div>
 
@@ -543,8 +600,8 @@
                 <div class="ind-title"><span>2. 美股低價股（&lt; US$10）按股收費陷阱</span><span class="pill pill-us">⚠️ &lt;$10費貴</span></div>
                 <span class="analogy-tag">核心例子：同樣投入 HK$10,000，買 US$2.5 vs US$100</span>
                 <div>
-                    • 券商美股佣金／平台費普遍<b>按股數計算</b>（約 <code>US$0.0099 / 股 / 邊</code>）。<br>
-                    • 同樣金額買 <b>US$100 正價股</b>只係買十幾股，來回費率極輕；但如果買 <b>US$2.5 低價股</b>就要買幾百股，<b>來回手續費可高達正價股 3 倍以上</b>！<br>
+                    • 券商美股佣金／平台費普遍<b>按股數計算</b>（約 <code>US$0.0099 / 股 / 邊</code>，即每買賣 100 股來回約 <b>HK$15</b>）。<br>
+                    • 同樣 HK$10,000 買 <b>US$100 正價股</b>（約 13 股），來回費用僅約 <b>HK$31</b>；但如果買 <b>US$2.5 低價股</b>（約 510 股），<b>來回費用飆至約 HK$105（貴 3 倍以上！）</b><br>
                     • <b>系統提醒</b>：當美股股價低於 <code>US$10</code> 時，網頁清單會自動亮起 <code>⚠️ &lt;$10費貴</code> 黃牌，右側試算器亦會扣返按股估計費率。
                 </div>
             </div>
@@ -555,32 +612,32 @@
                 <thead>
                     <tr>
                         <th>2 年零未來函數實證項目（扣足實質雙邊稅費）</th>
-                        <th>對比組結果</th>
+                        <th>對比組結果（括號內為每注 HK$10,000 實銀換算）</th>
                         <th>實務與系統落地</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr>
-                        <td><b>港股同一批進場訊號：短炒 vs 中長波段</b><br><span style="font-size:0.78rem; color:#8b949e;">（扣除 0.38% 港股雙邊稅費，N = 1,503 筆）</span></td>
+                        <td><b>港股同一批進場訊號：短炒 vs 中長波段</b><br><span style="font-size:0.78rem; color:#8b949e;">（扣除 0.38% 港股稅費，N = 1,503 筆）</span></td>
                         <td>
-                            • 短炒 <code>TP +8%</code> (20日)：均淨賺 <span class="neu">+0.21%</span>（PF 1.07）<br>
-                            • 波段 <code>TP +15%</code> (35日)：均淨賺 <span class="pos">+0.44%</span>（PF 1.12）<br>
-                            • 中長 <code>TP +24%</code> (50日配 E4 鎖利)：均淨賺 <span class="pos">+0.64%</span>（PF 1.17，短炒 <b>3 倍</b>）
+                            • 短炒 <code>TP +8%</code> (20日)：均淨賺 <span class="neu">+0.21%</span>（約 <b>+HK$21/單</b>｜100單 <b>+HK$2,100</b>｜PF 1.07）<br>
+                            • 波段 <code>TP +15%</code> (35日)：均淨賺 <span class="pos">+0.44%</span>（約 <b>+HK$44/單</b>｜100單 <b>+HK$4,400</b>｜PF 1.12）<br>
+                            • 中長 <code>TP +24%</code> (50日配 E4 鎖利)：均淨賺 <span class="pos">+0.64%</span>（約 <b>+HK$64/單</b>｜100單 <b>+HK$6,400</b>｜PF 1.17，短炒 <b>3 倍</b>）
                         </td>
                         <td>少出手、打大波段；右側試算器新增 <b>+15% / +24%</b> 一鍵目標掣，並即時顯示扣費淨賺蝕比。</td>
                     </tr>
                     <tr>
                         <td><b>港股進場阻力空間：貼頂 vs 留足空間</b><br><span style="font-size:0.78rem; color:#8b949e;">（近 6 個月樣本外盲測 OOS）</span></td>
                         <td>
-                            • <code>Res1 &lt; 5%</code> 近阻窄空間：盲測倒蝕 <span class="neg">-1.79%</span>（PF 0.57）<br>
-                            • <code>Res1 5%–10%</code> 空間充足：盲測大賺 <span class="pos">+2.63%</span>（勝率 <b>62.5%</b> / PF 1.91）
+                            • <code>Res1 &lt; 5%</code> 近阻窄空間：盲測倒蝕 <span class="neg">-1.79%</span>（約 <b>-HK$179/單</b>｜PF 0.57）<br>
+                            • <code>Res1 5%–10%</code> 空間充足：盲測大賺 <span class="pos">+2.63%</span>（約 <b>+HK$263/單</b>｜勝率 <b>62.5%</b>｜PF 1.91）
                         </td>
                         <td>港股日線若 <code>Res1 &lt; 5%</code> 或 <code>60日最大空間 &lt; 10%</code>，系統自動<b>封頂 ≤ 6.5 分</b>（不進高分榜，保留原分供對照）。</td>
                     </tr>
                     <tr>
                         <td><b>點解美股唔一刀切按上軌封頂？</b><br><span style="font-size:0.78rem; color:#8b949e;">（避免錯殺強勢突破龍頭）</span></td>
                         <td>
-                            • <code>📈 RS線近頂</code>（2 年雙盲測 +34.87%）有 <b>89%</b> 喺蓄勢起飛嗰日緊貼布林上軌（<code>Res1 &lt; 5%</code>）。
+                            • <code>📈 RS線近頂</code>（2 年雙盲測 +34.87%，10 萬變約 <b>13.49 萬</b>）有 <b>89%</b> 喺蓄勢起飛嗰日緊貼布林上軌（<code>Res1 &lt; 5%</code>）。
                         </td>
                         <td><b>美股保留原評分與排序</b>，改由 2.5×ATR 動態波段目標同右側扣費淨賺蝕比把關，零誤殺真領頭羊。</td>
                     </tr>
@@ -588,7 +645,7 @@
             </table>
         </div>
         <div class="tip-note">
-            <b>一句話記住：</b>「微利短炒養券商，<b>大波段先養自己</b>」——優先睇美股，港股出手前先問自己：「扣完 0.38% 稅費，呢隻有冇 10%–24% 空間行？」
+            <b>一句話記住：</b>「微利短炒養券商，<b>大波段先養自己</b>」——優先睇美股，港股每注 HK$10,000 出手前先問自己：「扣完約 HK$55–$75 稅費，呢隻有冇 HK$1,000–$2,400（10%–24%）空間行？」
         </div>
     </div>
 

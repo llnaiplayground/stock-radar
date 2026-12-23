@@ -1,9 +1,14 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 09:24 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 09:41 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-23 09:24 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-23 09:41 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **教學頁 `guide.html` 升級：新增「0. 睇懂 3 種 `%` 分母與實銀換算」＋ 全部小數 `%` 配 `HK$` 實例 ＋「階段 6：Grok ＆ Antigravity 雙 AI 盲測 PK」里程碑（`guide.html`、`tests/test_news_vetting.py`）**：
+    - 頂部新增 `id="pct-guide"` 三欄解碼卡，清晰區分「股價升跌／止蝕／目標 %（分母＝買入價）」「稅費 %（分母＝成交額）」及「倉位／風險／總回報／回撤 %（分母＝總本金）」，並用白話解釋「每單平均 `+0.64%`＝每注 `HK$10,000` 淨袋 `HK$64`（100 單 `HK$6,400`）」。
+    - 第 6 節稅費實證表與 Hero KPI 全面補齊公開 `HK$10,000`／`HK$50,000`／`HK$100,000` 實銀換算（零個人金額／股數）。
+    - 第 2 節新增 **階段 6 里程碑** 並同步更新第 4 節 STEP 3 架構卡，完整記錄 **雙軌試用 Grok ＆ Antigravity (Gemini) 盲測 PK ＋ 富途官方雲端 MCP 唯讀直連**。
+    - 驗證：維持純靜態零 `<script>`、全套 **`135/135` 單元測試通過**、`security_audit.py --strict` **`PASS`（0 Findings）**。
   - **正式落地「方案 A：純本機離線 12 個月扣費戰報整合儀表板 `pnl_hub.html` ＋ `2026-01..12` 全年回補引擎 ＋ 啟用 AI 前後大對比」（`pnl_report.py`、`tests/test_pnl_report.py`、`tests/test_daily_scanner.py`）**：
     - **零上雲・100% 私密整合版面**：所有真實報表與快取一律鎖定於倉庫外 `%LOCALAPPDATA%\stock-radar\reports\`（`pnl_reports_store.json` ＋ 零外部 CDN 之 `pnl_hub.html` ＋ 桌面一鍵捷徑 `Stock_Radar_扣費戰報總覽.url`），公開倉庫零個人金額、股數或盈虧紀錄。
     - **3 大互動分頁＋3 張 HiDPI Canvas 趨勢圖**：① **12 個月趨勢 ＆ AI 前後對比**（以 `2026-12-09` 為界，並排統計啟用 AI 前後淨盈虧、勝率、PF、月均出手節奏、配對總費用與均持倉日數；含「每月淨額＋累計曲線」「總單數／平倉數 vs 實付費用雙軸圖」「港美淨額 vs 勝率%」，點擊月份直跳詳情）；② **每月報告**（含搜尋篩選 FIFO 明細與費用拆解）；③ **每週報告**（由近期起逢週六自動累加）。
