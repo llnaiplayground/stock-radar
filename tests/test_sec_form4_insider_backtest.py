@@ -64,6 +64,119 @@ class TestSecForm4InsiderBacktest(unittest.TestCase):
         self.assertEqual(sf_live.format_insider_buy_badge(85_000.0), "🕵️ 高層增持 $85k")
         self.assertEqual(sf_live.format_insider_buy_badge(1_250_000.0), "🕵️ 高層增持 $1.25M")
 
+    def test_parse_form4_rejects_issuer_mismatch_and_allows_dual_class(self):
+        # 模擬巴郡 (CIK 0001067983) 申報買入達美航空 DAL (CIK 0000027904)
+        dal_buy_xml = """<?xml version="1.0"?>
+        <ownershipDocument>
+            <issuer>
+                <issuerCik>0000027904</issuerCik>
+                <issuerTradingSymbol>DAL</issuerTradingSymbol>
+            </issuer>
+            <reportingOwner>
+                <reportingOwnerRelationship><isDirector>0</isDirector><isOfficer>0</isOfficer></reportingOwnerRelationship>
+            </reportingOwner>
+            <nonDerivativeTable>
+                <nonDerivativeTransaction>
+                    <transactionCoding><transactionCode>P</transactionCode></transactionCoding>
+                    <transactionAmounts>
+                        <transactionShares><value>3820000</value></transactionShares>
+                        <transactionPricePerShare><value>80.80</value></transactionPricePerShare>
+                    </transactionAmounts>
+                </nonDerivativeTransaction>
+            </nonDerivativeTable>
+        </ownershipDocument>
+        """
+        r_live = sf_live.parse_form4_open_market_buy_xml(dal_buy_xml, expected_cik=1067983, expected_symbol="BRK-B")
+        self.assertTrue(r_live["issuer_mismatch"])
+        self.assertEqual(r_live["buy_usd"], 0.0)
+        self.assertEqual(r_live["issuer_symbol"], "DAL")
+
+        r_bt = sfb.parse_form4_xml(dal_buy_xml, expected_cik=1067983, expected_symbol="BRK-B")
+        self.assertTrue(r_bt["issuer_mismatch"])
+        self.assertEqual(r_bt["buy_usd"], 0.0)
+
+        # 只有 symbol 無 CIK 時仍須擋走 mismatch
+        no_cik_xml = dal_buy_xml.replace("<issuerCik>0000027904</issuerCik>", "")
+        r_sym = sf_live.parse_form4_open_market_buy_xml(no_cik_xml, expected_symbol="BRK-B")
+        self.assertTrue(r_sym["issuer_mismatch"])
+        self.assertEqual(r_sym["buy_usd"], 0.0)
+
+        # 同一發行人雙股權類別（BRK-A vs BRK-B）必須放行
+        brk_self_xml = """<?xml version="1.0"?>
+        <ownershipDocument>
+            <issuer>
+                <issuerCik>0001067983</issuerCik>
+                <issuerTradingSymbol>BRK.A</issuerTradingSymbol>
+            </issuer>
+            <reportingOwner>
+                <reportingOwnerRelationship><isDirector>1</isDirector><isOfficer>1</isOfficer></reportingOwnerRelationship>
+            </reportingOwner>
+            <nonDerivativeTable>
+                <nonDerivativeTransaction>
+                    <transactionCoding><transactionCode>P</transactionCode></transactionCoding>
+                    <transactionAmounts>
+                        <transactionShares><value>10</value></transactionShares>
+                        <transactionPricePerShare><value>500000</value></transactionPricePerShare>
+                    </transactionAmounts>
+                </nonDerivativeTransaction>
+            </nonDerivativeTable>
+        </ownershipDocument>
+        """
+        r_ok = sf_live.parse_form4_open_market_buy_xml(brk_self_xml, expected_cik=1067983, expected_symbol="BRK-B")
+        self.assertFalse(r_ok["issuer_mismatch"])
+        self.assertEqual(r_ok["buy_usd"], 5_000_000.0)
+
+    def test_fetch_us_insider_buy_signals_invalidates_stale_schema_cache(self):
+        import json
+        import os
+        import tempfile
+        import time
+        from datetime import datetime
+        from unittest.mock import MagicMock, patch
+
+        dal_xml = """<?xml version="1.0"?>
+        <ownershipDocument>
+            <issuer><issuerCik>0000027904</issuerCik><issuerTradingSymbol>DAL</issuerTradingSymbol></issuer>
+            <nonDerivativeTable><nonDerivativeTransaction>
+                <transactionCoding><transactionCode>P</transactionCode></transactionCoding>
+                <transactionAmounts><transactionShares><value>100</value></transactionShares><transactionPricePerShare><value>80</value></transactionPricePerShare></transactionAmounts>
+            </nonDerivativeTransaction></nonDerivativeTable>
+        </ownershipDocument>"""
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cp = os.path.join(tmpdir, "sec_cache.json")
+            # 模擬舊版 v1 快取誤存 BRK-B $308.67M（無 schema_ver）
+            with open(cp, "w", encoding="utf-8") as f:
+                json.dump({
+                    "cik_map": {"BRK-B": 1067983},
+                    "cik_updated_ts": time.time(),
+                    "items": {
+                        "BRK-B": {
+                            "as_of": "2026-12-23",
+                            "ts": time.time(),
+                            "data": {"insider_buy_usd_60d": 308666760.6, "insider_buy_count_60d": 1, "insider_badge": "🕵️ 高層增持 $308.67M"},
+                        }
+                    },
+                }, f)
+
+            sub_resp = MagicMock(status_code=200)
+            sub_resp.json.return_value = {
+                "filings": {"recent": {"form": ["4"], "filingDate": ["2026-12-18"], "accessionNumber": ["0001-26-000001"], "primaryDocument": ["xslF345X05/form4.xml"]}}
+            }
+            xml_resp = MagicMock(status_code=200, text=dal_xml)
+            mock_sess = MagicMock()
+            mock_sess.get.side_effect = [sub_resp, xml_resp]
+
+            with patch.object(sf_live.requests, "Session", return_value=mock_sess), patch.object(sf_live.time, "sleep"):
+                out = sf_live.fetch_us_insider_buy_signals(
+                    ["BRK-B"], cache_path=cp, now_dt=datetime(2026, 12, 23, 9, 0, tzinfo=sf_live.US_TZ)
+                )
+            self.assertEqual(out["BRK-B"]["insider_buy_usd_60d"], 0.0)
+            self.assertEqual(out["BRK-B"]["insider_badge"], "")
+            with open(cp, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+            self.assertEqual(saved["items"]["BRK-B"]["schema_ver"], sf_live.CACHE_SCHEMA_VERSION)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 17:11 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 17:18 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-23 17:11 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-23 17:18 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **修補 SEC Form 4 `issuerCik`／`issuerTradingSymbol` 誤歸因漏洞（徹底根治巴郡增持 `DAL` `$308.67M` 誤標為 `BRK-B` 高層增持，`radar_signals/sec_form4.py`、`backtest/sec_form4_insider_backtest.py`、`tests/test_sec_form4_insider_backtest.py`）**：
+    - `parse_form4_open_market_buy_xml()` 與 `parse_form4_xml()` 新增嚴格發行人核對：比對 `<issuer><issuerCik>`（或缺 CIK 時比對 `<issuerTradingSymbol>` 根代號，放行同公司雙股權如 `BRK.A`/`BRK-B`），凡不符即標記 `issuer_mismatch=True` 並歸零不計入。
+    - `radar_signals/sec_form4.py` 快取升至 `CACHE_SCHEMA_VERSION = 2`，自動淘汰舊版誤存項目（如 `BRK-B $308.67M`），無須手動清快取。
   - **完成 Threads「18 位頂尖投資人 2026 Q3 SEC 13F 持倉清單」覆蓋對賬 ＋ 唯一標普外重倉漏網股 `TSM`（台積電 ADR）2 年零未來函數回測，用戶拍板選項 A 嚴守 OOS 鐵律暫不入池（零改動程式碼與觀察池）**：
     - 全表出現 `>= 2` 次之公開美股（`AMZN`/`META`/`GOOGL`/`MSFT`/`NVDA`/`V`/`UBER`/`MU`/`LRCX`/`AVGO`/`FERG`）均已由標普 500 掃描池 100% 覆蓋（且 `V`/`GEV` 為現倉、`BRK-B`/`WAT` 在雷達榜、`INSM` 正好作 13F 3 個月滯後踩雷反例）。
     - 針對 4/18 位大師重倉之非標普 ADR `TSM`（20 日均成交 `US$53.1 億`、`ATR14 3.88%`）進行 2 年零未來函數回測：雖 2 年全期達標（`21d Fixed` PF `2.61` / `+46.0%`、`V2` PF `1.55` / `+19.1%`、`45d+1B` PF `1.91` / `+27.4%`），惟 **近 6 月 OOS 三模式全負（`-7.65%` / `-9.54%` / `-7.79%`）** 且現價 `$358.04` 跌穿 50/150/200MA（`Stage 2 = NO`、`RS63 -13.7%`）；依統一 OOS 淘汰標準維持零改動，不納入 `CUSTOM_US_WATCHLIST`。

@@ -72,8 +72,15 @@ class _RateLimiter:
             time.sleep(sleep_s)
 
 
-def parse_form4_xml(xml_text: str) -> dict:
-    """解析單份 SEC Form 4 XML，提取公開市場主動買入 (P) 與賣出 (S) 股數與金額"""
+def parse_form4_xml(
+    xml_text: str,
+    expected_cik: int | None = None,
+    expected_symbol: str | None = None,
+) -> dict:
+    """
+    解析單份 SEC Form 4 XML，提取公開市場主動買入 (P) 與賣出 (S) 股數與金額。
+    嚴格核對 <issuer><issuerCik> / <issuerTradingSymbol>，防止控股公司代報誤歸因。
+    """
     out = {
         "is_officer": False,
         "is_director": False,
@@ -83,6 +90,9 @@ def parse_form4_xml(xml_text: str) -> dict:
         "sell_usd": 0.0,
         "buy_count": 0,
         "sell_count": 0,
+        "issuer_cik": None,
+        "issuer_symbol": "",
+        "issuer_mismatch": False,
     }
     if not xml_text or "<ownershipDocument" not in xml_text:
         return out
@@ -90,6 +100,22 @@ def parse_form4_xml(xml_text: str) -> dict:
         root = ET.fromstring(xml_text)
     except ET.ParseError:
         return out
+
+    raw_cik = "".join(ch for ch in (root.findtext(".//issuer/issuerCik") or "").strip() if ch.isdigit())
+    issuer_cik = int(raw_cik) if raw_cik else None
+    issuer_sym = (root.findtext(".//issuer/issuerTradingSymbol") or "").strip().upper().replace(".", "-")
+    out["issuer_cik"] = issuer_cik
+    out["issuer_symbol"] = issuer_sym
+
+    if expected_cik is not None and issuer_cik is not None:
+        if issuer_cik != int(expected_cik):
+            out["issuer_mismatch"] = True
+            return out
+    elif expected_symbol and issuer_sym:
+        exp_norm = str(expected_symbol).strip().upper().replace(".", "-")
+        if issuer_sym != exp_norm and issuer_sym.split("-", 1)[0] != exp_norm.split("-", 1)[0]:
+            out["issuer_mismatch"] = True
+            return out
 
     off_txt = (root.findtext(".//reportingOwnerRelationship/isOfficer") or "").strip().lower()
     dir_txt = (root.findtext(".//reportingOwnerRelationship/isDirector") or "").strip().lower()
@@ -264,7 +290,7 @@ def fetch_sec_form4_history_for_windows(
         try:
             resp = session.get(url, timeout=15)
             if resp.status_code == 200:
-                parsed = parse_form4_xml(resp.text)
+                parsed = parse_form4_xml(resp.text, expected_cik=cik)
                 parsed["filingDate"] = fd
                 return acc, parsed
         except Exception:

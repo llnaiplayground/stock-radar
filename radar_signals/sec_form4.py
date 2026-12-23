@@ -22,6 +22,7 @@ import requests
 US_TZ = ZoneInfo("America/New_York")
 MIN_MEANINGFUL_BUY_USD = 25_000.0
 CACHE_TTL_SECONDS = 18 * 3600  # 18 小時快取，避免同日重複請求 SEC
+CACHE_SCHEMA_VERSION = 2  # v2: 強制核對 issuerCik / issuerTradingSymbol，防止母公司代報誤歸因
 
 
 def _default_cache_path() -> str:
@@ -38,15 +39,53 @@ def _sec_headers() -> dict[str, str]:
     }
 
 
-def parse_form4_open_market_buy_xml(xml_text: str) -> dict:
-    """解析單份 Form 4 XML，僅提取主動公開市場買入 (transactionCode == 'P') 金額與身份"""
-    res = {"buy_usd": 0.0, "buy_count": 0, "is_officer_or_dir": False}
+def _normalize_issuer_cik(raw: str | None) -> int | None:
+    digits = "".join(ch for ch in str(raw or "").strip() if ch.isdigit())
+    return int(digits) if digits else None
+
+
+def _normalize_symbol_token(raw: str | None) -> str:
+    return str(raw or "").strip().upper().replace(".", "-")
+
+
+def parse_form4_open_market_buy_xml(
+    xml_text: str,
+    expected_cik: int | None = None,
+    expected_symbol: str | None = None,
+) -> dict:
+    """
+    解析單份 Form 4 XML，僅提取主動公開市場買入 (transactionCode == 'P') 金額與身份。
+    嚴格核對 <issuer><issuerCik> / <issuerTradingSymbol>，防止控股公司（如 BRK 增持 DAL）誤計入自家股票。
+    """
+    res = {
+        "buy_usd": 0.0,
+        "buy_count": 0,
+        "is_officer_or_dir": False,
+        "issuer_cik": None,
+        "issuer_symbol": "",
+        "issuer_mismatch": False,
+    }
     if not xml_text or "<ownershipDocument" not in xml_text:
         return res
     try:
         root = ET.fromstring(xml_text)
     except ET.ParseError:
         return res
+
+    issuer_cik = _normalize_issuer_cik(root.findtext(".//issuer/issuerCik"))
+    issuer_sym = _normalize_symbol_token(root.findtext(".//issuer/issuerTradingSymbol"))
+    res["issuer_cik"] = issuer_cik
+    res["issuer_symbol"] = issuer_sym
+
+    if expected_cik is not None and issuer_cik is not None:
+        if issuer_cik != int(expected_cik):
+            res["issuer_mismatch"] = True
+            return res
+    elif expected_symbol and issuer_sym:
+        exp_norm = _normalize_symbol_token(expected_symbol)
+        if issuer_sym != exp_norm and issuer_sym.split("-", 1)[0] != exp_norm.split("-", 1)[0]:
+            res["issuer_mismatch"] = True
+            return res
 
     off_s = (root.findtext(".//reportingOwnerRelationship/isOfficer") or "").strip().lower()
     dir_s = (root.findtext(".//reportingOwnerRelationship/isDirector") or "").strip().lower()
@@ -137,6 +176,7 @@ def fetch_us_insider_buy_signals(
         cached_entry = items_cache.get(sym)
         if (
             isinstance(cached_entry, dict)
+            and cached_entry.get("schema_ver") == CACHE_SCHEMA_VERSION
             and cached_entry.get("as_of") == today_str
             and (now_ts - float(cached_entry.get("ts") or 0)) < CACHE_TTL_SECONDS
         ):
@@ -173,7 +213,9 @@ def fetch_us_insider_buy_signals(
                     xml_url = f"https://www.sec.gov/Archives/edgar/data/{cik}/{acc_nodash}/{raw_doc}"
                     xr = session.get(xml_url, timeout=12)
                     if xr.status_code == 200:
-                        parsed = parse_form4_open_market_buy_xml(xr.text)
+                        parsed = parse_form4_open_market_buy_xml(
+                            xr.text, expected_cik=cik, expected_symbol=sym
+                        )
                         if parsed["buy_usd"] > 0:
                             buy_usd_total += parsed["buy_usd"]
                             buy_filings_cnt += 1
@@ -187,7 +229,12 @@ def fetch_us_insider_buy_signals(
             "insider_badge": format_insider_buy_badge(buy_usd_total),
         }
         results[sym] = sig_data
-        items_cache[sym] = {"as_of": today_str, "ts": now_ts, "data": sig_data}
+        items_cache[sym] = {
+            "schema_ver": CACHE_SCHEMA_VERSION,
+            "as_of": today_str,
+            "ts": now_ts,
+            "data": sig_data,
+        }
         cache_dirty = True
 
     if cache_dirty and c_path:
