@@ -19,7 +19,7 @@ import os
 import re
 import sys
 import time
-from datetime import datetime, time as dt_time
+from datetime import date, datetime, time as dt_time, timedelta
 from zoneinfo import ZoneInfo
 
 import yfinance as yf
@@ -83,6 +83,7 @@ HK_LOT_SIZES: dict[str, int] = {
 USD_TO_HKD = 7.78
 EARNINGS_SKIP_DAYS = 14
 CORE_ETF_TICKERS = frozenset({"2800.HK", "QQQ", "SPY", "SOXX", "CIBR", "SGOV"})
+US_TIME_REVIEW_TRADING_DAYS = 21
 
 
 def fetch_upcoming_earnings_days(ticker: str, now_dt: datetime | None = None) -> int | None:
@@ -260,6 +261,67 @@ def evaluate_dynamic_oco_signal(
     return None
 
 
+def _count_trading_days_held(entry_date_str: str, ref_dt: datetime | None = None) -> int | None:
+    """計算自開倉日後至基準日止經歷之平日交易日數（簡化剔除週末，精確覆蓋波段持倉期）。"""
+    raw = str(entry_date_str or "").strip()[:10]
+    if not raw:
+        return None
+    try:
+        start_d = date.fromisoformat(raw)
+    except ValueError:
+        return None
+    end_d = (ref_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))).date()
+    if end_d <= start_d:
+        return 0
+    cnt = 0
+    cur = start_d + timedelta(days=1)
+    while cur <= end_d:
+        if cur.weekday() < 5:
+            cnt += 1
+        cur += timedelta(days=1)
+    return cnt
+
+
+def evaluate_us_time_review_signal(
+    item: dict,
+    mkt: str,
+    open_trade: dict | None,
+    ref_dt: datetime | None = None,
+    min_trading_days: int = US_TIME_REVIEW_TRADING_DAYS,
+) -> dict | None:
+    """
+    美股非 ETF 滿 21 交易日溫柔到期評估鬧鐘（選項 B）：
+    依 503 隻美股 2 年 6 格有限資金實證（V2：+27.23% / PF 1.69 / OOS +7.39% vs 死揸 45 日 +2.05%），
+    僅發出到期評估提醒，絕不自動改 OCO、不轉紅燈、亦不觸發額外 Grok Webhook。
+    """
+    if mkt != "US" or not isinstance(open_trade, dict) or open_trade.get("status") != "OPEN":
+        return None
+    sym = normalize_ticker_for_yf(str(item.get("ticker") or open_trade.get("ticker") or ""))
+    if sym in CORE_ETF_TICKERS:
+        return None
+    held_days = _count_trading_days_held(str(open_trade.get("entry_date") or ""), ref_dt=ref_dt)
+    if held_days is None or held_days < min_trading_days:
+        return None
+    try:
+        entry_px = float(open_trade.get("entry_price") or 0.0)
+    except (TypeError, ValueError):
+        return None
+    close_v = float(item.get("close") or 0.0)
+    if entry_px <= 0 or close_v <= 0:
+        return None
+    gain_pct = round((close_v - entry_px) / entry_px * 100.0, 1)
+    return {
+        "held_trading_days": held_days,
+        "entry_date": str(open_trade.get("entry_date") or "")[:10],
+        "gain_pct": gain_pct,
+        "badge": f"⏰ 滿{held_days}交易日到期評估",
+        "note": (
+            f"持倉滿 {held_days} 交易日（{gain_pct:+.1f}%），"
+            "按 V2 回測宜評估落袋或換馬新強股（保留原 OCO，不自動改單）"
+        ),
+    }
+
+
 def evaluate_holdings_traffic_light(
     cache_data: dict,
     open_trades: list[dict] | None = None,
@@ -300,6 +362,7 @@ def evaluate_holdings_traffic_light(
                 "triggers": [],
                 "action": "快取暫無日線數據，請跑 --holdings-only 或 --refresh 更新",
                 "is_etf": sym in CORE_ETF_TICKERS,
+                "time_review": None,
             })
             continue
 
@@ -321,9 +384,12 @@ def evaluate_holdings_traffic_light(
         tp_session = "GTC【必選盤前盤後+夜盤】" if mkt == "US" else "GTC正規盤"
 
         dyn_oco = None
+        time_review = None
         needs_grok_oco = False
         if not is_etf:
             dyn_oco = evaluate_dynamic_oco_signal(it, mkt, open_by_tk.get(sym), ref_dt=ref_dt)
+            if mkt == "US":
+                time_review = evaluate_us_time_review_signal(it, mkt, open_by_tk.get(sym), ref_dt=ref_dt)
 
         if is_etf:
             if below_mid and total_score <= 4.0:
@@ -367,6 +433,9 @@ def evaluate_holdings_traffic_light(
             dist_txt = f"距防守1 {abs(sup1_pct):.1f}%" if s1 > 0 else "趨勢正常"
             action = f"走勢健康暫無須操作（{dist_txt}，防守1 {s1:.2f}）"
 
+        if time_review is not None:
+            action = f"{action}｜⏰ {time_review['note']}"
+
         results.append({
             "ticker": sym,
             "name": it.get("name", sym),
@@ -381,6 +450,7 @@ def evaluate_holdings_traffic_light(
             "is_etf": is_etf,
             "needs_grok_oco": needs_grok_oco,
             "dynamic_oco": dyn_oco,
+            "time_review": time_review,
         })
 
     order = {"RED": 0, "YELLOW": 1, "GRAY": 2, "GREEN": 3}
@@ -1181,6 +1251,7 @@ def build_morning_summary_telegram(
     if has_futu:
         must_modify_blocks: list[str] = []
         red_watch_lines: list[str] = []
+        time_review_lines: list[str] = []
         ok_locked_tks: list[str] = []
         ok_hold_tks: list[str] = []
         no_tp_fyi: list[str] = []
@@ -1189,6 +1260,12 @@ def build_morning_summary_telegram(
             sym = r["ticker"]
             fr = futu_map.get(sym)
             dyn = r.get("dynamic_oco") if isinstance(r.get("dynamic_oco"), dict) else None
+            tr_info = r.get("time_review") if isinstance(r.get("time_review"), dict) else None
+            if tr_info:
+                time_review_lines.append(
+                    f"• ⏰ {sym}({r['name']}) 滿 {tr_info['held_trading_days']} 交易日（{tr_info['gain_pct']:+.1f}%）"
+                    "｜宜評估落袋或換馬新強股（保留原 OCO，不自動改單）"
+                )
             sl_cur = f"{fr['sl_px']:.2f}" if (fr and fr.get("sl_px") is not None) else "未掛"
             tp_cur = f"{fr['tp_px']:.2f}" if (fr and fr.get("tp_px") is not None) else "未掛"
 
@@ -1228,6 +1305,11 @@ def build_morning_summary_telegram(
             lines.append("")
             lines.append(f"🔴 紅燈警戒（只守止蝕・等 AI 新聞排雷｜{len(red_watch_lines)} 隻）：")
             lines.extend(red_watch_lines)
+
+        if time_review_lines:
+            lines.append("")
+            lines.append(f"⏰ 美股滿 {US_TIME_REVIEW_TRADING_DAYS} 交易日到期評估（不改 OCO・按 V2 回測防拖單回吐｜{len(time_review_lines)} 隻）：")
+            lines.extend(time_review_lines)
 
         ok_total = len(ok_locked_tks) + len(ok_hold_tks)
         if ok_total > 0:

@@ -1,9 +1,25 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 09:41 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 11:50 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-23 09:41 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-23 11:50 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地「選項 B：美股非 ETF 滿 21 交易日溫柔到期評估鬧鐘（不自動改 OCO、不轉紅燈、港股及 ETF 豁免）」＋ `GROK_SYSTEM_PROMPT.md` 升級 `v3.8` 自動熱同步（`local_advisor.py`、`GROK_SYSTEM_PROMPT.md`、`tests/test_local_advisor.py`）**：
+    - `local_advisor.py` 新增 `US_TIME_REVIEW_TRADING_DAYS = 21`、`_count_trading_days_held()`、`evaluate_us_time_review_signal()`；接入 `evaluate_holdings_traffic_light()`（不改變 `light` / `needs_grok_oco` / 去重簽章，絕不觸發額外 Grok Webhook）及 `05:30` 早報獨立段落 `⏰ 美股滿 21 交易日到期評估（不改 OCO・按 V2 回測防拖單回吐｜N 隻）`。
+    - `GROK_SYSTEM_PROMPT.md` 升級至 **`v3.8`**（同步覆蓋 Grok 與 `gemini_advisor.py`），明確規範僅對非 ETF 美股提醒評估落袋／換馬，嚴禁因此收緊止蝕或誤出改單卡；港股維持 `10%–24%` 中長波段不套用。
+    - 驗證：新增 `test_us_21_trading_day_time_review_reminder_gentle_and_hk_exempt`，全套 **`136/136` 單元測試**及 `security_audit.py --strict` 待跑確認，完成即經 `grok_bridge.py --sync-repo` 自動推送 GitHub 並熱同步至 Grok。
+  - **完成「選項 B：6 格有限資金組合下美股 `21 日僵屍清倉（贏家續抱 45 日）` vs `21 日硬平` vs `低波股 StepUp 校準` 2 年零未來函數實證回測」（`backtest/us_zombie_exit_1b_bt.py` -> `backtest/results/us_zombie_exit_1b_20261223.csv`，純研究零改動實盤規則）**：
+    - **全場總冠軍為最簡單嘅 `V2_21d_Hard_1B`（滿 21 交易日統一評估平倉／換馬 ＋ 現行 `1B` `+10%` 升階鎖利 `+5%`）**：`118` 筆、均持倉 `13.1` 日、勝率 **`56.8%`**、均回報 **`+2.44%`**、PF **`1.69`**（實銀 `$PF` **`1.49`**）、2Y **`+27.23%`**、DD **`-11.33%`**、R/DD **`2.40`**、近 6 月 OOS **`+7.39%`（PF `1.85` / OOS DD `-5.28%`）**，連低波大注股（`ATR < 2.8%`）亦由 `V1` 嘅 `-8.50%` 扭虧為 **`+4.43%`**。
+    - **意外擊敗複雜版 `V3`（21 日清僵屍、已升階贏家續抱 45 日）**：`V3` 2Y **`+21.94%`** / `$PF 1.39` / OOS **`+1.81%` (`PF 1.39`)**；主因係 `V2` 喺第 21 日到期平倉嘅 `36` 隻持倉均賺 **`+6.34%`**（貢獻 `+32.62%`），而 `V3` 容許其中未到 TP 嘅升階贏家捱過 21 日至 45 日後反而大多回吐打穿 `STEP1_SL (+4.90%)`（`19 -> 24` 筆）。敏感度 `15d`（`V4`: `+12.33%` 太早砍）vs `21d`（`V3`: `+21.94%`）vs `25d`（`V5`: `+26.53%`, 但 OOS **`-3.39% / PF 0.86`**）。
+    - **低波股額外補丁全數不及 `V2`**：`V6_LowATR_FixedTP`（`+23.80%` / OOS `+1.81%`）、`V7_ATR_Scaled_StepUp`（`+27.08%` / OOS `+0.88%`）、`V8_CapVol1.0`（`+22.65%` / OOS `+1.92%`）均全面落後 `V2_21d_Hard_1B`；同時對照 `V1_45d_Live1B_Current`（`+2.05%` / OOS `-2.03%` / 低波 `-8.50%`），證實現行美股 **`1B` 系統本身無錯，唯一缺口係「缺咗 21 交易日（約 1 個月）時間紀律」**。
+    - **現況**：純研究零改動實盤，待用戶決定是否於 `local_advisor.py` 早報＋`GROK_SYSTEM_PROMPT.md` 加入 **滿 21 交易日提醒／評估平倉換馬**（不影響硬止蝕與 `1B` 升階邏輯）。
+  - **完成 Threads `@lee011532` 借鏡提案「選項 B：美股雙線互補（貼 20MA 回調 ＋ 通道突破）2 年零未來函數 IS + OOS 實證回測」（`backtest/us_dual_track_breakout_bt.py` -> `backtest/results/us_dual_track_breakout_20261223.csv`，純研究零改動實盤規則）**：
+    - **樣本**：`503` 隻美股（`2024-12-08..2026-12-07`，OOS 近 6 月 `>= 2026-06-07`，`69` 個活躍週），雙邊扣費 `0.10%`，嚴格 `shift(1)` 零未來函數，對照 `21d_ATR_OCO` 與現行 `Live_1B_StepUp10_45d` 兩套出場模式，並共用現行衛生濾網（`BOLL >= 3.0%`、`ATR14 >= 0.8%`、`Stage 2`、`RS63 > 0`、`RS98` 優先）。
+    - **關鍵實證（不採納全面開放突破，僅記下「綠燈強市限定 Donch20+Vol」候選線索）**：
+      - **基準 `S0_Live_100_Pullback`**：`21d_ATR_OCO`（`116` 筆，勝率 `50.9%` / PF `1.56` / 2Y `+26.27%` / DD `-12.41%` / OOS `+1.68%`, PF `1.15`）；`Live_1B`（`106` 筆，勝率 `46.2%` / PF `1.28` / 2Y `+2.05%` / DD `-13.06%` / OOS `-2.03%`, PF `1.09`）。
+      - **黃燈期（`SPY < 20MA` 或 `VIX >= 22`）追突破明顯易遭雙殺**：`S4_Dual_67A_33B_Keltner` 雖把 2Y 推高至 `+41.10%`（PF `1.66` / `1B` `+31.65%`），但近 6 月 OOS 全面失守（`21d` OOS **`-1.32%` / PF `0.67`**；`1B` OOS **`-6.09%` / PF `0.68`**，`BO_OOS_PF 0.10`）；`S5_Dual_67A_33B_Donchian20` 同樣 OOS 雙負（`-1.95%` / `-5.00%`）；`S7_Donchian55` 亦於 OOS 跌至 `PF 0.67 / 0.86`（`BO_OOS_PF 0.26 / 0.00`）。
+      - **唯一雙模式突破腿 OOS 仍正 PF 之變體 — `S6_Dual_67A_33B_StrongOnly_D20`（僅於 `SPY >= 20MA 且 VIX < 22` 綠燈強市撥 2 格予 `Donchian 20 日新高 + Vol >= 1.2x`）**：`21d_ATR_OCO` 全組合 2Y `+24.81%`（略遜 `S0` `+26.27%`）、回撤最細（**`-10.44%`** / R/DD **`2.38`** vs `2.12`）、OOS **`+2.64%` / PF `1.24`**（勝 `S0` `+1.68%` / `1.15`），獨立突破腿 **`BO_N=30` 勝率 `56.7%` / PF `2.13` / `BO_OOS_PF 2.62`**；`1B` 模式 `BO_N=23` PF `1.77` / `BO_OOS_PF 1.54`（總 OOS `-0.52%` / PF `0.89` 仍勝 `S0` `-2.03%`）。
+    - **結論**：因 `S6` 的 OOS 突破腿樣本極細且 `21d` 2Y 總回報未勝 `S0`，**依反過擬合大局鐵律暫維持現行實盤規則零改動**（唔動 `daily_scanner.py` / `local_advisor.py` / `GROK_SYSTEM_PROMPT.md`）；若日後想跟進，僅須聚焦驗證 `StrongOnly` 綠燈突破及順手複查 `Live_1B` 與 `21d_ATR_OCO` 在相同 `rank_score` 口徑下之差異。
   - **教學頁 `guide.html` 升級：新增「0. 睇懂 3 種 `%` 分母與實銀換算」＋ 全部小數 `%` 配 `HK$` 實例 ＋「階段 6：Grok ＆ Antigravity 雙 AI 盲測 PK」里程碑（`guide.html`、`tests/test_news_vetting.py`）**：
     - 頂部新增 `id="pct-guide"` 三欄解碼卡，清晰區分「股價升跌／止蝕／目標 %（分母＝買入價）」「稅費 %（分母＝成交額）」及「倉位／風險／總回報／回撤 %（分母＝總本金）」，並用白話解釋「每單平均 `+0.64%`＝每注 `HK$10,000` 淨袋 `HK$64`（100 單 `HK$6,400`）」。
     - 第 6 節稅費實證表與 Hero KPI 全面補齊公開 `HK$10,000`／`HK$50,000`／`HK$100,000` 實銀換算（零個人金額／股數）。

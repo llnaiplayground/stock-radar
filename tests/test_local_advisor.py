@@ -841,6 +841,143 @@ class TestLocalAdvisor(unittest.TestCase):
         self.assertIn("高層增持", joined)
         self.assertNotIn("VNT", joined)
 
+    def test_us_21_trading_day_time_review_reminder_gentle_and_hk_exempt(self):
+        dt_now = datetime(2026, 12, 23, 5, 30, tzinfo=ZoneInfo("Asia/Hong_Kong"))
+        self.assertEqual(la._count_trading_days_held("2026-11-24", ref_dt=dt_now), 21)
+        self.assertEqual(la._count_trading_days_held("2026-11-25", ref_dt=dt_now), 20)
+
+        cache_data = {
+            "market_regime": {"US": "SPY 700 [偏強]", "HK": "02800.HK 22.8 [偏強]"},
+            "US": {
+                "all_items": [
+                    {
+                        "ticker": "COST",
+                        "name": "Costco",
+                        "close": 1080.0,
+                        "chg_pct": 0.4,
+                        "boll_mid": 1060.0,
+                        "sup1_price": 1030.0,
+                        "res1_price": 1100.0,
+                        "total_score": 6.0,
+                        "trend_ok": True,
+                        "rsi1": 58.0,
+                    },
+                    {
+                        "ticker": "LLY",
+                        "name": "Eli Lilly",
+                        "close": 900.0,
+                        "chg_pct": 0.2,
+                        "boll_mid": 880.0,
+                        "sup1_price": 860.0,
+                        "res1_price": 930.0,
+                        "total_score": 6.5,
+                        "trend_ok": True,
+                        "rsi1": 55.0,
+                    },
+                    {
+                        "ticker": "SGOV",
+                        "name": "Treasury ETF",
+                        "close": 100.5,
+                        "chg_pct": 0.0,
+                        "boll_mid": 100.3,
+                        "sup1_price": 100.0,
+                        "res1_price": 101.0,
+                        "total_score": 5.0,
+                        "trend_ok": True,
+                        "rsi1": 50.0,
+                    },
+                ]
+            },
+            "HK": {
+                "all_items": [
+                    {
+                        "ticker": "0300.HK",
+                        "name": "美的集團",
+                        "close": 102.0,
+                        "chg_pct": 0.5,
+                        "boll_mid": 98.0,
+                        "sup1_price": 95.0,
+                        "res1_price": 115.0,
+                        "total_score": 8.0,
+                        "trend_ok": True,
+                        "rsi1": 58.0,
+                    },
+                ]
+            },
+        }
+        open_trades = [
+            {"ticker": "COST", "status": "OPEN", "entry_price": 1000.0, "entry_date": "2026-11-24"},
+            {"ticker": "LLY", "status": "OPEN", "entry_price": 880.0, "entry_date": "2026-11-25"},
+            {"ticker": "SGOV", "status": "OPEN", "entry_price": 100.0, "entry_date": "2026-11-01"},
+            {"ticker": "0300.HK", "status": "OPEN", "entry_price": 95.0, "entry_date": "2026-11-01"},
+        ]
+
+        sig_cost = la.evaluate_us_time_review_signal(cache_data["US"]["all_items"][0], "US", open_trades[0], ref_dt=dt_now)
+        self.assertIsNotNone(sig_cost)
+        self.assertEqual(sig_cost["held_trading_days"], 21)
+        self.assertEqual(sig_cost["gain_pct"], 8.0)
+
+        self.assertIsNone(la.evaluate_us_time_review_signal(cache_data["US"]["all_items"][1], "US", open_trades[1], ref_dt=dt_now))
+        self.assertIsNone(la.evaluate_us_time_review_signal(cache_data["US"]["all_items"][2], "US", open_trades[2], ref_dt=dt_now))
+        self.assertIsNone(la.evaluate_us_time_review_signal(cache_data["HK"]["all_items"][0], "HK", open_trades[3], ref_dt=dt_now))
+
+        compliant_snap = {
+            "holdings": [
+                {
+                    "ticker": "COST",
+                    "has_sl_order": True,
+                    "has_tp_order": True,
+                    "active_orders": [
+                        {"side": "SELL", "order_type": "STOP_LIMIT", "aux_price": 1010.0, "price": 1010.0},
+                        {"side": "SELL", "order_type": "LIMIT", "price": 1180.0},
+                    ],
+                },
+                {
+                    "ticker": "LLY",
+                    "has_sl_order": True,
+                    "has_tp_order": True,
+                    "active_orders": [
+                        {"side": "SELL", "order_type": "STOP_LIMIT", "aux_price": 840.0, "price": 840.0},
+                        {"side": "SELL", "order_type": "LIMIT", "price": 1000.0},
+                    ],
+                },
+                {
+                    "ticker": "0300.HK",
+                    "has_sl_order": True,
+                    "has_tp_order": True,
+                    "active_orders": [
+                        {"side": "SELL", "order_type": "STOP_LIMIT", "aux_price": 88.0, "price": 88.0},
+                        {"side": "SELL", "order_type": "LIMIT", "price": 120.0},
+                    ],
+                },
+            ]
+        }
+
+        with patch.object(la.ds, "MY_HOLDINGS_US", ["COST", "LLY", "SGOV"]), patch.object(
+            la.ds, "MY_HOLDINGS_HK", ["0300.HK"]
+        ), patch("trade_ledger.load_trades", return_value=open_trades):
+            rows = la.evaluate_holdings_traffic_light(cache_data, open_trades=open_trades, now_dt=dt_now)
+            cost_row = next(r for r in rows if r["ticker"] == "COST")
+            self.assertFalse(cost_row["needs_grok_oco"])
+            self.assertNotEqual(cost_row["light"], "RED")
+            self.assertIsNotNone(cost_row["time_review"])
+
+            msg = la.build_morning_summary_telegram(
+                cache_data,
+                equity_hkd=400_000.0,
+                cash_hkd=100_000.0,
+                spillover_lines=[],
+                check_earnings=False,
+                now_dt=dt_now,
+                futu_snapshot=compliant_snap,
+            )
+            self.assertIn("今日 0 隻要改單", msg)
+            self.assertIn("⏰ 美股滿 21 交易日到期評估（不改 OCO・按 V2 回測防拖單回吐｜1 隻）：", msg)
+            self.assertIn("COST(Costco) 滿 21 交易日（+8.0%）", msg)
+            self.assertNotIn("LLY(Eli Lilly) 滿", msg)
+            self.assertNotIn("0300.HK(美的集團) 滿", msg)
+            self.assertNotIn("SGOV(Treasury ETF) 滿", msg)
+
 
 if __name__ == "__main__":
     unittest.main()
