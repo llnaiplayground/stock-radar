@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 18:16 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-24 07:20 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-23 18:16 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-24 07:20 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **修正 `S2 + VIX22` 大市燈號「`20MA <= SPY < 50MA` 誤判綠燈」漏洞（落實方案 A ＋ `GROK_SYSTEM_PROMPT.md` 升級 `v3.11` 自動熱同步，`daily_scanner.py`、`GROK_SYSTEM_PROMPT.md`、`tests/test_daily_scanner.py`）**：
+    - **成因與實證**：2026-12-23 Grok 實戰核對發現 SPY 重上 20MA 但仍低於 50MA 時，原 `_update_market_regime_cache()` 先檢查 `last_c >= sma20` 導致誤亮 `🟢偏強（標準倉1%）`。即場 2 年 502 股零未來函數驗證全部 `12` 個 `20MA <= SPY < 50MA` 夾心反彈日（`36` 筆 Top 3 貼 20MA 領頭羊）：整體 6/12 日倒蝕（均 `+1.14%`），其中 **SPY 距 50MA 仍低於 `-1%` 之 10 日（30 筆）高達 6/10 日倒蝕、平均淨蝕 `-0.89%`**（如 2025-04-02 `-7.05%` 全掃止蝕）。
+    - **方案 A 規則修正**：`_update_market_regime_cache()` 改為先攔截 `chg1d <= -2.0%`（`🔴深度偏弱`），再要求 **同時企穩 20MA 及 50MA** 且 `VIX < 22` 先亮 `🟢偏強（標準倉1%）`；當 `20MA <= 現價 < 50MA` 自動亮 **`🟡反彈未復50MA（半注0.5%試倉）`**（不誤觸紅燈邏輯，且 `local_advisor.py` 自動暫緩激進「港轉美」直至收復 50MA），並於 `ai_digest.txt` 第 3 區注入 `🟡 [S2反彈試倉指令]` 及 `index.html` `weather-warn` 膠囊。同步更新 `GROK_SYSTEM_PROMPT.md` 至 **`v3.11`** 並推送熱同步 Webhook，消除雙 AI 大市定調分歧。
   - **私密 Telegram 推播全面加入「單筆估計來回稅費 ＋ 本月／全年累計實付稅費紀律提醒」（100% 離線本機注入・絕不寫入公開檔，`pnl_report.py`、`local_advisor.py`、`gemini_advisor.py`、`us_open_hunter.py`）**：
     - `pnl_report.py` 新增 `estimate_order_roundtrip_fee()`（估算港股含 `0.20%` 印花稅來回稅費及美股按股收費／`<$10` 低價股費貴警告）、`get_local_cumulative_fee_summary()`、`format_telegram_fee_reminder_line()` 與冪等 `append_local_fee_reminder()`（僅由倉庫外 `%LOCALAPPDATA%\stock-radar\reports\pnl_reports_store.json` 讀取實付金額）。
     - **嚴格私隱隔離**：`local_advisor.py`（`05:30` 早報、持倉紅黃綠燈、每日波段精選）僅於 `_post_telegram_message()` 前附加累計費用提醒，`write_and_sync_live_signals()` 仍維持零個人金額之公開摘要；`gemini_advisor.py`（`inject_local_order_sizing_into_reply()`）與 `us_open_hunter.py`（`build_us_swing_telegram_message()`）同步於單筆落單行嵌入估計來回稅費並於文末附累計費用提醒，提醒精選高把握機會先出手。

@@ -504,6 +504,45 @@ class TestDailyScannerDigest(unittest.TestCase):
         self.assertIn("VIX 23.4", c_deep["market_regime"]["US"])
         self.assertIn("暫停日線新倉留現金", c_deep["market_regime"]["US"])
 
+        # 4) 方案 A：反彈重上 20MA 但仍低於 50MA（20MA <= SPY < 50MA，如 2026-12-23）-> 必須亮 🟡反彈未復50MA（半注 0.5%），嚴禁誤亮 🟢偏強
+        s_bounce_below50 = pd.Series([755.0] * 30 + [715.0] * 19 + [732.0])
+        c_bounce = {}
+        ds._update_market_regime_cache(c_bounce, {"US": s_bounce_below50, "HK": s_bounce_below50, "VIX": 15.8})
+        self.assertIn("🟡反彈未復50MA", c_bounce["market_regime"]["US"])
+        self.assertIn("半注0.5%試倉", c_bounce["market_regime"]["US"])
+        self.assertNotIn("🟢偏強", c_bounce["market_regime"]["US"])
+        self.assertNotIn("跌穿50日線", c_bounce["market_regime"]["US"])
+        cache_bounce = {
+            "market_regime": c_bounce["market_regime"],
+            "WEEKLY_US": {"all_items": []},
+            "WEEKLY_HK": {"all_items": []},
+            "US": {"updated_at": "2026-12-24 07:20 HKT", "all_items": [pcor]},
+            "HK": {"all_items": []},
+            "CUSTOM": {},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            digest_b = os.path.join(tmpdir, "ai_digest.txt")
+            html_b = os.path.join(tmpdir, "index.html")
+            with patch.object(ds, "AI_DIGEST_PATH", digest_b), patch.object(
+                ds, "OUTPUT_HTML_PATH", html_b
+            ), patch.object(ds, "MY_HOLDINGS_US", ["DAL"]), patch.object(ds, "load_trades", return_value=[]):
+                ds.generate_ai_digest(cache_bounce)
+                ds.generate_html_report(cache_bounce, {"overall_status": "PASS", "total_findings": 0, "checks": []})
+            with open(digest_b, "r", encoding="utf-8") as f:
+                d_b = f.read()
+            with open(html_b, "r", encoding="utf-8") as f:
+                h_b = f.read()
+        sec3_b = d_b.split("[3. 美股日線動能領頭羊精選", 1)[1].split("[4. 港股日線順勢精選", 1)[0]
+        self.assertIn("S2反彈試倉指令", sec3_b)
+        self.assertIn("半注(0.5%風險)試倉", sec3_b)
+        self.assertIn('class="weather-pill weather-warn">🇺🇸 SPY 732.00 [🟡反彈未復50MA', h_b)
+
+        # 5) 即使企穩 20/50MA，但單日急挫 <= -2.0% -> 必須亮 🔴深度偏弱
+        s_crash_high = pd.Series([100.0] * 30 + [110.0] * 18 + [115.0, 112.0])
+        c_crash = {}
+        ds._update_market_regime_cache(c_crash, {"US": s_crash_high, "HK": s_crash_high, "VIX": 18.0})
+        self.assertIn("🔴深度偏弱(單日急挫", c_crash["market_regime"]["US"])
+
     def test_radar_template_contains_kline_option_wall_overlay(self):
         pcor = _make_item("PCOR", "Procore", 79.29, 7.5, 82.21, 76.82, 76.82, trend_ok=True, rs_value=51.5, vcp_tight=True)
         pcor["options_intel"] = {
