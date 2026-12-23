@@ -422,9 +422,11 @@ Trades_Today:
 
     def test_build_grok_decision_prompt_includes_v39_21d_review_and_rotation(self):
         prompt = gb.build_grok_decision_prompt("晨間早報", "測試訊號", "2026-12-23 05:30 HKT")
-        self.assertIn("v3.9", prompt)
+        self.assertIn("v3.10", prompt)
         self.assertIn("滿21交易日到期評估", prompt)
         self.assertIn("已滿 21 交易日且動能轉平之美股非 ETF 持倉", prompt)
+        self.assertIn("港轉美候選", prompt)
+        self.assertIn("港股空間達標", prompt)
 
     def test_sync_repo_skips_stale_local_ai_digest_and_pulls_newer_remote(self):
         import base64

@@ -2073,13 +2073,20 @@ def generate_ai_digest(cache_data: dict):
     out.extend(["", "[5. 我的現有持倉技術防守位 (含轉弱股，由弱至強排序；異常展開，正常壓縮)]"])
     holding_days_map: dict[str, dict] = {}
     core_etfs: frozenset[str] = frozenset({"2800.HK", "02800.HK", "QQQ", "SPY", "SOXX", "CIBR", "SGOV"})
+    eval_hk_rw = None
     try:
-        from trade_ledger import CORE_ETF_TICKERS as _TL_ETFS, get_open_holding_days_map  # noqa: PLC0415
+        from trade_ledger import (  # noqa: PLC0415
+            CORE_ETF_TICKERS as _TL_ETFS,
+            evaluate_hk_holding_runway as _eval_hk_rw,
+            get_open_holding_days_map,
+        )
 
         core_etfs = _TL_ETFS
         holding_days_map = get_open_holding_days_map()
+        eval_hk_rw = _eval_hk_rw
     except Exception:
         holding_days_map = {}
+        eval_hk_rw = None
     holding_lines: list[str] = []
     for idx, it in enumerate(holdings_items, start=1):
         sym = normalize_ticker_for_yf(it.get("ticker", ""))
@@ -2091,6 +2098,10 @@ def generate_ai_digest(cache_data: dict):
             if hd_info and hd_info.get("held_trading_days") is not None:
                 hd_n = int(hd_info["held_trading_days"])
                 hold_tag = f" | 持倉:{hd_n}交易日 [⏰滿21交易日到期評估]" if hd_n >= 21 else f" | 持倉:{hd_n}交易日"
+        elif item_mkt == "HK" and sym not in core_etfs and eval_hk_rw is not None:
+            rw_info = eval_hk_rw(it)
+            if rw_info and rw_info.get("digest_tag"):
+                hold_tag = f" | {rw_info['digest_tag']}"
         if triggers:
             holding_lines.append(
                 _format_digest_item_full(idx, it, item_mkt, "日線 1D", prefix_note=f"⚠️需巡檢:{'、'.join(triggers)}{hold_tag}")

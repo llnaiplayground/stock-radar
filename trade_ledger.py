@@ -100,6 +100,113 @@ def get_open_holding_days_map(
             if prev is None or days > prev["held_trading_days"]:
                 result[key] = rec
     return result
+
+
+def evaluate_hk_holding_runway(item: dict) -> dict | None:
+    """
+    評估港股非 ETF 持倉達成 +15% 中長線波段目標之空間與動能（86 隻港股 2 年零未來函數 8,081 快照實證）：
+    - HARD_TARGET（難達 +15%）：60 日最大空間 < 10.0% 且 (RS20 < 0% 或 縮量 < 0.7x 或 Res1 < 3.0%)
+    - QUALIFIED（合資格中長強股）：60 日最大空間 >= 10.0% 且 RS20 > +5.0%
+    """
+    if not isinstance(item, dict):
+        return None
+    sym = str(item.get("ticker") or "").strip().upper()
+    if sym and (not sym.endswith(".HK") or sym in CORE_ETF_TICKERS):
+        return None
+    close_v = float(item.get("close") or 0.0)
+    if close_v <= 0:
+        return None
+
+    def _pct(px_val: object, precomp: object) -> float | None:
+        if precomp is not None and precomp != "":
+            try:
+                return float(precomp)
+            except (TypeError, ValueError):
+                pass
+        if px_val is not None and px_val != "":
+            try:
+                px_f = float(px_val)
+                if px_f > 0:
+                    return (px_f / close_v - 1.0) * 100.0
+            except (TypeError, ValueError):
+                pass
+        return None
+
+    r1_pct = _pct(item.get("res1_price"), item.get("res1_pct"))
+    r2_pct = _pct(item.get("res2_price"), item.get("res2_pct"))
+    candidates = [x for x in (r1_pct, r2_pct) if x is not None]
+    if not candidates:
+        return None
+    res1_f = r1_pct if r1_pct is not None else r2_pct
+    res2_f = r2_pct if r2_pct is not None else r1_pct
+    max_runway = max(candidates)
+
+    rs_val = None
+    if item.get("rs_value") is not None and item.get("rs_value") != "":
+        try:
+            rs_val = float(item["rs_value"])
+        except (TypeError, ValueError):
+            rs_val = None
+    rvol = None
+    if item.get("rvol") is not None and item.get("rvol") != "":
+        try:
+            rvol = float(item["rvol"])
+        except (TypeError, ValueError):
+            rvol = None
+
+    if max_runway < 10.0:
+        if rs_val is not None and rs_val < 0.0:
+            reason = f"跑輸盈富(RS {rs_val:+.1f}%)"
+            hit_21d, hit_oos = 9.1, 6.8
+        elif rvol is not None and rvol < 0.7:
+            reason = f"縮量({rvol:.2f}x)"
+            hit_21d, hit_oos = 10.3, 7.6
+        elif res1_f is not None and res1_f < 3.0:
+            reason = f"極窄貼頂(Res1 {res1_f:+.1f}%)"
+            hit_21d, hit_oos = 10.6, 3.7
+        else:
+            return None
+        return {
+            "status": "HARD_TARGET",
+            "res1_pct": round(float(res1_f), 1),
+            "res2_pct": round(float(res2_f), 1),
+            "max_runway_pct": round(float(max_runway), 1),
+            "rs_value": round(rs_val, 2) if rs_val is not None else None,
+            "rvol": round(rvol, 2) if rvol is not None else None,
+            "reason": reason,
+            "hit_21d_pct": hit_21d,
+            "hit_oos_pct": hit_oos,
+            "digest_tag": (
+                f"[🔄港轉美候選:空間{max_runway:.1f}%<10%・{reason}・"
+                f"21日達+15%僅{hit_21d:.1f}%(OOS {hit_oos:.1f}%)]"
+            ),
+            "note": (
+                f"空間僅 {max_runway:.1f}%(<10%)｜{reason}｜"
+                f"實證21日達+15%僅 {hit_21d:.1f}%(OOS {hit_oos:.1f}%)｜"
+                "轉倉費約0.24%–0.54% vs 美股V2均+2.44%/13.1日"
+            ),
+        }
+
+    if max_runway >= 10.0 and rs_val is not None and rs_val > 5.0:
+        return {
+            "status": "QUALIFIED",
+            "res1_pct": round(float(res1_f), 1),
+            "res2_pct": round(float(res2_f), 1),
+            "max_runway_pct": round(float(max_runway), 1),
+            "rs_value": round(rs_val, 2),
+            "rvol": round(rvol, 2) if rvol is not None else None,
+            "reason": f"空間充足+RS強({rs_val:+.1f}%)",
+            "hit_21d_pct": 21.3,
+            "hit_oos_pct": 16.4,
+            "digest_tag": (
+                f"[✅港股空間達標:空間{max_runway:.1f}%・RS {rs_val:+.1f}%・"
+                "21日達+15%約21.3%(勿誤沽)]"
+            ),
+            "note": (
+                f"空間 {max_runway:.1f}% 達標且 RS {rs_val:+.1f}% 強勢（21日達+15%約21.3%），合資格續抱勿誤沽"
+            ),
+        }
+    return None
 AI_SOURCE_KEYWORDS = ("AI", "RADAR", "GROK", "BOT", "雷達")
 
 

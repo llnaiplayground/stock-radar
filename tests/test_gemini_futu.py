@@ -627,13 +627,15 @@ class TestGeminiAdvisor(unittest.TestCase):
         self.assertIn("買入 1 手（100 股", out_hk)
         self.assertIn("HK$35,000", out_hk)
 
-        # 4) Cloud prompt enforces >22% sector overlap rule and v3.9 21-trading-day advisory/rotation rule
+        # 4) Cloud prompt enforces >22% sector overlap rule, v3.10 21d US advisory, and HK-to-US rotation rule
         prompt = ga.build_cloud_advisor_prompt("首2H訊號", "評審 GILD", {"sector_exposure_pct": [{"sector": "醫藥/醫療", "weight_pct": 18.8}]})
         self.assertIn("sector_exposure_pct", prompt)
         self.assertIn("22%", prompt)
-        self.assertIn("v3.9", prompt)
+        self.assertIn("v3.10", prompt)
         self.assertIn("us_time_review_21d_tickers", prompt)
         self.assertIn("滿 21 交易日", prompt)
+        self.assertIn("港轉美候選", prompt)
+        self.assertIn("港股空間達標", prompt)
 
     def test_fetch_sanitized_portfolio_snapshot_includes_us_21d_maturity(self):
         from datetime import datetime

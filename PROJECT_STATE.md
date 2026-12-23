@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 12:25 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 13:52 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-23 12:25 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-23 13:52 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地「選項 B：港股中長線 `+15%` 達標評估 ➔ 雙條件數據佐證『港轉美』提醒」（`trade_ledger.py`、`daily_scanner.py`、`local_advisor.py`、`gemini_advisor.py`、`grok_bridge.py`、`GROK_SYSTEM_PROMPT.md` `v3.10`）**：
+    - **實證依據（86 隻港股 2 年零未來函數 `7,651–8,081` 快照）**：港股整體 21 日達 `+15%` 僅 `14.9%`（OOS `11.7%`）；一旦陷入窄空間（`max_runway < 10%`）疊加「跑輸盈富 `RS < 0%`」（`9.1%` / OOS `6.8%`）、「縮量 `<0.7x`」（`10.3%` / OOS `7.6%`）或「極窄貼頂 `Res1 < 3%`」（`10.6%` / OOS `3.7%`）均極難達標；相反真強股（空間 `>=10%`＋`RS > +5%`）達標率達 `21.3%`（OOS `16.4%`），且港股 `02800.HK < 50MA` 時恐慌亂沽反而賣低（30 日反彈 `+4.17%`）。
+    - **共用單一真相源**：`trade_ledger.py` 新增 `evaluate_hk_holding_runway()`，分別輸出 `[🔄港轉美候選:...]` 與 `[✅港股空間達標:...]`；接入 `daily_scanner.py` `ai_digest.txt` 第 5 區（同時涵蓋正常壓縮與異常展開行）及 `local_advisor.py` `05:30` 早報（僅於美股 `🟢 偏強` 雙條件成立時顯示獨立段落，絕不自動改 OCO、不轉紅燈）。
+    - **雙 AI 同步升級 `v3.10`**：`gemini_advisor.py`、`grok_bridge.py` 與 `GROK_SYSTEM_PROMPT.md`（`v3.10` 自動熱同步）齊齊納入雙條件「港轉美」評估與換馬優先序（必附達標率%＋轉倉成本 `~0.24%–0.54%` vs 美股 `V2` 均 `+2.44%/13.1日`），並明禁恐慌叫沽或誤沽 `[✅港股空間達標]` 強股（如 `2269.HK`）。
   - **將「美股非 ETF 滿 21 交易日到期評估」全面納入 Antigravity（Gemini）與 Grok 雙 AI 建議與換馬決策核心（`trade_ledger.py`、`futu_mcp_client.py`、`daily_scanner.py`、`gemini_advisor.py`、`grok_bridge.py`、`GROK_SYSTEM_PROMPT.md` `v3.9`、`local_advisor.py`）**：
     - **共用單一真相源**：`trade_ledger.py` 新增 `count_trading_days_held()` 與 `get_open_holding_days_map()`（含港股 4/5 碼別名），`local_advisor.py` 改為直接委派重用，杜絕口徑漂移。
     - **直餵 Antigravity（Gemini）**：`futu_mcp_client.fetch_sanitized_portfolio_snapshot()` 新增脫敏欄位 `entry_date`、`held_trading_days`、`time_review_21d` 及頂層 `us_time_review_21d_tickers`（零金額零股數）；`gemini_advisor.build_cloud_advisor_prompt()` 新增第 4 條鐵律，要求結合新聞明確表態「`⏰ 滿21日建議評估落袋／換馬`」抑或「`🚀 滿21日特強豁免續抱`」，並於換馬時與 `lowest_non_etf` 並列優先評估。

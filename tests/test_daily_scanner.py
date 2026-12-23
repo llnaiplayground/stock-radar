@@ -150,7 +150,7 @@ class TestDailyScannerDigest(unittest.TestCase):
         self.assertNotIn("COST(Costco)", sec3)
         self.assertNotIn("IBM(IBM)", sec3)
 
-        # 第5區持倉：健康股壓縮為1行、異常股展開並附觸發原因；美股非 ETF 顯示持倉日數及 21 日評估標籤，港股豁免
+        # 第5區持倉：健康股壓縮為1行、異常股展開並附觸發原因；美股非 ETF 顯示持倉日數及 21 日評估標籤，港股豁免 21 日標籤但附港轉美/達標空間評估
         sec5 = text.split("[5. 我的現有持倉技術防守位", 1)[1]
         self.assertIn("COST(Costco)", sec5)
         self.assertIn("[✅趨勢正常]", sec5)

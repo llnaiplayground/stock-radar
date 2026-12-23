@@ -978,6 +978,66 @@ class TestLocalAdvisor(unittest.TestCase):
             self.assertNotIn("0300.HK(美的集團) 滿", msg)
             self.assertNotIn("SGOV(Treasury ETF) 滿", msg)
 
+    def test_hk_to_us_rotation_advisory_dual_condition_and_protects_strong_hk(self):
+        from trade_ledger import evaluate_hk_holding_runway
+
+        # 1) Narrow + weak RS (0293.HK style) -> HARD_TARGET
+        weak_hk = {
+            "ticker": "0293.HK", "name": "國泰航空", "close": 14.85, "chg_pct": 1.0,
+            "boll_mid": 14.66, "sup1_price": 14.18, "res1_price": 15.14, "res2_price": 16.28,
+            "res1_pct": 1.9, "res2_pct": 9.6, "rs_value": -4.83, "rvol": 0.29,
+            "total_score": 6.0, "trend_ok": False, "rsi1": 56.0,
+        }
+        # 2) Strong RS + room >= 10% (2269.HK style) -> QUALIFIED (protect from accidental sell!)
+        strong_hk = {
+            "ticker": "2269.HK", "name": "藥明生物", "close": 50.55, "chg_pct": 1.4,
+            "boll_mid": 45.69, "sup1_price": 45.69, "res1_price": 50.34, "res2_price": 58.0,
+            "res1_pct": -0.4, "res2_pct": 14.7, "rs_value": 18.14, "rvol": 1.50,
+            "total_score": 5.5, "trend_ok": True, "rsi1": 80.0,
+        }
+        # 3) Core ETF (2800.HK) -> exempt (None)
+        etf_hk = {
+            "ticker": "2800.HK", "name": "盈富基金", "close": 22.19,
+            "res1_pct": 1.4, "res2_pct": 5.0, "rs_value": 0.0, "rvol": 0.5,
+        }
+        rw_weak = evaluate_hk_holding_runway(weak_hk)
+        rw_strong = evaluate_hk_holding_runway(strong_hk)
+        self.assertIsNotNone(rw_weak)
+        self.assertEqual(rw_weak["status"], "HARD_TARGET")
+        self.assertIn("港轉美候選", rw_weak["digest_tag"])
+        self.assertEqual(rw_weak["hit_21d_pct"], 9.1)
+        self.assertIsNotNone(rw_strong)
+        self.assertEqual(rw_strong["status"], "QUALIFIED")
+        self.assertIn("港股空間達標", rw_strong["digest_tag"])
+        self.assertIsNone(evaluate_hk_holding_runway(etf_hk))
+
+        dt_now = datetime(2026, 12, 23, 5, 30, tzinfo=ZoneInfo("Asia/Hong_Kong"))
+        futu_snap = {
+            "holdings": [
+                {"ticker": "0293.HK", "has_sl_order": True, "has_tp_order": True, "active_orders": [{"side": "SELL", "order_type": "STOP_LIMIT", "aux_price": 13.48, "price": 13.48}, {"side": "SELL", "order_type": "LIMIT", "price": 16.50}]},
+                {"ticker": "2269.HK", "has_sl_order": True, "has_tp_order": True, "active_orders": [{"side": "SELL", "order_type": "STOP_LIMIT", "aux_price": 46.00, "price": 46.00}, {"side": "SELL", "order_type": "LIMIT", "price": 58.00}]},
+            ]
+        }
+        cache_green_us = {
+            "market_regime": {"US": "SPY 728.70 [🟢偏強]", "HK": "02800.HK 22.19 [🔴深度偏弱]"},
+            "US": {"all_items": []},
+            "HK": {"all_items": [weak_hk, strong_hk]},
+        }
+        cache_red_us = {
+            "market_regime": {"US": "SPY 690.00 [🔴深度偏弱]", "HK": "02800.HK 22.19 [🔴深度偏弱]"},
+            "US": {"all_items": []},
+            "HK": {"all_items": [weak_hk, strong_hk]},
+        }
+        with patch.object(la.ds, "MY_HOLDINGS_US", []), patch.object(
+            la.ds, "MY_HOLDINGS_HK", ["0293.HK", "2269.HK"]
+        ), patch("trade_ledger.load_trades", return_value=[]):
+            msg_g = la.build_morning_summary_telegram(cache_green_us, 400_000.0, 100_000.0, [], False, dt_now, futu_snap)
+            self.assertIn("港股難達 +15% ➔ 可評估轉移美股", msg_g)
+            self.assertIn("0293.HK(國泰航空)", msg_g)
+            self.assertNotIn("🔄 2269.HK", msg_g)
+            msg_r = la.build_morning_summary_telegram(cache_red_us, 400_000.0, 100_000.0, [], False, dt_now, futu_snap)
+            self.assertNotIn("港股難達 +15% ➔ 可評估轉移美股", msg_r)
+
 
 if __name__ == "__main__":
     unittest.main()

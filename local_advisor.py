@@ -371,11 +371,19 @@ def evaluate_holdings_traffic_light(
 
         dyn_oco = None
         time_review = None
+        hk_runway = None
         needs_grok_oco = False
         if not is_etf:
             dyn_oco = evaluate_dynamic_oco_signal(it, mkt, open_by_tk.get(sym), ref_dt=ref_dt)
             if mkt == "US":
                 time_review = evaluate_us_time_review_signal(it, mkt, open_by_tk.get(sym), ref_dt=ref_dt)
+            else:
+                try:
+                    from trade_ledger import evaluate_hk_holding_runway  # noqa: PLC0415
+
+                    hk_runway = evaluate_hk_holding_runway(it)
+                except Exception:
+                    hk_runway = None
 
         if is_etf:
             if below_mid and total_score <= 4.0:
@@ -437,6 +445,7 @@ def evaluate_holdings_traffic_light(
             "needs_grok_oco": needs_grok_oco,
             "dynamic_oco": dyn_oco,
             "time_review": time_review,
+            "hk_runway": hk_runway,
         })
 
     order = {"RED": 0, "YELLOW": 1, "GRAY": 2, "GREEN": 3}
@@ -1238,20 +1247,26 @@ def build_morning_summary_telegram(
         must_modify_blocks: list[str] = []
         red_watch_lines: list[str] = []
         time_review_lines: list[str] = []
+        hk_switch_lines: list[str] = []
         ok_locked_tks: list[str] = []
         ok_hold_tks: list[str] = []
         no_tp_fyi: list[str] = []
+        us_reg_str = str((cache_data.get("market_regime") or {}).get("US") or "")
+        us_is_green = ("偏強" in us_reg_str) or ("STRONG" in us_reg_str.upper())
 
         for r in rows:
             sym = r["ticker"]
             fr = futu_map.get(sym)
             dyn = r.get("dynamic_oco") if isinstance(r.get("dynamic_oco"), dict) else None
             tr_info = r.get("time_review") if isinstance(r.get("time_review"), dict) else None
+            rw_info = r.get("hk_runway") if isinstance(r.get("hk_runway"), dict) else None
             if tr_info:
                 time_review_lines.append(
                     f"• ⏰ {sym}({r['name']}) 滿 {tr_info['held_trading_days']} 交易日（{tr_info['gain_pct']:+.1f}%）"
                     "｜宜評估落袋或換馬新強股（保留原 OCO，不自動改單）"
                 )
+            if rw_info and rw_info.get("status") == "HARD_TARGET" and us_is_green:
+                hk_switch_lines.append(f"• 🔄 {sym}({r['name']})｜{rw_info['note']}")
             sl_cur = f"{fr['sl_px']:.2f}" if (fr and fr.get("sl_px") is not None) else "未掛"
             tp_cur = f"{fr['tp_px']:.2f}" if (fr and fr.get("tp_px") is not None) else "未掛"
 
@@ -1296,6 +1311,11 @@ def build_morning_summary_telegram(
             lines.append("")
             lines.append(f"⏰ 美股滿 {US_TIME_REVIEW_TRADING_DAYS} 交易日到期評估（不改 OCO・按 V2 回測防拖單回吐｜{len(time_review_lines)} 隻）：")
             lines.extend(time_review_lines)
+
+        if hk_switch_lines:
+            lines.append("")
+            lines.append(f"🔄 港股難達 +15% ➔ 可評估轉移美股（雙條件成立・美股偏強・不改 OCO｜{len(hk_switch_lines)} 隻）：")
+            lines.extend(hk_switch_lines)
 
         ok_total = len(ok_locked_tks) + len(ok_hold_tks)
         if ok_total > 0:
