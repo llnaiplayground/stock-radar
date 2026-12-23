@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-23 23:47 HKT",
+  "checked_at": "2026-12-24 03:19 HKT",
   "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -105,9 +105,9 @@
       {
         "id": "regime_discipline",
         "title": "大市紅燈逆勢出手體檢",
-        "status": "INFO",
+        "status": "GOOD",
         "metric": "紅燈期私人逆勢開倉：0 筆",
-        "verdict": "暫無標註紅燈日開倉紀錄，後續將隨每日大市狀態自動核對。"
+        "verdict": "未見於大市破 50 日線深度偏弱期大舉逆勢開私人重倉，大市防守紀律良好。"
       },
       {
         "id": "payoff_and_veto_pk",
