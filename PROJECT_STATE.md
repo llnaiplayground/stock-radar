@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 13:52 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 17:11 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-23 13:52 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-23 17:11 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成 Threads「18 位頂尖投資人 2026 Q3 SEC 13F 持倉清單」覆蓋對賬 ＋ 唯一標普外重倉漏網股 `TSM`（台積電 ADR）2 年零未來函數回測，用戶拍板選項 A 嚴守 OOS 鐵律暫不入池（零改動程式碼與觀察池）**：
+    - 全表出現 `>= 2` 次之公開美股（`AMZN`/`META`/`GOOGL`/`MSFT`/`NVDA`/`V`/`UBER`/`MU`/`LRCX`/`AVGO`/`FERG`）均已由標普 500 掃描池 100% 覆蓋（且 `V`/`GEV` 為現倉、`BRK-B`/`WAT` 在雷達榜、`INSM` 正好作 13F 3 個月滯後踩雷反例）。
+    - 針對 4/18 位大師重倉之非標普 ADR `TSM`（20 日均成交 `US$53.1 億`、`ATR14 3.88%`）進行 2 年零未來函數回測：雖 2 年全期達標（`21d Fixed` PF `2.61` / `+46.0%`、`V2` PF `1.55` / `+19.1%`、`45d+1B` PF `1.91` / `+27.4%`），惟 **近 6 月 OOS 三模式全負（`-7.65%` / `-9.54%` / `-7.79%`）** 且現價 `$358.04` 跌穿 50/150/200MA（`Stage 2 = NO`、`RS63 -13.7%`）；依統一 OOS 淘汰標準維持零改動，不納入 `CUSTOM_US_WATCHLIST`。
   - **正式落地「選項 B：港股中長線 `+15%` 達標評估 ➔ 雙條件數據佐證『港轉美』提醒」（`trade_ledger.py`、`daily_scanner.py`、`local_advisor.py`、`gemini_advisor.py`、`grok_bridge.py`、`GROK_SYSTEM_PROMPT.md` `v3.10`）**：
     - **實證依據（86 隻港股 2 年零未來函數 `7,651–8,081` 快照）**：港股整體 21 日達 `+15%` 僅 `14.9%`（OOS `11.7%`）；一旦陷入窄空間（`max_runway < 10%`）疊加「跑輸盈富 `RS < 0%`」（`9.1%` / OOS `6.8%`）、「縮量 `<0.7x`」（`10.3%` / OOS `7.6%`）或「極窄貼頂 `Res1 < 3%`」（`10.6%` / OOS `3.7%`）均極難達標；相反真強股（空間 `>=10%`＋`RS > +5%`）達標率達 `21.3%`（OOS `16.4%`），且港股 `02800.HK < 50MA` 時恐慌亂沽反而賣低（30 日反彈 `+4.17%`）。
     - **共用單一真相源**：`trade_ledger.py` 新增 `evaluate_hk_holding_runway()`，分別輸出 `[🔄港轉美候選:...]` 與 `[✅港股空間達標:...]`；接入 `daily_scanner.py` `ai_digest.txt` 第 5 區（同時涵蓋正常壓縮與異常展開行）及 `local_advisor.py` `05:30` 早報（僅於美股 `🟢 偏強` 雙條件成立時顯示獨立段落，絕不自動改 OCO、不轉紅燈）。
