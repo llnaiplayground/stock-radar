@@ -1,97 +1,80 @@
 {
-  "reviewed_at": "2026-12-22 17:15 HKT",
-  "review_date": "2026-12-22",
+  "reviewed_at": "2026-12-23 17:15 HKT",
+  "review_date": "2026-12-23",
   "missed_movers": [
     {
       "market": "HK",
       "ticker": "2723.HK",
       "name": "深演智能",
-      "close": 58.0,
-      "chg_pct": 38.89,
-      "turnover": 1493520764.0,
-      "market_cap": 18879403918.0,
-      "rvol": 6.64,
+      "close": 67.45,
+      "chg_pct": 16.29,
+      "turnover": 1748517951.4,
+      "market_cap": 37867621876.0,
+      "rvol": 4.21,
       "sector": "Technology Services",
-      "open_gap_pct": 0.1,
-      "dist20_t1_pct": 78.95,
+      "open_gap_pct": 0.0,
+      "dist20_t1_pct": 136.79,
       "gate_code": "GATE_2_EXTENDED",
       "gate_label": "② 技術濾網：偏離20MA嫌貴等回調",
-      "detail": "T-1 已偏離 20MA +79.0%（>12% 被列連升過熱觀察防接火棒），今日仍慣性衝高",
+      "detail": "T-1 已偏離 20MA +136.8%（>12% 被列連升過熱觀察防接火棒），今日仍慣性衝高",
       "needs_grok_catalyst": true
     },
     {
       "market": "HK",
-      "ticker": "2272.HK",
-      "name": "科拓股份",
-      "close": 472.0,
-      "chg_pct": 7.08,
-      "turnover": 318035488.0,
-      "market_cap": 46314155380.0,
-      "rvol": 1.21,
-      "sector": "Electronic Technology",
-      "open_gap_pct": 2.54,
-      "dist20_t1_pct": 78.37,
-      "gate_code": "GATE_2_EXTENDED",
-      "gate_label": "② 技術濾網：偏離20MA嫌貴等回調",
-      "detail": "T-1 已偏離 20MA +78.4%（>12% 被列連升過熱觀察防接火棒），今日仍慣性衝高",
-      "needs_grok_catalyst": true
-    },
-    {
-      "market": "US",
-      "ticker": "AGLT",
-      "name": "Agility Robotics, Inc.",
-      "close": 16.17,
-      "chg_pct": 19.87,
-      "turnover": 150983736.75000003,
-      "market_cap": 3914593199.937732,
-      "rvol": 1.69,
-      "sector": "Producer Manufacturing",
-      "open_gap_pct": 6.75,
-      "dist20_t1_pct": 51.69,
-      "gate_code": "GATE_2_EXTENDED",
-      "gate_label": "② 技術濾網：偏離20MA嫌貴等回調",
-      "detail": "T-1 已高於 20MA +51.7%（超過 +5% 即食上限被判等回調），結果不回調繼續逼空大升",
-      "needs_grok_catalyst": true
-    },
-    {
-      "market": "US",
-      "ticker": "ASTS",
-      "name": "AST SpaceMobile, Inc.",
-      "close": 32.83,
-      "chg_pct": 16.75,
-      "turnover": 1799268668.75,
-      "market_cap": 12807300678.117353,
-      "rvol": 4.3,
-      "sector": "Communications",
-      "open_gap_pct": 15.75,
-      "dist20_t1_pct": 7.05,
-      "gate_code": "GATE_4_EVENT_GAP",
-      "gate_label": "④ 純突發跳空事件(免自責・勿改濾網)",
-      "detail": "開市直接跳空 +15.8%（T-1 量比僅 1.19x 無先兆），屬突發財報/收購/消息跳空，技術系統不應強賭",
-      "needs_grok_catalyst": false
-    },
-    {
-      "market": "US",
-      "ticker": "HAWK",
-      "name": "HawkEye 360, Inc.",
-      "close": 23.0,
-      "chg_pct": 12.69,
-      "turnover": 104883772.0,
-      "market_cap": 2284298559.2356687,
-      "rvol": 2.63,
+      "ticker": "0100.HK",
+      "name": "",
+      "close": 241.0,
+      "chg_pct": 6.35,
+      "turnover": 9473321267.0,
+      "market_cap": 87274096955.0,
+      "rvol": 1.18,
       "sector": "Technology Services",
-      "open_gap_pct": 2.65,
-      "dist20_t1_pct": 9.35,
+      "open_gap_pct": 2.12,
+      "dist20_t1_pct": 34.26,
       "gate_code": "GATE_2_EXTENDED",
       "gate_label": "② 技術濾網：偏離20MA嫌貴等回調",
-      "detail": "T-1 已高於 20MA +9.4%（超過 +5% 即食上限被判等回調），結果不回調繼續逼空大升",
+      "detail": "T-1 已偏離 20MA +34.3%（>12% 被列連升過熱觀察防接火棒），今日仍慣性衝高",
+      "needs_grok_catalyst": true
+    },
+    {
+      "market": "US",
+      "ticker": "MP",
+      "name": "MP Materials Corp.",
+      "close": 40.83,
+      "chg_pct": 13.95,
+      "turnover": 1402610615.1599998,
+      "market_cap": 6387341865.0,
+      "rvol": 4.68,
+      "sector": "Non-Energy Minerals",
+      "open_gap_pct": 1.65,
+      "dist20_t1_pct": -3.45,
+      "gate_code": "GATE_2_TECH_SCORE",
+      "gate_label": "② 技術濾網：T-1趨勢/量比未達起爆線",
+      "detail": "T-1 處於 50/200MA 下方（未入 Stage 2 上升趨勢，距 20MA -3.4%），屬低位跌深反彈股",
+      "needs_grok_catalyst": true
+    },
+    {
+      "market": "US",
+      "ticker": "AVEX",
+      "name": "AEVEX Corp.",
+      "close": 21.1,
+      "chg_pct": 9.16,
+      "turnover": 42880158.5,
+      "market_cap": 2450444295.0,
+      "rvol": 1.16,
+      "sector": "Electronic Technology",
+      "open_gap_pct": 2.32,
+      "dist20_t1_pct": 17.91,
+      "gate_code": "GATE_2_EXTENDED",
+      "gate_label": "② 技術濾網：偏離20MA嫌貴等回調",
+      "detail": "T-1 已高於 20MA +17.9%（超過 +5% 即食上限被判等回調），結果不回調繼續逼空大升",
       "needs_grok_catalyst": true
     }
   ],
   "grok_query_targets": [
-    "2723.HK(深演智能 +38.9%｜② 技術濾網：偏離20MA嫌貴等回調)",
-    "2272.HK(科拓股份 +7.1%｜② 技術濾網：偏離20MA嫌貴等回調)",
-    "AGLT(Agility Robotics, Inc. +19.9%｜② 技術濾網：偏離20MA嫌貴等回調)"
+    "2723.HK(深演智能 +16.3%｜② 技術濾網：偏離20MA嫌貴等回調)",
+    "0100.HK( +6.3%｜② 技術濾網：偏離20MA嫌貴等回調)",
+    "MP(MP Materials Corp. +13.9%｜② 技術濾網：T-1趨勢/量比未達起爆線)"
   ],
   "grok_missed_catalysts": [
     "MISSED | HK | 2723.HK | 深演智能 | +100.6% | ② 技術濾網：T-1趨勢/量比未達起爆線；收市 41.76，距 20 日線約 +79.0%，過熱勿追",
@@ -99,17 +82,6 @@
     "MISSED | HK | 2228.HK | 晶泰控股 | +14.4% | ③ 雷達已上榜・觀察/未執行開倉；收市 5.51，距 20 日線約 +14.1%，已偏離勿追"
   ],
   "decision_reviews": [
-    {
-      "date": "2026-12-18",
-      "ticker": "6198.HK",
-      "verdict": "VETO",
-      "reason_cat": "REGIME",
-      "eval_price": 8.31,
-      "current_price": 8.4,
-      "ret_pct": 1.08,
-      "effect": "POSITIVE",
-      "attribution": "✅ 否決合理 (否決後僅 +1.08%)：未見明顯錯失成本（原因:REGIME）"
-    },
     {
       "date": "2026-12-18",
       "ticker": "FIGS",
@@ -215,10 +187,10 @@
       "verdict": "VETO",
       "reason_cat": "REGIME",
       "eval_price": 49.64,
-      "current_price": 50.5,
-      "ret_pct": 1.73,
+      "current_price": 50.7,
+      "ret_pct": 2.14,
       "effect": "POSITIVE",
-      "attribution": "✅ 否決合理 (否決後僅 +1.73%)：未見明顯錯失成本（原因:REGIME）"
+      "attribution": "✅ 否決合理 (否決後僅 +2.14%)：未見明顯錯失成本（原因:REGIME）"
     },
     {
       "date": "2026-12-21",
@@ -248,14 +220,7 @@
       "ticker": "0293.HK",
       "name": "國泰航空",
       "source": "PERSONAL",
-      "ret_pct": 3.11,
-      "tp_adjustment_hint": "🎯 逼近第一阻力 (15.14)：若放量突破可上調止賺，若縮量受阻維持原 OCO 鎖利"
-    },
-    {
-      "ticker": "DAL",
-      "name": "Delta Air Lines",
-      "source": "AI",
-      "ret_pct": -2.19,
+      "ret_pct": 1.59,
       "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
     },
     {
@@ -263,13 +228,6 @@
       "name": "GE Vernova",
       "source": "AI",
       "ret_pct": 13.57,
-      "tp_adjustment_hint": "🚀 浮盈強勢 (>=+10% 企穩20MA)：可考慮將富途 OCO 止賺上調一級捉大浪，並將止損推至成本+5%鎖利防回吐"
-    },
-    {
-      "ticker": "NXPI",
-      "name": "NXP Semiconductors",
-      "source": "AI",
-      "ret_pct": 10.68,
       "tp_adjustment_hint": "🚀 浮盈強勢 (>=+10% 企穩20MA)：可考慮將富途 OCO 止賺上調一級捉大浪，並將止損推至成本+5%鎖利防回吐"
     },
     {
@@ -283,8 +241,8 @@
       "ticker": "2269.HK",
       "name": "WUXI BIO",
       "source": "PERSONAL",
-      "ret_pct": 1.0,
-      "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
+      "ret_pct": 1.4,
+      "tp_adjustment_hint": "🎯 逼近第一阻力 (50.7)：若放量突破可上調止賺，若縮量受阻維持原 OCO 鎖利"
     },
     {
       "ticker": "GKOS",
@@ -292,15 +250,36 @@
       "source": "PERSONAL",
       "ret_pct": 2.42,
       "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
+    },
+    {
+      "ticker": "MRNA",
+      "name": "Moderna",
+      "source": "PERSONAL",
+      "ret_pct": -0.38,
+      "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
+    },
+    {
+      "ticker": "GILD",
+      "name": "Gilead Sciences",
+      "source": "AI",
+      "ret_pct": -3.88,
+      "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
+    },
+    {
+      "ticker": "V",
+      "name": "Visa",
+      "source": "AI",
+      "ret_pct": -1.37,
+      "tp_adjustment_hint": "🎯 逼近第一阻力 (441.83)：若放量突破可上調止賺，若縮量受阻維持原 OCO 鎖利"
     }
   ],
   "gate_counts_10d": {
     "GATE_3_RADAR_UNBOUGHT": 2,
-    "GATE_2_EXTENDED": 17,
-    "GATE_2_TECH_SCORE": 16,
+    "GATE_2_EXTENDED": 20,
+    "GATE_2_TECH_SCORE": 17,
     "GATE_3_GROK_VETO": 2,
     "GATE_1_UNIVERSE": 5,
     "GATE_4_EVENT_GAP": 3
   },
-  "alpha_hypothesis": "🧪 【回測提案：強勢逼空股 10 日線二波上車機制（近10日累計 17 隻漏網）】多隻大牛股因 T-1 偏離 20MA >+5% 被判等回調而一路不回頭；可於 backtest/ 測試「RS Top 5 超強股改以緊貼 10MA (<=3%) 作二波買點」之勝率與回撤。"
+  "alpha_hypothesis": "🧪 【回測提案：強勢逼空股 10 日線二波上車機制（近10日累計 20 隻漏網）】多隻大牛股因 T-1 偏離 20MA >+5% 被判等回調而一路不回頭；可於 backtest/ 測試「RS Top 5 超強股改以緊貼 10MA (<=3%) 作二波買點」之勝率與回撤。"
 }
