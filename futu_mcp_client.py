@@ -590,7 +590,11 @@ def _classify_order_role(order: dict[str, Any], current_price: float) -> tuple[b
     return is_sl, is_tp
 
 
-def fetch_sanitized_portfolio_snapshot(client: FutuMcpClient | None = None) -> dict[str, Any]:
+def fetch_sanitized_portfolio_snapshot(
+    client: FutuMcpClient | None = None,
+    ledger_path: str | None = None,
+    ref_dt: datetime | None = None,
+) -> dict[str, Any]:
     """
     透過富途雲端 MCP 唯讀讀取帳戶持倉、資金比例與有效掛單，
     並徹底脫敏：嚴格排除總資產金額、現金金額、股數、市值、戶口 ID 與卡號！
@@ -657,6 +661,16 @@ def fetch_sanitized_portfolio_snapshot(client: FutuMcpClient | None = None) -> d
     sanitized_holdings: list[dict[str, Any]] = []
     missing_sl_tickers: list[str] = []
     non_etf_returns: list[dict[str, Any]] = []
+    us_time_review_21d_tickers: list[dict[str, Any]] = []
+
+    holding_days_map: dict[str, dict[str, Any]] = {}
+    try:
+        from trade_ledger import DEFAULT_LEDGER_PATH, get_open_holding_days_map  # noqa: PLC0415
+
+        target_ledger = ledger_path if ledger_path is not None else DEFAULT_LEDGER_PATH
+        holding_days_map = get_open_holding_days_map(ledger_path=target_ledger, ref_dt=ref_dt)
+    except Exception:
+        holding_days_map = {}
 
     for pos in holdings_raw:
         ticker, market = _normalize_futu_code(str(pos.get("code") or ""))
@@ -713,12 +727,28 @@ def fetch_sanitized_portfolio_snapshot(client: FutuMcpClient | None = None) -> d
         except Exception:
             sector_name = "其他個股"
 
+        hd_info = holding_days_map.get(ticker)
+        held_days = hd_info["held_trading_days"] if hd_info else None
+        entry_dt_s = hd_info["entry_date"] if hd_info else None
+        is_21d_review = bool(market == "US" and (not is_etf) and held_days is not None and held_days >= 21)
+        if is_21d_review:
+            us_time_review_21d_tickers.append(
+                {
+                    "ticker": ticker,
+                    "held_trading_days": held_days,
+                    "pl_ratio_pct": pl_ratio_pct,
+                }
+            )
+
         sanitized_holdings.append(
             {
                 "ticker": ticker,
                 "name": name,
                 "market": market,
                 "sector": sector_name,
+                "entry_date": entry_dt_s,
+                "held_trading_days": held_days,
+                "time_review_21d": is_21d_review,
                 "cost_price": round(cost_px, 4) if cost_px > 0 else None,
                 "current_price": round(curr_px, 4) if curr_px > 0 else None,
                 "pl_ratio_pct": pl_ratio_pct,
@@ -752,6 +782,7 @@ def fetch_sanitized_portfolio_snapshot(client: FutuMcpClient | None = None) -> d
         "holdings": sanitized_holdings,
         "sector_exposure_pct": sector_exposure_pct,
         "lowest_non_etf": lowest_non_etf,
+        "us_time_review_21d_tickers": us_time_review_21d_tickers,
         "sl_coverage_ok": len(missing_sl_tickers) == 0,
         "missing_sl_tickers": missing_sl_tickers,
     }

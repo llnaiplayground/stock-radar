@@ -122,9 +122,15 @@ class TestDailyScannerDigest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmpdir:
             out_path = os.path.join(tmpdir, "ai_digest.txt")
+            fake_hd = {
+                "COST": {"entry_date": "2026-11-24", "held_trading_days": 21, "market": "US", "time_review_21d": True},
+                "6078.HK": {"entry_date": "2026-11-01", "held_trading_days": 38, "market": "HK", "time_review_21d": False},
+            }
             with patch.object(ds, "AI_DIGEST_PATH", out_path), patch.object(
                 ds, "MY_HOLDINGS_US", ["COST"]
-            ), patch.object(ds, "MY_HOLDINGS_HK", ["0300.HK", "6078.HK"]):
+            ), patch.object(ds, "MY_HOLDINGS_HK", ["0300.HK", "6078.HK"]), patch(
+                "trade_ledger.get_open_holding_days_map", return_value=fake_hd
+            ):
                 ds.generate_ai_digest(cache_data)
             with open(out_path, "r", encoding="utf-8") as f:
                 text = f.read()
@@ -144,13 +150,15 @@ class TestDailyScannerDigest(unittest.TestCase):
         self.assertNotIn("COST(Costco)", sec3)
         self.assertNotIn("IBM(IBM)", sec3)
 
-        # 第5區持倉：健康股壓縮為1行、異常股展開並附觸發原因
+        # 第5區持倉：健康股壓縮為1行、異常股展開並附觸發原因；美股非 ETF 顯示持倉日數及 21 日評估標籤，港股豁免
         sec5 = text.split("[5. 我的現有持倉技術防守位", 1)[1]
         self.assertIn("COST(Costco)", sec5)
         self.assertIn("[✅趨勢正常]", sec5)
+        self.assertIn("持倉:21交易日 [⏰滿21交易日到期評估]", sec5)
         self.assertIn("6078.HK(海吉亞醫療)", sec5)
         self.assertIn("⚠️需巡檢:", sec5)
         self.assertIn("跌穿中軌", sec5)
+        self.assertNotIn("持倉:38交易日", sec5)
 
     def test_generate_html_report_splits_us_rs_and_hk_four_gates(self):
         cache_data = {

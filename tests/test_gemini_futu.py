@@ -627,10 +627,61 @@ class TestGeminiAdvisor(unittest.TestCase):
         self.assertIn("買入 1 手（100 股", out_hk)
         self.assertIn("HK$35,000", out_hk)
 
-        # 4) Cloud prompt enforces >22% sector overlap rule
+        # 4) Cloud prompt enforces >22% sector overlap rule and v3.9 21-trading-day advisory/rotation rule
         prompt = ga.build_cloud_advisor_prompt("首2H訊號", "評審 GILD", {"sector_exposure_pct": [{"sector": "醫藥/醫療", "weight_pct": 18.8}]})
         self.assertIn("sector_exposure_pct", prompt)
         self.assertIn("22%", prompt)
+        self.assertIn("v3.9", prompt)
+        self.assertIn("us_time_review_21d_tickers", prompt)
+        self.assertIn("滿 21 交易日", prompt)
+
+    def test_fetch_sanitized_portfolio_snapshot_includes_us_21d_maturity(self):
+        from datetime import datetime
+
+        def _wrap(data):
+            return {"content": [{"type": "text", "text": json.dumps({"d": data})}]}
+
+        fake_client = MagicMock()
+
+        def fake_call(tool_name, args):
+            if tool_name == "account_authorized_trd_accs":
+                return _wrap({"accounts": [{"account_id_str": "ACC_HIDDEN_1"}]})
+            if tool_name == "account_positions":
+                return _wrap(
+                    [
+                        {"code": "US.COST", "stock_name": "Costco", "qty": 10, "cost_price": 100.0, "nominal_price": 108.0, "market_val": 1080.0, "currency": "USD"},
+                        {"code": "US.SGOV", "stock_name": "SGOV", "qty": 50, "cost_price": 100.0, "nominal_price": 100.5, "market_val": 5025.0, "currency": "USD"},
+                        {"code": "HK.00300", "stock_name": "美的集團", "qty": 100, "cost_price": 95.0, "nominal_price": 102.0, "market_val": 10200.0, "currency": "HKD"},
+                    ]
+                )
+            if tool_name == "account_funds":
+                return _wrap({"total_assets": 200000.0, "max_withdrawal": 40000.0, "cash": 40000.0})
+            return _wrap({"orders": []})
+
+        fake_client.call_tool.side_effect = fake_call
+        with tempfile.TemporaryDirectory() as tmpdir:
+            lp = os.path.join(tmpdir, "trades_ledger.csv")
+            with open(lp, "w", encoding="utf-8", newline="") as f:
+                f.write(
+                    "trade_id,market,ticker,name,strategy,source,entry_date,entry_price,weight_pct,stop_price,exit_date,exit_price,notes\n"
+                    "T1,US,COST,Costco,波段,AI,2026-11-24,100.0,5.0,93.0,,,\n"
+                    "T2,US,SGOV,SGOV,ETF,AI,2026-11-01,100.0,10.0,99.0,,,\n"
+                    "T3,HK,0300.HK,美的集團,波段,AI,2026-11-01,95.0,6.0,88.0,,,\n"
+                )
+            snap = fmc.fetch_sanitized_portfolio_snapshot(
+                client=fake_client,
+                ledger_path=lp,
+                ref_dt=datetime(2026, 12, 23, 9, 0, tzinfo=fmc.HK_TZ),
+            )
+        self.assertEqual(len(snap["us_time_review_21d_tickers"]), 1)
+        self.assertEqual(snap["us_time_review_21d_tickers"][0]["ticker"], "COST")
+        self.assertEqual(snap["us_time_review_21d_tickers"][0]["held_trading_days"], 21)
+        by_tk = {h["ticker"]: h for h in snap["holdings"]}
+        self.assertTrue(by_tk["COST"]["time_review_21d"])
+        self.assertFalse(by_tk["SGOV"]["time_review_21d"])
+        self.assertFalse(by_tk["00300.HK"]["time_review_21d"])
+        self.assertNotIn("ACC_HIDDEN_1", json.dumps(snap, ensure_ascii=False))
+        self.assertNotIn("200000", json.dumps(snap, ensure_ascii=False))
 
 
 if __name__ == "__main__":

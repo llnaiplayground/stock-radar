@@ -262,24 +262,10 @@ def evaluate_dynamic_oco_signal(
 
 
 def _count_trading_days_held(entry_date_str: str, ref_dt: datetime | None = None) -> int | None:
-    """計算自開倉日後至基準日止經歷之平日交易日數（簡化剔除週末，精確覆蓋波段持倉期）。"""
-    raw = str(entry_date_str or "").strip()[:10]
-    if not raw:
-        return None
-    try:
-        start_d = date.fromisoformat(raw)
-    except ValueError:
-        return None
-    end_d = (ref_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))).date()
-    if end_d <= start_d:
-        return 0
-    cnt = 0
-    cur = start_d + timedelta(days=1)
-    while cur <= end_d:
-        if cur.weekday() < 5:
-            cnt += 1
-        cur += timedelta(days=1)
-    return cnt
+    """委派至 trade_ledger.count_trading_days_held，確保全系統共用單一持倉日數計算標準。"""
+    from trade_ledger import count_trading_days_held  # noqa: PLC0415
+
+    return count_trading_days_held(entry_date_str, ref_dt=ref_dt)
 
 
 def evaluate_us_time_review_signal(

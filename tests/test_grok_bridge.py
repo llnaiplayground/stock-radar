@@ -420,6 +420,12 @@ Trades_Today:
                 self.assertEqual(rc2, 0)
                 mock_notify2.assert_not_called()
 
+    def test_build_grok_decision_prompt_includes_v39_21d_review_and_rotation(self):
+        prompt = gb.build_grok_decision_prompt("晨間早報", "測試訊號", "2026-12-23 05:30 HKT")
+        self.assertIn("v3.9", prompt)
+        self.assertIn("滿21交易日到期評估", prompt)
+        self.assertIn("已滿 21 交易日且動能轉平之美股非 ETF 持倉", prompt)
+
     def test_sync_repo_skips_stale_local_ai_digest_and_pulls_newer_remote(self):
         import base64
 

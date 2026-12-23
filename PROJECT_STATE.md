@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 11:50 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 12:25 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-23 11:50 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-23 12:25 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **將「美股非 ETF 滿 21 交易日到期評估」全面納入 Antigravity（Gemini）與 Grok 雙 AI 建議與換馬決策核心（`trade_ledger.py`、`futu_mcp_client.py`、`daily_scanner.py`、`gemini_advisor.py`、`grok_bridge.py`、`GROK_SYSTEM_PROMPT.md` `v3.9`、`local_advisor.py`）**：
+    - **共用單一真相源**：`trade_ledger.py` 新增 `count_trading_days_held()` 與 `get_open_holding_days_map()`（含港股 4/5 碼別名），`local_advisor.py` 改為直接委派重用，杜絕口徑漂移。
+    - **直餵 Antigravity（Gemini）**：`futu_mcp_client.fetch_sanitized_portfolio_snapshot()` 新增脫敏欄位 `entry_date`、`held_trading_days`、`time_review_21d` 及頂層 `us_time_review_21d_tickers`（零金額零股數）；`gemini_advisor.build_cloud_advisor_prompt()` 新增第 4 條鐵律，要求結合新聞明確表態「`⏰ 滿21日建議評估落袋／換馬`」抑或「`🚀 滿21日特強豁免續抱`」，並於換馬時與 `lowest_non_etf` 並列優先評估。
+    - **直餵 Grok Bot**：`daily_scanner.generate_ai_digest()` 第 5 區為非 ETF 美股自動補上 `持倉:X交易日`（`>=21` 加標 `[⏰滿21交易日到期評估]`，同時支援正常壓縮行與異常展開行，港股及 ETF 豁免）；`grok_bridge.build_grok_decision_prompt()` 與 `GROK_SYSTEM_PROMPT.md` 升級至 **`v3.9`**（自動熱同步上 Grok），同步納入持倉評估與換馬優先序（嚴禁因此亂收緊硬止蝕）。
   - **正式落地「選項 B：美股非 ETF 滿 21 交易日溫柔到期評估鬧鐘（不自動改 OCO、不轉紅燈、港股及 ETF 豁免）」＋ `GROK_SYSTEM_PROMPT.md` 升級 `v3.8` 自動熱同步（`local_advisor.py`、`GROK_SYSTEM_PROMPT.md`、`tests/test_local_advisor.py`）**：
     - `local_advisor.py` 新增 `US_TIME_REVIEW_TRADING_DAYS = 21`、`_count_trading_days_held()`、`evaluate_us_time_review_signal()`；接入 `evaluate_holdings_traffic_light()`（不改變 `light` / `needs_grok_oco` / 去重簽章，絕不觸發額外 Grok Webhook）及 `05:30` 早報獨立段落 `⏰ 美股滿 21 交易日到期評估（不改 OCO・按 V2 回測防拖單回吐｜N 隻）`。
     - `GROK_SYSTEM_PROMPT.md` 升級至 **`v3.8`**（同步覆蓋 Grok 與 `gemini_advisor.py`），明確規範僅對非 ETF 美股提醒評估落袋／換馬，嚴禁因此收緊止蝕或誤出改單卡；港股維持 `10%–24%` 中長波段不套用。

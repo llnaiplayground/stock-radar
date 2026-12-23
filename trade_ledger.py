@@ -11,7 +11,7 @@ import csv
 import html
 import os
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -33,6 +33,73 @@ FIELDNAMES = [
 ]
 
 PERSONAL_SOURCE_KEYWORDS = ("PERSONAL", "MANUAL", "SELF", "USER", "HUMAN", "私人", "自主", "個人", "心水")
+US_TIME_REVIEW_TRADING_DAYS = 21
+CORE_ETF_TICKERS = frozenset({"2800.HK", "02800.HK", "QQQ", "SPY", "SOXX", "CIBR", "SGOV"})
+
+
+def count_trading_days_held(entry_date_str: str, ref_dt: datetime | None = None) -> int | None:
+    """計算自開倉日後至基準日止經歷之平日交易日數（剔除週末，精確覆蓋波段持倉期）。"""
+    raw = str(entry_date_str or "").strip()[:10]
+    if not raw:
+        return None
+    try:
+        start_d = date.fromisoformat(raw)
+    except ValueError:
+        return None
+    end_d = (ref_dt or datetime.now(ZoneInfo("Asia/Hong_Kong"))).date()
+    if end_d <= start_d:
+        return 0
+    cnt = 0
+    cur = start_d + timedelta(days=1)
+    while cur <= end_d:
+        if cur.weekday() < 5:
+            cnt += 1
+        cur += timedelta(days=1)
+    return cnt
+
+
+def get_open_holding_days_map(
+    ledger_path: str = DEFAULT_LEDGER_PATH,
+    ref_dt: datetime | None = None,
+) -> dict[str, dict]:
+    """讀取帳本內所有未平倉標的之持倉交易日數（同時建立 4/5 碼港股別名防對不上）。"""
+    if not ledger_path or not os.path.exists(ledger_path):
+        return {}
+    try:
+        trades = load_trades(ledger_path)
+    except Exception:
+        return {}
+
+    result: dict[str, dict] = {}
+    for t in trades:
+        if str(t.get("status") or "").upper() != "OPEN":
+            continue
+        raw_tk = str(t.get("ticker") or "").strip().upper()
+        entry_raw = str(t.get("entry_date") or "").strip()[:10]
+        if not raw_tk or not entry_raw:
+            continue
+        days = count_trading_days_held(entry_raw, ref_dt=ref_dt)
+        if days is None:
+            continue
+        mkt = str(t.get("market") or ("HK" if raw_tk.endswith(".HK") else "US")).strip().upper()
+        is_etf = raw_tk in CORE_ETF_TICKERS
+        rec = {
+            "entry_date": entry_raw,
+            "held_trading_days": days,
+            "market": mkt,
+            "time_review_21d": bool(mkt == "US" and (not is_etf) and days >= US_TIME_REVIEW_TRADING_DAYS),
+        }
+        aliases = [raw_tk]
+        if raw_tk.endswith(".HK"):
+            code_part = raw_tk[:-3]
+            if code_part.isdigit():
+                aliases.append(f"{code_part.zfill(4)}.HK")
+                aliases.append(f"{code_part.zfill(5)}.HK")
+        for key in dict.fromkeys(aliases):
+            prev = result.get(key)
+            if prev is None or days > prev["held_trading_days"]:
+                result[key] = rec
+    return result
 AI_SOURCE_KEYWORDS = ("AI", "RADAR", "GROK", "BOT", "雷達")
 
 

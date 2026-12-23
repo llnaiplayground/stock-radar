@@ -2071,14 +2071,29 @@ def generate_ai_digest(cache_data: dict):
     out.extend(_fmt_candidate_section(hk_daily_top, mkt_hint="HK", src_hint="日線 1D", empty_msg="暫無 >= 8.0 分或放量起爆初段標的"))
 
     out.extend(["", "[5. 我的現有持倉技術防守位 (含轉弱股，由弱至強排序；異常展開，正常壓縮)]"])
+    holding_days_map: dict[str, dict] = {}
+    core_etfs: frozenset[str] = frozenset({"2800.HK", "02800.HK", "QQQ", "SPY", "SOXX", "CIBR", "SGOV"})
+    try:
+        from trade_ledger import CORE_ETF_TICKERS as _TL_ETFS, get_open_holding_days_map  # noqa: PLC0415
+
+        core_etfs = _TL_ETFS
+        holding_days_map = get_open_holding_days_map()
+    except Exception:
+        holding_days_map = {}
     holding_lines: list[str] = []
     for idx, it in enumerate(holdings_items, start=1):
         sym = normalize_ticker_for_yf(it.get("ticker", ""))
         item_mkt = "HK" if sym.endswith(".HK") else "US"
         triggers = _evaluate_holding_triggers(it, item_mkt, "日線 1D")
+        hold_tag = ""
+        if item_mkt == "US" and sym not in core_etfs:
+            hd_info = holding_days_map.get(sym)
+            if hd_info and hd_info.get("held_trading_days") is not None:
+                hd_n = int(hd_info["held_trading_days"])
+                hold_tag = f" | 持倉:{hd_n}交易日 [⏰滿21交易日到期評估]" if hd_n >= 21 else f" | 持倉:{hd_n}交易日"
         if triggers:
             holding_lines.append(
-                _format_digest_item_full(idx, it, item_mkt, "日線 1D", prefix_note=f"⚠️需巡檢:{'、'.join(triggers)}")
+                _format_digest_item_full(idx, it, item_mkt, "日線 1D", prefix_note=f"⚠️需巡檢:{'、'.join(triggers)}{hold_tag}")
             )
         else:
             nm = it.get("name", sym)
@@ -2094,7 +2109,7 @@ def generate_ai_digest(cache_data: dict):
                 if brief:
                     opt_brief = f" | 期權:{brief}"
             holding_lines.append(
-                f"{idx}. {sym}{name_str} | 現:{close_v} ({chg_s}) | 分:{it.get('total_score')}/10 | 防守1:{s1_v} ({s1_pct:+.1f}%) | [✅趨勢正常]{opt_brief}"
+                f"{idx}. {sym}{name_str} | 現:{close_v} ({chg_s}) | 分:{it.get('total_score')}/10 | 防守1:{s1_v} ({s1_pct:+.1f}%) | [✅趨勢正常]{opt_brief}{hold_tag}"
             )
     for m_tk in missing_holdings:
         holding_lines.append(f"- {m_tk} | 尚未取得快取數據（待下次掃描補齊）")
