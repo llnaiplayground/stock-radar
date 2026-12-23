@@ -1,9 +1,14 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-22 22:59 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-23 09:24 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-22 22:59 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-23 09:24 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地「方案 A：純本機離線 12 個月扣費戰報整合儀表板 `pnl_hub.html` ＋ `2026-01..12` 全年回補引擎 ＋ 啟用 AI 前後大對比」（`pnl_report.py`、`tests/test_pnl_report.py`、`tests/test_daily_scanner.py`）**：
+    - **零上雲・100% 私密整合版面**：所有真實報表與快取一律鎖定於倉庫外 `%LOCALAPPDATA%\stock-radar\reports\`（`pnl_reports_store.json` ＋ 零外部 CDN 之 `pnl_hub.html` ＋ 桌面一鍵捷徑 `Stock_Radar_扣費戰報總覽.url`），公開倉庫零個人金額、股數或盈虧紀錄。
+    - **3 大互動分頁＋3 張 HiDPI Canvas 趨勢圖**：① **12 個月趨勢 ＆ AI 前後對比**（以 `2026-12-09` 為界，並排統計啟用 AI 前後淨盈虧、勝率、PF、月均出手節奏、配對總費用與均持倉日數；含「每月淨額＋累計曲線」「總單數／平倉數 vs 實付費用雙軸圖」「港美淨額 vs 勝率%」，點擊月份直跳詳情）；② **每月報告**（含搜尋篩選 FIFO 明細與費用拆解）；③ **每週報告**（由近期起逢週六自動累加）。
+    - **防斷線回補＋自動聯動**：`fetch_order_fees_cached()` 改為每 25 張單即時增量寫盤；`backfill_monthly_history()` 支援往前加拉 90 日 FIFO 種子分段回補並已完成 `2026-01..2026-12` 首次全量建庫快取；後續 `generate_pnl_report()` 及背景排程每次產生新週報／月報即自動更新同一個 `pnl_hub.html`。
+    - **驗證**：修補 `tests/test_daily_scanner.py` 因實盤平倉 `DAL` 造成之 fixture 飄移，全套 **`135/135` 單元測試通過**、`security_audit.py --strict` **`PASS`（0 Findings）**。
   - **升級 Antigravity Telegram 行動卡：自動於本機換算精準股數／手數＋防孖展檢查 ＋ 富途實時板塊重疊把關（`gemini_advisor.py`、`futu_mcp_client.py`、`trade_ledger.py`、`tests/test_gemini_futu.py`）**：
     - **零私隱外洩本機算股數**：新增 `futu_mcp_client.fetch_local_buying_power()`（僅存本機 RAM，絕不上傳 Gist／Gemini／GitHub）與 `gemini_advisor.inject_local_order_sizing_into_reply()`；推播私密 Telegram 前自動將「買入 X% 倉｜Limit $價位」換算為 **實際美股股數／港股手數、投入金額、可用美元／港幣免孖展核對及觸止蝕最大虧損**，直接嵌入操作卡，免用戶自己計數。
     - **即時板塊重疊把關（`>22%` 主動減半）**：擴充 `trade_ledger._SECTOR_TICKER_MAP["醫藥/醫療"]`（補齊 `GKOS`/`MRNA`/`GILD`/`INSM`/`2268.HK` 等）；`futu_mcp_client.fetch_sanitized_portfolio_snapshot()` 即時按最新富途實倉聚合 `sector_exposure_pct`（純百分比零金額，連剛成交 5 分鐘嘅新倉都即時計入）；`build_cloud_advisor_prompt()` 強制要求買入後若同板塊超 `22%` 必須於建議中點明並主動減半注碼。

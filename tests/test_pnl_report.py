@@ -138,6 +138,76 @@ class TestPnlReport(unittest.TestCase):
                 self.assertFalse(r4["monthly_sent"])
                 self.assertEqual(mock_gen.call_count, 2)
 
+    def test_hub_store_ai_era_comparison_and_html_generation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fees_p = os.path.join(tmp, "fees.json")
+            fake_fills = [
+                {
+                    "deal_id": "d1", "order_id": "O1", "market": "HK", "currency": "HKD",
+                    "ticker": "00700.HK", "name": "TENCENT", "side": "BUY", "qty": 100.0, "price": 300.0,
+                    "ts_hk": datetime(2026, 1, 5, 10, 0, tzinfo=HK_TZ), "trade_date": "2026-01-05",
+                },
+                {
+                    "deal_id": "d2", "order_id": "O2", "market": "HK", "currency": "HKD",
+                    "ticker": "00700.HK", "name": "TENCENT", "side": "SELL", "qty": 100.0, "price": 290.0,
+                    "ts_hk": datetime(2026, 1, 10, 14, 0, tzinfo=HK_TZ), "trade_date": "2026-01-10",
+                },
+                {
+                    "deal_id": "d3", "order_id": "O3", "market": "US", "currency": "USD",
+                    "ticker": "SMCI", "name": "SMCI", "side": "BUY", "qty": 10.0, "price": 20.0,
+                    "ts_hk": datetime(2026, 12, 10, 23, 0, tzinfo=HK_TZ), "trade_date": "2026-12-10",
+                },
+                {
+                    "deal_id": "d4", "order_id": "O4", "market": "US", "currency": "USD",
+                    "ticker": "SMCI", "name": "SMCI", "side": "SELL", "qty": 10.0, "price": 25.0,
+                    "ts_hk": datetime(2026, 12, 15, 23, 0, tzinfo=HK_TZ), "trade_date": "2026-12-15",
+                },
+            ]
+            fake_fees = {
+                "O1": {"order_id": "O1", "currency": "HKD", "total_fee": 50.0, "breakdown": {"印花稅": 30.0, "平台費": 20.0}},
+                "O2": {"order_id": "O2", "currency": "HKD", "total_fee": 50.0, "breakdown": {"印花稅": 30.0, "平台費": 20.0}},
+                "O3": {"order_id": "O3", "currency": "USD", "total_fee": 2.0, "breakdown": {"平台費": 2.0}},
+                "O4": {"order_id": "O4", "currency": "USD", "total_fee": 2.0, "breakdown": {"平台費": 2.0}},
+            }
+            with patch.object(pr, "_select_active_account_id", return_value="DUMMY_ACC"), patch.object(
+                pr, "fetch_fills_history_paginated", side_effect=lambda c, a, m, s, e, max_pages=40: [f for f in fake_fills if f["market"] == m and s <= f["ts_hk"] <= e]
+            ), patch.object(pr, "fetch_order_fees_cached", return_value=fake_fees), patch.object(
+                pr, "fetch_cash_logs_non_trade", return_value=[]
+            ):
+                res = pr.backfill_monthly_history(
+                    start_month="2026-01",
+                    end_date=date(2026, 12, 22),
+                    include_current_week=True,
+                    client=MagicMock(),
+                    reports_dir=tmp,
+                    fees_cache_path=fees_p,
+                    open_hub=False,
+                )
+
+            self.assertEqual(len(res["months_done"]), 12)
+            self.assertTrue(os.path.exists(res["hub_path"]))
+            store = pr.load_reports_store(tmp)
+            self.assertIn("2026-01", store["monthly"])
+            self.assertIn("2026-12", store["monthly"])
+            self.assertTrue(store["monthly"]["2026-12"]["is_mtd"])
+            self.assertEqual(len(store["weekly"]), 1)
+
+            cmp_d = res["ai_comparison"]
+            self.assertEqual(cmp_d["pre_ai"]["count"], 1)
+            self.assertEqual(cmp_d["post_ai"]["count"], 1)
+            self.assertEqual(cmp_d["pre_ai"]["win_rate_pct"], 0.0)
+            self.assertEqual(cmp_d["post_ai"]["win_rate_pct"], 100.0)
+
+            with open(res["hub_path"], encoding="utf-8") as f:
+                hub_txt = f.read()
+            self.assertIn("chart-net-cum", hub_txt)
+            self.assertIn("chart-activity-fee", hub_txt)
+            self.assertIn("chart-wr-mkt", hub_txt)
+            self.assertIn("12 個月趨勢", hub_txt)
+            self.assertIn("每月報告", hub_txt)
+            self.assertIn("每週報告", hub_txt)
+            self.assertNotIn("<script src=", hub_txt)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,14 +1,14 @@
 {
-  "checked_at": "2026-12-23 07:18 HKT",
-  "overall_status": "PASS",
+  "checked_at": "2026-12-22 23:16 HKT",
+  "overall_status": "WARN",
   "static_security_status": "PASS",
   "static_security_findings": 0,
   "qa_checks": [
     {
       "id": "holdings_sync",
       "label": "三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)",
-      "status": "PASS",
-      "detail": "全數 10 隻港美持倉於本機與雲端完全對齊"
+      "status": "WARN",
+      "detail": "本機 ai_digest 差異(缺:['GILD']/多:[])"
     },
     {
       "id": "data_freshness",
@@ -30,76 +30,102 @@
     },
     {
       "id": "local_bridge_sched",
-      "label": "本機橋樑與排程環境檢查",
+      "label": "本機 5 大橋樑金鑰與 Windows 背景排程",
       "status": "PASS",
-      "detail": "雲端／非 Windows 執行環境（由 GitHub Secrets 託管）"
+      "detail": "5 項金鑰與 6 項排程全綠燈（富途最後同步：2026-12-22）"
     },
     {
       "id": "ledger_health",
       "label": "實戰帳本與策略表現追蹤",
       "status": "PASS",
-      "detail": "帳本結構正常（記錄在案：持倉中 8 筆｜已結算 9 筆）"
+      "detail": "帳本結構正常（記錄在案：持倉中 8 筆｜已結算 8 筆）"
     }
   ],
-  "hygiene_checks": [],
+  "hygiene_checks": [
+    {
+      "id": "token_hygiene",
+      "label": "GitHub Token 有效性與輪換衛生",
+      "status": "PASS",
+      "detail": "Token 有效（已啟用 12 日，下次建議輪換：48 日後）"
+    }
+  ],
   "grok_scorecard": {
-    "total_logged": 0,
-    "pending_count": 0,
-    "buy_total": 0,
-    "buy_matured": 0,
-    "buy_win_rate_pct": null,
-    "buy_avg_ret_pct": null,
-    "buy_pf": null,
-    "veto_total": 0,
-    "veto_matured": 0,
-    "veto_save_rate_pct": null,
-    "veto_avg_post_ret_pct": null,
-    "missed_winners": [],
-    "summary_line": "尚無 Grok 歸檔評語（完成 --setup-gist 綁定後，每次選股與否決將自動累積覆盤）"
+    "total_logged": 72,
+    "pending_count": 34,
+    "buy_total": 5,
+    "buy_matured": 4,
+    "buy_win_rate_pct": 75.0,
+    "buy_avg_ret_pct": 7.67,
+    "buy_pf": 9.81,
+    "veto_total": 65,
+    "veto_matured": 32,
+    "veto_save_rate_pct": 37.5,
+    "veto_avg_post_ret_pct": 3.69,
+    "missed_winners": [
+      {
+        "ticker": "2525.HK",
+        "date": "2026-12-16",
+        "ret_5d_pct": 19.97,
+        "reason_cat": "REGIME"
+      },
+      {
+        "ticker": "MRNA",
+        "date": "2026-12-16",
+        "ret_5d_pct": 13.96,
+        "reason_cat": "REGIME"
+      },
+      {
+        "ticker": "MRNA",
+        "date": "2026-12-17",
+        "ret_5d_pct": 13.22,
+        "reason_cat": "REGIME"
+      }
+    ],
+    "summary_line": "累計歸檔 72 筆（待滿5日驗證 34 筆） ｜ ✅建議買入5日勝率 75.0% (均 +7.67%, PF 9.81) ｜ ❌否決真避雷率 37.5% (否決股後市均 +3.69%)"
   },
   "antigravity_scorecard": {
-    "total_logged": 0,
-    "pending_count": 0,
-    "buy_total": 0,
+    "total_logged": 8,
+    "pending_count": 5,
+    "buy_total": 1,
     "buy_matured": 0,
     "buy_win_rate_pct": null,
     "buy_avg_ret_pct": null,
     "buy_pf": null,
-    "veto_total": 0,
+    "veto_total": 4,
     "veto_matured": 0,
     "veto_save_rate_pct": null,
     "veto_avg_post_ret_pct": null,
     "missed_winners": [],
-    "summary_line": "尚無 Grok 歸檔評語（完成 --setup-gist 綁定後，每次選股與否決將自動累積覆盤）"
+    "summary_line": "累計歸檔 8 筆（待滿5日驗證 5 筆）"
   },
   "habit_audit": {
     "sample_size": {
-      "total": 17,
+      "total": 16,
       "personal": 9,
-      "ai": 8,
-      "closed": 9
+      "ai": 7,
+      "closed": 8
     },
-    "sample_maturity": "早期觀察（累計 17/20 筆，數據未達統計顯著，暫不宜憑短期勝負大改紀律）",
+    "sample_maturity": "早期觀察（累計 16/20 筆，數據未達統計顯著，暫不宜憑短期勝負大改紀律）",
     "checks": [
       {
         "id": "sizing_risk",
         "title": "倉位紀律 ＆ 單筆風險",
         "status": "ALERT",
-        "metric": "私人均倉 8.1% vs AI 6.0%｜最大單筆風險 MRNA 1.08%",
+        "metric": "私人均倉 8.1% vs AI 6.2%｜最大單筆風險 MRNA 1.08%",
         "verdict": "單筆風險突破 1.0% 紅線（MRNA(1.08%)），高止蝕股必須按「以損定量」縮倉。"
       },
       {
         "id": "stop_hygiene",
         "title": "止蝕衛生 ＆ 執行紀律",
         "status": "WARN",
-        "metric": "止蝕覆蓋 100%（17/17筆）｜過緊 1｜偏闊 4",
+        "metric": "止蝕覆蓋 100%（16/16筆）｜過緊 1｜偏闊 4",
         "verdict": "100% 有設止蝕值得嘉許，但止蝕闊度呈兩極化（過緊(<2.5%): 6862.HK(-1.0%)；偏闊(>10%): SHAZ(-12.1%)、0100.HK(-12.8%)、GKOS(-11.4%)）。"
       },
       {
         "id": "entry_chase_vs_pullback",
         "title": "高追 vs 貼線低吸實效",
         "status": "GOOD",
-        "metric": "貼線(<=5%): 12筆(+4.8%)｜延伸: 2筆｜高追(>10%): 2筆(+6.2%)",
+        "metric": "貼線(<=5%): 10筆(+3.1%)｜延伸: 2筆｜高追(>10%): 3筆(+12.1%)",
         "verdict": "買入位階大多貼近 20 日線或回踩承接區，未見過度追高失控。"
       },
       {
@@ -113,8 +139,8 @@
         "id": "payoff_and_veto_pk",
         "title": "盈虧比・持倉節奏 ＆ 逆否決對賭",
         "status": "GOOD",
-        "metric": "盈虧比 2.41x（均賺 +11.5% / 均蝕 -4.8%）｜持倉日 贏7.2d vs 蝕5.4d｜逆Grok否決 1筆（1勝｜均+5.0%）",
-        "verdict": "目前已平倉賺幅表現健康（盈虧比 2.41x）；逆 Grok 否決自行買入 1 筆目前平均 +5.0%，持續追蹤誰眼光更準。"
+        "metric": "盈虧比 2.11x（均賺 +11.5% / 均蝕 -5.4%）｜持倉日 贏7.2d vs 蝕3.8d｜逆Grok否決 5筆（4勝｜均+0.5%）",
+        "verdict": "目前已平倉賺幅表現健康（盈虧比 2.11x）；逆 Grok 否決自行買入 5 筆目前平均 +0.5%，持續追蹤誰眼光更準。"
       },
       {
         "id": "sector_concentration",
@@ -126,15 +152,15 @@
     ],
     "strengths": [
       "止蝕執行力滿分（100% 持倉皆設硬止蝕，徹底避開虧損拖成死貨的散戶通病）。",
-      "貼 20 日線低吸勝效佳（12 筆貼線股平均回報 +4.8%）。",
+      "貼 20 日線低吸勝效佳（10 筆貼線股平均回報 +3.1%）。",
       "私人自主選股嗅覺敏銳（9 筆有價交易正報酬率達 78%，善捕焦點強勢股）。"
     ],
     "risks": [
-      "私人注碼偏重：均倉 8.1%（AI 6.0%），MRNA(1.08%) 單筆風險超 1.0% 紅線，連輸易傷元氣。",
+      "私人注碼偏重：均倉 8.1%（AI 6.2%），MRNA(1.08%) 單筆風險超 1.0% 紅線，連輸易傷元氣。",
       "止蝕闊度兩極化（過緊(<2.5%): 6862.HK(-1.0%)；偏闊(>10%): SHAZ(-12.1%)、0100.HK(-12.8%)、GKOS(-11.4%)）：過緊易被開市噪音震走，偏闊須嚴格減注。",
       "同板塊隱形重疊過高：醫藥/醫療 合計佔總倉 27.1%（2269.HK(PERSONAL 6.2%) + GKOS(PERSONAL 7.8%) + MRNA(PERSONAL 7.7%)），忌兩邊重覆買同一主題。"
     ],
-    "summary_line": "樣本 17 筆（私人 9 ／ AI 8，早期觀察<20筆）｜止蝕覆蓋 100%｜私人均倉 8.1% vs AI 6.0%｜重點：私人注碼偏重"
+    "summary_line": "樣本 16 筆（私人 9 ／ AI 7，早期觀察<20筆）｜止蝕覆蓋 100%｜私人均倉 8.1% vs AI 6.2%｜重點：私人注碼偏重"
   },
   "discoveries": [
     {

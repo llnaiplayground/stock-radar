@@ -428,7 +428,7 @@ class TestDailyScannerDigest(unittest.TestCase):
             html_p = os.path.join(tmpdir, "index.html")
             with patch.object(ds, "AI_DIGEST_PATH", digest_p), patch.object(
                 ds, "OUTPUT_HTML_PATH", html_p
-            ), patch.object(ds, "load_trades", return_value=[]):
+            ), patch.object(ds, "MY_HOLDINGS_US", ["DAL"]), patch.object(ds, "load_trades", return_value=[]):
                 ds.generate_ai_digest(cache_data)
                 ds.generate_html_report(cache_data, {"overall_status": "PASS", "total_findings": 0, "checks": []})
             with open(digest_p, "r", encoding="utf-8") as f:
@@ -476,7 +476,7 @@ class TestDailyScannerDigest(unittest.TestCase):
             html_p = os.path.join(tmpdir, "index.html")
             with patch.object(ds, "AI_DIGEST_PATH", digest_p), patch.object(
                 ds, "OUTPUT_HTML_PATH", html_p
-            ), patch.object(ds, "load_trades", return_value=[]):
+            ), patch.object(ds, "MY_HOLDINGS_US", ["DAL"]), patch.object(ds, "load_trades", return_value=[]):
                 ds.generate_ai_digest(cache_full)
                 ds.generate_html_report(cache_full, {"overall_status": "PASS", "total_findings": 0, "checks": []})
             with open(digest_p, "r", encoding="utf-8") as f:
@@ -556,7 +556,7 @@ class TestDailyScannerDigest(unittest.TestCase):
             html_p = os.path.join(tmpdir, "index.html")
             with patch.object(ds, "AI_DIGEST_PATH", digest_p), patch.object(
                 ds, "OUTPUT_HTML_PATH", html_p
-            ), patch.object(ds, "load_trades", return_value=[]):
+            ), patch.object(ds, "MY_HOLDINGS_US", ["DAL"]), patch.object(ds, "load_trades", return_value=[]):
                 ds.generate_ai_digest(cache_data)
                 ds.generate_html_report(cache_data, {"overall_status": "PASS", "total_findings": 0, "checks": []})
             with open(digest_p, "r", encoding="utf-8") as f:
@@ -625,7 +625,7 @@ class TestDailyScannerDigest(unittest.TestCase):
             html_p = os.path.join(tmpdir, "index.html")
             with patch.object(ds, "AI_DIGEST_PATH", digest_p), patch.object(
                 ds, "OUTPUT_HTML_PATH", html_p
-            ), patch.object(ds, "load_trades", return_value=[]):
+            ), patch.object(ds, "MY_HOLDINGS_US", ["DAL"]), patch.object(ds, "load_trades", return_value=[]):
                 ds.generate_ai_digest(cache_data)
                 ds.generate_html_report(cache_data, {"overall_status": "PASS", "total_findings": 0, "checks": []})
             with open(digest_p, "r", encoding="utf-8") as f:
