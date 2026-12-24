@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-24 08:56 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-24 15:33 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-24 08:56 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-24 15:33 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **向 Grok 偷師完成 Antigravity（Gemini）港股 1 手硬門檻 ＋ 10% 現金緩衝三大升級（100% 維持零真銀外洩私隱紅線，`futu_mcp_client.py`、`gemini_advisor.py`、`tests/test_gemini_futu.py`）**：
+    - **真實每手股數查詢**：`futu_mcp_client.py` 新增 `fetch_hk_lot_sizes_from_mcp()`（透過富途雲端 MCP `quote_stock_basicinfo` 單批取得港交所真實 `lot_size`，如 `1138.HK` = `2,000` 股，徹底取代會漏字當 `100` 股嘅靜態字典回退）。
+    - **脫敏 1 手門檻比率直餵雲端**：新增 `build_sanitized_hk_lot_constraints()` 與 `gemini_advisor.extract_hk_candidates_from_text()`，本機送出 Gist 前為每隻港股候選計妥純百分比（`min_1lot_weight_pct`、`min_1lot_risk_pct_at_8sl`、`post_1lot_cash_pct`、`exceeds_half_risk_05`、`breaches_cash_buffer_10`），零總資產／零真銀外洩；`build_cloud_advisor_prompt()` 同步升級至 `v3.11` 並新增第 6 條硬閘，禁止雲端對 1 手即超半注風險或買完跌穿 10% 現金緩衝之港股誤發 BUY 卡。
+    - **本機最後防線**：`fetch_local_buying_power()` 補入 `cash_ratio_pct`（`max_withdrawal / total_assets`），`inject_local_order_sizing_into_reply()` 優先採用即時 `hk_lot_sizes` 並對任何會令可提取現金跌穿 10% 之港美買單亮起 `⚠️買完可提取現金降至 X% (<10%緩衝)` 警報。
   - **放寬美股日線 TradingView 初篩雙網上限（防止強勢大藍籌如 `DIS` 因 `RSI 68` 邊界或市值排名喺早報與網頁間「時隱時現」，`daily_scanner.py`、`tests/test_daily_scanner.py`）**：將 `screen_candidates_tv()` 美股日線第一張網（大市值初篩）由 `RSI 35–68` / Top 25 擴至 **`RSI 35–75` / Top 35**，第二張網（近 3 月 `Perf.3M` 動能領頭羊）由 Top 20 擴至 **Top 35**（港股及週線初篩維持原狀）。
   - **擴充公開新手教學頁稅費章節（`guide.html#fees` 第六節）**：在原有「港美 3 倍稅費差異」「美股 `<$10` 按股收費陷阱」及 2 年扣費實證表基礎上，新增 **「3. 頻密換馬全年累計磨損效應（每年進出 20 次 vs 100 次實銀對比）」** 及 **「4. 港美『價差稅 vs 股息稅』分工真相（美股 0% 價差稅／30% 股息預扣稅 vs 港股 0.20% 雙邊印花稅／本地股 0% 股息稅）」**。
   - **修正 `S2 + VIX22` 大市燈號「`20MA <= SPY < 50MA` 誤判綠燈」漏洞（落實方案 A ＋ `GROK_SYSTEM_PROMPT.md` 升級 `v3.11` 自動熱同步，`daily_scanner.py`、`GROK_SYSTEM_PROMPT.md`、`tests/test_daily_scanner.py`）**：

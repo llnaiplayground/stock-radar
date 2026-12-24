@@ -647,15 +647,92 @@ class TestGeminiAdvisor(unittest.TestCase):
         self.assertIn("買入 1 手（100 股", out_hk)
         self.assertIn("HK$35,000", out_hk)
 
-        # 4) Cloud prompt enforces >22% sector overlap rule, v3.10 21d US advisory, and HK-to-US rotation rule
+        # 4) Cloud prompt enforces >22% sector overlap rule, v3.11 21d US advisory, HK-to-US rotation, and HK 1-lot hard guard
         prompt = ga.build_cloud_advisor_prompt("首2H訊號", "評審 GILD", {"sector_exposure_pct": [{"sector": "醫藥/醫療", "weight_pct": 18.8}]})
         self.assertIn("sector_exposure_pct", prompt)
         self.assertIn("22%", prompt)
-        self.assertIn("v3.10", prompt)
+        self.assertIn("v3.11", prompt)
         self.assertIn("us_time_review_21d_tickers", prompt)
         self.assertIn("滿 21 交易日", prompt)
         self.assertIn("港轉美候選", prompt)
         self.assertIn("港股空間達標", prompt)
+        self.assertIn("hk_candidate_lot_constraints", prompt)
+
+    def test_hk_lot_constraints_from_mcp_and_10pct_cash_buffer_guard(self):
+        fake_client = MagicMock()
+        fake_client.call_tool.return_value = {
+            "content": [
+                {
+                    "type": "text",
+                    "text": json.dumps(
+                        {
+                            "ret_code": 0,
+                            "data": {
+                                "basic_list": [
+                                    {"code": "HK.01138", "lot_size": 2000},
+                                    {"code": "HK.01211", "lot_size": 100},
+                                ]
+                            },
+                        }
+                    ),
+                }
+            ]
+        }
+        lot_map = fmc.fetch_hk_lot_sizes_from_mcp(["1138.HK", "1211.HK"], client=fake_client)
+        self.assertEqual(lot_map["1138.HK"], 2000)
+        self.assertEqual(lot_map["01138.HK"], 2000)
+        self.assertEqual(lot_map["1211.HK"], 100)
+
+        # Extract HK candidates from live-style prompt text
+        sample_prompt = (
+            "1. 1138.HK(COSCO SHIP ENGY) | 現價:15.55 (+2.17%)\n"
+            "2. 1211.HK(比亞迪股份) | 現價:57.05 (+0.88%)\n"
+            "3. 02800.HK(盈富基金) | 現價:22.86 (+0.4%)\n"
+        )
+        cands = ga.extract_hk_candidates_from_text(sample_prompt)
+        self.assertEqual([c["ticker"] for c in cands], ["1138.HK", "1211.HK"])
+        self.assertAlmostEqual(cands[0]["price"], 15.55)
+
+        # Build sanitized 1-lot constraints (zero dollar amounts leaked!)
+        constraints = fmc.build_sanitized_hk_lot_constraints(
+            cands,
+            total_assets_hkd=400261.0,
+            cash_ratio_pct=14.3,
+            lot_sizes_map=lot_map,
+        )
+        by_tk = {c["ticker"]: c for c in constraints}
+        self.assertEqual(by_tk["1138.HK"]["lot_size"], 2000)
+        self.assertAlmostEqual(by_tk["1138.HK"]["min_1lot_weight_pct"], 7.8, places=1)
+        self.assertAlmostEqual(by_tk["1138.HK"]["min_1lot_risk_pct_at_8sl"], 0.62, places=2)
+        self.assertAlmostEqual(by_tk["1138.HK"]["post_1lot_cash_pct"], 6.5, places=1)
+        self.assertTrue(by_tk["1138.HK"]["exceeds_half_risk_05"])
+        self.assertTrue(by_tk["1138.HK"]["breaches_cash_buffer_10"])
+
+        self.assertEqual(by_tk["1211.HK"]["lot_size"], 100)
+        self.assertFalse(by_tk["1211.HK"]["exceeds_half_risk_05"])
+        self.assertFalse(by_tk["1211.HK"]["breaches_cash_buffer_10"])
+
+        serialized = json.dumps(constraints, ensure_ascii=False)
+        for forbidden in ("400261", "31100"):
+            self.assertNotIn(forbidden, serialized)
+
+        # Local sizing uses live hk_lot_sizes (2,000 shares for 1138.HK, NOT 100 fallback!) and flags <10% cash buffer
+        reply_hk = (
+            "📌 1138.HK（買入 8% 倉｜Limit $15.55）\n"
+            "• 止蝕：$14.31（觸價限價）"
+        )
+        local_funds = {
+            "total_assets_hkd": 400261.0,
+            "total_assets_usd": 51315.0,
+            "hk_cash_hkd": 92000.0,
+            "us_cash_usd": 7300.0,
+            "cash_ratio_pct": 14.3,
+            "hk_lot_sizes": lot_map,
+        }
+        out_hk = ga.inject_local_order_sizing_into_reply(reply_hk, [], local_funds)
+        self.assertIn("買入 1 手（2,000 股", out_hk)
+        self.assertIn("HK$31,100", out_hk)
+        self.assertIn("買完可提取現金降至 6.5% (<10%緩衝)", out_hk)
 
     def test_fetch_sanitized_portfolio_snapshot_includes_us_21d_maturity(self):
         from datetime import datetime

@@ -788,21 +788,157 @@ def fetch_sanitized_portfolio_snapshot(
     }
 
 
-def fetch_local_buying_power(client: FutuMcpClient | None = None) -> dict[str, float]:
+def _to_futu_hk_code(ticker: str) -> str:
+    """將 '1138.HK' / '01138.HK' / 'HK.01138' 轉為富途標準 5 碼 'HK.01138'"""
+    raw = str(ticker or "").strip().upper()
+    if raw.startswith("HK."):
+        digits = raw[3:].lstrip("0") or "0"
+        return f"HK.{digits.zfill(5)}"
+    if raw.endswith(".HK"):
+        digits = raw[:-3].lstrip("0") or "0"
+        return f"HK.{digits.zfill(5)}"
+    if raw.isdigit():
+        digits = raw.lstrip("0") or "0"
+        return f"HK.{digits.zfill(5)}"
+    return ""
+
+
+def _normalize_hk_ticker_4d(ticker: str) -> str:
+    raw = str(ticker or "").strip().upper()
+    if raw.startswith("HK."):
+        digits = raw[3:].lstrip("0") or "0"
+        return f"{digits.zfill(4)}.HK"
+    if raw.endswith(".HK"):
+        digits = raw[:-3].lstrip("0") or "0"
+        return f"{digits.zfill(4)}.HK"
+    return raw
+
+
+def fetch_hk_lot_sizes_from_mcp(
+    hk_tickers: list[str],
+    client: FutuMcpClient | None = None,
+) -> dict[str, int]:
+    """
+    透過富途雲端 MCP `quote_stock_basicinfo` 單批讀取港交所真實每手股數（公開交易所規則，不含任何個人資料）。
+    同時以 4 碼 ('1138.HK') 及 5 碼 ('01138.HK') 作鍵，失敗時回退至 local_advisor.HK_LOT_SIZES。
+    """
+    lot_map: dict[str, int] = {}
+    code_list: list[str] = []
+    seen_codes: set[str] = set()
+    for tk in hk_tickers or []:
+        fc = _to_futu_hk_code(tk)
+        if fc and fc not in seen_codes:
+            seen_codes.add(fc)
+            code_list.append(fc)
+
+    if code_list:
+        try:
+            mcp = client or FutuMcpClient()
+            raw = _extract_mcp_data(mcp.call_tool("quote_stock_basicinfo", {"code_list": code_list}))
+            body = raw.get("data") if isinstance(raw, dict) and isinstance(raw.get("data"), dict) else raw
+            items = body.get("basic_list") if isinstance(body, dict) else (body if isinstance(body, list) else [])
+            for it in items or []:
+                if not isinstance(it, dict):
+                    continue
+                code = str(it.get("code") or "").strip().upper()
+                ls = int(_to_float(it.get("lot_size"), 0.0))
+                if code and ls > 0:
+                    tk4 = _normalize_hk_ticker_4d(code)
+                    digits = tk4[:-3].lstrip("0") or "0"
+                    tk5 = f"{digits.zfill(5)}.HK"
+                    lot_map[tk4] = ls
+                    lot_map[tk5] = ls
+        except Exception:
+            pass
+
+    # 回退補齊：任何未由 MCP 查到之港股改查靜態字典，最後才默認 100
+    try:
+        import local_advisor as la  # noqa: PLC0415
+
+        static_lots = getattr(la, "HK_LOT_SIZES", {}) or {}
+    except Exception:
+        static_lots = {}
+
+    for tk in hk_tickers or []:
+        tk4 = _normalize_hk_ticker_4d(tk)
+        if not tk4.endswith(".HK"):
+            continue
+        digits = tk4[:-3].lstrip("0") or "0"
+        tk5 = f"{digits.zfill(5)}.HK"
+        if tk4 not in lot_map:
+            fb = int(static_lots.get(tk4, static_lots.get(tk5, 100)) or 100)
+            lot_map[tk4] = max(1, fb)
+            lot_map[tk5] = max(1, fb)
+    return lot_map
+
+
+def build_sanitized_hk_lot_constraints(
+    hk_candidates: list[dict[str, Any]],
+    total_assets_hkd: float,
+    cash_ratio_pct: float,
+    lot_sizes_map: dict[str, int] | None = None,
+    sl_pct: float = 8.0,
+    cash_buffer_pct: float = 10.0,
+) -> list[dict[str, Any]]:
+    """
+    【100% 脫敏・絕不含任何港元金額或總資產】
+    為雲端 Gemini 預先計好每隻港股候選「買最細 1 手」佔總資產比率、按 -8% 止蝕風險% 及買完後剩餘現金%，
+    徹底根治雲端唔知一手入場費過大（如 1138.HK 2,000股=7.8%倉）而誤判 BUY 之盲點。
+    """
+    tot = float(total_assets_hkd or 0.0)
+    if tot <= 0 or not hk_candidates:
+        return []
+    cash_pct = float(cash_ratio_pct or 0.0)
+    lmap = lot_sizes_map or {}
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+
+    for cand in hk_candidates:
+        if not isinstance(cand, dict):
+            continue
+        tk4 = _normalize_hk_ticker_4d(str(cand.get("ticker") or ""))
+        px = _to_float(cand.get("price"), 0.0)
+        if not tk4.endswith(".HK") or px <= 0 or tk4 in seen:
+            continue
+        seen.add(tk4)
+        digits = tk4[:-3].lstrip("0") or "0"
+        tk5 = f"{digits.zfill(5)}.HK"
+        lot_sz = max(1, int(lmap.get(tk4, lmap.get(tk5, 100)) or 100))
+        one_lot_cost = px * lot_sz
+        weight_pct = round((one_lot_cost / tot) * 100.0, 1)
+        risk_pct = round(weight_pct * (float(sl_pct) / 100.0), 2)
+        post_cash_pct = round(cash_pct - weight_pct, 1)
+        out.append(
+            {
+                "ticker": tk4,
+                "lot_size": lot_sz,
+                "min_1lot_weight_pct": weight_pct,
+                "min_1lot_risk_pct_at_8sl": risk_pct,
+                "post_1lot_cash_pct": post_cash_pct,
+                "exceeds_half_risk_05": bool(risk_pct > 0.50),
+                "breaches_cash_buffer_10": bool(post_cash_pct < float(cash_buffer_pct)),
+            }
+        )
+    return out
+
+
+def fetch_local_buying_power(client: FutuMcpClient | None = None) -> dict[str, Any]:
     """
     【僅限本機記憶體使用・絕不上傳 Gist／Gemini／GitHub】
-    透過富途雲端 MCP 唯讀取得總資產與可用美元／港幣現金，供本機推播私密 Telegram 前自動換算精準股數／手數與防孖展檢查。
+    透過富途雲端 MCP 唯讀取得總資產、可提取現金比例與可用美元／港幣現金，供本機推播私密 Telegram 前自動換算精準股數／手數與防孖展檢查。
     """
     mcp = client or FutuMcpClient()
     accs_d = _extract_mcp_data(mcp.call_tool("account_authorized_trd_accs", {}))
     acc_list = accs_d.get("accounts") if isinstance(accs_d, dict) else (accs_d if isinstance(accs_d, list) else [])
 
-    out = {
+    out: dict[str, Any] = {
         "total_assets_usd": 0.0,
         "total_assets_hkd": 0.0,
         "us_cash_usd": 0.0,
         "hk_cash_hkd": 0.0,
+        "cash_ratio_pct": 0.0,
     }
+    agg_withdrawable_hkd = 0.0
     for acc in acc_list or []:
         if not isinstance(acc, dict):
             continue
@@ -830,12 +966,18 @@ def fetch_local_buying_power(client: FutuMcpClient | None = None) -> dict[str, f
                 out["total_assets_hkd"] += max(_to_float(fd_hkd.get("total_assets"), 0.0), 0.0)
                 if out["hk_cash_hkd"] <= 0:
                     out["hk_cash_hkd"] += max(_to_float(fd_hkd.get("hk_cash"), 0.0), 0.0)
+                wd = _to_float(fd_hkd.get("max_withdrawal"), 0.0)
+                if wd <= 0:
+                    wd = _to_float(fd_hkd.get("cash"), 0.0)
+                agg_withdrawable_hkd += max(wd, 0.0)
         except Exception:
             pass
     if out["total_assets_hkd"] <= 0 and out["total_assets_usd"] > 0:
         out["total_assets_hkd"] = round(out["total_assets_usd"] * 7.8, 2)
     if out["total_assets_usd"] <= 0 and out["total_assets_hkd"] > 0:
         out["total_assets_usd"] = round(out["total_assets_hkd"] / 7.8, 2)
+    if out["total_assets_hkd"] > 0 and agg_withdrawable_hkd > 0:
+        out["cash_ratio_pct"] = round((agg_withdrawable_hkd / out["total_assets_hkd"]) * 100.0, 1)
     return out
 
 

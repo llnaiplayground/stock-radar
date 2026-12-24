@@ -631,7 +631,7 @@ def build_cloud_advisor_prompt(
     now_hk = datetime.now(HK_TZ).strftime("%Y-%m-%d %H:%M HKT")
     parts = [
         f"【Stock-Radar 雲端 Gemini 顧問任務：{event_type or '實盤排雷核對'}｜{now_hk}】",
-        "請嚴格遵守系統指令（v3.10 最新規則），並使用 Google Search 即時核實新聞／配股／減持／財報／大行評級。",
+        "請嚴格遵守系統指令（v3.11 最新規則，含 20MA<=大市<50MA 亮 🟡 反彈未復50MA 半注 0.5% 規則），並使用 Google Search 即時核實新聞／配股／減持／財報／大行評級。",
         "重要限制：",
         "1) 本次輸入的富途持倉快照已脫敏（不含任何金額與股數），請勿編造股數或總金額。",
         "2) 【手機易讀卡片排版鐵律（必守）】：嚴禁寫成密麻麻大段落，不要用 Markdown 表格或 `###` / `---`；必須清晰分開 3 個範疇，每項之間留空行，每句限 1–2 行講清重點：",
@@ -642,8 +642,9 @@ def build_cloud_advisor_prompt(
         "3) 【即時板塊重疊把關鐵律（必守）】：開倉評估前必須核對富途快照入面嘅 `sector_exposure_pct`（即時反映剛買入之最新持倉）。若按標準倉位（如 5%）買入後會令同一板塊總比重超過 `22%` 警戒線（例如醫藥／醫療現佔 18–19%，再買 5% 變 23–24%），必須直接於「個股排雷分析」與「今日富途操作」明確註明『買入後【X板塊】將升至 Y%（超 22% 警戒）』，並主動將建議倉位調低至 2.5%–3%（令板塊守住 22% 以內）或清楚列明減半防重疊原因，嚴禁忽略板塊重疊！",
         "4) 【美股滿 21 交易日到期評估與換馬優先序（必守，港股及 ETF 豁免）】：審視富途快照之 `us_time_review_21d_tickers` 與各股 `held_trading_days` / `time_review_21d`。凡非 ETF 美股已滿 21 交易日（約 1 個月），給意見時必須結合最新新聞主動表態：`⏰ 滿21日建議評估落袋／換馬`（若動能轉平或無新催化，依 V2 實證 2Y +27.23% vs 死揸 45 日 +2.05%）抑或 `🚀 滿21日特強豁免續抱`（僅限有重大新催化且企穩 20MA），保留原設 OCO 嚴禁收緊止蝕。當現金不足 10% 緩衝或倉位偏滿而出現更強新候選股時，須將「滿 21 交易日且動能轉平之美股非 ETF 持倉」與 `lowest_non_etf` 並列為優先換馬評估對象！",
         "5) 【港股難達 +15% 中長目標 ➔ 數據佐證「港轉美」建議（必守雙條件）】：審視 `ai_digest.txt` 第 5 區之 `[🔄港轉美候選:...]` 與 `[✅港股空間達標:...]`。只有當 **① 某港股非 ETF 標記 `[🔄港轉美候選]`（空間 `<10%` 且跑輸盈富／縮量／極窄貼頂）且 ② 美股 `SPY` 處 `🟢 偏強` 並有排雷通過嘅 `🎯即食領頭羊` 等緊資金（或現金 `<10%`）** 時，主動列出數據依據（實證 21 日達 `+15%` 僅 `4%–11%`、轉倉成本約 `0.24%–0.54%` vs 美股 `V2` 均 `+2.44%/13.1日`），果斷勸用戶考慮放低該港股轉移去美股！嚴禁僅因港股大市 `02800.HK < 50MA` 恐慌叫沽，亦嚴禁建議沽出 `[✅港股空間達標]` 強股（21 日達標率約 `21.3%`）。",
-        "6) `active_orders` 欄位僅包含真正有效之未成交掛單（已自動過濾 `FILLED_ALL` 已成交與撤單）；若見到 `STOP`（觸價市價）單，只需簡短中性說明「與其他 `STOP_LIMIT` 觸價限價單不同：保證成交但防唔到裂口滑價」，切勿誇大警報。",
-        "7) 本次為獨立盲測評審，若訊號涉及評估候選買賣標的，請於回覆最尾另加一段機器可讀 JSON 標籤（無新候選標的則填 `[]`；BUY 建議請附 `weight_pct` 數值供本機自動換算精準股數）：",
+        "6) 【港股 1 手硬門檻與 10% 現金緩衝硬閘（必守・防超半注與跌穿現金線）】：審視富途快照之 `hk_candidate_lot_constraints`（已依港交所真實每手股數計出脫敏比率）。凡買入最細 1 手已出現 ① 港股處 `🟡 黃燈半注期` 且 `exceeds_half_risk_05=true`（1 手按 -8% 止蝕已超 0.5% 半注風險上限），或 ② `breaches_cash_buffer_10=true`（買完 1 手後可提取現金將跌穿 10% 緩衝），除非扣除雙邊 0.38% 港股稅費後明顯值得沽弱股換馬，否則**必須直接判 `❌ 建議唔買` 並寫明確實 1 手佔比%／風險%／買後剩餘現金%**，嚴禁忽略一手入場費硬出 BUY 卡！",
+        "7) `active_orders` 欄位僅包含真正有效之未成交掛單（已自動過濾 `FILLED_ALL` 已成交與撤單）；若見到 `STOP`（觸價市價）單，只需簡短中性說明「與其他 `STOP_LIMIT` 觸價限價單不同：保證成交但防唔到裂口滑價」，切勿誇大警報。",
+        "8) 本次為獨立盲測評審，若訊號涉及評估候選買賣標的，請於回覆最尾另加一段機器可讀 JSON 標籤（無新候選標的則填 `[]`；BUY 建議請附 `weight_pct` 數值供本機自動換算精準股數）：",
         "[ANTIGRAVITY_DECISIONS]",
         '[{"ticker":"FIGS","verdict":"BUY","price":22.16,"weight_pct":5.0,"reason":"NEWS_CLEAR"}]',
         "[/ANTIGRAVITY_DECISIONS]",
@@ -799,6 +800,30 @@ def spawn_async_antigravity_review(
         return False
 
 
+def extract_hk_candidates_from_text(text: str) -> list[dict[str, Any]]:
+    """從觸發訊號文字擷取港股候選 (ticker, price) 清單（供本機向富途查詢真實每手股數與脫敏 1 手比率）"""
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for line in str(text or "").splitlines():
+        m_tk = re.search(r"\b(\d{4,5}\.HK)\b", line, re.IGNORECASE)
+        if not m_tk:
+            continue
+        raw_tk = m_tk.group(1).upper()
+        digits = raw_tk[:-3].lstrip("0") or "0"
+        tk4 = f"{digits.zfill(4)}.HK"
+        if tk4 in ("2800.HK",) or tk4 in seen:
+            continue
+        m_px = re.search(r"(?:現價|現|收市|參考入市|LIMIT|限價)\s*[:：]?\s*(?:HK\$|\$)?\s*(\d+(?:\.\d+)?)", line, re.IGNORECASE)
+        if not m_px:
+            continue
+        px = float(m_px.group(1))
+        if px <= 0:
+            continue
+        seen.add(tk4)
+        out.append({"ticker": tk4, "price": px})
+    return out
+
+
 def inject_local_order_sizing_into_reply(
     reply_text: str,
     parsed_decisions: list[dict[str, Any]] | None,
@@ -883,18 +908,23 @@ def inject_local_order_sizing_into_reply(
 
                 if tk and weight_pct > 0 and entry_px > 0:
                     is_hk = tk.endswith(".HK")
+                    cash_ratio_base = float((local_funds or {}).get("cash_ratio_pct") or 0.0)
+                    hk_live_lots = (local_funds or {}).get("hk_lot_sizes") if isinstance((local_funds or {}).get("hk_lot_sizes"), dict) else {}
                     if is_hk:
                         budget_hkd = tot_hkd * (weight_pct / 100.0)
                         lot_sz = 100
-                        try:
-                            import local_advisor as la  # noqa: PLC0415
+                        hk_digits = tk[:-3].lstrip("0") or "0"
+                        hk_key4 = f"{hk_digits.zfill(4)}.HK"
+                        hk_key5 = f"{hk_digits.zfill(5)}.HK"
+                        if hk_key4 in hk_live_lots or hk_key5 in hk_live_lots or tk in hk_live_lots:
+                            lot_sz = max(1, int(hk_live_lots.get(hk_key4, hk_live_lots.get(hk_key5, hk_live_lots.get(tk, 100)))))
+                        else:
+                            try:
+                                import local_advisor as la  # noqa: PLC0415
 
-                            hk_key = tk.lstrip("0") if tk.endswith(".HK") else tk
-                            if hk_key.endswith(".HK"):
-                                hk_key = f"{hk_key[:-3].zfill(4)}.HK"
-                            lot_sz = max(1, int(la.HK_LOT_SIZES.get(hk_key, la.HK_LOT_SIZES.get(tk, 100))))
-                        except Exception:
-                            lot_sz = 100
+                                lot_sz = max(1, int(la.HK_LOT_SIZES.get(hk_key4, la.HK_LOT_SIZES.get(tk, 100))))
+                            except Exception:
+                                lot_sz = 100
                         lots = int((budget_hkd // entry_px) // lot_sz)
                         if lots <= 0 and budget_hkd >= entry_px * lot_sz * 0.85:
                             lots = 1
@@ -909,6 +939,9 @@ def inject_local_order_sizing_into_reply(
                                 if hk_cash >= cost_hkd
                                 else f"⚠️ 可用港幣 HK${hk_cash:,.0f} 不足，請減手或先兌匯防借孖展"
                             )
+                            buf_note = ""
+                            if cash_ratio_base > 0 and (cash_ratio_base - act_pct) < 10.0:
+                                buf_note = f"｜⚠️買完可提取現金降至 {cash_ratio_base - act_pct:.1f}% (<10%緩衝)"
                             sl_note = ""
                             if 0 < sl_px < entry_px:
                                 max_loss = (entry_px - sl_px) * shares
@@ -922,7 +955,7 @@ def inject_local_order_sizing_into_reply(
                                     fee_note = f"｜{fe['short_label']}"
                             except Exception:
                                 fee_note = ""
-                            sizing_line = f"• 實際落單：買入 {lots} 手（{shares:,} 股｜約 HK${cost_hkd:,.0f}｜實佔 {act_pct:.1f}%｜{cash_note}{sl_note}{fee_note}）"
+                            sizing_line = f"• 實際落單：買入 {lots} 手（{shares:,} 股｜約 HK${cost_hkd:,.0f}｜實佔 {act_pct:.1f}%｜{cash_note}{buf_note}{sl_note}{fee_note}）"
                     else:
                         budget_usd = tot_usd * (weight_pct / 100.0)
                         shares = int(budget_usd // entry_px)
@@ -938,6 +971,9 @@ def inject_local_order_sizing_into_reply(
                                 if us_cash >= cost_usd
                                 else f"⚠️ 可用美元 ${us_cash:,.0f} 不足，請減股或先兌匯防借孖展"
                             )
+                            buf_note = ""
+                            if cash_ratio_base > 0 and (cash_ratio_base - act_pct) < 10.0:
+                                buf_note = f"｜⚠️買完可提取現金降至 {cash_ratio_base - act_pct:.1f}% (<10%緩衝)"
                             sl_note = ""
                             if 0 < sl_px < entry_px:
                                 max_loss = (entry_px - sl_px) * shares
@@ -951,7 +987,7 @@ def inject_local_order_sizing_into_reply(
                                     fee_note = f"｜{fe['short_label']}"
                             except Exception:
                                 fee_note = ""
-                            sizing_line = f"• 實際落單：買入 {shares} 股（約 US${cost_usd:,.0f}｜實佔 {act_pct:.1f}%｜{cash_note}{sl_note}{fee_note}）"
+                            sizing_line = f"• 實際落單：買入 {shares} 股（約 US${cost_usd:,.0f}｜實佔 {act_pct:.1f}%｜{cash_note}{buf_note}{sl_note}{fee_note}）"
                     out_lines.append(sizing_line)
         i += 1
     return _with_fee_footer("\n".join(out_lines))
@@ -967,18 +1003,37 @@ def dispatch_cloud_review(
 ) -> dict[str, Any]:
     """於本機執行：抓取脫敏富途快照 ➔ 寫入 Secret Gist ➔ 觸發 GitHub Actions 美國 IP 跑 Gemini ➔ 輪詢回覆"""
     portfolio: dict[str, Any] = {}
-    local_funds: dict[str, float] = {}
+    local_funds: dict[str, Any] = {}
     if include_futu:
         try:
             import futu_mcp_client  # noqa: PLC0415
 
             mcp_client = futu_mcp_client.FutuMcpClient()
             portfolio = futu_mcp_client.fetch_sanitized_portfolio_snapshot(client=mcp_client)
-            if send_tg_locally:
-                try:
-                    local_funds = futu_mcp_client.fetch_local_buying_power(client=mcp_client)
-                except Exception:
-                    local_funds = {}
+            try:
+                local_funds = futu_mcp_client.fetch_local_buying_power(client=mcp_client)
+            except Exception:
+                local_funds = {}
+            if portfolio.get("cash_ratio_pct") is not None and not local_funds.get("cash_ratio_pct"):
+                local_funds["cash_ratio_pct"] = float(portfolio.get("cash_ratio_pct") or 0.0)
+
+            hk_cands = extract_hk_candidates_from_text(prompt_text)
+            if hk_cands:
+                hk_lot_map = futu_mcp_client.fetch_hk_lot_sizes_from_mcp(
+                    [c["ticker"] for c in hk_cands],
+                    client=mcp_client,
+                )
+                local_funds["hk_lot_sizes"] = hk_lot_map
+                tot_hkd = float(local_funds.get("total_assets_hkd") or 0.0)
+                if tot_hkd > 0:
+                    portfolio["hk_candidate_lot_constraints"] = (
+                        futu_mcp_client.build_sanitized_hk_lot_constraints(
+                            hk_cands,
+                            total_assets_hkd=tot_hkd,
+                            cash_ratio_pct=float(portfolio.get("cash_ratio_pct") or 0.0),
+                            lot_sizes_map=hk_lot_map,
+                        )
+                    )
         except Exception as exc:
             print(f"[WARN] 暫未取得富途雲端 MCP 快照（改用無持倉模式）：{scrub_secrets(str(exc))}")
 
