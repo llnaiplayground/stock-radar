@@ -4292,10 +4292,10 @@
         "news_vetting": {
           "status": "WARN",
           "badge": "⚠️ 須留意(減持)",
-          "summary": "抗癌疫苗獲FDA優先審評，惟總裁12月初巨額減持逾2.2億美元股份。",
+          "summary": "總裁申報按計劃減持2.2億美元，德銀月初降評至賣出。",
           "reason_tag": "INSIDER_SELL",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-24 16:53 HKT"
+          "checked_at_hk": "2026-12-25 03:15 HKT"
         }
       },
       {
@@ -28807,10 +28807,10 @@
         "news_vetting": {
           "status": "WARN",
           "badge": "⚠️ 須留意(減持)",
-          "summary": "抗癌疫苗獲FDA優先審評，惟總裁12月初巨額減持逾2.2億美元股份。",
+          "summary": "總裁申報按計劃減持2.2億美元，德銀月初降評至賣出。",
           "reason_tag": "INSIDER_SELL",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-24 16:53 HKT"
+          "checked_at_hk": "2026-12-25 03:15 HKT"
         }
       },
       {
@@ -62153,10 +62153,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "推出AI模型自選功能利好股價，聯席CEO依計劃小額減持約157萬美元。",
+          "summary": "摩通等大行近期上調目標價至最高65美元，基本面表現穩健。",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-24 16:53 HKT"
+          "checked_at_hk": "2026-12-25 03:15 HKT"
         }
       },
       {
@@ -65331,10 +65331,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "接獲約1.72億盧比GST追稅通知並擬上訴，影響極微，營運無重大利空。",
+          "summary": "接獲約1.72億盧比稅務補繳令並擬上訴，無其他重大利空。",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-24 16:53 HKT"
+          "checked_at_hk": "2026-12-25 03:15 HKT"
         }
       },
       {
@@ -73782,10 +73782,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "斥2500萬美元收購權利金權益獲大行重申買入，CEO按計劃減持363萬美元。",
+          "summary": "斥資2500萬美元收購acoramidis特許權收益權益。",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-24 16:53 HKT"
+          "checked_at_hk": "2026-12-25 03:15 HKT"
         }
       },
       {
@@ -74838,10 +74838,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "市監局附條件批准收購麥芽田且要求數據隔離，王興減持理想不涉美團股份。",
+          "summary": "無明顯利空；瑞銀指外賣單量恢復增長且單均盈利改善。",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-24 16:53 HKT"
+          "checked_at_hk": "2026-12-25 03:15 HKT"
         }
       },
       {
@@ -83679,10 +83679,10 @@
         "news_vetting": {
           "status": "CLEAR",
           "badge": "✅ 新聞乾淨",
-          "summary": "市監局附條件批准收購麥芽田且要求數據隔離，王興減持理想不涉美團股份。",
+          "summary": "無明顯利空；瑞銀指外賣單量恢復增長且單均盈利改善。",
           "reason_tag": "NEWS_CLEAR",
           "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-24 16:53 HKT"
+          "checked_at_hk": "2026-12-25 03:15 HKT"
         }
       },
       {
@@ -168999,9 +168999,9 @@
     ]
   },
   "market_regime": {
-    "US": "SPY 734.44 [🟡反彈未復50MA(企穩20MA +1.8%/距50MA -0.6%｜VIX 15.4｜半注0.5%試倉)]",
-    "HK": "02800.HK 22.86 [🟡反彈未復50MA(企穩20MA +1.3%/距50MA -2.0%｜半注0.5%試倉)]",
-    "US_VIX": 15.45
+    "US": "SPY 740.23 [🟢偏強(企穩20/50日線 +2.5%｜VIX 14.8｜標準倉1%)]",
+    "HK": "02800.HK 22.78 [🟡反彈未復50MA(企穩20MA +1.1%/距50MA -2.5%｜半注0.5%試倉)]",
+    "US_VIX": 14.82
   },
   "news_vetting_cache": {
     "KOD": {
@@ -169104,25 +169104,14 @@
       }
     },
     "MRNA": {
-      "ts": 1798102394.402913,
+      "ts": 1798139747.418746,
       "data": {
         "status": "WARN",
         "badge": "⚠️ 須留意(減持)",
-        "summary": "抗癌疫苗獲FDA優先審評，惟總裁12月初巨額減持逾2.2億美元股份。",
+        "summary": "總裁申報按計劃減持2.2億美元，德銀月初降評至賣出。",
         "reason_tag": "INSIDER_SELL",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-24 16:53 HKT"
-      }
-    },
-    "U": {
-      "ts": 1798040759.3104558,
-      "data": {
-        "status": "WARN",
-        "badge": "⚠️ 須留意(減持)",
-        "summary": "12月14日董事關聯方Silver Lake套現2.07億美元及CFO減持。",
-        "reason_tag": "INSIDER_SELL",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-23 23:45 HKT"
+        "checked_at_hk": "2026-12-25 03:15 HKT"
       }
     },
     "WAT": {
@@ -169156,28 +169145,6 @@
         "reason_tag": "INSIDER_SELL",
         "source": "GEMINI_SEARCH",
         "checked_at_hk": "2026-12-24 05:48 HKT"
-      }
-    },
-    "ALH": {
-      "ts": 1798040759.3104558,
-      "data": {
-        "status": "RED",
-        "badge": "🚨 排雷紅牌(配股)",
-        "summary": "12月7日大股東BDT折讓配售1400萬股並申報1.148億股待售額度。",
-        "reason_tag": "OFFERING",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-23 23:45 HKT"
-      }
-    },
-    "DIS": {
-      "ts": 1798040759.3104558,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "《復仇者聯盟》創北美開畫紀錄，高盛等大行12月相繼調升目標價。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-23 23:45 HKT"
       }
     },
     "ABBV": {
@@ -169214,25 +169181,25 @@
       }
     },
     "BBIO": {
-      "ts": 1798102394.402913,
+      "ts": 1798139747.418746,
       "data": {
         "status": "CLEAR",
         "badge": "✅ 新聞乾淨",
-        "summary": "斥2500萬美元收購權利金權益獲大行重申買入，CEO按計劃減持363萬美元。",
+        "summary": "斥資2500萬美元收購acoramidis特許權收益權益。",
         "reason_tag": "NEWS_CLEAR",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-24 16:53 HKT"
+        "checked_at_hk": "2026-12-25 03:15 HKT"
       }
     },
     "IBN": {
-      "ts": 1798102394.402913,
+      "ts": 1798139747.418746,
       "data": {
         "status": "CLEAR",
         "badge": "✅ 新聞乾淨",
-        "summary": "接獲約1.72億盧比GST追稅通知並擬上訴，影響極微，營運無重大利空。",
+        "summary": "接獲約1.72億盧比稅務補繳令並擬上訴，無其他重大利空。",
         "reason_tag": "NEWS_CLEAR",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-24 16:53 HKT"
+        "checked_at_hk": "2026-12-25 03:15 HKT"
       }
     },
     "SMMT": {
@@ -169247,14 +169214,14 @@
       }
     },
     "TENB": {
-      "ts": 1798102394.402913,
+      "ts": 1798139747.418746,
       "data": {
         "status": "CLEAR",
         "badge": "✅ 新聞乾淨",
-        "summary": "推出AI模型自選功能利好股價，聯席CEO依計劃小額減持約157萬美元。",
+        "summary": "摩通等大行近期上調目標價至最高65美元，基本面表現穩健。",
         "reason_tag": "NEWS_CLEAR",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-24 16:53 HKT"
+        "checked_at_hk": "2026-12-25 03:15 HKT"
       }
     },
     "BIP": {
@@ -169269,14 +169236,14 @@
       }
     },
     "3690.HK": {
-      "ts": 1798102394.402913,
+      "ts": 1798139747.418746,
       "data": {
         "status": "CLEAR",
         "badge": "✅ 新聞乾淨",
-        "summary": "市監局附條件批准收購麥芽田且要求數據隔離，王興減持理想不涉美團股份。",
+        "summary": "無明顯利空；瑞銀指外賣單量恢復增長且單均盈利改善。",
         "reason_tag": "NEWS_CLEAR",
         "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-24 16:53 HKT"
+        "checked_at_hk": "2026-12-25 03:15 HKT"
       }
     },
     "0293.HK": {
