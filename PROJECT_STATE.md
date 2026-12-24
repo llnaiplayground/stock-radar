@@ -1,9 +1,10 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-24 07:32 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-24 08:56 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-24 07:32 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-24 08:56 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **放寬美股日線 TradingView 初篩雙網上限（防止強勢大藍籌如 `DIS` 因 `RSI 68` 邊界或市值排名喺早報與網頁間「時隱時現」，`daily_scanner.py`、`tests/test_daily_scanner.py`）**：將 `screen_candidates_tv()` 美股日線第一張網（大市值初篩）由 `RSI 35–68` / Top 25 擴至 **`RSI 35–75` / Top 35**，第二張網（近 3 月 `Perf.3M` 動能領頭羊）由 Top 20 擴至 **Top 35**（港股及週線初篩維持原狀）。
   - **擴充公開新手教學頁稅費章節（`guide.html#fees` 第六節）**：在原有「港美 3 倍稅費差異」「美股 `<$10` 按股收費陷阱」及 2 年扣費實證表基礎上，新增 **「3. 頻密換馬全年累計磨損效應（每年進出 20 次 vs 100 次實銀對比）」** 及 **「4. 港美『價差稅 vs 股息稅』分工真相（美股 0% 價差稅／30% 股息預扣稅 vs 港股 0.20% 雙邊印花稅／本地股 0% 股息稅）」**。
   - **修正 `S2 + VIX22` 大市燈號「`20MA <= SPY < 50MA` 誤判綠燈」漏洞（落實方案 A ＋ `GROK_SYSTEM_PROMPT.md` 升級 `v3.11` 自動熱同步，`daily_scanner.py`、`GROK_SYSTEM_PROMPT.md`、`tests/test_daily_scanner.py`）**：
     - **成因與實證**：2026-12-23 Grok 實戰核對發現 SPY 重上 20MA 但仍低於 50MA 時，原 `_update_market_regime_cache()` 先檢查 `last_c >= sma20` 導致誤亮 `🟢偏強（標準倉1%）`。即場 2 年 502 股零未來函數驗證全部 `12` 個 `20MA <= SPY < 50MA` 夾心反彈日（`36` 筆 Top 3 貼 20MA 領頭羊）：整體 6/12 日倒蝕（均 `+1.14%`），其中 **SPY 距 50MA 仍低於 `-1%` 之 10 日（30 筆）高達 6/10 日倒蝕、平均淨蝕 `-0.89%`**（如 2025-04-02 `-7.05%` 全掃止蝕）。

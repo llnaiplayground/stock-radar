@@ -79,6 +79,12 @@ class TestDailyScannerDigest(unittest.TestCase):
             out = ds.screen_candidates_tv("US", name_cache={}, timeframe="1d")
 
         self.assertEqual(mock_post.call_count, 2)
+        base_sent = mock_post.call_args_list[0].kwargs["json"]
+        rs_sent = mock_post.call_args_list[1].kwargs["json"]
+        self.assertEqual(base_sent["range"], [0, 35])
+        rsi_filter = [f for f in base_sent["filter"] if f.get("left") == "RSI"][0]
+        self.assertEqual(rsi_filter["right"], [35, 75])
+        self.assertEqual(rs_sent["range"], [0, 35])
         tickers = [t for t, _ in out]
         self.assertIn("AAPL", tickers)
         self.assertIn("APP", tickers)

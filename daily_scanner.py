@@ -317,7 +317,14 @@ def screen_candidates_tv(market: str, name_cache: dict, timeframe: str = "1d") -
     """透過 TradingView 公開掃描接口初篩候選股（美股日線加抓近3月強勢領頭羊，並確保現倉全數掃描）"""
     candidates = {}
     is_weekly = (timeframe == "1wk")
-    rsi_low, rsi_high = (30, 75) if is_weekly else (35, 68)
+    if is_weekly:
+        rsi_low, rsi_high = (30, 75)
+    elif market == "US":
+        # 美股日線放寬至 RSI 35–75 與 Top 35，避免如 DIS 等剛突破強勢大藍籌因 RSI 剛觸 68 或市值排第 30–35 位喺網頁時隱時現
+        rsi_low, rsi_high = (35, 75)
+    else:
+        rsi_low, rsi_high = (35, 68)
+    base_limit = 35 if (market == "US" and not is_weekly) else MAX_CANDIDATES_PER_MARKET
     us_mcap = 10_000_000_000 if is_weekly else 5_000_000_000
     hk_mcap = 15_000_000_000 if is_weekly else 10_000_000_000
     min_vol = 800_000 if is_weekly else 1_000_000
@@ -337,7 +344,7 @@ def screen_candidates_tv(market: str, name_cache: dict, timeframe: str = "1d") -
         "symbols": {"query": {"types": []}, "tickers": []},
         "columns": ["name", "description", "close", "volume", "market_cap_basic", "RSI"],
         "sort": {"sortBy": "market_cap_basic", "sortOrder": "desc"},
-        "range": [0, MAX_CANDIDATES_PER_MARKET],
+        "range": [0, base_limit],
     }
     _query_tv_scan(tv_market, base_payload, market, name_cache, candidates, label="市值初篩")
 
@@ -355,7 +362,7 @@ def screen_candidates_tv(market: str, name_cache: dict, timeframe: str = "1d") -
             "symbols": {"query": {"types": []}, "tickers": []},
             "columns": ["name", "description", "close", "volume", "market_cap_basic", "Perf.3M"],
             "sort": {"sortBy": "Perf.3M", "sortOrder": "desc"},
-            "range": [0, 20],
+            "range": [0, 35],
         }
         _query_tv_scan("america", rs_payload, market, name_cache, candidates, label="美股RS動能領頭羊")
     elif market == "HK" and not is_weekly:
