@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-24 15:46 HKT",
+  "checked_at": "2026-12-24 21:46 HKT",
   "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -50,14 +50,14 @@
     }
   ],
   "grok_scorecard": {
-    "total_logged": 86,
-    "pending_count": 39,
+    "total_logged": 88,
+    "pending_count": 41,
     "buy_total": 5,
     "buy_matured": 4,
     "buy_win_rate_pct": 75.0,
     "buy_avg_ret_pct": 10.71,
     "buy_pf": 23.56,
-    "veto_total": 76,
+    "veto_total": 78,
     "veto_matured": 38,
     "veto_save_rate_pct": 34.2,
     "veto_avg_post_ret_pct": 3.47,
@@ -81,7 +81,7 @@
         "reason_cat": "REGIME"
       }
     ],
-    "summary_line": "累計歸檔 86 筆（待滿5日驗證 39 筆） ｜ ✅建議買入5日勝率 75.0% (均 +10.71%, PF 23.56) ｜ ❌否決真避雷率 34.2% (否決股後市均 +3.47%)"
+    "summary_line": "累計歸檔 88 筆（待滿5日驗證 41 筆） ｜ ✅建議買入5日勝率 75.0% (均 +10.71%, PF 23.56) ｜ ❌否決真避雷率 34.2% (否決股後市均 +3.47%)"
   },
   "antigravity_scorecard": {
     "total_logged": 28,
