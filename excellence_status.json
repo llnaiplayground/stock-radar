@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-24 09:49 HKT",
+  "checked_at": "2026-12-24 14:48 HKT",
   "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -99,7 +99,7 @@
         "id": "entry_chase_vs_pullback",
         "title": "高追 vs 貼線低吸實效",
         "status": "GOOD",
-        "metric": "貼線(<=5%): 10筆(+4.0%)｜延伸: 2筆｜高追(>10%): 3筆(+12.8%)",
+        "metric": "貼線(<=5%): 10筆(+4.0%)｜延伸: 2筆｜高追(>10%): 3筆(+13.4%)",
         "verdict": "買入位階大多貼近 20 日線或回踩承接區，未見過度追高失控。"
       },
       {
