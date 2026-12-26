@@ -194,6 +194,105 @@ class TestRadarExcellence(unittest.TestCase):
         self.assertEqual(len(sc["missed_winners"]), 1)
         self.assertEqual(sc["missed_winners"][0]["ticker"], "FIGS")
 
+    def test_scorecard_three_bucket_crash_vs_neutral_and_strict_trading_day_horizons(self):
+        # 驗證：1) 橫行悶股 (+1.5% / -1.5%) 計入 neutral 不充數真避大雷
+        #       2) 盤中曾插穿 -7% (如 -8.5%) 但收市反彈至 -1.0%，仍計入真避大雷
+        #       3) 聖誕假期過咗 6 日曆日但僅 3 交易日，絕不提早結算（必須 pending）
+        #       4) 美日線 21d 滿 5 交易日只過初檢，終審 horizon_final 仍 pending
+        grok_decs = [
+            {"date": "2026-12-01", "ticker": "FLAT", "price": 100.0, "verdict": "VETO", "reason_cat": "REGIME"},
+            {"date": "2026-12-01", "ticker": "DIPR", "price": 100.0, "verdict": "VETO", "reason_cat": "EARNINGS"},
+            {"date": "2026-12-01", "ticker": "BULL", "price": 100.0, "verdict": "VETO", "reason_cat": "ORDERBOOK"},
+            {"date": "2026-12-21", "ticker": "HLDY", "price": 50.0, "verdict": "VETO", "reason_cat": "OFFERING"},
+            {"date": "2026-12-21", "ticker": "INPR", "price": 100.0, "verdict": "BUY", "reason_cat": "CLEAN"},
+        ]
+        ag_decs = [
+            {"date": "2026-12-21", "ticker": "INPR", "price": 100.0, "verdict": "BUY", "reason": "NEWS_CLEAR"},
+            {"date": "2026-12-21", "ticker": "HLDY", "price": 50.0, "verdict": "VETO", "reason": "配股稀釋"},
+        ]
+        post_prices = {
+            # (date, close, low)
+            "FLAT": [
+                ("2026-12-02", 99.0, 98.5), ("2026-12-03", 100.5, 99.0),
+                ("2026-12-04", 101.0, 99.5), ("2026-12-07", 98.5, 97.8), ("2026-12-08", 98.5, 98.0),
+            ],
+            "DIPR": [
+                ("2026-12-02", 94.0, 91.5), ("2026-12-03", 96.0, 93.0),
+                ("2026-12-04", 97.5, 95.5), ("2026-12-07", 98.0, 96.0), ("2026-12-08", 99.0, 97.5),
+            ],
+            "BULL": [
+                ("2026-12-02", 101.0, 100.0), ("2026-12-03", 103.0, 100.5),
+                ("2026-12-04", 105.0, 102.0), ("2026-12-07", 106.0, 103.0), ("2026-12-08", 107.0, 104.0),
+            ],
+            # Only 3 trading days despite 6 calendar days elapsed (2026-12-21 -> 2026-12-27)
+            "HLDY": [("2026-12-22", 49.0, 48.5), ("2026-12-23", 48.0, 47.5), ("2026-12-24", 49.5, 48.0)],
+            "INPR": [("2026-12-22", 101.0, 99.5), ("2026-12-23", 102.0, 100.5), ("2026-12-24", 103.0, 101.5)],
+        }
+        sc = rex.evaluate_grok_decision_scorecard(
+            decisions=grok_decs,
+            post_price_map=post_prices,
+            current_price_map={"HLDY": 40.0},
+            check_network=False,
+            now_dt=datetime(2026, 12, 27, 9, 0, tzinfo=HK_TZ),
+        )
+        self.assertEqual(sc["veto_matured"], 3)  # HLDY 必須仍未結算
+        self.assertEqual(sc["pending_count"], 2)  # HLDY + INPR
+        self.assertEqual(sc["veto_crash_avoided"], 1)  # 只有 DIPR (盤中 -8.5%)
+        self.assertEqual(sc["veto_neutral_count"], 1)  # FLAT (-1.5%)
+        self.assertEqual(sc["veto_missed_count"], 1)   # BULL (+7.0%)
+        self.assertEqual(sc["veto_by_source"]["regime_veto"]["neutral"], 1)
+        self.assertEqual(sc["veto_by_source"]["stock_veto"]["crash_avoided"], 1)
+        self.assertEqual(sc["veto_by_source"]["stock_veto"]["missed"], 1)
+        self.assertEqual(sc["buy_interim_count"], 1)
+        self.assertAlmostEqual(sc["buy_interim_avg_ret_pct"], 3.0)
+        # 終審 21d 尚未有任何到期項目
+        self.assertEqual(sc["horizon_final"]["veto_matured"], 0)
+        self.assertEqual(sc["horizon_final"]["veto_pending"], 4)
+
+        ag_sc = rex.evaluate_grok_decision_scorecard(
+            decisions=ag_decs,
+            post_price_map=post_prices,
+            check_network=False,
+            now_dt=datetime(2026, 12, 27, 9, 0, tzinfo=HK_TZ),
+        )
+        h2h = rex.evaluate_head_to_head_pk(
+            grok_decisions=grok_decs,
+            ag_decisions=ag_decs,
+            post_price_map=post_prices,
+            check_network=False,
+            now_dt=datetime(2026, 12, 27, 9, 0, tzinfo=HK_TZ),
+        )
+        self.assertEqual(h2h["overlap_start"], "2026-12-21")
+        self.assertEqual(h2h["grok"]["logged"], 2)
+        self.assertEqual(h2h["antigravity"]["logged"], 2)
+        self.assertEqual(h2h["antigravity"]["ge1d"]["buy_n"], 1)
+
+        rep = {
+            "checked_at": "2026-12-27 09:05 HKT",
+            "overall_status": "PASS",
+            "static_security_status": "PASS",
+            "static_security_findings": 0,
+            "qa_checks": [],
+            "hygiene_checks": [],
+            "grok_scorecard": sc,
+            "antigravity_scorecard": ag_sc,
+            "head_to_head_pk": h2h,
+            "habit_audit": {},
+            "discoveries": [],
+        }
+        _, _, panel_html = rex.render_excellence_panel_html(rep)
+        self.assertIn("真避大雷", panel_html)
+        self.assertIn("悶股", panel_html)
+        self.assertIn("同場公平 PK", panel_html)
+        self.assertIn("2026-12-21", panel_html)
+        self.assertNotIn("$", panel_html)
+
+        tg_msg = rex.format_excellence_telegram_message(rep, is_weekly_digest=True)
+        self.assertIn("真避大雷", tg_msg)
+        self.assertIn("悶股", tg_msg)
+        self.assertIn("同場公平 PK", tg_msg)
+        self.assertNotIn("$", tg_msg)
+
 
 if __name__ == "__main__":
     unittest.main()

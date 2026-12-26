@@ -105,99 +105,11 @@
     "9880.HK(優必選 +7.8%｜③ 雷達已捉到・Grok否決/大市紅燈攔截)"
   ],
   "grok_missed_catalysts": [
-    "MISSED | HK | 6127.HK | 昭衍新藥 | +8.3% | ② 技術濾網：T-1趨勢/量比未達起爆線；收市 24.74，距 20 日線約 +16.5%，過熱勿追",
-    "MISSED | HK | 2689.HK | 玖龍紙業 | +8.1% | ① 初篩池盲區；收市 4.345，距 20 日線約 +9.8%，已偏離勿追",
-    "MISSED | HK | 9880.HK | 優必選 | +7.8% | ③ 雷達已捉到・Grok否決/大市紅燈攔截；收市 79.10，距 20 日線約 +16.6%，過熱勿追"
+    "MISSED | HK | 6127.HK | 昭衍新藥 | +8.3% | ③ 雷達已上榜・觀察/未執行開倉；12-24 收市 24.74，距 20 日線約 +16.5%，過熱勿追",
+    "MISSED | HK | 2689.HK | 玖龍紙業 | +8.1% | ③ 雷達已上榜・觀察/未執行開倉；12-24 收市 4.345，距 20 日線約 +9.8%，已偏離勿追",
+    "MISSED | HK | 9880.HK | 優必選 | +7.8% | ③ 雷達已捉到・Grok否決/大市紅燈攔截；12-24 收市 79.10，距 20 日線約 +16.6%，過熱勿追"
   ],
   "decision_reviews": [
-    {
-      "date": "2026-12-24",
-      "ticker": "KNSA",
-      "verdict": "VETO",
-      "reason_cat": "REGIME",
-      "eval_price": 104.98,
-      "current_price": 103.68,
-      "ret_pct": -1.24,
-      "effect": "POSITIVE",
-      "attribution": "✅ 正面避雷 (否決後跌 -1.24%)：Grok 因 REGIME 否決正確，成功避開回吐"
-    },
-    {
-      "date": "2026-12-24",
-      "ticker": "DIS",
-      "verdict": "VETO",
-      "reason_cat": "REGIME",
-      "eval_price": 134.94,
-      "current_price": 136.27,
-      "ret_pct": 0.99,
-      "effect": "POSITIVE",
-      "attribution": "✅ 否決合理 (否決後僅 +0.99%)：未見明顯錯失成本（原因:REGIME）"
-    },
-    {
-      "date": "2026-12-24",
-      "ticker": "BRK-B",
-      "verdict": "VETO",
-      "reason_cat": "REGIME",
-      "eval_price": 585.42,
-      "current_price": 577.74,
-      "ret_pct": -1.31,
-      "effect": "POSITIVE",
-      "attribution": "✅ 正面避雷 (否決後跌 -1.31%)：Grok 因 REGIME 否決正確，成功避開回吐"
-    },
-    {
-      "date": "2026-12-24",
-      "ticker": "TENB",
-      "verdict": "VETO",
-      "reason_cat": "ORDERBOOK",
-      "eval_price": 55.8,
-      "current_price": 55.64,
-      "ret_pct": -0.29,
-      "effect": "POSITIVE",
-      "attribution": "✅ 否決合理 (否決後僅 -0.29%)：未見明顯錯失成本（原因:ORDERBOOK）"
-    },
-    {
-      "date": "2026-12-24",
-      "ticker": "BIP",
-      "verdict": "VETO",
-      "reason_cat": "ORDERBOOK",
-      "eval_price": 50.4,
-      "current_price": 50.94,
-      "ret_pct": 1.07,
-      "effect": "POSITIVE",
-      "attribution": "✅ 否決合理 (否決後僅 +1.07%)：未見明顯錯失成本（原因:ORDERBOOK）"
-    },
-    {
-      "date": "2026-12-24",
-      "ticker": "ANT",
-      "verdict": "VETO",
-      "reason_cat": "ORDERBOOK",
-      "eval_price": 159.0,
-      "current_price": 157.05,
-      "ret_pct": -1.23,
-      "effect": "POSITIVE",
-      "attribution": "✅ 正面避雷 (否決後跌 -1.23%)：Grok 因 ORDERBOOK 否決正確，成功避開回吐"
-    },
-    {
-      "date": "2026-12-24",
-      "ticker": "GNRC",
-      "verdict": "VETO",
-      "reason_cat": "ORDERBOOK",
-      "eval_price": 235.94,
-      "current_price": 239.55,
-      "ret_pct": 1.53,
-      "effect": "POSITIVE",
-      "attribution": "✅ 否決合理 (否決後僅 +1.53%)：未見明顯錯失成本（原因:ORDERBOOK）"
-    },
-    {
-      "date": "2026-12-24",
-      "ticker": "TPR",
-      "verdict": "VETO",
-      "reason_cat": "REGIME",
-      "eval_price": 127.44,
-      "current_price": 129.87,
-      "ret_pct": 1.91,
-      "effect": "POSITIVE",
-      "attribution": "✅ 否決合理 (否決後僅 +1.91%)：未見明顯錯失成本（原因:REGIME）"
-    },
     {
       "date": "2026-12-25",
       "ticker": "FIGS",
@@ -217,8 +129,8 @@
       "eval_price": 55.27,
       "current_price": 55.64,
       "ret_pct": 0.67,
-      "effect": "POSITIVE",
-      "attribution": "✅ 否決合理 (否決後僅 +0.67%)：未見明顯錯失成本（原因:ORDERBOOK）"
+      "effect": "NEUTRAL",
+      "attribution": "😐 普通橫行／未見大雷 (否決後 +0.67%)：非大跌股，僅省機會成本（原因:ORDERBOOK）"
     },
     {
       "date": "2026-12-25",
@@ -230,6 +142,17 @@
       "ret_pct": -1.24,
       "effect": "NEUTRAL",
       "attribution": "⚪ 持平整固 (-1.24%)：剛建倉於成本區窄幅蓄勢"
+    },
+    {
+      "date": "2026-12-26",
+      "ticker": "FIGS",
+      "verdict": "VETO",
+      "reason_cat": "CLEAN",
+      "eval_price": 23.05,
+      "current_price": 22.67,
+      "ret_pct": -1.65,
+      "effect": "NEUTRAL",
+      "attribution": "😐 普通橫行／未見大雷 (否決後 -1.65%)：非大跌股，僅省機會成本（原因:CLEAN）"
     }
   ],
   "holding_reviews": [

@@ -487,8 +487,30 @@ def format_telegram_mobile_html(raw_text: str) -> str:
     return result
 
 
+_REASON_CAT_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("OFFERING", ("OFFERING", "配股", "增發", "稀釋", "增发")),
+    ("EARNINGS", ("EARNING", "財報", "業績", "财报", "业绩")),
+    ("REGIME", ("REGIME", "紅燈", "紅灯", "50MA", "大市", "黃燈", "偏弱")),
+    ("ORDERBOOK", ("ORDERBOOK", "盤口", "賣壓", "卖压", "阻力")),
+    ("LOT_LIMIT", ("LOT", "1手", "一手", "現金緩衝", "10%緩衝", "10%")),
+    ("SECTOR_CAP", ("SECTOR", "板塊", "22%", "重疊")),
+    ("CLEAN", ("CLEAN", "NEWS_CLEAR", "乾淨", "無黑點")),
+)
+
+
+def _normalize_reason_cat(raw_cat: Any, reason_text: str = "") -> str:
+    explicit = str(raw_cat or "").strip().upper()
+    if explicit and explicit not in ("NONE", "NULL", "N/A"):
+        return scrub_secrets(explicit)[:24]
+    blob = str(reason_text or "").upper()
+    for cat, keywords in _REASON_CAT_RULES:
+        if any(kw.upper() in blob for kw in keywords):
+            return cat
+    return "OTHER"
+
+
 def extract_and_strip_antigravity_decisions(raw_text: str) -> tuple[str, list[dict[str, Any]]]:
-    """解析回覆尾端 [ANTIGRAVITY_DECISIONS] JSON 區塊供 5 日 PK 成績表歸檔，並由手機正文乾淨移除"""
+    """解析回覆尾端 [ANTIGRAVITY_DECISIONS] JSON 區塊供雙 AI 分期實戰 PK 成績表歸檔，並由手機正文乾淨移除"""
     txt = str(raw_text or "")
     m = DECISIONS_BLOCK_RE.search(txt)
     if not m:
@@ -525,12 +547,24 @@ def extract_and_strip_antigravity_decisions(raw_text: str) -> tuple[str, list[di
                     px = float(it["price"])
                 except (TypeError, ValueError):
                     px = None
+            reason_clean = scrub_secrets(str(it.get("reason") or ""))[:120]
+            reason_cat = _normalize_reason_cat(it.get("reason_cat"), reason_clean)
+            horizon_days = None
+            if it.get("horizon_days") not in (None, ""):
+                try:
+                    hd = int(it["horizon_days"])
+                    if 3 <= hd <= 90:
+                        horizon_days = hd
+                except (TypeError, ValueError):
+                    horizon_days = None
             parsed_list.append(
                 {
                     "ticker": ticker,
                     "verdict": verdict,
                     "price": px,
-                    "reason": scrub_secrets(str(it.get("reason") or ""))[:120],
+                    "reason": reason_clean,
+                    "reason_cat": reason_cat,
+                    "horizon_days": horizon_days,
                 }
             )
     except json.JSONDecodeError:
@@ -583,15 +617,24 @@ def append_antigravity_decisions(
             key = (date_s, tk, vd)
             if key in seen:
                 continue
+            reason_clean = scrub_secrets(str(d.get("reason") or ""))[:120]
             rec = {
                 "date": date_s,
                 "ticker": tk,
                 "verdict": vd,
-                "reason": scrub_secrets(str(d.get("reason") or ""))[:120],
+                "reason": reason_clean,
+                "reason_cat": _normalize_reason_cat(d.get("reason_cat"), reason_clean),
                 "price": d.get("price"),
                 "event": str(event_type or "")[:60],
                 "source": "ANTIGRAVITY_GEMINI",
             }
+            if d.get("horizon_days") not in (None, ""):
+                try:
+                    hd = int(d["horizon_days"])
+                    if 3 <= hd <= 90:
+                        rec["horizon_days"] = hd
+                except (TypeError, ValueError):
+                    pass
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             seen.add(key)
             added += 1
@@ -617,7 +660,7 @@ def format_antigravity_telegram_message(
         f"{MOBILE_DIVIDER}\n\n"
         f"{formatted_body}\n\n"
         f"{MOBILE_DIVIDER}\n"
-        f"🏷️ 來源：Antigravity（Gemini＋富途雲端 MCP）｜已自動寫入 5 日 PK 成績表"
+        f"🏷️ 來源：Antigravity（Gemini＋富途雲端 MCP）｜已自動寫入雙 AI 分期實戰 PK 成績表"
     )
 
 
@@ -644,9 +687,9 @@ def build_cloud_advisor_prompt(
         "5) 【港股難達 +15% 中長目標 ➔ 數據佐證「港轉美」建議（必守雙條件）】：審視 `ai_digest.txt` 第 5 區之 `[🔄港轉美候選:...]` 與 `[✅港股空間達標:...]`。只有當 **① 某港股非 ETF 標記 `[🔄港轉美候選]`（空間 `<10%` 且跑輸盈富／縮量／極窄貼頂）且 ② 美股 `SPY` 處 `🟢 偏強` 並有排雷通過嘅 `🎯即食領頭羊` 等緊資金（或現金 `<10%`）** 時，主動列出數據依據（實證 21 日達 `+15%` 僅 `4%–11%`、轉倉成本約 `0.24%–0.54%` vs 美股 `V2` 均 `+2.44%/13.1日`），果斷勸用戶考慮放低該港股轉移去美股！嚴禁僅因港股大市 `02800.HK < 50MA` 恐慌叫沽，亦嚴禁建議沽出 `[✅港股空間達標]` 強股（21 日達標率約 `21.3%`）。",
         "6) 【港股 1 手硬門檻與 10% 現金緩衝硬閘（必守・防超半注與跌穿現金線）】：審視富途快照之 `hk_candidate_lot_constraints`（已依港交所真實每手股數計出脫敏比率）。凡買入最細 1 手已出現 ① 港股處 `🟡 黃燈半注期` 且 `exceeds_half_risk_05=true`（1 手按 -8% 止蝕已超 0.5% 半注風險上限），或 ② `breaches_cash_buffer_10=true`（買完 1 手後可提取現金將跌穿 10% 緩衝），除非扣除雙邊 0.38% 港股稅費後明顯值得沽弱股換馬，否則**必須直接判 `❌ 建議唔買` 並寫明確實 1 手佔比%／風險%／買後剩餘現金%**，嚴禁忽略一手入場費硬出 BUY 卡！",
         "7) `active_orders` 欄位僅包含真正有效之未成交掛單（已自動過濾 `FILLED_ALL` 已成交與撤單）；若見到 `STOP`（觸價市價）單，只需簡短中性說明「與其他 `STOP_LIMIT` 觸價限價單不同：保證成交但防唔到裂口滑價」，切勿誇大警報。",
-        "8) 本次為獨立盲測評審，若訊號涉及評估候選買賣標的，請於回覆最尾另加一段機器可讀 JSON 標籤（無新候選標的則填 `[]`；BUY 建議請附 `weight_pct` 數值供本機自動換算精準股數）：",
+        "8) 本次為獨立盲測評審，若訊號涉及評估候選買賣標的，請於回覆最尾另加一段機器可讀 JSON 標籤（無新候選標的則填 `[]`；`reason_cat` 必填：`CLEAN|REGIME|OFFERING|EARNINGS|ORDERBOOK|LOT_LIMIT|SECTOR_CAP|OTHER`；`horizon_days` 填預計交易日期限：美首2H=`5`、美日線=`21`、港日線=`35`；BUY 建議另附 `weight_pct` 數值供本機自動換算精準股數）：",
         "[ANTIGRAVITY_DECISIONS]",
-        '[{"ticker":"FIGS","verdict":"BUY","price":22.16,"weight_pct":5.0,"reason":"NEWS_CLEAR"}]',
+        '[{"ticker":"FIGS","verdict":"BUY","price":22.16,"weight_pct":5.0,"reason_cat":"CLEAN","horizon_days":21,"reason":"NEWS_CLEAR"}]',
         "[/ANTIGRAVITY_DECISIONS]",
         "",
         f"--- 用戶指令 ---\n{str(user_prompt or '').strip()}",

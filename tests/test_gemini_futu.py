@@ -328,7 +328,9 @@ class TestGeminiAdvisor(unittest.TestCase):
         self.assertEqual(cleaned, "候選結論如下。")
         self.assertEqual(len(decs), 2)
         self.assertEqual(decs[0]["ticker"], "FIGS")
+        self.assertEqual(decs[0]["reason_cat"], "CLEAN")
         self.assertEqual(decs[1]["verdict"], "VETO")
+        self.assertEqual(decs[1]["reason_cat"], "EARNINGS")
 
         with tempfile.TemporaryDirectory() as tmp:
             hist_p = os.path.join(tmp, "gemini_decisions_history.jsonl")
@@ -339,13 +341,15 @@ class TestGeminiAdvisor(unittest.TestCase):
             loaded = ga.load_antigravity_decisions_history(hist_p)
             self.assertEqual(len(loaded), 2)
             self.assertEqual(loaded[0]["source"], "ANTIGRAVITY_GEMINI")
+            self.assertEqual(loaded[0]["reason_cat"], "CLEAN")
+            self.assertEqual(loaded[1]["reason_cat"], "EARNINGS")
 
     def test_format_antigravity_telegram_message_branding(self):
         msg = ga.format_antigravity_telegram_message("美股開市", "測試內文", model_name="gemini-4-hydrogen", created_hk="2026-12-21 15:00 HKT")
         self.assertIn("🟣🟣🟣 <b>【Antigravity AI 顧問｜gemini-4-hydrogen】</b>", msg)
         self.assertIn("非 Grok App 回覆", msg)
         self.assertIn("測試內文", msg)
-        self.assertIn("已自動寫入 5 日 PK 成績表", msg)
+        self.assertIn("已自動寫入雙 AI 分期實戰 PK 成績表", msg)
         self.assertIn(ga.MOBILE_DIVIDER, msg)
         self.assertNotIn("━━━━━━━━━━━━━━━━━━━━", msg)
 

@@ -1,9 +1,21 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-24 15:33 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-26 10:16 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-24 15:33 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-26 10:16 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地「方案 1：雙 AI 分期實戰 PK 成績表重構」（誠實三分類真避大雷 ＋ 嚴格交易日分期驗收 ＋ 同場公平 PK 窗口 ＋ 同步更新公開網站 `index.html`／`guide.html`／`excellence_status.json`／`daily_review.json`，`radar_excellence.py`、`gemini_advisor.py`、`daily_review.py`、`guide.html`）**：
+    - **根治 3 大舊版誤導盲點**：① 取消將「5 日收市 `<= +2%` 橫行悶股」灌水當作「真避雷」，改用實盤止蝕思維誠實三分類：**`🛡️ 真避大雷`（收市 `<= -5.0%` 或期內盤中最低 `<= -7.0%`）**、**`😐 普通悶股`（`-5.0% < 收市 < +5.0%` 且未跌穿 `-7.0%`）**、**`😭 錯殺牛股`（非大跌且收市 `>= +5.0%`）**；② 修復舊版用「日曆日 `age_days >= 5`」撞聖誕假期提早結算 Bug，全面改用**嚴格交易日**並按策略預計期限分期驗收（**美首 2H `5d`｜美日線 `21d`｜港日線 `35d`**，未到期絕不提早定案，並保留進行中 `BUY` 浮盈進度）；③ 新增 **⚖️ 同場公平 PK（自重疊起跑日 `2026-12-21` 起）** 並拆解「個股新聞／盤口排雷」vs「大市紅燈防守 (`REGIME`)」。
+    - **修復 Antigravity `reason_cat` 缺失**：`gemini_advisor.py` `extract_and_strip_antigravity_decisions()`／`append_antigravity_decisions()` 新增自動推斷與持久化 `reason_cat`（`CLEAN|REGIME|OFFERING|EARNINGS|ORDERBOOK|LOT_LIMIT|SECTOR_CAP|OTHER`）及 `horizon_days`；`build_cloud_advisor_prompt()` 第 8 條同步升級。
+    - **實盤重算真相（`2026-12-26 10:15 HKT`）**：
+      - 同場公平窗口（`2026-12-21` 起，`>=1` 交易日暫計）：Grok `BUY 3`（待後續收市）｜`VETO 11`（`🛡️2 · 😐8 · 😭1`）；Antigravity `BUY 3`（均 `+1.19%`）｜`VETO 8`（`🛡️1 · 😐6 · 😭1`）。
+      - 全期明細：Grok `103` 筆（滿 5 交易日 `BUY 5/8` 勝率 `60.0%` / `+7.60%` / PF `8.89`；`VETO 48/86` 為 **`🛡️10 (20.8%) · 😐22 (45.8%) · 😭16 (33.3%)`**，拆解為個股排雷 `8` 筆 `🛡️1·😐2·😭5` vs 大市紅燈 `40` 筆 `🛡️9·😐20·😭11`；終審到期 `15` 筆）；Antigravity `43` 筆（滿 5 交易日 `0` 筆未到期，進行中 `BUY 3` 筆均 `+1.19%`）。
+    - **公開網頁同步消除誤導**：已同步對齊 `daily_review.py` `#review-panel` 否決歸因門檻（`<= -5%` 真避大雷／`-5%~+5%` 未見大雷／`>= +5%` 疑似錯殺）及 `guide.html` 第 2／4 節文案，並重繪 `excellence_status.json`、`excellence_report.md`、`daily_review.json`、`daily_review.md` 與 `index.html`，同步推送 GitHub Pages。
+  - **完成 YouTube《我要做富翁／施追擊》(2026-12-25, `ex6c_DEjW2g`)「美港加 6 隻路霸型收息股」完整字幕核實、香港扣稅實收息率核算與 2 年零未來函數波段回測，用戶拍板選項 A 嚴守波段主系統紀律（純研究零改動程式碼、觀察池及 `GROK_SYSTEM_PROMPT.md`）**：
+    - **研究對象與口徑**：涵蓋 `VZ`、`O`、`0941.HK`、`0995.HK`、`ENB`、`FTS`（另對照 `SCHD` vs 系統現行免稅閒錢工具 `SGOV`），按 `yue-HK` 完整字幕與截至 `2026-12-24` 之 `yfinance` 數據核實（T+1 開市進場、雙邊扣費美股 `0.10%`／港股 `0.38%`）。
+    - **香港投資者扣股息稅實收真相**：美股 `30%` 預扣稅令 `VZ`（表面 `5.49% -> 實收 3.84%`）與 `O`（`5.43% -> 3.80%`、5 年連淨息僅 `+1.5%` / DD `-35.6%`）幾乎與免稅零波動 `SGOV`（`3.66%` / 2Y `+8.2%` / 5Y `+21.5%` / DD `0.0%`）打平；NYSE 雙重上市加拿大股 `ENB`（`5.67% -> 4.25%` @25% 預設稅／`4.82%` @15% 協定稅）、`FTS`（`3.13% -> 2.35%`／`2.66%`）；港股代扣 `10%` 稅之 `0941.HK`（`6.84% -> 6.16%`）與 `0995.HK`（`5.13% -> 4.62%`、5 年淨 `+224.8%`，惟 20 日均成交額僅 `HK$14.3M` 且有高速公路收費權到期風險）。
+    - **2 年零未來函數 `Stock-Radar` 波段回測（全數不達標／OOS 轉負）**：美股 `V2_21d_1B`——`VZ`（`N=1` PF `0.00` / `-1.40%`，標普池已覆蓋）、`O`（`N=3` PF `0.57` / `-3.0%`，標普池已覆蓋）、`ENB`（`N=10` PF `0.59` / `-13.1%` / OOS `-5.1%`）、`FTS`（`N=7` PF `1.26` / `+1.8%` / OOS `N=0` / `ATR14 1.19%`）、`SCHD`（`N=6` PF `2.08` / `+7.8%` / OOS `N=3` PF `0.71` / `-1.4%`，2026 YTD 淨 `+28.9%` vs `SPY` `+8.6%`）；港股四關——`0941.HK`（`TP+15%/35d`: `N=8` PF `0.46` / `-15.8%` / OOS `-7.6%`；`TP+24%/50d`: `N=7` PF `0.89` / `-3.1%` / OOS `-6.4%`，恒指池已覆蓋）、`0995.HK`（`TP+15%/35d`: `N=9` PF `2.63` / `+44.0%` / OOS `N=1` PF `0.00` / `-8.3%`；`TP+24%/50d`: `N=7` PF `1.26` / `+4.1%` / OOS `-8.3%`）。
+    - **拍板結論（選項 A）**：維持 `daily_scanner.py` 觀察池、核心參數與 `GROK_SYSTEM_PROMPT.md` 零改動，不混入低波收息股以防稀釋選股格位及浪費排雷名額；美股閒置美元續泊免稅 `SGOV`，並再次印證大市 `50MA` 燈號＋板塊 `>22%` 減半防禦設計之有效性。
   - **向 Grok 偷師完成 Antigravity（Gemini）港股 1 手硬門檻 ＋ 10% 現金緩衝三大升級（100% 維持零真銀外洩私隱紅線，`futu_mcp_client.py`、`gemini_advisor.py`、`tests/test_gemini_futu.py`）**：
     - **真實每手股數查詢**：`futu_mcp_client.py` 新增 `fetch_hk_lot_sizes_from_mcp()`（透過富途雲端 MCP `quote_stock_basicinfo` 單批取得港交所真實 `lot_size`，如 `1138.HK` = `2,000` 股，徹底取代會漏字當 `100` 股嘅靜態字典回退）。
     - **脫敏 1 手門檻比率直餵雲端**：新增 `build_sanitized_hk_lot_constraints()` 與 `gemini_advisor.extract_hk_candidates_from_text()`，本機送出 Gist 前為每隻港股候選計妥純百分比（`min_1lot_weight_pct`、`min_1lot_risk_pct_at_8sl`、`post_1lot_cash_pct`、`exceeds_half_risk_05`、`breaches_cash_buffer_10`），零總資產／零真銀外洩；`build_cloud_advisor_prompt()` 同步升級至 `v3.11` 並新增第 6 條硬閘，禁止雲端對 1 手即超半注風險或買完跌穿 10% 現金緩衝之港股誤發 BUY 卡。

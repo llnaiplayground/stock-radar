@@ -71,17 +71,22 @@ class TestDailyReview(unittest.TestCase):
             {"date": "2026-12-10", "ticker": "GMAB", "verdict": "BUY", "reason_cat": "CLEAN", "price": 55.0},
             {"date": "2026-12-11", "ticker": "6862.HK", "verdict": "VETO", "reason_cat": "REGIME", "price": 9.93},
             {"date": "2026-12-10", "ticker": "MWH", "verdict": "VETO", "reason_cat": "OFFERING", "price": 28.40},
+            {"date": "2026-12-12", "ticker": "FLAT", "verdict": "VETO", "reason_cat": "REGIME", "price": 100.0},
         ]
         trades = [
             {"ticker": "GMAB", "name": "Genmab", "source": "AI", "status": "OPEN", "entry_price": 52.0},
             {"ticker": "6862.HK", "name": "海底撈", "source": "PERSONAL", "status": "OPEN", "entry_price": 9.92},
         ]
-        price_map = {"GMAB": 57.5, "6862.HK": 10.45, "MWH": 26.10}
+        price_map = {"GMAB": 57.5, "6862.HK": 10.45, "MWH": 26.10, "FLAT": 98.8}
         out = dr.evaluate_daily_decisions_and_holdings(decisions, trades, price_map)
         by_tk = {d["ticker"]: d for d in out["decision_reviews"]}
         self.assertEqual(by_tk["GMAB"]["effect"], "POSITIVE")
         self.assertEqual(by_tk["6862.HK"]["effect"], "ADVERSE")
         self.assertEqual(by_tk["MWH"]["effect"], "POSITIVE")
+        self.assertIn("真避大雷", by_tk["MWH"]["attribution"])
+        self.assertEqual(by_tk["FLAT"]["effect"], "NEUTRAL")
+        self.assertIn("未見大雷", by_tk["FLAT"]["attribution"])
+        self.assertNotIn("正面避雷", by_tk["FLAT"]["attribution"])
 
         hyp = dr.synthesize_alpha_hypothesis([], out["decision_reviews"], {"GATE_3_GROK_VETO": 2})
         self.assertIn("6862.HK", hyp)

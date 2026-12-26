@@ -355,16 +355,16 @@ def evaluate_daily_decisions_and_holdings(
             else:
                 effect = "NEUTRAL"
                 why = f"⚪ 持平整固 ({ret_pct:+.2f}%)：剛建倉於成本區窄幅蓄勢"
-        else:  # VETO
-            if ret_pct <= -1.0:
+        else:  # VETO（誠實三分類：僅實質大跌 <= -5% 才計真避大雷，不將橫行悶股充作避雷）
+            if ret_pct <= -5.0:
                 effect = "POSITIVE"
-                why = f"✅ 正面避雷 (否決後跌 {ret_pct:+.2f}%)：Grok 因 {rc} 否決正確，成功避開回吐"
-            elif ret_pct >= 3.5:
+                why = f"🛡️ 真避大雷 (否決後大跌 {ret_pct:+.2f}%)：因 {rc} 否決，成功減少買入大跌股"
+            elif ret_pct >= 5.0:
                 effect = "ADVERSE"
-                why = f"⚠️ 反面錯殺 (否決後升 {ret_pct:+.2f}%)：雖因 {rc} 否決，但個股獲資金逆市推升（檢討 {rc} 是否過緊）"
+                why = f"😭 疑似錯殺 (否決後升 {ret_pct:+.2f}%)：雖因 {rc} 否決，但個股強勢走高（檢討 {rc} 是否過緊）"
             else:
-                effect = "POSITIVE"
-                why = f"✅ 否決合理 (否決後僅 {ret_pct:+.2f}%)：未見明顯錯失成本（原因:{rc}）"
+                effect = "NEUTRAL"
+                why = f"😐 普通橫行／未見大雷 (否決後 {ret_pct:+.2f}%)：非大跌股，僅省機會成本（原因:{rc}）"
 
         decision_reviews.append({
             "date": str(rec.get("date") or str(rec.get("ts") or "")[:10]),
