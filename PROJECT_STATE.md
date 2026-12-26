@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-26 10:16 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-26 11:20 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-26 10:16 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-26 11:20 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成乾淨 v2 SEC Form 4 零未來函數重測（含 `V2 21d+1B` 實盤出場疊加）＋ 修復兩項週報點名細 Bug（`trade_ledger.py`、`daily_review.py`、`backtest/sec_form4_insider_backtest.py`；實盤 `+12.0` 權重暫維持不變待用戶拍板）**：
+    - **SEC Form 4 v2 重測結果**：升級 `BACKTEST_CACHE_SCHEMA_VERSION = 2` 並強制剔除欠缺 `issuer_cik` 之 `668` 份舊快取 XML 逐份重驗（新增離線不覆寫快取保護），當場再捉出 **`3` 份誤歸因申報（`SRFM` ×2 誤歸 `PLTR`、`DVA` ×1）**。乾淨增持事件桶（`>= $25k, 60d`）由 `15` 筆縮至 **`13` 筆（9 隻股）**，`PF_21d` 由 **`3.40`（`+4.86%`）跌至 `2.72`（`+3.10%`）**、`PF_63d` 由 **`4.96` 跌至 `3.39`**。
+    - **實盤組合對比（`V2 2.5×ATR + 1B + 21d 硬到期`）**：`Top_5` 純基準 `1_baseline`（2Y **`+107.59%` / PF `1.89` / 均 `+3.61%`**）全面跑贏現行 `+12.0` 加權（2Y **`+97.48%` / PF `1.83` / 均 `+3.35%`**，少賺 `-10.11%`，6M OOS 相同 `-1.04%`）；固定 `1M_21d Top_5` 亦由 `+307.91%` 跌至 `+267.72%`（`-40.19%`），僅 `Top_10 V2` 微差 `+1.01%`（`+44.68%` vs `+43.67%`）。另再次證實「剔除 `>= $10M` 高層賣股」重傷回報（`Top_5 V2` 跌至 `+31.62%`）。結果檔已存至 `backtest/results/us_sec_form4_*_v2_20261226.csv`。
+    - **週報細 Bug 修復**：`trade_ledger.py` 偏闊／過緊止蝕清單改按幅度排序並展示最多 `6` 隻（`MRNA -14.0%` 不再被截斷漏名）；`daily_review.py` 自動將第三節 `grok_missed_catalysts` 與第二節權威 `missed_movers` `gate_label` 強制對齊，杜絕歸因口徑矛盾。
   - **正式落地「方案 1：雙 AI 分期實戰 PK 成績表重構」（誠實三分類真避大雷 ＋ 嚴格交易日分期驗收 ＋ 同場公平 PK 窗口 ＋ 同步更新公開網站 `index.html`／`guide.html`／`excellence_status.json`／`daily_review.json`，`radar_excellence.py`、`gemini_advisor.py`、`daily_review.py`、`guide.html`）**：
     - **根治 3 大舊版誤導盲點**：① 取消將「5 日收市 `<= +2%` 橫行悶股」灌水當作「真避雷」，改用實盤止蝕思維誠實三分類：**`🛡️ 真避大雷`（收市 `<= -5.0%` 或期內盤中最低 `<= -7.0%`）**、**`😐 普通悶股`（`-5.0% < 收市 < +5.0%` 且未跌穿 `-7.0%`）**、**`😭 錯殺牛股`（非大跌且收市 `>= +5.0%`）**；② 修復舊版用「日曆日 `age_days >= 5`」撞聖誕假期提早結算 Bug，全面改用**嚴格交易日**並按策略預計期限分期驗收（**美首 2H `5d`｜美日線 `21d`｜港日線 `35d`**，未到期絕不提早定案，並保留進行中 `BUY` 浮盈進度）；③ 新增 **⚖️ 同場公平 PK（自重疊起跑日 `2026-12-21` 起）** 並拆解「個股新聞／盤口排雷」vs「大市紅燈防守 (`REGIME`)」。
     - **修復 Antigravity `reason_cat` 缺失**：`gemini_advisor.py` `extract_and_strip_antigravity_decisions()`／`append_antigravity_decisions()` 新增自動推斷與持久化 `reason_cat`（`CLEAN|REGIME|OFFERING|EARNINGS|ORDERBOOK|LOT_LIMIT|SECTOR_CAP|OTHER`）及 `horizon_days`；`build_cloud_advisor_prompt()` 第 8 條同步升級。

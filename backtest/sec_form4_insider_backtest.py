@@ -38,8 +38,10 @@ from radar_signals.trend_rs_vcp import evaluate_trend_rs_vcp  # noqa: E402
 
 CACHE_DIR = ROOT / "backtest" / "data_cache"
 SEC_CACHE_PATH = CACHE_DIR / "sec_form4_cache.json"
-RESULTS_CSV_PATH = ROOT / "backtest" / "results" / "us_sec_form4_vcp_20261210.csv"
-BUCKETS_CSV_PATH = ROOT / "backtest" / "results" / "us_sec_form4_event_buckets_20261210.csv"
+BACKTEST_CACHE_SCHEMA_VERSION = 2
+RESULTS_CSV_PATH = ROOT / "backtest" / "results" / "us_sec_form4_v2_clean_20261226.csv"
+BUCKETS_CSV_PATH = ROOT / "backtest" / "results" / "us_sec_form4_event_buckets_v2_20261226.csv"
+V2_OVERLAY_CSV_PATH = ROOT / "backtest" / "results" / "us_sec_form4_v2_exit_overlay_20261226.csv"
 
 
 def _sec_headers() -> dict[str, str]:
@@ -205,12 +207,32 @@ def fetch_sec_form4_history_for_windows(
     """
     針對曾進入美股動能候選池的 (ticker, [start_date, end_date]) 拉取並快取 SEC Form 4 XML 解析結果。
     """
-    saved: dict = {"cik_map": {}, "filings_by_ticker": {}, "parsed_acc": {}}
+    saved: dict = {"schema_version": BACKTEST_CACHE_SCHEMA_VERSION, "cik_map": {}, "filings_by_ticker": {}, "parsed_acc": {}}
     if cache_path.exists():
         try:
-            saved.update(json.loads(cache_path.read_text(encoding="utf-8")))
+            loaded = json.loads(cache_path.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                saved.update(loaded)
         except Exception:
             pass
+
+    loaded_schema = int(saved.get("schema_version") or 1)
+    old_parsed = dict(saved.get("parsed_acc") or {})
+    evicted_n = 0
+    kept_parsed: dict[str, dict] = {}
+    for acc, entry in old_parsed.items():
+        if not isinstance(entry, dict):
+            continue
+        has_cik = "issuer_cik" in entry
+        buy_v = float(entry.get("buy_usd") or 0.0)
+        sell_v = float(entry.get("sell_usd") or 0.0)
+        if (not has_cik) and (buy_v > 0.0 or sell_v >= 1_000_000.0):
+            evicted_n += 1
+            continue
+        kept_parsed[acc] = entry
+    saved["parsed_acc"] = kept_parsed
+    if evicted_n:
+        print(f"[SEC-v2] Cache schema {loaded_schema} -> {BACKTEST_CACHE_SCHEMA_VERSION}: evicted {evicted_n} pre-v2 buy/large-sell entries lacking issuer_cik for strict re-verification.", flush=True)
 
     limiter = _RateLimiter(max_per_sec=7.5)
     hdrs = _sec_headers()
@@ -308,22 +330,34 @@ def fetch_sec_form4_history_for_windows(
                 if done_n % 100 == 0:
                     print(f"[SEC] Parsed {done_n}/{len(xml_jobs)} Form 4 XMLs...", flush=True)
 
+    saved["schema_version"] = BACKTEST_CACHE_SCHEMA_VERSION
     saved["parsed_acc"] = parsed_acc
+    mismatched_accs: list[str] = []
+    for acc_k, entry_v in parsed_acc.items():
+        if isinstance(entry_v, dict) and entry_v.get("issuer_mismatch"):
+            mismatched_accs.append(f"{acc_k}(issuer={entry_v.get('issuer_symbol') or entry_v.get('issuer_cik')})")
+    if mismatched_accs:
+        print(f"[SEC-v2] Caught & zeroed {len(mismatched_accs)} issuer_mismatch filings: {mismatched_accs[:15]}", flush=True)
     result_by_tk: dict[str, list[dict]] = {}
     for tk, rows in raw_index_by_tk.items():
         tk_list = []
         for r in rows:
             if r["acc"] in parsed_acc:
                 item = dict(parsed_acc[r["acc"]])
+                if item.get("issuer_mismatch"):
+                    continue
                 item["filingDate"] = r["filingDate"]
                 tk_list.append(item)
         result_by_tk[tk] = tk_list
 
-    try:
-        cache_path.parent.mkdir(parents=True, exist_ok=True)
-        cache_path.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
-    except Exception as exc:
-        print(f"[WARN] 儲存 SEC Form 4 快取失敗：{exc}")
+    if any(raw_index_by_tk.values()):
+        try:
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            cache_path.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+        except Exception as exc:
+            print(f"[WARN] 儲存 SEC Form 4 快取失敗：{exc}")
+    else:
+        print("[WARN] 未取得任何 SEC EDGAR 提交索引（可能離線/受阻），略過覆寫快取。", flush=True)
 
     return result_by_tk
 
@@ -342,8 +376,63 @@ def _compute_trade_level_pf_and_winrate(trade_returns: list[float]) -> tuple[flo
     return round(win_rate, 2), round(pf, 2), round(avg_ret, 2)
 
 
-def run_sec_form4_backtest(years: int = 2, top_pool_size: int = 25) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """在本地 505 隻美股日線快取上執行 2 年無前瞻 SEC Form 4 × RS63+VCP 對比回測"""
+def _simulate_v2_21d_1b_trade(
+    close_s: pd.Series,
+    high_s: pd.Series,
+    low_s: pd.Series,
+    atr14_pct_s: pd.Series,
+    sig_idx: int,
+    entry_idx: int,
+    master: pd.DatetimeIndex,
+    max_hold_days: int = 21,
+    fee_two_way: float = 0.0005,
+) -> float | None:
+    """模擬現行實盤出場引擎 V2：2.5×ATR 動態止蝕(5%~12%) + 1B 階梯鎖利(+10%->SL+5%/TP+24%; +18%->SL+8%/TP+38%) + 21 交易日硬到期"""
+    p_entry = close_s.at[master[entry_idx]]
+    if pd.isna(p_entry) or float(p_entry) <= 0:
+        return None
+    p0 = float(p_entry)
+    atr_v = atr14_pct_s.at[master[sig_idx]] if master[sig_idx] in atr14_pct_s.index else np.nan
+    atr_pct = float(atr_v) if (pd.notna(atr_v) and np.isfinite(atr_v) and float(atr_v) > 0) else 3.2
+    sl_pct = min(max(2.5 * atr_pct, 5.0), 12.0) / 100.0
+    tp_pct = 2.14 * sl_pct
+
+    stop_px = p0 * (1.0 - sl_pct)
+    tp_px = p0 * (1.0 + tp_pct)
+    step_stage = 0
+    end_idx = min(entry_idx + max_hold_days, len(master) - 1)
+    if end_idx <= entry_idx:
+        return None
+
+    for di in range(entry_idx + 1, end_idx + 1):
+        ts = master[di]
+        lo = low_s.at[ts]
+        hi = high_s.at[ts]
+        cl = close_s.at[ts]
+        if pd.isna(lo) or pd.isna(hi) or pd.isna(cl):
+            continue
+        lo_f, hi_f, cl_f = float(lo), float(hi), float(cl)
+        if lo_f <= stop_px:
+            return (stop_px / p0 - 1.0) - fee_two_way
+        if hi_f >= tp_px:
+            return (tp_px / p0 - 1.0) - fee_two_way
+        if step_stage < 2 and hi_f >= p0 * 1.18:
+            step_stage = 2
+            stop_px = max(stop_px, p0 * 1.08)
+            tp_px = max(tp_px, p0 * 1.38)
+        elif step_stage < 1 and hi_f >= p0 * 1.10:
+            step_stage = 1
+            stop_px = max(stop_px, p0 * 1.05)
+            tp_px = max(tp_px, p0 * 1.24)
+
+    p_end = close_s.at[master[end_idx]]
+    if pd.isna(p_end) or float(p_end) <= 0:
+        return None
+    return (float(p_end) / p0 - 1.0) - fee_two_way
+
+
+def run_sec_form4_backtest(years: int = 2, top_pool_size: int = 25) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """在本地 505 隻美股日線快取上執行 2 年無前瞻 SEC Form 4 v2 × RS63+VCP 對比回測（含 V2 21d+1B 實盤出場疊加）"""
     universe, meta = sb.load_universe("US")
     us_cache_dir = CACHE_DIR / "US"
     fee_two_way = 0.0005  # 美股雙邊成本 0.05%
@@ -359,6 +448,14 @@ def run_sec_form4_backtest(years: int = 2, top_pool_size: int = 25) -> tuple[pd.
         try:
             clean = sb.clean_ohlcv(raw)
             clean["dollar_adv20"] = (clean["Close"] * clean["Volume"]).rolling(20, min_periods=20).mean()
+            prev_c = clean["Close"].shift(1)
+            tr = pd.concat([
+                clean["High"] - clean["Low"],
+                (clean["High"] - prev_c).abs(),
+                (clean["Low"] - prev_c).abs(),
+            ], axis=1).max(axis=1)
+            atr14 = tr.rolling(14, min_periods=14).mean()
+            clean["ATR14_PCT"] = (atr14 / clean["Close"].replace(0.0, np.nan)) * 100.0
             ind_frames[item.ticker] = clean
         except Exception:
             continue
@@ -368,6 +465,9 @@ def run_sec_form4_backtest(years: int = 2, top_pool_size: int = 25) -> tuple[pd.
     master = pd.DatetimeIndex(spy_clean.index).sort_values().unique()
     bench_close = spy_clean["Close"].reindex(master).ffill(limit=2)
     close_panel = pd.DataFrame({t: ind_frames[t]["Close"] for t in ind_frames}).reindex(master)
+    high_panel = pd.DataFrame({t: ind_frames[t]["High"] for t in ind_frames}).reindex(master)
+    low_panel = pd.DataFrame({t: ind_frames[t]["Low"] for t in ind_frames}).reindex(master)
+    atr_panel = pd.DataFrame({t: ind_frames[t]["ATR14_PCT"] for t in ind_frames}).reindex(master)
 
     window_start = master[-1] - pd.DateOffset(years=years)
     first_entry = min(max(int(master.searchsorted(pd.Timestamp(window_start))), 1), len(master) - 1)
@@ -549,16 +649,100 @@ def run_sec_form4_backtest(years: int = 2, top_pool_size: int = 25) -> tuple[pd.
     RESULTS_CSV_PATH.parent.mkdir(parents=True, exist_ok=True)
     strat_df.to_csv(RESULTS_CSV_PATH, index=False, encoding="utf-8-sig")
     bucket_df.to_csv(BUCKETS_CSV_PATH, index=False, encoding="utf-8-sig")
-    return strat_df, bucket_df
+
+    # 列印所有存活嘅乾淨高層增持事件（buy_usd_60d >= $25k）供覆核
+    clean_buys = ev_df[ev_df["buy_usd_60d"] >= 25_000.0][["sig_date", "ticker", "buy_usd_60d", "ret_21d"]].copy()
+    print(f"\n[SEC-v2] Clean surviving insider-buy events (>= $25k, 60d): {len(clean_buys)} events across {clean_buys['ticker'].nunique() if len(clean_buys) else 0} unique tickers")
+    if len(clean_buys):
+        for _, r in clean_buys.iterrows():
+            r21_s = f"{r['ret_21d']*100:+.2f}%" if pd.notna(r["ret_21d"]) else "n/a"
+            print(f"  - {r['sig_date']} {r['ticker']:6s} buy_60d=${r['buy_usd_60d']:>12,.0f} ret_21d={r21_s}")
+
+    # V2 實盤出場引擎（21 日硬到期 + 2.5×ATR + 1B 階梯鎖利）× 全 2Y & 近 6M OOS 對比（含實盤 +12.0 權重）
+    oos_cutoff_ts = master[-1] - pd.DateOffset(months=6)
+    v2_variants = (
+        ("1_baseline", "基準：純 Trend+RS63+VCP"),
+        ("2_boost_buy_12", "實盤現行：高層增持(P>=$25k) 加 +12.0 排序分"),
+        ("2b_boost_buy_top", "置頂版：高層增持(P>=$25k) 絕對優先"),
+        ("3_veto_heavy_sell", "精準排雷：剔除近45日>=$10M大額淨拋售"),
+        ("4_combo_buy12_noheavy", "綜合版：+12.0 加權 ＋ 剔除>=$10M大額淨拋售"),
+    )
+
+    def _pick_v2(pool: list[dict], v_key: str, k_pick: int) -> list[str]:
+        items = list(pool)
+        if v_key == "1_baseline":
+            items.sort(key=lambda x: x["base_rank"], reverse=True)
+        elif v_key == "2_boost_buy_12":
+            items.sort(key=lambda x: x["base_rank"] + (12.0 if x["has_meaningful_buy"] else 0.0), reverse=True)
+        elif v_key == "2b_boost_buy_top":
+            items.sort(key=lambda x: (1 if x["has_meaningful_buy"] else 0, x["base_rank"]), reverse=True)
+        elif v_key == "3_veto_heavy_sell":
+            items = [x for x in items if not x["has_heavy_net_sell"]]
+            items.sort(key=lambda x: x["base_rank"], reverse=True)
+        elif v_key == "4_combo_buy12_noheavy":
+            items = [x for x in items if not x["has_heavy_net_sell"]]
+            items.sort(key=lambda x: x["base_rank"] + (12.0 if x["has_meaningful_buy"] else 0.0), reverse=True)
+        return [x["ticker"] for x in items[:k_pick]]
+
+    v2_rows = []
+    for k_pick in (5, 10):
+        for v_key, v_label in v2_variants:
+            eq_all = 1.0
+            peak_all = 1.0
+            dd_all = 0.0
+            rets_all: list[float] = []
+            rets_oos: list[float] = []
+            for idx in sig_indices:
+                ts = master[idx]
+                entry_i = min(idx + 1, len(master) - 1)
+                picked = _pick_v2(pool_by_idx[idx], v_key, k_pick)
+                p_rets = []
+                for tk in picked:
+                    r = _simulate_v2_21d_1b_trade(
+                        close_panel[tk], high_panel[tk], low_panel[tk], atr_panel[tk],
+                        idx, entry_i, master, max_hold_days=21, fee_two_way=fee_two_way,
+                    )
+                    if r is not None:
+                        p_rets.append(r)
+                        rets_all.append(r)
+                        if ts >= oos_cutoff_ts:
+                            rets_oos.append(r)
+                port_r = float(np.mean(p_rets)) if p_rets else 0.0
+                eq_all *= (1.0 + port_r)
+                peak_all = max(peak_all, eq_all)
+                dd_all = min(dd_all, (eq_all / peak_all) - 1.0)
+            wr_a, pf_a, avg_a = _compute_trade_level_pf_and_winrate(rets_all)
+            wr_o, pf_o, avg_o = _compute_trade_level_pf_and_winrate(rets_oos)
+            v2_rows.append({
+                "Top_K": f"Top_{k_pick}",
+                "Variant": v_key,
+                "Label": v_label,
+                "Trades_2Y": len(rets_all),
+                "WR_2Y_Pct": wr_a,
+                "PF_2Y": pf_a,
+                "Avg_2Y_Pct": avg_a,
+                "Cum_2Y_Pct": round((eq_all - 1.0) * 100.0, 2),
+                "MaxDD_2Y_Pct": round(dd_all * 100.0, 2),
+                "OOS6M_N": len(rets_oos),
+                "OOS6M_WR_Pct": wr_o,
+                "OOS6M_PF": pf_o,
+                "OOS6M_Avg_Pct": avg_o,
+            })
+
+    v2_df = pd.DataFrame(v2_rows)
+    v2_df.to_csv(V2_OVERLAY_CSV_PATH, index=False, encoding="utf-8-sig")
+    return strat_df, bucket_df, v2_df
 
 
 def main() -> int:
-    strat_df, bucket_df = run_sec_form4_backtest(years=2, top_pool_size=25)
-    print("\n=== [1] SEC Form 4 點對點事件分桶表現 (Stage 2 + RS63 候選池, 零未來函數 filingDate) ===")
+    strat_df, bucket_df, v2_df = run_sec_form4_backtest(years=2, top_pool_size=25)
+    print("\n=== [1] SEC Form 4 v2 乾淨快取點對點事件分桶表現 (零未來函數 filingDate) ===")
     print(bucket_df.to_string(index=False))
-    print("\n=== [2] 5 組策略組合回測對比 (雙邊費率 0.05%, T+1 進場) ===")
+    print("\n=== [2] 5 組策略固定持有期對比 (雙邊費率 0.05%, T+1 進場) ===")
     print(strat_df.to_string(index=False))
-    print(f"\n[OK] Saved results to:\n  - {RESULTS_CSV_PATH}\n  - {BUCKETS_CSV_PATH}")
+    print("\n=== [3] V2 實盤出場引擎疊加對比 (2.5×ATR + 1B階梯 + 21日硬到期, 含近6M OOS) ===")
+    print(v2_df.to_string(index=False))
+    print(f"\n[OK] Saved results to:\n  - {RESULTS_CSV_PATH}\n  - {BUCKETS_CSV_PATH}\n  - {V2_OVERLAY_CSV_PATH}")
     return 0
 
 

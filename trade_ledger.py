@@ -775,9 +775,17 @@ def analyze_personal_trading_habits(
     elif tight_stops or wide_stops:
         parts = []
         if tight_stops:
-            parts.append("過緊(<2.5%): " + "、".join(f"{t['ticker']}(-{t['stop_abs_pct']:.1f}%)" for t in tight_stops[:3]))
+            tight_sorted = sorted(tight_stops, key=lambda t: t["stop_abs_pct"])
+            t_str = "、".join(f"{t['ticker']}(-{t['stop_abs_pct']:.1f}%)" for t in tight_sorted[:6])
+            if len(tight_sorted) > 6:
+                t_str += f" 等共{len(tight_sorted)}筆"
+            parts.append("過緊(<2.5%): " + t_str)
         if wide_stops:
-            parts.append("偏闊(>10%): " + "、".join(f"{t['ticker']}(-{t['stop_abs_pct']:.1f}%)" for t in wide_stops[:3]))
+            wide_sorted = sorted(wide_stops, key=lambda t: t["stop_abs_pct"], reverse=True)
+            w_str = "、".join(f"{t['ticker']}(-{t['stop_abs_pct']:.1f}%)" for t in wide_sorted[:6])
+            if len(wide_sorted) > 6:
+                w_str += f" 等共{len(wide_sorted)}筆"
+            parts.append("偏闊(>10%): " + w_str)
         stop_verdict = f"100% 有設止蝕值得嘉許，但止蝕闊度呈兩極化（{'；'.join(parts)}）。"
         risks.append(f"止蝕闊度兩極化（{'；'.join(parts)}）：過緊易被開市噪音震走，偏闊須嚴格減注。")
     else:

@@ -97,6 +97,49 @@ class TestDailyReview(unittest.TestCase):
             html_out = dr.render_daily_review_panel_html(rep)
             self.assertIn("四關死因解剖", html_out)
 
+    def test_reconciles_section3_catalyst_gate_label_with_section2(self):
+        import json
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            macro_p = os.path.join(tmpdir, "macro_events.json")
+            with open(macro_p, "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "missed_catalysts": [
+                            "MISSED | HK | 6127.HK | 昭衍新藥 | +8.3% | ② 未達起爆線；12-24 收市 24.74，距 20 日線約 +16.5%",
+                        ]
+                    },
+                    f,
+                    ensure_ascii=False,
+                )
+            prev_p = os.path.join(tmpdir, "daily_review.json")
+            with open(prev_p, "w", encoding="utf-8") as f:
+                json.dump(
+                    {
+                        "missed_movers": [
+                            {
+                                "market": "HK",
+                                "ticker": "6127.HK",
+                                "name": "昭衍新藥",
+                                "close": 24.74,
+                                "chg_pct": 8.32,
+                                "gate_code": "GATE_3_RADAR_UNBOUGHT",
+                                "gate_label": "③ 雷達已上榜・觀察/未執行開倉",
+                                "detail": "Python 雷達其實已納入候選池",
+                                "needs_grok_catalyst": True,
+                            }
+                        ]
+                    },
+                    f,
+                    ensure_ascii=False,
+                )
+            hist_p = os.path.join(tmpdir, "rev_hist.jsonl")
+            rep = dr.build_daily_review_report(base_dir=tmpdir, fetch_live=False, history_path=hist_p)
+            self.assertEqual(len(rep["grok_missed_catalysts"]), 1)
+            self.assertIn("③ 雷達已上榜・觀察/未執行開倉", rep["grok_missed_catalysts"][0])
+            self.assertNotIn("② 未達起爆線", rep["grok_missed_catalysts"][0])
+
 
 if __name__ == "__main__":
     unittest.main()

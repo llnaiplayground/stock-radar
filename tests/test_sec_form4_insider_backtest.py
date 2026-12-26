@@ -177,6 +177,49 @@ class TestSecForm4InsiderBacktest(unittest.TestCase):
                 saved = json.load(f)
             self.assertEqual(saved["items"]["BRK-B"]["schema_ver"], sf_live.CACHE_SCHEMA_VERSION)
 
+    def test_backtest_cache_v2_evicts_legacy_buys_missing_issuer_cik(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import MagicMock, patch
+
+        dal_xml = """<?xml version="1.0"?>
+        <ownershipDocument>
+            <issuer><issuerCik>0000027904</issuerCik><issuerTradingSymbol>DAL</issuerTradingSymbol></issuer>
+            <reportingOwner><reportingOwnerRelationship><isDirector>0</isDirector><isOfficer>0</isOfficer></reportingOwnerRelationship></reportingOwner>
+            <nonDerivativeTable><nonDerivativeTransaction>
+                <transactionCoding><transactionCode>P</transactionCode></transactionCoding>
+                <transactionAmounts><transactionShares><value>100</value></transactionShares><transactionPricePerShare><value>80</value></transactionPricePerShare></transactionAmounts>
+            </nonDerivativeTransaction></nonDerivativeTable>
+        </ownershipDocument>"""
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cp = Path(tmpdir) / "sec_form4_cache.json"
+            cp.write_text(
+                json.dumps({
+                    "cik_map": {"BRK-B": 1067983},
+                    "parsed_acc": {
+                        "0001-26-000099": {"filingDate": "2026-12-01", "buy_usd": 308_000_000.0, "sell_usd": 0.0, "is_officer": False, "is_director": False},
+                        "0001-26-000002": {"filingDate": "2026-12-02", "buy_usd": 0.0, "sell_usd": 0.0, "is_officer": False, "is_director": False},
+                    },
+                }),
+                encoding="utf-8",
+            )
+            sub_resp = MagicMock(status_code=200)
+            sub_resp.json.return_value = {
+                "filings": {"recent": {"form": ["4"], "filingDate": ["2026-12-01"], "accessionNumber": ["0001-26-000099"], "primaryDocument": ["form4.xml"]}}
+            }
+            xml_resp = MagicMock(status_code=200, text=dal_xml)
+            mock_sess = MagicMock()
+            mock_sess.get.side_effect = [sub_resp, xml_resp]
+            with patch.object(sfb.requests, "Session", return_value=mock_sess), patch.object(sfb.time, "sleep"):
+                res = sfb.fetch_sec_form4_history_for_windows({"BRK-B": [("2026-10-01", "2026-12-08")]}, cache_path=cp)
+            self.assertEqual(res["BRK-B"], [])
+            saved = json.loads(cp.read_text(encoding="utf-8"))
+            self.assertEqual(saved["schema_version"], sfb.BACKTEST_CACHE_SCHEMA_VERSION)
+            self.assertTrue(saved["parsed_acc"]["0001-26-000099"]["issuer_mismatch"])
+            self.assertEqual(saved["parsed_acc"]["0001-26-000099"]["buy_usd"], 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

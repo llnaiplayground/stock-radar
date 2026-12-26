@@ -201,6 +201,29 @@ class TestTradeLedger(unittest.TestCase):
             line_clean = tl.format_sector_overlap_digest_line(ledger_path=csv_path)
             self.assertEqual(line_clean, "")
 
+    def test_wide_stops_lists_all_four_widest_first(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            csv_path = os.path.join(tmpdir, "trades.csv")
+            for tk, ep, sp in [
+                ("SHAZ", 100.0, 87.86),     # -12.1%
+                ("0100.HK", 100.0, 87.17),  # -12.8%
+                ("GKOS", 100.0, 88.64),     # -11.4%
+                ("MRNA", 246.6, 212.0),     # -14.0%
+            ]:
+                tl.record_trade(
+                    ticker=tk, entry_price=ep, weight_pct=6.0, stop_price=sp,
+                    strategy="波段", name=tk, entry_date="2026-12-18",
+                    source="PERSONAL", csv_path=csv_path,
+                )
+            audit = tl.analyze_personal_trading_habits(tl.load_trades(csv_path), {})
+            wide_risk = [r for r in (audit.get("risks") or []) if "偏闊(>10%)" in r]
+            self.assertTrue(wide_risk)
+            msg = wide_risk[0]
+            for tk in ("MRNA", "0100.HK", "SHAZ", "GKOS"):
+                self.assertIn(tk, msg)
+            self.assertLess(msg.index("MRNA"), msg.index("0100.HK"))
+            self.assertLess(msg.index("0100.HK"), msg.index("GKOS"))
+
 
 if __name__ == "__main__":
     unittest.main()

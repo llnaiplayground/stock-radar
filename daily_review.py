@@ -610,12 +610,36 @@ def build_daily_review_report(
     hypothesis = synthesize_alpha_hypothesis(missed_movers, outcome_bundle["decision_reviews"], gate_counts_10d)
 
     # 讀取 Grok 20:30 閒時寫回 Secret Gist (macro_events.json -> missed_catalysts) 的題材催化與同板塊接力建議
+    # 若某標的亦出現於今日 Python 第二節漏網死因表，統一以第二節權威 gate_label 對齊，杜絕二／三節歸因口徑矛盾
+    mm_gate_by_tk = {
+        str(m.get("ticker") or "").strip().upper(): str(m.get("gate_label") or "").strip()
+        for m in missed_movers
+        if m.get("ticker") and m.get("gate_label")
+    }
     macro_cache = load_macro_events_cache(os.path.join(base_dir, "macro_events.json"))
-    grok_catalysts = [
+    raw_catalysts = [
         _clean_public_str(x, 180)
         for x in (macro_cache.get("missed_catalysts") or prev_rep.get("grok_missed_catalysts") or [])
         if str(x).strip()
     ][:5]
+    grok_catalysts: list[str] = []
+    _skip_tokens = {"MISSED", "HK", "US", "BUY", "VETO", "WAIT", "CLEAN", "REGIME"}
+    for line in raw_catalysts:
+        reconciled = line
+        m_hk = re.search(r"\b(\d{4,5}\.HK)\b", line, re.IGNORECASE)
+        tk_u = ""
+        if m_hk:
+            raw_hk = m_hk.group(1).upper()
+            tk_u = f"{(raw_hk[:-3].lstrip('0') or '0').zfill(4)}.HK"
+        else:
+            for cand in re.findall(r"\b([A-Z]{1,6}(?:-[A-Z])?)\b", line):
+                if cand in mm_gate_by_tk and cand not in _skip_tokens:
+                    tk_u = cand
+                    break
+        auth_gate = mm_gate_by_tk.get(tk_u) if tk_u else ""
+        if auth_gate:
+            reconciled = re.sub(r"[①②③④][^；|]+", auth_gate, reconciled, count=1)
+        grok_catalysts.append(reconciled)
 
     grok_query_targets = [
         f"{m['ticker']}({m['name']} {m['chg_pct']:+.1f}%｜{m['gate_label']})"
