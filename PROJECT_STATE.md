@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-26 11:35 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-26 12:05 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-26 11:35 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-26 12:05 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式建立「三段式鎖箱盲測（Lockbox）防過擬合閘門（`backtest/lockbox_guard.py`）」＋ 完成 `@blien_stock` 12 隻題材股 2 年零未來函數 Lockbox 驗證（純研究零改動實盤觀察池與參數，`tests/test_lockbox_guard.py`、`backtest/blien_thematic_lockbox_bt.py`、`backtest/results/blien_thematic_lockbox_20261226.csv`）**：
+    - **Lockbox 防洩漏基建**：參考《全自動量化策略工廠架構解析》Lockbox 架構，實作 `compute_three_way_splits()`（嚴格切分 `IS` `250d` ／ `VAL` `126d` ／ `LOCKBOX` `126d` 互不重疊時間窗）、`evaluate_lockbox_gate()`（`IS PF >= 1.25`、`VAL PF >= 1.10`、`LOCKBOX N >= 3 / PF >= 1.05 / Avg > 0`），以及 `record_lockbox_peek()` 每滾動 7 日查驗限額稽核日誌（預設每系列 `<= 3` 次/週，寫入 `backtest/results/lockbox_audit_log.json`，目前 `us_thematic_watchlist` 本週已用 `1/3`）。
+    - **`@blien_stock` 12 隻題材股 `V2 (2.5×ATR + 1B + 21d)` 三段式 Lockbox 實測（`2024-12-24..2026-12-24`）—— **`0 / 12 PASS`****：成功攔截多隻「表面 2 年大賺但近 6 個月 Lockbox 轉負」嘅過擬合陷阱——`ATI`（2Y `+61.98% / PF 3.20` 惟 Lockbox `PF 0.93 / -1.51%` ➔ `FAIL_LOCKBOX`）、`TIGO`（2Y `+67.58% / PF 4.04` 惟 Lockbox `PF 0.41 / -6.95%` ➔ `FAIL_LOCKBOX`）、`FROG`（2Y `+14.75%` 惟 Lockbox `PF 0.36 / -23.04%` ➔ `FAIL_LOCKBOX`）、`GH`（`FAIL_IS`：`PF 0.46 / -28.31%`）、已入池基準 `BE`（`FAIL_VAL` 且 Lockbox `-36.26%`）、其餘 `CDNA/RBRK/LSCC/RBLX/HNGE/NTSK/PWR` 均為 `INSUFFICIENT_LOCKBOX_SAMPLE`（Lockbox `0–2` 筆）。**建議維持 `CUSTOM_US_WATCHLIST` 零改動**（待用戶拍板）。
+    - **同場完成讀取 4 條 Office 待讀連結**（YouTube `8eEJHXWB11M` ＋ Threads `Brc2x8lFiD`、`GtCpBMcCn`、`GwlNPnmpy`），核實 `AVGO` 距 20MA `+18.5%` 續等回踩、Prospero.Ai 屬 12/23 舊情緒快照（現 `SPY` 已上 `740.23` 轉綠燈）。
   - **正式落地「方案 1：SEC Form 4 高層增持降級為純參考徽章（`+0.0` 不改排序）＋ 全站文案對齊乾淨 v2 實證 ＋ `GROK_SYSTEM_PROMPT.md` 升級 `v3.12` 自動熱同步」（`daily_scanner.py`、`radar_signals/sec_form4.py`、`radar_template.html`、`guide.html`、`GROK_SYSTEM_PROMPT.md`、`gemini_advisor.py`、`tests/test_daily_scanner.py`、`tests/test_gemini_futu.py`）**：
     - **移除 `+12.0` 排序加權**：依乾淨 v2 回測結論（`V2 21d+1B Top_5` 純基準 `+107.59% / PF 1.89` 贏 `+12.0` 加權 `+97.48% / PF 1.83` 達 `+10.11%`；固定 `1M_21d Top_5` 亦贏 `+40.19%`），`_us_investability_sort_key()` 已徹底移除 `insider_bonus`，保留乾淨 v2 `🕵️ 高層增持 $...` 徽章顯示供同等條件輔助參考。
     - **清除過時 `PF 3.40 / 4.96` 文案**：全站同步更新為 **v2 乾淨發行人核對結果（`13` 筆有效事件：`1M` 勝率 `61.5% / PF 2.72`、`3M PF 3.39`、純參考徽章 `+0.0`）**，涵蓋 `daily_scanner.py`、`radar_signals/sec_form4.py`、`radar_template.html`、`guide.html`、`index.html`、`ai_digest.txt`。

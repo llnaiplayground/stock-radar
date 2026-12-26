@@ -1,0 +1,11 @@
+[
+  {
+    "ts_hkt": "2026-12-26 12:00:32 HKT",
+    "study_family": "us_thematic_watchlist",
+    "description": "blien_stock 12-ticker non-S&P thematic V2(2.5xATR+1B+21d) 3-way Lockbox check",
+    "verdict_summary": "PASS=['NONE'] (0/12)",
+    "weekly_used": 1,
+    "weekly_quota": 3,
+    "quota_exceeded": false
+  }
+]
