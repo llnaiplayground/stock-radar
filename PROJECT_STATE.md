@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-26 11:20 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-26 11:35 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-26 11:20 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-26 11:35 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地「方案 1：SEC Form 4 高層增持降級為純參考徽章（`+0.0` 不改排序）＋ 全站文案對齊乾淨 v2 實證 ＋ `GROK_SYSTEM_PROMPT.md` 升級 `v3.12` 自動熱同步」（`daily_scanner.py`、`radar_signals/sec_form4.py`、`radar_template.html`、`guide.html`、`GROK_SYSTEM_PROMPT.md`、`gemini_advisor.py`、`tests/test_daily_scanner.py`、`tests/test_gemini_futu.py`）**：
+    - **移除 `+12.0` 排序加權**：依乾淨 v2 回測結論（`V2 21d+1B Top_5` 純基準 `+107.59% / PF 1.89` 贏 `+12.0` 加權 `+97.48% / PF 1.83` 達 `+10.11%`；固定 `1M_21d Top_5` 亦贏 `+40.19%`），`_us_investability_sort_key()` 已徹底移除 `insider_bonus`，保留乾淨 v2 `🕵️ 高層增持 $...` 徽章顯示供同等條件輔助參考。
+    - **清除過時 `PF 3.40 / 4.96` 文案**：全站同步更新為 **v2 乾淨發行人核對結果（`13` 筆有效事件：`1M` 勝率 `61.5% / PF 2.72`、`3M PF 3.39`、純參考徽章 `+0.0`）**，涵蓋 `daily_scanner.py`、`radar_signals/sec_form4.py`、`radar_template.html`、`guide.html`、`index.html`、`ai_digest.txt`。
+    - **雙 AI 契約升級 `v3.12`**：`GROK_SYSTEM_PROMPT.md` 與 `gemini_advisor.py` 同步升至 `v3.12`（經 `grok_bridge.py --sync-repo` 自動熱同步至 Grok 快取 `latest_rules.md`），`tests/test_daily_scanner.py` 已改為斷言排序不變性（`PCOR` `60` 排前於帶增持徽章之 `VNT` `54`）。
   - **完成乾淨 v2 SEC Form 4 零未來函數重測（含 `V2 21d+1B` 實盤出場疊加）＋ 修復兩項週報點名細 Bug（`trade_ledger.py`、`daily_review.py`、`backtest/sec_form4_insider_backtest.py`；實盤 `+12.0` 權重暫維持不變待用戶拍板）**：
     - **SEC Form 4 v2 重測結果**：升級 `BACKTEST_CACHE_SCHEMA_VERSION = 2` 並強制剔除欠缺 `issuer_cik` 之 `668` 份舊快取 XML 逐份重驗（新增離線不覆寫快取保護），當場再捉出 **`3` 份誤歸因申報（`SRFM` ×2 誤歸 `PLTR`、`DVA` ×1）**。乾淨增持事件桶（`>= $25k, 60d`）由 `15` 筆縮至 **`13` 筆（9 隻股）**，`PF_21d` 由 **`3.40`（`+4.86%`）跌至 `2.72`（`+3.10%`）**、`PF_63d` 由 **`4.96` 跌至 `3.39`**。
     - **實盤組合對比（`V2 2.5×ATR + 1B + 21d 硬到期`）**：`Top_5` 純基準 `1_baseline`（2Y **`+107.59%` / PF `1.89` / 均 `+3.61%`**）全面跑贏現行 `+12.0` 加權（2Y **`+97.48%` / PF `1.83` / 均 `+3.35%`**，少賺 `-10.11%`，6M OOS 相同 `-1.04%`）；固定 `1M_21d Top_5` 亦由 `+307.91%` 跌至 `+267.72%`（`-40.19%`），僅 `Top_10 V2` 微差 `+1.01%`（`+44.68%` vs `+43.67%`）。另再次證實「剔除 `>= $10M` 高層賣股」重傷回報（`Top_5 V2` 跌至 `+31.62%`）。結果檔已存至 `backtest/results/us_sec_form4_*_v2_20261226.csv`。

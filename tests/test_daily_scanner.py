@@ -319,14 +319,14 @@ class TestDailyScannerDigest(unittest.TestCase):
             with open(out_html, "r", encoding="utf-8") as f:
                 html_text = f.read()
 
-        # 順序必須由最值得投資至最不值得投資：VNT(貼20MA+高層增持+12分 => 49+5+12=66) -> PCOR(貼20MA => 55+5=60) -> NTSK(偏高延伸) -> AVGO(5日財報雷區) -> BRZE(橫線收購鎖死)
-        p_vnt = html_text.index('id="detail-VNT"')
+        # 順序必須由最值得投資至最不值得投資：Form 4 已降級為純參考徽章 (+0.0 不改排序)，故 PCOR(貼20MA => 55+5=60) 必須排在 VNT(貼20MA+高層增持徽章 => 49+5=54) 之前，其次 NTSK(偏高延伸) -> AVGO(5日財報雷區) -> BRZE(橫線收購鎖死)
         p_pcor = html_text.index('id="detail-PCOR"')
+        p_vnt = html_text.index('id="detail-VNT"')
         p_ntsk = html_text.index('id="detail-NTSK"')
         p_avgo = html_text.index('id="detail-AVGO"')
         p_brze = html_text.index('id="detail-BRZE"')
-        self.assertLess(p_vnt, p_pcor)
-        self.assertLess(p_pcor, p_ntsk)
+        self.assertLess(p_pcor, p_vnt)
+        self.assertLess(p_vnt, p_ntsk)
         self.assertLess(p_ntsk, p_avgo)
         self.assertLess(p_avgo, p_brze)
         self.assertIn("🕵️ 高層增持 $150k", html_text)

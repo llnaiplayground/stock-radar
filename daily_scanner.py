@@ -800,7 +800,7 @@ def _render_single_row_and_card(
 
     if is_us_daily_mode:
         engine_badge_txt = f"🇺🇸 美股趨勢引擎｜{rs_str}"
-        insider_note = f" ✨ 另偵測到近60日 SEC Form 4 {insider_badge_txt}（回測 1M PF 3.40 / 3M PF 4.96 強勢共振）！" if insider_badge_txt else ""
+        insider_note = f" ✨ 另偵測到近60日 SEC Form 4 {insider_badge_txt}（v2 乾淨回測 1M PF 2.72 / 3M PF 3.39・純參考徽章不改排序）！" if insider_badge_txt else ""
         if is_buyout_flat:
             verdict_cls = "verdict-warn"
             if boll_mid_v > 0 and 0.0 < boll_width_pct < 3.0:
@@ -1574,7 +1574,7 @@ def _us_investability_sort_key(item: dict) -> tuple:
     Tier 2 (觀察): ⚪ 暫處20日線下方 (<-1.5%) ＋ 無14日財報雷區 ＋ 非橫線鎖死
     Tier 1 (避險): ⚠️ 14日內公布財報雷區
     Tier 0 (墊底): ⚠️ BOLL寬度 < 3.0% 疑似收購橫線鎖死 (如 BRZE)
-    同層內按「RS63 強度 + RS線近63日頂加分 (+15, 2年 IS+OOS 雙盲測 +34.87% / Ret/DD 2.90) + VCP 收縮加分 (+5) + SEC Form 4 高層真金增持加分 (+12, 回測 PF 3.4~5.0)」由高至低排列。
+    同層內按「RS63 強度 + RS線近63日頂加分 (+15, 2年 IS+OOS 雙盲測 +34.87% / Ret/DD 2.90) + VCP 收縮加分 (+5)」由高至低排列；SEC Form 4 高層增持依 v2 乾淨回測降級為純參考徽章 (+0.0，不改動排序)。
     """
     is_flat, _ = _is_buyout_flatline_item(item)
     is_news_red = is_news_red_minefield(item)
@@ -1595,8 +1595,8 @@ def _us_investability_sort_key(item: dict) -> tuple:
     rs_val = float(item.get("rs_value") or 0.0)
     rs_line_bonus = 15.0 if item.get("rs_line_near_high") else 0.0
     vcp_bonus = 5.0 if item.get("vcp_tight") else 0.0
-    insider_bonus = 12.0 if float(item.get("insider_buy_usd_60d") or 0.0) >= 25_000.0 else 0.0
-    alpha_score = round(rs_val + rs_line_bonus + vcp_bonus + insider_bonus, 3)
+    # v2 乾淨回測實證：疊加 V2(21d+1B) 組合下 +12 加權反輸純基準 -10.11%，降級為純參考徽章 (+0.0)
+    alpha_score = round(rs_val + rs_line_bonus + vcp_bonus, 3)
     return (tier, alpha_score, float(item.get("total_score") or 0.0))
 
 
@@ -1859,7 +1859,7 @@ def _format_digest_item_full(
     insider_s = ""
     if insider_usd >= 25_000.0:
         b_txt = it.get("insider_badge") or format_insider_buy_badge(insider_usd)
-        insider_s = f" | {b_txt}(回測PF3.4共振)"
+        insider_s = f" | {b_txt}(v2參考徽章)"
     note_s = f" | {prefix_note}" if prefix_note else ""
     entry_s = f" | {entry_hint}" if entry_hint else ""
     rs_high_s = " | 📈RS線近63日頂(+15排前)" if (mkt_hint == "US" and it.get("rs_line_near_high")) else ""

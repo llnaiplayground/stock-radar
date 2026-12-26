@@ -1801,7 +1801,7 @@ function renderDetailPane(d) {
                 <div class="detail-badges">
                     <span class="mini-pill pill-rs">${escapeHtml(d.engine_badge)}</span>
                     ${d.rs_line_near_high ? '<span class="mini-pill pill-good" title="個股相對 SPY 強弱線達近 63 日高位 >= 98%（2年雙盲測 +34.87%）">📈 RS線近頂</span>' : ""}
-                    ${d.insider_badge ? `<span class="mini-pill pill-insider" title="近60日 SEC Form 4 高層公開市場主動買入（回測 1M PF 3.40 / 3M PF 4.96）">${escapeHtml(d.insider_badge)}</span>` : ""}
+                    ${d.insider_badge ? `<span class="mini-pill pill-insider" title="近60日 SEC Form 4 高層公開市場主動買入（v2乾淨回測 1M PF 2.72 / 3M PF 3.39・純參考徽章不改排序）">${escapeHtml(d.insider_badge)}</span>` : ""}
                     ${d.earn_warn_badge ? `<span class="mini-pill pill-warn">${escapeHtml(d.earn_warn_badge)}</span>` : ""}
                     <span class="mini-pill ${volCls}" title="${escapeHtml(d.vol_tooltip)}">${escapeHtml(d.rvol_status)}</span>
                     <span class="mini-pill pill-neutral">${escapeHtml(d.source)} · ${escapeHtml(d.session_badge)}</span>
