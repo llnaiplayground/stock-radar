@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-12-26 10:15 HKT",
+  "checked_at": "2026-12-26 14:51 HKT",
   "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -14,7 +14,7 @@
       "id": "data_freshness",
       "label": "行情快取與 AI 摘要時效性",
       "status": "PASS",
-      "detail": "港美日線快取處於有效期內（門檻 <= 32h）"
+      "detail": "港美日線快取處於有效期內（門檻 <= 48h）"
     },
     {
       "id": "grok_contract",
@@ -26,13 +26,13 @@
       "id": "cloud_actions",
       "label": "雲端 GitHub Actions 自動掃描健康度",
       "status": "PASS",
-      "detail": "最近一次 Update Stock Radar 狀態正常 (success)"
+      "detail": "最近一次 Update Stock Radar 狀態正常 (in_progress)"
     },
     {
       "id": "local_bridge_sched",
-      "label": "本機 5 大橋樑金鑰與 Windows 背景排程",
+      "label": "本機橋樑與排程環境檢查",
       "status": "PASS",
-      "detail": "5 項金鑰與 6 項排程全綠燈（富途最後同步：2026-12-25）"
+      "detail": "雲端／非 Windows 執行環境（由 GitHub Secrets 託管）"
     },
     {
       "id": "ledger_health",
@@ -47,130 +47,21 @@
       "label": "雲端公開 Raw 檔案私隱零洩漏覆核",
       "status": "PASS",
       "detail": "線上 ai_digest.txt 與 live_signals.txt 均無金鑰、路徑或成本外洩"
-    },
-    {
-      "id": "token_hygiene",
-      "label": "GitHub Token 有效性與輪換衛生",
-      "status": "PASS",
-      "detail": "Token 有效（已啟用 16 日，下次建議輪換：44 日後，API 剩餘額度 4995/5000）"
     }
   ],
   "grok_scorecard": {
-    "total_logged": 103,
-    "date_range": "2026-12-11..2026-12-26",
-    "pending_count": 41,
-    "buy_total": 8,
-    "buy_matured": 5,
-    "buy_win_rate_pct": 60.0,
-    "buy_avg_ret_pct": 7.6,
-    "buy_pf": 8.89,
-    "buy_interim_count": 0,
-    "buy_interim_avg_ret_pct": null,
-    "buy_interim_items": [],
-    "veto_total": 86,
-    "veto_matured": 48,
-    "veto_save_rate_pct": 20.8,
-    "veto_crash_avoided": 10,
-    "veto_crash_rate_pct": 20.8,
-    "veto_neutral_count": 22,
-    "veto_neutral_rate_pct": 45.8,
-    "veto_missed_count": 16,
-    "veto_missed_rate_pct": 33.3,
-    "veto_avg_post_ret_pct": 2.6,
-    "veto_by_source": {
-      "stock_veto": {
-        "matured": 8,
-        "crash_avoided": 1,
-        "neutral": 2,
-        "missed": 5
-      },
-      "regime_veto": {
-        "matured": 40,
-        "crash_avoided": 9,
-        "neutral": 20,
-        "missed": 11
-      }
-    },
-    "horizon_final": {
-      "buy_matured": 5,
-      "buy_pending": 3,
-      "buy_win_rate_pct": 60.0,
-      "buy_avg_ret_pct": 7.6,
-      "buy_pf": 8.89,
-      "veto_matured": 10,
-      "veto_pending": 76,
-      "veto_crash_avoided": 0,
-      "veto_neutral": 3,
-      "veto_missed": 7,
-      "pending_breakdown": {
-        "港中線35d": 13,
-        "美波段21d": 56,
-        "短線5d": 10
-      }
-    },
-    "missed_winners": [
-      {
-        "ticker": "CRWV",
-        "date": "2026-12-15",
-        "ret_5d_pct": 28.3,
-        "min_dd_pct": 5.44,
-        "reason_cat": "OFFERING",
-        "horizon_label": "短線5d"
-      },
-      {
-        "ticker": "2525.HK",
-        "date": "2026-12-16",
-        "ret_5d_pct": 22.54,
-        "min_dd_pct": 0.29,
-        "reason_cat": "REGIME",
-        "horizon_label": "港中線35d"
-      },
-      {
-        "ticker": "MRNA",
-        "date": "2026-12-16",
-        "ret_5d_pct": 14.91,
-        "min_dd_pct": 3.14,
-        "reason_cat": "REGIME",
-        "horizon_label": "美波段21d"
-      }
-    ],
-    "summary_line": "累計 103 筆（滿5交易日 BUY 5/8 · VETO 48/86｜終審到期 15 筆） ｜ ✅滿5d買入勝率 60.0% (均 +7.60%, PF 8.89) ｜ VETO(滿5d 48筆): 🛡️真避大雷 10(20.8%) · 😐悶股 22(45.8%) · 😭錯殺 16(33.3%)"
-  },
-  "antigravity_scorecard": {
-    "total_logged": 43,
-    "date_range": "2026-12-21..2026-12-26",
-    "pending_count": 21,
-    "buy_total": 5,
+    "total_logged": 0,
+    "date_range": "",
+    "pending_count": 0,
+    "buy_total": 0,
     "buy_matured": 0,
     "buy_win_rate_pct": null,
     "buy_avg_ret_pct": null,
     "buy_pf": null,
-    "buy_interim_count": 3,
-    "buy_interim_avg_ret_pct": 1.19,
-    "buy_interim_items": [
-      {
-        "ticker": "GILD",
-        "date": "2026-12-22",
-        "ret_pct": 0.82,
-        "days_elapsed": 2,
-        "horizon_label": "短線5d"
-      },
-      {
-        "ticker": "V",
-        "date": "2026-12-23",
-        "ret_pct": 1.85,
-        "days_elapsed": 1,
-        "horizon_label": "美波段21d"
-      },
-      {
-        "ticker": "2556.HK",
-        "date": "2026-12-23",
-        "ret_pct": 0.91,
-        "days_elapsed": 1,
-        "horizon_label": "港中線35d"
-      }
-    ],
-    "veto_total": 16,
+    "buy_interim_count": 0,
+    "buy_interim_avg_ret_pct": null,
+    "buy_interim_items": [],
+    "veto_total": 0,
     "veto_matured": 0,
     "veto_save_rate_pct": null,
     "veto_crash_avoided": 0,
@@ -196,67 +87,77 @@
     },
     "horizon_final": {
       "buy_matured": 0,
-      "buy_pending": 5,
+      "buy_pending": 0,
       "buy_win_rate_pct": null,
       "buy_avg_ret_pct": null,
       "buy_pf": null,
       "veto_matured": 0,
-      "veto_pending": 16,
+      "veto_pending": 0,
       "veto_crash_avoided": 0,
       "veto_neutral": 0,
       "veto_missed": 0,
-      "pending_breakdown": {
-        "短線5d": 8,
-        "港中線35d": 7,
-        "美波段21d": 6
-      }
+      "pending_breakdown": {}
     },
     "missed_winners": [],
-    "summary_line": "累計 43 筆（滿5交易日 BUY 0/5 · VETO 0/16｜終審到期 0 筆） ｜ ⏳進行中BUY 3筆(均 +1.19%) ｜ VETO尚待滿5交易日（未到期不亂判）"
+    "summary_line": "尚無 AI 歸檔評語（自動累積中）"
   },
-  "head_to_head_pk": {
-    "overlap_start": "2026-12-21",
-    "overlap_end": "2026-12-26",
-    "grok": {
-      "logged": 37,
-      "buy_total": 3,
-      "buy_matured_5d": 0,
-      "buy_win_rate_5d": null,
-      "veto_total": 25,
-      "veto_matured_5d": 0,
-      "veto_crash_5d": 0,
-      "veto_neutral_5d": 0,
-      "veto_missed_5d": 0,
-      "ge1d": {
-        "buy_n": 0,
-        "buy_win_rate_pct": null,
-        "buy_avg_ret_pct": null,
-        "veto_n": 11,
-        "veto_crash": 2,
-        "veto_neutral": 8,
-        "veto_missed": 1
+  "antigravity_scorecard": {
+    "total_logged": 0,
+    "date_range": "",
+    "pending_count": 0,
+    "buy_total": 0,
+    "buy_matured": 0,
+    "buy_win_rate_pct": null,
+    "buy_avg_ret_pct": null,
+    "buy_pf": null,
+    "buy_interim_count": 0,
+    "buy_interim_avg_ret_pct": null,
+    "buy_interim_items": [],
+    "veto_total": 0,
+    "veto_matured": 0,
+    "veto_save_rate_pct": null,
+    "veto_crash_avoided": 0,
+    "veto_crash_rate_pct": null,
+    "veto_neutral_count": 0,
+    "veto_neutral_rate_pct": null,
+    "veto_missed_count": 0,
+    "veto_missed_rate_pct": null,
+    "veto_avg_post_ret_pct": null,
+    "veto_by_source": {
+      "stock_veto": {
+        "matured": 0,
+        "crash_avoided": 0,
+        "neutral": 0,
+        "missed": 0
+      },
+      "regime_veto": {
+        "matured": 0,
+        "crash_avoided": 0,
+        "neutral": 0,
+        "missed": 0
       }
     },
-    "antigravity": {
-      "logged": 43,
-      "buy_total": 5,
-      "buy_matured_5d": 0,
-      "buy_win_rate_5d": null,
-      "veto_total": 16,
-      "veto_matured_5d": 0,
-      "veto_crash_5d": 0,
-      "veto_neutral_5d": 0,
-      "veto_missed_5d": 0,
-      "ge1d": {
-        "buy_n": 3,
-        "buy_win_rate_pct": 100.0,
-        "buy_avg_ret_pct": 1.19,
-        "veto_n": 8,
-        "veto_crash": 1,
-        "veto_neutral": 6,
-        "veto_missed": 1
-      }
-    }
+    "horizon_final": {
+      "buy_matured": 0,
+      "buy_pending": 0,
+      "buy_win_rate_pct": null,
+      "buy_avg_ret_pct": null,
+      "buy_pf": null,
+      "veto_matured": 0,
+      "veto_pending": 0,
+      "veto_crash_avoided": 0,
+      "veto_neutral": 0,
+      "veto_missed": 0,
+      "pending_breakdown": {}
+    },
+    "missed_winners": [],
+    "summary_line": "尚無 AI 歸檔評語（自動累積中）"
+  },
+  "head_to_head_pk": {
+    "overlap_start": "",
+    "overlap_end": "",
+    "grok": null,
+    "antigravity": null
   },
   "habit_audit": {
     "sample_size": {
@@ -279,13 +180,13 @@
         "title": "止蝕衛生 ＆ 執行紀律",
         "status": "WARN",
         "metric": "止蝕覆蓋 100%（18/18筆）｜過緊 1｜偏闊 4",
-        "verdict": "100% 有設止蝕值得嘉許，但止蝕闊度呈兩極化（過緊(<2.5%): 6862.HK(-1.0%)；偏闊(>10%): SHAZ(-12.1%)、0100.HK(-12.8%)、GKOS(-11.4%)）。"
+        "verdict": "100% 有設止蝕值得嘉許，但止蝕闊度呈兩極化（過緊(<2.5%): 6862.HK(-1.0%)；偏闊(>10%): MRNA(-14.0%)、0100.HK(-12.8%)、SHAZ(-12.1%)、GKOS(-11.4%)）。"
       },
       {
         "id": "entry_chase_vs_pullback",
         "title": "高追 vs 貼線低吸實效",
         "status": "GOOD",
-        "metric": "貼線(<=5%): 13筆(+3.5%)｜延伸: 2筆｜高追(>10%): 3筆(+13.5%)",
+        "metric": "貼線(<=5%): 13筆(+3.6%)｜延伸: 2筆｜高追(>10%): 3筆(+13.1%)",
         "verdict": "買入位階大多貼近 20 日線或回踩承接區，未見過度追高失控。"
       },
       {
@@ -299,8 +200,8 @@
         "id": "payoff_and_veto_pk",
         "title": "盈虧比・持倉節奏 ＆ 逆否決對賭",
         "status": "GOOD",
-        "metric": "盈虧比 2.00x（均賺 +9.5% / 均蝕 -4.8%）｜持倉日 贏8.4d vs 蝕5.4d｜逆Grok否決 5筆（4勝｜均+1.6%）",
-        "verdict": "目前已平倉賺幅表現健康（盈虧比 2.00x）；逆 Grok 否決自行買入 5 筆目前平均 +1.6%，持續追蹤誰眼光更準。"
+        "metric": "盈虧比 2.00x（均賺 +9.5% / 均蝕 -4.8%）｜持倉日 贏8.4d vs 蝕5.4d｜逆Grok否決 1筆（1勝｜均+5.0%）",
+        "verdict": "目前已平倉賺幅表現健康（盈虧比 2.00x）；逆 Grok 否決自行買入 1 筆目前平均 +5.0%，持續追蹤誰眼光更準。"
       },
       {
         "id": "sector_concentration",
@@ -312,12 +213,12 @@
     ],
     "strengths": [
       "止蝕執行力滿分（100% 持倉皆設硬止蝕，徹底避開虧損拖成死貨的散戶通病）。",
-      "貼 20 日線低吸勝效佳（13 筆貼線股平均回報 +3.5%）。",
+      "貼 20 日線低吸勝效佳（13 筆貼線股平均回報 +3.6%）。",
       "私人自主選股嗅覺敏銳（10 筆有價交易正報酬率達 70%，善捕焦點強勢股）。"
     ],
     "risks": [
       "私人注碼偏重：均倉 7.7%（AI 6.0%），MRNA(1.08%) 單筆風險超 1.0% 紅線，連輸易傷元氣。",
-      "止蝕闊度兩極化（過緊(<2.5%): 6862.HK(-1.0%)；偏闊(>10%): SHAZ(-12.1%)、0100.HK(-12.8%)、GKOS(-11.4%)）：過緊易被開市噪音震走，偏闊須嚴格減注。",
+      "止蝕闊度兩極化（過緊(<2.5%): 6862.HK(-1.0%)；偏闊(>10%): MRNA(-14.0%)、0100.HK(-12.8%)、SHAZ(-12.1%)、GKOS(-11.4%)）：過緊易被開市噪音震走，偏闊須嚴格減注。",
       "大市紅燈期私人仍用均倉 8.3% 逆勢出手（8 筆），慎防短線好彩掩蓋系統性風險。"
     ],
     "summary_line": "樣本 18 筆（私人 10 ／ AI 8，早期觀察<20筆）｜止蝕覆蓋 100%｜私人均倉 7.7% vs AI 6.0%｜重點：私人注碼偏重"
@@ -328,10 +229,10 @@
       "theme_title": "🕵️ 內部人與機構聰明錢",
       "full_name": "dgunning/edgartools",
       "html_url": "https://github.com/dgunning/edgartools",
-      "stars": 3043,
+      "stars": 3045,
       "pushed_at": "2026-12-25",
       "description": "Read and analyze SEC EDGAR filings in Python. 10-K, 8-K, XBRL financials, Form 3/4/5, 13F, ADV — clean API, well-typed, MIT-licensed.",
-      "quality_score": 51.83,
+      "quality_score": 51.84,
       "complement": "於美股 VCP 突破前疊加 SEC Form 4 管理層真金白銀增持、13F 機構建倉或 8-K 公告訊號，過濾純技術假突破。",
       "backtest_idea": "可利用免 Key 官方 SEC EDGAR Form 4 內部人淨買入日期，疊加於 backtest/ 美股 RS63+VCP 訊號對比勝率與 PF 提升幅度。"
     },
@@ -352,7 +253,7 @@
       "theme_title": "🧭 大市波動率濾網與板塊輪動",
       "full_name": "tradermonty/claude-trading-skills",
       "html_url": "https://github.com/tradermonty/claude-trading-skills",
-      "stars": 11271,
+      "stars": 11274,
       "pushed_at": "2026-12-26",
       "description": "Claude Code skills for equity investors and traders — market analysis, technical charting, economic calendars, screeners, and trading strategy development.",
       "quality_score": 60.02,

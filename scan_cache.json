@@ -114314,7 +114314,7 @@
     "ct": "IRJWb7aCjvU1QsHHoS/ZZzC2EFFgxUbA6+QWZIsCTmMvEDdYG0eMPVhEIYiBphpP3OX15giZTMtAQUBe+4qsMva/oXnkB78OG481v5ijYGQu39n5WxQrl1XXdWoDEeGljNh00ObFyRHRp2QvZ4eWVX/iAMUTVKb1P5/KeF7AmL3/76jTM1og6sqhpcoowOuSQ9pVVjPq9jZ0Pzowf+Qc8aruH4AmpcLqMIbAK1/NT89shWT3Tr5sKqp5oL+QsiQFgZ8iYd+OONzMhiYtKKd29Vxn1pOl6B1lg10o7xJ4/8RUvzIdUFWgiUPpLTm1ivlEPKs+O+RIttt0ClM0ZoOvRFM6lRSs4hokZopeo4ZSh/6zzWR2ZbkZZnbZ7shQLtBKIw5g1RvvU3Wtv6PRb5NgI6RdALLOxvCceQswwrOtqj0L2lrInH/tXWLdvBu/rRZp2kcF+5t6mULhGVBs+5we5CYBGBGceM5fJvjpZjaYwU84ezfNO9U37o591jAkz2RDhrY+UpWHTgZ+PYHDIDRrxAqanCmQdUoZ/1OPGmW/Xixy6vssT/0TO/TU6o13c65N1zR//xRk+5qH30XJgwf+jcng8nQCamlUoBbVC5UfBxJyRFC/faOdX+Bmz2bf98OYj8hGPkIiZq5pvxfqIdHQHW5LEMUCM97mbmBtoCB8mMz4/7E5owGMbtKMyjbJKaLy1a+/gIO66q8Z4VBR/+FjmSNUvpauFPNoiB1LcqY7WZgLj8aDxP99kek6Z1GWezDSxfXvN8z1f0JQYLJBVsAX73KNUO00qNtXKextv/ViNuhBxSr+BIG8RZ++dRvqwx/KphR/uSiUJq2HdQTdTe9tk01mHaSl2wDLd3J+120OnmLzFxEwhfKkDnXMdhTawxcAwX99ZI8/2IcGHHR1wRYPv6xJ1dYbHdCNwKPhNVPtDE2Jij9GzAG7WOEqJ+tNYGrUbKpkix6Hu+i+iyLB1Rdes9jAEvt+Uj+cg3Z1M7Rm/8UaeOdAR7xbWKbqe+uf63DOVUmeKOc7OwV0BTFdpqtKWmtK72js1XM1T8DyGrx2Z9GBo59puvyZKZhviCV5IJYNOZGeTfxjMfFvTwLm/4gKBhc2dyGf2F+4SAn3OVbe4diFZjxDnNk/LBD0mYryGyvf3Em1K4pMbiOGu7Mdd1dlLuc/PnkGTPRP8LHu3Nbr12Fy2f1p5fMPKqNP6+98D5UfQTBs0hIyh2G4lYb6O1bKK+BYnjk+JBk+DHBfjr7symyeSt3Yv/qzxCqSDycUqDDnb8wYnilTad3nUj6kbHSJKgJBwHIIYWLwPGsgpjRufIlir+6hV+LXZgVCtRJiVbAYoLY6Tvn8IJ1iZRXLPglL47zwVLRQLyrRUtxjW7IYP8PP/tjetuFRQ+zQ9AjgJoXGEp63UF63YBqpxOnb4/x4wb4tv31B6eh/B2rwJUYgusX0xpU2f3t8eZW5aoKPuMkzGvRssqkVkMKb9NBMy93iwxCho8sT15JEDFy2rQSk+4tGWTKDCwadBTUBZl5HIOywQu1cM0oElOnmPKlv7TAhBpBOVsRnhl5zxoFfhD8e6jv0de+MHDjW9En+jgb+xv1de1/yK4MWOiAUBrw+swA="
   },
   "WEEKLY_US": {
-    "updated_at": "2026-12-26 03:02 HKT",
+    "updated_at": "2026-12-26 14:50 HKT",
     "items": [
       {
         "ticker": "TEL",
@@ -156633,7 +156633,7 @@
     ]
   },
   "WEEKLY_HK": {
-    "updated_at": "2026-12-26 03:02 HKT",
+    "updated_at": "2026-12-26 14:50 HKT",
     "items": [
       {
         "ticker": "0728.HK",
@@ -157163,9 +157163,9 @@
         "score_diff": 4.0,
         "compare_unit": "較上週",
         "session_badge": "週線已收週確認",
-        "rvol": 1.33,
+        "rvol": 1.34,
         "rr_ratio": 0.13,
-        "fakeout_status": "週量比 1.33x (長線放量)",
+        "fakeout_status": "週量比 1.34x (長線放量)",
         "fakeout_cls": "vol-ok",
         "style_label": "嚴格順勢精選",
         "style_badge": "badge-strict",
@@ -157207,7 +157207,7 @@
         "atr14_pct": 5.12,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【週線長線 1W】【嚴格順勢精選｜總分 8.5/10（較上週 4.5/10）】【週線量價】本週成交量達 20 週均量 1.33 倍，機構長線資金介入明顯。 1. BOLL：週線回踩 20 週中軌生命線 (6.54) 獲承接並企穩，屬長線理想低吸位置。 2. MACD：週線兩線仍企穩 0 軸上方強勢區，綠柱收窄準備再次金叉（長線空中加油）。 3. KDJ：週線 K (56.4) 於低中位上穿 D (50.3)，J 值 68.5 剛啟動，中長線切入時機理想。 4. RSI：週線 RSI1 企穩 68.4（50 強弱分界線上方且無頂背離），長線資金承接力強。 【持倉參考】上行壓力留意 7.08（週線上軌，+0.9%）及前頂 7.08（+0.9%）；下行心理防守位留意 6.54（20週生命線，-6.8%）及近期低位 5.10（-27.4%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【週線長線 1W】【嚴格順勢精選｜總分 8.5/10（較上週 4.5/10）】【週線量價】本週成交量達 20 週均量 1.34 倍，機構長線資金介入明顯。 1. BOLL：週線回踩 20 週中軌生命線 (6.54) 獲承接並企穩，屬長線理想低吸位置。 2. MACD：週線兩線仍企穩 0 軸上方強勢區，綠柱收窄準備再次金叉（長線空中加油）。 3. KDJ：週線 K (56.4) 於低中位上穿 D (50.3)，J 值 68.5 剛啟動，中長線切入時機理想。 4. RSI：週線 RSI1 企穩 68.4（50 強弱分界線上方且無頂背離），長線資金承接力強。 【持倉參考】上行壓力留意 7.08（週線上軌，+0.9%）及前頂 7.08（+0.9%）；下行心理防守位留意 6.54（20週生命線，-6.8%）及近期低位 5.10（-27.4%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-02-16",
@@ -159227,9 +159227,9 @@
         "score_diff": 4.0,
         "compare_unit": "較上週",
         "session_badge": "週線已收週確認",
-        "rvol": 0.79,
+        "rvol": 0.78,
         "rr_ratio": 0.15,
-        "fakeout_status": "週量比 0.79x (週線常態)",
+        "fakeout_status": "週量比 0.78x (週線常態)",
         "fakeout_cls": "vol-neutral",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -159271,7 +159271,7 @@
         "atr14_pct": 4.84,
         "atr_risk_parity": null,
         "divergence": "頂背離警告",
-        "summary_comment": "【週線長線 1W】【寬鬆機會波段｜總分 6.5/10（較上週 2.5/10）】【週線量價】週成交量比 0.79x 維持穩健水平。 1. BOLL：週線回踩 20 週中軌生命線 (7.62) 獲承接並企穩，屬長線理想低吸位置。 2. MACD：週線兩線仍企穩 0 軸上方強勢區，綠柱收窄準備再次金叉（長線空中加油）。 3. KDJ：週線 K (61.5) 於低中位上穿 D (58.8)，J 值 66.8 剛啟動，中長線切入時機理想。 4. RSI：週線 RSI1 達 64.7（頂背離警告），長線獲利盤累積較重，宜分段鎖定利潤。 【持倉參考】上行壓力留意 8.07（週線上軌，+0.7%）及前頂 8.18（+2.1%）；下行心理防守位留意 7.62（20週生命線，-4.9%）及近期低位 6.29（-21.5%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【週線長線 1W】【寬鬆機會波段｜總分 6.5/10（較上週 2.5/10）】【週線量價】週成交量比 0.78x 維持穩健水平。 1. BOLL：週線回踩 20 週中軌生命線 (7.62) 獲承接並企穩，屬長線理想低吸位置。 2. MACD：週線兩線仍企穩 0 軸上方強勢區，綠柱收窄準備再次金叉（長線空中加油）。 3. KDJ：週線 K (61.5) 於低中位上穿 D (58.8)，J 值 66.8 剛啟動，中長線切入時機理想。 4. RSI：週線 RSI1 達 64.7（頂背離警告），長線獲利盤累積較重，宜分段鎖定利潤。 【持倉參考】上行壓力留意 8.07（週線上軌，+0.7%）及前頂 8.18（+2.1%）；下行心理防守位留意 7.62（20週生命線，-4.9%）及近期低位 6.29（-21.5%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-02-16",
@@ -164905,9 +164905,9 @@
         "score_diff": 4.0,
         "compare_unit": "較上週",
         "session_badge": "週線已收週確認",
-        "rvol": 1.33,
+        "rvol": 1.34,
         "rr_ratio": 0.13,
-        "fakeout_status": "週量比 1.33x (長線放量)",
+        "fakeout_status": "週量比 1.34x (長線放量)",
         "fakeout_cls": "vol-ok",
         "style_label": "嚴格順勢精選",
         "style_badge": "badge-strict",
@@ -164949,7 +164949,7 @@
         "atr14_pct": 5.12,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【週線長線 1W】【嚴格順勢精選｜總分 8.5/10（較上週 4.5/10）】【週線量價】本週成交量達 20 週均量 1.33 倍，機構長線資金介入明顯。 1. BOLL：週線回踩 20 週中軌生命線 (6.54) 獲承接並企穩，屬長線理想低吸位置。 2. MACD：週線兩線仍企穩 0 軸上方強勢區，綠柱收窄準備再次金叉（長線空中加油）。 3. KDJ：週線 K (56.4) 於低中位上穿 D (50.3)，J 值 68.5 剛啟動，中長線切入時機理想。 4. RSI：週線 RSI1 企穩 68.4（50 強弱分界線上方且無頂背離），長線資金承接力強。 【持倉參考】上行壓力留意 7.08（週線上軌，+0.9%）及前頂 7.08（+0.9%）；下行心理防守位留意 6.54（20週生命線，-6.8%）及近期低位 5.10（-27.4%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【週線長線 1W】【嚴格順勢精選｜總分 8.5/10（較上週 4.5/10）】【週線量價】本週成交量達 20 週均量 1.34 倍，機構長線資金介入明顯。 1. BOLL：週線回踩 20 週中軌生命線 (6.54) 獲承接並企穩，屬長線理想低吸位置。 2. MACD：週線兩線仍企穩 0 軸上方強勢區，綠柱收窄準備再次金叉（長線空中加油）。 3. KDJ：週線 K (56.4) 於低中位上穿 D (50.3)，J 值 68.5 剛啟動，中長線切入時機理想。 4. RSI：週線 RSI1 企穩 68.4（50 強弱分界線上方且無頂背離），長線資金承接力強。 【持倉參考】上行壓力留意 7.08（週線上軌，+0.9%）及前頂 7.08（+0.9%）；下行心理防守位留意 6.54（20週生命線，-6.8%）及近期低位 5.10（-27.4%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-02-16",
@@ -166969,9 +166969,9 @@
         "score_diff": 4.0,
         "compare_unit": "較上週",
         "session_badge": "週線已收週確認",
-        "rvol": 0.79,
+        "rvol": 0.78,
         "rr_ratio": 0.15,
-        "fakeout_status": "週量比 0.79x (週線常態)",
+        "fakeout_status": "週量比 0.78x (週線常態)",
         "fakeout_cls": "vol-neutral",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -167013,7 +167013,7 @@
         "atr14_pct": 4.84,
         "atr_risk_parity": null,
         "divergence": "頂背離警告",
-        "summary_comment": "【週線長線 1W】【寬鬆機會波段｜總分 6.5/10（較上週 2.5/10）】【週線量價】週成交量比 0.79x 維持穩健水平。 1. BOLL：週線回踩 20 週中軌生命線 (7.62) 獲承接並企穩，屬長線理想低吸位置。 2. MACD：週線兩線仍企穩 0 軸上方強勢區，綠柱收窄準備再次金叉（長線空中加油）。 3. KDJ：週線 K (61.5) 於低中位上穿 D (58.8)，J 值 66.8 剛啟動，中長線切入時機理想。 4. RSI：週線 RSI1 達 64.7（頂背離警告），長線獲利盤累積較重，宜分段鎖定利潤。 【持倉參考】上行壓力留意 8.07（週線上軌，+0.7%）及前頂 8.18（+2.1%）；下行心理防守位留意 7.62（20週生命線，-4.9%）及近期低位 6.29（-21.5%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【週線長線 1W】【寬鬆機會波段｜總分 6.5/10（較上週 2.5/10）】【週線量價】週成交量比 0.78x 維持穩健水平。 1. BOLL：週線回踩 20 週中軌生命線 (7.62) 獲承接並企穩，屬長線理想低吸位置。 2. MACD：週線兩線仍企穩 0 軸上方強勢區，綠柱收窄準備再次金叉（長線空中加油）。 3. KDJ：週線 K (61.5) 於低中位上穿 D (58.8)，J 值 66.8 剛啟動，中長線切入時機理想。 4. RSI：週線 RSI1 達 64.7（頂背離警告），長線獲利盤累積較重，宜分段鎖定利潤。 【持倉參考】上行壓力留意 8.07（週線上軌，+0.7%）及前頂 8.18（+2.1%）；下行心理防守位留意 7.62（20週生命線，-4.9%）及近期低位 6.29（-21.5%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-02-16",
@@ -177778,7 +177778,7 @@
           [
             "2026-12-21",
             24.26,
-            25.46,
+            25.48,
             24.2,
             25.28,
             26.6,
