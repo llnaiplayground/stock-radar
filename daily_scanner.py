@@ -1624,12 +1624,13 @@ def _hk_effective_score_and_cap(item: dict, source_tag: str = "日線 1D") -> tu
 
 
 def _hk_investability_sort_key(item: dict) -> tuple:
-    """港股日線「值得投資程度由高至低」排序尺：非橫線 ➔ 非高息防守股 ➔ (>=8分順勢 或 🔥放量起爆初段) ➔ >=8分反彈 ➔ 5.5~7.5分 ➔ ⏳連升過熱觀察(墊底勿追)"""
+    """港股日線「值得投資程度由高至低」排序尺：非橫線 ➔ 非高息防守股 ➔ (>=8分順勢 或 🔥放量起爆初段) ➔ 同級內空間達標(Res1>=5%且60日空間>=10%)優先於近頂窄空間封頂股 ➔ 量比健康位階 ➔ 評分／RS"""
     sym = normalize_ticker_for_yf(item.get("ticker", ""))
     name_upper = str(item.get("name", "")).upper()
     is_flat, _ = _is_buyout_flatline_item(item)
     is_defensive = (sym in EXCLUDED_HK_DEFENSIVE_TICKERS) or any(kw in name_upper for kw in EXCLUDED_HK_DEFENSIVE_KEYWORDS)
-    score, _, _, _ = _hk_effective_score_and_cap(item, "日線 1D")
+    score, is_capped, res1_pct, max_runway_pct = _hk_effective_score_and_cap(item, "日線 1D")
+    space_ok = (not is_capped) and (res1_pct >= 5.0) and (max_runway_pct >= 10.0)
     outperform = bool(item.get("trend_ok")) and (item.get("rs_value") is not None and float(item.get("rs_value")) > 0.0)
     is_early_brk = bool(item.get("hk_early_breakout"))
     rvol = float(item.get("rvol") or 1.0)
@@ -1651,6 +1652,7 @@ def _hk_investability_sort_key(item: dict) -> tuple:
         0 if is_news_red_minefield(item) else 1,
         0 if is_defensive else 1,
         qual_tier,
+        1 if space_ok else 0,
         entry_tier,
         score,
         float(item.get("rs_value") or -99.0),

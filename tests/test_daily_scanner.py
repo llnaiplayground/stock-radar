@@ -719,6 +719,35 @@ class TestDailyScannerDigest(unittest.TestCase):
                 digest_txt = f.read()
         self.assertIn("合併倉位板塊重疊提醒: ⚠️ AI/算力/半導體 合計 28.2%", digest_txt)
 
+    def test_hk_investability_sort_ranks_sufficient_space_above_capped_narrow_space(self):
+        early_brk = {
+            **_make_item("2228.HK", "XtalPi", 5.44, 3.5, 5.40, 4.87, 4.87, trend_ok=False, rs_value=14.9),
+            "hk_early_breakout": True,
+            "rvol": 1.71,
+            "res1_pct": 0.5,
+            "res2_pct": 53.3,
+        }
+        space_ok_pullback = {
+            **_make_item("2018.HK", "AAC Tech", 35.12, 6.5, 36.93, 34.71, 34.71, trend_ok=False, rs_value=11.03),
+            "hk_early_breakout": False,
+            "rvol": 0.53,
+            "res1_pct": 5.2,
+            "res2_pct": 14.3,
+        }
+        narrow_capped_high_vol = {
+            **_make_item("0728.HK", "China Telecom", 6.00, 7.0, 6.08, 5.92, 5.92, trend_ok=False, rs_value=0.5),
+            "hk_early_breakout": False,
+            "rvol": 1.35,
+            "res1_pct": 1.3,
+            "res2_pct": 8.1,
+        }
+        ranked = sorted(
+            [narrow_capped_high_vol, space_ok_pullback, early_brk],
+            key=ds._hk_investability_sort_key,
+            reverse=True,
+        )
+        self.assertEqual([x["ticker"] for x in ranked], ["2228.HK", "2018.HK", "0728.HK"])
+
 
 if __name__ == "__main__":
     unittest.main()
