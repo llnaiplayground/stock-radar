@@ -1,14 +1,14 @@
 {
-  "checked_at": "2026-12-28 15:46 HKT",
-  "overall_status": "WARN",
+  "checked_at": "2026-12-28 22:16 HKT",
+  "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
   "qa_checks": [
     {
       "id": "holdings_sync",
       "label": "三方持倉名單對賬 (Python ⇄ Digest ⇄ GitHub Raw)",
-      "status": "WARN",
-      "detail": "本機 ai_digest 差異(缺:['2018.HK']/多:[])"
+      "status": "PASS",
+      "detail": "全數 9 隻港美持倉於本機與雲端完全對齊"
     },
     {
       "id": "data_freshness",
@@ -38,7 +38,7 @@
       "id": "ledger_health",
       "label": "實戰帳本與策略表現追蹤",
       "status": "PASS",
-      "detail": "帳本結構正常（記錄在案：持倉中 9 筆｜已結算 10 筆）"
+      "detail": "帳本結構正常（記錄在案：持倉中 8 筆｜已結算 11 筆）"
     }
   ],
   "hygiene_checks": [
@@ -50,10 +50,10 @@
     }
   ],
   "grok_scorecard": {
-    "total_logged": 105,
+    "total_logged": 108,
     "date_range": "2026-12-11..2026-12-28",
-    "pending_count": 95,
-    "buy_total": 9,
+    "pending_count": 96,
+    "buy_total": 10,
     "buy_matured": 0,
     "buy_win_rate_pct": null,
     "buy_avg_ret_pct": null,
@@ -87,7 +87,7 @@
     },
     "horizon_final": {
       "buy_matured": 0,
-      "buy_pending": 9,
+      "buy_pending": 10,
       "buy_win_rate_pct": null,
       "buy_avg_ret_pct": null,
       "buy_pf": null,
@@ -98,12 +98,12 @@
       "veto_missed": 0,
       "pending_breakdown": {
         "港中線35d": 14,
-        "美波段21d": 56,
+        "美波段21d": 57,
         "短線5d": 25
       }
     },
     "missed_winners": [],
-    "summary_line": "累計 105 筆（滿5交易日 BUY 0/9 · VETO 0/86｜終審到期 0 筆） ｜ VETO尚待滿5交易日（未到期不亂判）"
+    "summary_line": "累計 108 筆（滿5交易日 BUY 0/10 · VETO 0/86｜終審到期 0 筆） ｜ VETO尚待滿5交易日（未到期不亂判）"
   },
   "antigravity_scorecard": {
     "total_logged": 45,
@@ -166,8 +166,8 @@
     "overlap_start": "2026-12-21",
     "overlap_end": "2026-12-28",
     "grok": {
-      "logged": 39,
-      "buy_total": 4,
+      "logged": 42,
+      "buy_total": 5,
       "buy_matured_5d": 0,
       "buy_win_rate_5d": null,
       "veto_total": 25,
@@ -211,7 +211,7 @@
       "total": 19,
       "personal": 11,
       "ai": 8,
-      "closed": 10
+      "closed": 11
     },
     "sample_maturity": "早期觀察（累計 19/20 筆，數據未達統計顯著，暫不宜憑短期勝負大改紀律）",
     "checks": [
@@ -233,22 +233,22 @@
         "id": "entry_chase_vs_pullback",
         "title": "高追 vs 貼線低吸實效",
         "status": "GOOD",
-        "metric": "貼線(<=5%): 13筆(+3.5%)｜延伸: 2筆｜高追(>10%): 3筆(+12.2%)",
+        "metric": "貼線(<=5%): 13筆(+3.1%)｜延伸: 2筆｜高追(>10%): 3筆(+12.3%)",
         "verdict": "買入位階大多貼近 20 日線或回踩承接區，未見過度追高失控。"
       },
       {
         "id": "regime_discipline",
         "title": "大市紅燈逆勢出手體檢",
         "status": "WARN",
-        "metric": "紅燈私人出手 1 筆｜均倉 4.4%｜勝率 0%｜均 -1.1%",
+        "metric": "紅燈私人出手 1 筆｜均倉 4.4%｜勝率 0%｜均 -0.7%",
         "verdict": "於大市紅燈期間仍以平均 4.4% 倉位逆勢出手（高於 AI 紅燈 <=5% 半倉防守線）；實戰已錄負回報，應優先留現金。"
       },
       {
         "id": "payoff_and_veto_pk",
         "title": "盈虧比・持倉節奏 ＆ 逆否決對賭",
         "status": "GOOD",
-        "metric": "盈虧比 2.00x（均賺 +9.5% / 均蝕 -4.8%）｜持倉日 贏8.4d vs 蝕5.4d｜逆Grok否決 5筆（4勝｜均+0.8%）",
-        "verdict": "目前已平倉賺幅表現健康（盈虧比 2.00x）；逆 Grok 否決自行買入 5 筆目前平均 +0.8%，持續追蹤誰眼光更準。"
+        "metric": "盈虧比 1.94x（均賺 +9.5% / 均蝕 -4.9%）｜持倉日 贏8.4d vs 蝕5.2d｜逆Grok否決 5筆（4勝｜均+0.9%）",
+        "verdict": "目前已平倉賺幅表現健康（盈虧比 1.94x）；逆 Grok 否決自行買入 5 筆目前平均 +0.9%，持續追蹤誰眼光更準。"
       },
       {
         "id": "sector_concentration",
@@ -260,7 +260,7 @@
     ],
     "strengths": [
       "止蝕執行力滿分（100% 持倉皆設硬止蝕，徹底避開虧損拖成死貨的散戶通病）。",
-      "貼 20 日線低吸勝效佳（13 筆貼線股平均回報 +3.5%）。",
+      "貼 20 日線低吸勝效佳（13 筆貼線股平均回報 +3.1%）。",
       "私人自主選股嗅覺敏銳（11 筆有價交易正報酬率達 64%，善捕焦點強勢股）。"
     ],
     "risks": [
