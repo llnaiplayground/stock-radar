@@ -320,8 +320,133 @@ def fetch_us_premarket_sector_flow(min_pre_vol: int = 15_000, max_scan: int = 35
     }
 
 
-def build_premarket_sector_telegram_message(flow: dict, now_dt: datetime) -> str:
-    """組裝開市前 30 分鐘美股板塊資金流向雷達 Telegram 簡報"""
+def _load_us_holding_stop_map() -> dict[str, float]:
+    """讀取本機現倉美股止蝕價（優先 trades_ledger.csv，零個資外洩）"""
+    stop_map: dict[str, float] = {}
+    try:
+        from trade_ledger import load_trades  # noqa: PLC0415
+
+        for row in load_trades():
+            if str(row.get("status", "")).upper() != "OPEN":
+                continue
+            tk = normalize_ticker_for_yf(row.get("ticker", ""))
+            if not tk or tk.endswith(".HK"):
+                continue
+            try:
+                sp = float(row.get("stop_price") or 0.0)
+                if sp > 0:
+                    stop_map[tk] = sp
+            except (TypeError, ValueError):
+                pass
+    except Exception:
+        pass
+    return stop_map
+
+
+def fetch_us_holdings_premarket_alerts(
+    holdings_us: list[str] | None = None,
+    stop_map: dict[str, float] | None = None,
+    drop_threshold_pct: float = -3.0,
+    near_sl_pct: float = 2.0,
+) -> list[dict]:
+    """
+    美股盤前（約 22:00 HKT / 09:00 ET）掃描現倉美股盤前異動：
+    - 盤前跌幅 <= drop_threshold_pct（預設 -3.0%），或
+    - 盤前價已逼近或跌穿參考 OCO 止蝕價（<= stop_px * (1 + near_sl_pct%)）
+    回傳按盤前跌幅由重至輕排序之警報清單（絕不含股數或金額）。
+    """
+    raw_list = holdings_us if holdings_us is not None else list(getattr(ds, "MY_HOLDINGS_US", []))
+    held_syms = [
+        normalize_ticker_for_yf(t)
+        for t in raw_list
+        if str(t).strip() and not normalize_ticker_for_yf(t).endswith(".HK")
+    ]
+    held_syms = list(dict.fromkeys(held_syms))
+    if not held_syms:
+        return []
+
+    sl_lookup = stop_map if stop_map is not None else _load_us_holding_stop_map()
+    url = "https://scanner.tradingview.com/america/scan"
+    payload = {
+        "filter": [
+            {"left": "name", "operation": "in_range", "right": held_syms},
+        ],
+        "options": {"lang": "en"},
+        "markets": ["america"],
+        "columns": [
+            "name",
+            "close",
+            "premarket_close",
+            "premarket_change",
+            "premarket_volume",
+        ],
+        "range": [0, max(50, len(held_syms) * 3)],
+    }
+
+    resp = requests.post(
+        url,
+        json=payload,
+        headers={"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"},
+        timeout=12,
+    )
+    resp.raise_for_status()
+    rows = resp.json().get("data", [])
+
+    alerts: list[dict] = []
+    seen: set[str] = set()
+    held_set = set(held_syms)
+    for r in rows:
+        d = r.get("d", [])
+        if len(d) < 5:
+            continue
+        code = normalize_ticker_for_yf(str(d[0] or ""))
+        if code not in held_set or code in seen:
+            continue
+        prev_c = float(d[1] or 0.0)
+        pre_c = float(d[2] or 0.0)
+        pre_chg = d[3]
+        pre_vol = int(float(d[4] or 0.0))
+        if pre_c <= 0 or pre_chg is None:
+            continue
+        pre_chg_f = float(pre_chg)
+        seen.add(code)
+
+        stop_px = float(sl_lookup.get(code) or 0.0)
+        dist_sl_pct = ((pre_c - stop_px) / stop_px * 100.0) if stop_px > 0 else None
+        breached_sl = bool(stop_px > 0 and pre_c <= stop_px)
+        near_sl = bool(dist_sl_pct is not None and dist_sl_pct <= near_sl_pct)
+        sharp_drop = pre_chg_f <= drop_threshold_pct
+
+        if sharp_drop or near_sl:
+            reasons: list[str] = []
+            if breached_sl:
+                reasons.append(f"已穿止蝕${stop_px:.2f}")
+            elif near_sl:
+                reasons.append(f"逼近止蝕${stop_px:.2f}(+{dist_sl_pct:.1f}%)")
+            if sharp_drop:
+                reasons.append(f"盤前急跌{pre_chg_f:+.1f}%")
+            alerts.append({
+                "ticker": code,
+                "prev_close": round(prev_c, 2),
+                "pre_price": round(pre_c, 2),
+                "pre_chg_pct": round(pre_chg_f, 2),
+                "pre_vol": pre_vol,
+                "stop_px": round(stop_px, 2) if stop_px > 0 else None,
+                "dist_to_sl_pct": round(dist_sl_pct, 2) if dist_sl_pct is not None else None,
+                "breached_sl": breached_sl,
+                "reasons": reasons,
+            })
+
+    alerts.sort(key=lambda x: (0 if x["breached_sl"] else 1, x["pre_chg_pct"]))
+    return alerts
+
+
+def build_premarket_sector_telegram_message(
+    flow: dict,
+    now_dt: datetime,
+    holding_alerts: list[dict] | None = None,
+) -> str:
+    """組裝開市前 30 分鐘美股板塊資金流向雷達（含現倉盤前急跌／逼近止蝕預警）Telegram 簡報"""
     hk_dt = now_dt.astimezone(HK_TZ) if now_dt.tzinfo else now_dt.replace(tzinfo=HK_TZ)
     et_dt = hk_dt.astimezone(US_TZ)
     up_n = flow.get("total_up", 0)
@@ -334,6 +459,19 @@ def build_premarket_sector_telegram_message(flow: dict, now_dt: datetime) -> str
         f"📊 盤前活躍股廣度：{mood}（升>=1.5% 共 {up_n} 隻 ｜ 跌<=-1.5% 共 {dn_n} 隻）",
         "────────────────────",
     ]
+
+    if holding_alerts is not None:
+        if holding_alerts:
+            lines.append("🚨 【現倉美股盤前急跌／逼近止蝕預警】")
+            for ha in holding_alerts:
+                sl_seg = f"｜{'／'.join(ha['reasons'])}" if ha.get("reasons") else ""
+                lines.append(
+                    f"• {ha['ticker']}：盤前 ${ha['pre_price']:.2f} ({ha['pre_chg_pct']:+.1f}%｜昨收 ${ha['prev_close']:.2f}){sl_seg}"
+                )
+            lines.append("💡 核對突發新聞：若為薄盤插針且 OCO 設「僅限正規盤 (RTH)」可待 22:30 開市觀察；若爆基本面利空請果斷處理。")
+        else:
+            lines.append("✅ 現倉美股盤前平穩（無急跌 <=-3% 或逼近止蝕異動）。")
+        lines.append("────────────────────")
 
     hot_list = flow.get("hot_industries") or flow.get("hot_sectors") or []
     if hot_list:
@@ -751,7 +889,7 @@ def build_us_swing_telegram_message(
             f"{sec_tag}\n"
             f"📊 {tier_badge}｜量比 {row['RVOL']:.2f}x｜VWAP {row['VWAP_Diff_Pct']:+.2f}%｜{er_text}\n"
             f"🛒 買入：{shares} 股 (約US${actual_usd:,.0f}{fee_seg})｜Limit ${px:.2f} GTC (允許盤前盤後)\n"
-            f"🛡️ 富途 OCO 止損：${sl_trig:.2f} (-{STOP_LOSS_PCT:.0f}%)｜止盈：${tp1:.2f} (+{TP1_PCT:.0f}%) ~ ${tp2:.2f} (+{TP2_PCT:.0f}%)｜GTC 盤前盤後【嚴禁夜盤】"
+            f"🛡️ 富途 OCO 止損：${sl_trig:.2f} (-{STOP_LOSS_PCT:.0f}%)｜止盈：${tp1:.2f} (+{TP1_PCT:.0f}%) ~ ${tp2:.2f} (+{TP2_PCT:.0f}%)｜GTC 僅限正規盤 (RTH)【防盤前插針】【嚴禁夜盤】"
         )
 
     if tier_a_list:
@@ -855,7 +993,12 @@ def run_premarket_once(send_telegram: bool = True, state_path: str | None = None
         return {"skipped_duplicate": True}
 
     flow = fetch_us_premarket_sector_flow()
-    msg = build_premarket_sector_telegram_message(flow, now_dt=now_dt)
+    holding_alerts = None
+    try:
+        holding_alerts = fetch_us_holdings_premarket_alerts()
+    except Exception as exc:
+        print(f"[{now_dt.strftime('%Y-%m-%d %H:%M HKT')}] [WARN] 現倉盤前異動檢查略過：{exc}")
+    msg = build_premarket_sector_telegram_message(flow, now_dt=now_dt, holding_alerts=holding_alerts)
     print("\n" + msg)
     if send_telegram:
         if _post_telegram_message(msg):
@@ -905,7 +1048,12 @@ def run_local_loop(
         if is_us_premarket_radar_window(now_dt) and et_day not in premarket_sent_days:
             try:
                 flow = fetch_us_premarket_sector_flow()
-                p_msg = build_premarket_sector_telegram_message(flow, now_dt=now_dt)
+                holding_alerts = None
+                try:
+                    holding_alerts = fetch_us_holdings_premarket_alerts()
+                except Exception as exc:
+                    print(f"[{now_dt.strftime('%Y-%m-%d %H:%M HKT')}] [WARN] 現倉盤前異動檢查略過：{exc}")
+                p_msg = build_premarket_sector_telegram_message(flow, now_dt=now_dt, holding_alerts=holding_alerts)
                 if _post_telegram_message(p_msg):
                     premarket_sent_days.add(et_day)
                     _save_hunter_day_state(et_day, True, sent_today, state_path)

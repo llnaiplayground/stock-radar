@@ -425,7 +425,10 @@ def evaluate_holdings_traffic_light(
         else:
             light, badge = "GREEN", "🟢 綠燈續抱"
             dist_txt = f"距防守1 {abs(sup1_pct):.1f}%" if s1 > 0 else "趨勢正常"
-            action = f"走勢健康暫無須操作（{dist_txt}，防守1 {s1:.2f}）"
+            if mkt == "US":
+                action = f"走勢健康暫無須操作（上日正盤收市，{dist_txt}，防守1 {s1:.2f}；盤前異動見22:00雷達）"
+            else:
+                action = f"走勢健康暫無須操作（{dist_txt}，防守1 {s1:.2f}）"
 
         if time_review is not None:
             action = f"{action}｜⏰ {time_review['note']}"

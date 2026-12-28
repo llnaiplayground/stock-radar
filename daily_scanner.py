@@ -636,6 +636,8 @@ def _render_single_row_and_card(
     score_diff = float(item.get("score_diff", round(raw_score - prev_score, 1)))
 
     session_badge = item.get("session_badge", "已收市確認")
+    if mkt_key == "US" and source_tag == "日線 1D" and session_badge == "已收市確認":
+        session_badge = "上日正盤收市·不含盤前"
     fakeout_status = item.get("fakeout_status", f"量比 {item.get('rvol', 1.0)}x")
     fakeout_cls = item.get("fakeout_cls", "vol-neutral")
     if fakeout_cls == "vol-ok":
@@ -2088,7 +2090,7 @@ def generate_ai_digest(cache_data: dict):
     out.extend(["", "[4. 港股日線順勢精選 (1D >= 8.0分 或 🔥放量起爆初段<=12%距20MA)]"])
     out.extend(_fmt_candidate_section(hk_daily_top, mkt_hint="HK", src_hint="日線 1D", empty_msg="暫無 >= 8.0 分或放量起爆初段標的"))
 
-    out.extend(["", "[5. 我的現有持倉技術防守位 (含轉弱股，由弱至強排序；異常展開，正常壓縮)]"])
+    out.extend(["", "[5. 我的現有持倉技術防守位 (含轉弱股，由弱至強排序；異常展開，正常壓縮｜註：美股價為上日正盤收市・不含實時盤前)]"])
     holding_days_map: dict[str, dict] = {}
     core_etfs: frozenset[str] = frozenset({"2800.HK", "02800.HK", "QQQ", "SPY", "SOXX", "CIBR", "SGOV"})
     eval_hk_rw = None
@@ -2137,8 +2139,9 @@ def generate_ai_digest(cache_data: dict):
                 brief = format_options_brief_tag(it.get("options_intel"))
                 if brief:
                     opt_brief = f" | 期權:{brief}"
+            normal_tag = "[✅趨勢正常·上日正盤收市]" if item_mkt == "US" else "[✅趨勢正常]"
             holding_lines.append(
-                f"{idx}. {sym}{name_str} | 現:{close_v} ({chg_s}) | 分:{it.get('total_score')}/10 | 防守1:{s1_v} ({s1_pct:+.1f}%) | [✅趨勢正常]{opt_brief}{hold_tag}"
+                f"{idx}. {sym}{name_str} | 現:{close_v} ({chg_s}) | 分:{it.get('total_score')}/10 | 防守1:{s1_v} ({s1_pct:+.1f}%) | {normal_tag}{opt_brief}{hold_tag}"
             )
     for m_tk in missing_holdings:
         holding_lines.append(f"- {m_tk} | 尚未取得快取數據（待下次掃描補齊）")

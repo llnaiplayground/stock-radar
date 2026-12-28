@@ -283,6 +283,37 @@ class TestUsOpenHunter(unittest.TestCase):
         self.assertIn("估計來回費約 US$", msg)
         self.assertIn("費用紀律提醒", msg)
         self.assertIn("HK$1,234", msg)
+        self.assertIn("僅限正規盤 (RTH)", msg)
+
+    def test_us_holdings_premarket_alerts_flags_drop_and_sl_proximity(self):
+        fake_resp = MagicMock()
+        fake_resp.json.return_value = {
+            "data": [
+                {"s": "NYSE:COHR", "d": ["COHR", 257.40, 245.30, -4.70, 12000]},
+                {"s": "NYSE:GEV", "d": ["GEV", 813.74, 810.00, -0.46, 5000]},
+                {"s": "NASDAQ:MRNA", "d": ["MRNA", 250.86, 215.00, -2.50, 8000]},
+            ]
+        }
+        fake_resp.raise_for_status = MagicMock()
+        with patch.object(uoh.requests, "post", return_value=fake_resp):
+            alerts = uoh.fetch_us_holdings_premarket_alerts(
+                holdings_us=["COHR", "GEV", "MRNA", "2018.HK"],
+                stop_map={"COHR": 245.0, "GEV": 760.15, "MRNA": 212.0},
+            )
+        tickers = [a["ticker"] for a in alerts]
+        self.assertIn("COHR", tickers)   # both -4.7% and within +0.12% of SL $245
+        self.assertIn("MRNA", tickers)   # within +1.4% of SL $212 even though -2.5% > -3.0%
+        self.assertNotIn("GEV", tickers) # calm -0.46%, far from SL
+
+        dt_hk = datetime(2026, 12, 28, 22, 0, tzinfo=uoh.HK_TZ)
+        flow = {"total_up": 10, "total_down": 12, "hot_industries": [], "hot_sectors": [], "weak_sectors": []}
+        msg_alert = uoh.build_premarket_sector_telegram_message(flow, dt_hk, holding_alerts=alerts)
+        self.assertIn("現倉美股盤前急跌／逼近止蝕預警", msg_alert)
+        self.assertIn("COHR：盤前 $245.30 (-4.7%", msg_alert)
+        self.assertIn("MRNA：盤前 $215.00", msg_alert)
+
+        msg_calm = uoh.build_premarket_sector_telegram_message(flow, dt_hk, holding_alerts=[])
+        self.assertIn("現倉美股盤前平穩", msg_calm)
 
 
 if __name__ == "__main__":

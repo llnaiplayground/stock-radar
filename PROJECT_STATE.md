@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-26 12:05 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-28 18:05 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-26 12:05 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-28 18:05 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **落地 `COHR` 盤前止蝕復盤雙升級（方案 1＋2：`22:00 HKT` 現倉美股盤前急跌／逼近止蝕預警 ＋ 網頁/摘要明確標註美股為上日正盤收市 ＋ 美股非財報期 OCO 預設僅限正規盤 RTH ＋ 雙 AI 升至 `v3.13` 自動熱同步，`us_open_hunter.py`、`daily_scanner.py`、`local_advisor.py`、`GROK_SYSTEM_PROMPT.md`、`gemini_advisor.py`、`tests/test_us_open_hunter.py`、`tests/test_gemini_futu.py`）**：
+    - **根治盤前時間差誤導**：針對 `12/28 17:00 HKT` 美股盤前薄流動性（04:00 AM ET）`COHR` 裂口觸及 `$245` 止蝕、但日線摘要仍沿用上日收市 `$257.40` 顯示 `[✅趨勢正常]` 之盲點：① `us_open_hunter.py` 新增 `fetch_us_holdings_premarket_alerts()`，於每晚 `22:00 HKT` 盤前雷達簡報自動掃描現倉美股，凡**盤前急跌 `<= -3.0%` 或逼近／跌穿止蝕價 `<= +2.0%`**即於文頂發出高優先預警（無異常則報平安）；② `daily_scanner.py` 與 `local_advisor.py` 同步將美股日線狀態標註為 **`上日正盤收市·不含盤前`**／`[✅趨勢正常·上日正盤收市]`。
+    - **美股非財報期 OCO 預設改為「僅限正規盤 (RTH)」**：`GROK_SYSTEM_PROMPT.md`（升級 **`v3.13`** 並自動熱同步 Grok）、`gemini_advisor.py`（`v3.13`）與 `us_open_hunter.py` 統一將美股新設／修改 OCO 條件定為 **`GTC｜僅限正規盤 (RTH)`（勿勾盤前盤後及夜盤）**，避開香港 `17:00` 盤前極薄盤假插針掃止蝕並與 2 年正規盤回測口徑 100% 對齊（同時於第 3.2 條明文豁免舊倉現有 OCO 單，嚴禁無故要求改時段）。
   - **正式建立「三段式鎖箱盲測（Lockbox）防過擬合閘門（`backtest/lockbox_guard.py`）」＋ 完成 `@blien_stock` 12 隻題材股 2 年零未來函數 Lockbox 驗證（純研究零改動實盤觀察池與參數，`tests/test_lockbox_guard.py`、`backtest/blien_thematic_lockbox_bt.py`、`backtest/results/blien_thematic_lockbox_20261226.csv`）**：
     - **Lockbox 防洩漏基建**：參考《全自動量化策略工廠架構解析》Lockbox 架構，實作 `compute_three_way_splits()`（嚴格切分 `IS` `250d` ／ `VAL` `126d` ／ `LOCKBOX` `126d` 互不重疊時間窗）、`evaluate_lockbox_gate()`（`IS PF >= 1.25`、`VAL PF >= 1.10`、`LOCKBOX N >= 3 / PF >= 1.05 / Avg > 0`），以及 `record_lockbox_peek()` 每滾動 7 日查驗限額稽核日誌（預設每系列 `<= 3` 次/週，寫入 `backtest/results/lockbox_audit_log.json`，目前 `us_thematic_watchlist` 本週已用 `1/3`）。
     - **`@blien_stock` 12 隻題材股 `V2 (2.5×ATR + 1B + 21d)` 三段式 Lockbox 實測（`2024-12-24..2026-12-24`）—— **`0 / 12 PASS`****：成功攔截多隻「表面 2 年大賺但近 6 個月 Lockbox 轉負」嘅過擬合陷阱——`ATI`（2Y `+61.98% / PF 3.20` 惟 Lockbox `PF 0.93 / -1.51%` ➔ `FAIL_LOCKBOX`）、`TIGO`（2Y `+67.58% / PF 4.04` 惟 Lockbox `PF 0.41 / -6.95%` ➔ `FAIL_LOCKBOX`）、`FROG`（2Y `+14.75%` 惟 Lockbox `PF 0.36 / -23.04%` ➔ `FAIL_LOCKBOX`）、`GH`（`FAIL_IS`：`PF 0.46 / -28.31%`）、已入池基準 `BE`（`FAIL_VAL` 且 Lockbox `-36.26%`）、其餘 `CDNA/RBRK/LSCC/RBLX/HNGE/NTSK/PWR` 均為 `INSUFFICIENT_LOCKBOX_SAMPLE`（Lockbox `0–2` 筆）。**建議維持 `CUSTOM_US_WATCHLIST` 零改動**（待用戶拍板）。
