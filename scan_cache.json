@@ -542,15 +542,7 @@
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Put牆$30(-19.1%,OI2k) | 1W預期±5.7%(IV40%)",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大利空，受惠印度央行升息50基點提振淨息差，基本面穩健。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 17:18 HKT"
-        }
+        "options_summary": "期權(01-15): Put牆$30(-19.1%,OI2k) | 1W預期±5.7%(IV40%)"
       },
       {
         "ticker": "GEN",
@@ -1092,15 +1084,7 @@
           "cw_tight_tag": "🧱近Call牆(+1.4%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$33(+1.4%,OI3k) | Put牆$30(-7.9%,OI3k) | 1W預期±5.3%(IV37%) [🧱近Call牆(+1.4%)]",
-        "news_vetting": {
-          "status": "WARN",
-          "badge": "⚠️ 須留意(減持)",
-          "summary": "12月初董事及營運長分別減持約795萬及104萬美元持股，營運維持穩健。",
-          "reason_tag": "INSIDER_SELL",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 17:18 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$33(+1.4%,OI3k) | Put牆$30(-7.9%,OI3k) | 1W預期±5.3%(IV37%) [🧱近Call牆(+1.4%)]"
       },
       {
         "ticker": "YOU",
@@ -10122,15 +10106,7 @@
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): 1W預期±4.9%(IV35%)",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大利空，獲TD Cowen維持買入並升目標價至50美元。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 17:18 HKT"
-        }
+        "options_summary": "期權(01-15): 1W預期±4.9%(IV35%)"
       },
       {
         "ticker": "AMD",
@@ -28175,15 +28151,7 @@
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Put牆$30(-19.1%,OI2k) | 1W預期±5.7%(IV40%)",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大利空，受惠印度央行升息50基點提振淨息差，基本面穩健。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 17:18 HKT"
-        }
+        "options_summary": "期權(01-15): Put牆$30(-19.1%,OI2k) | 1W預期±5.7%(IV40%)"
       },
       {
         "ticker": "GEN",
@@ -28725,15 +28693,7 @@
           "cw_tight_tag": "🧱近Call牆(+1.4%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$33(+1.4%,OI3k) | Put牆$30(-7.9%,OI3k) | 1W預期±5.3%(IV37%) [🧱近Call牆(+1.4%)]",
-        "news_vetting": {
-          "status": "WARN",
-          "badge": "⚠️ 須留意(減持)",
-          "summary": "12月初董事及營運長分別減持約795萬及104萬美元持股，營運維持穩健。",
-          "reason_tag": "INSIDER_SELL",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 17:18 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$33(+1.4%,OI3k) | Put牆$30(-7.9%,OI3k) | 1W預期±5.3%(IV37%) [🧱近Call牆(+1.4%)]"
       },
       {
         "ticker": "YOU",
@@ -37755,15 +37715,7 @@
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): 1W預期±4.9%(IV35%)",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大利空，獲TD Cowen維持買入並升目標價至50美元。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 17:18 HKT"
-        }
+        "options_summary": "期權(01-15): 1W預期±4.9%(IV35%)"
       },
       {
         "ticker": "AMD",
@@ -65273,15 +65225,7 @@
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$115(+6.6%,OI1k) | Put牆$105(-2.7%,OI503) | 1W預期±5.5%(IV39%)",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大利空，獲摩根士丹利首予增持，多家大行上調目標價。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 17:18 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$115(+6.6%,OI1k) | Put牆$105(-2.7%,OI503) | 1W預期±5.5%(IV39%)"
       },
       {
         "ticker": "VSNT",
@@ -177310,9 +177254,9 @@
     ]
   },
   "market_regime": {
-    "US": "SPY 738.58 [🟢偏強(企穩20/50日線 +2.2%｜VIX 15.4｜標準倉1%)]",
-    "HK": "02800.HK 22.72 [🟡反彈未復50MA(企穩20MA +0.7%/距50MA -2.2%｜半注0.5%試倉)]",
-    "US_VIX": 15.43
+    "US": "SPY 738.58 [🟢偏強(企穩20/50日線 +2.2%｜VIX 15.8｜標準倉1%)]",
+    "HK": "02800.HK 22.66 [🟡反彈未復50MA(企穩20MA +0.6%/距50MA -2.2%｜半注0.5%試倉)]",
+    "US_VIX": 15.8
   },
   "news_vetting_cache": {
     "FIGS": {
@@ -177359,17 +177303,6 @@
         "checked_at_hk": "2026-12-28 23:18 HKT"
       }
     },
-    "IBN": {
-      "ts": 1798449496.4817564,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "近21日無重大利空，受惠印度央行升息50基點提振淨息差，基本面穩健。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 17:18 HKT"
-      }
-    },
     "3690.HK": {
       "ts": 1798471124.6322782,
       "data": {
@@ -177379,72 +177312,6 @@
         "reason_tag": "LEGAL",
         "source": "GEMINI_SEARCH",
         "checked_at_hk": "2026-12-28 23:18 HKT"
-      }
-    },
-    "DIS": {
-      "ts": 1798449496.4817564,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "近21日無重大利空，《復仇者聯盟》新作票房破紀錄，獲高盛調高目標價。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 17:18 HKT"
-      }
-    },
-    "RYTM": {
-      "ts": 1798449496.4817564,
-      "data": {
-        "status": "RED",
-        "badge": "🚨 排雷紅牌(收購鎖價)",
-        "summary": "12月15日獲阿斯特捷利康以每股128美元現金加CVR收購，上漲空間封死。",
-        "reason_tag": "BUYOUT",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 17:18 HKT"
-      }
-    },
-    "SIRI": {
-      "ts": 1798449496.4817564,
-      "data": {
-        "status": "WARN",
-        "badge": "⚠️ 須留意(財報)",
-        "summary": "財務長示警晶片成本上升將壓抑設備營收及獲利至2028年，惟重申現金流目標。",
-        "reason_tag": "EARNINGS",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 17:18 HKT"
-      }
-    },
-    "BAH": {
-      "ts": 1798449496.4817564,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "近21日無重大利空，獲摩根士丹利首予增持，多家大行上調目標價。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 17:18 HKT"
-      }
-    },
-    "EXLS": {
-      "ts": 1798449496.4817564,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "近21日無重大利空，獲TD Cowen維持買入並升目標價至50美元。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 17:18 HKT"
-      }
-    },
-    "GEN": {
-      "ts": 1798449496.4817564,
-      "data": {
-        "status": "WARN",
-        "badge": "⚠️ 須留意(減持)",
-        "summary": "12月初董事及營運長分別減持約795萬及104萬美元持股，營運維持穩健。",
-        "reason_tag": "INSIDER_SELL",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 17:18 HKT"
       }
     },
     "PG": {
