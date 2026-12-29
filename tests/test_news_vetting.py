@@ -359,28 +359,34 @@ class TestNewsVetting(unittest.TestCase):
         # 2) BUYOUT badge helper
         self.assertEqual(nv.make_news_badge("RED", "BUYOUT"), "🚨 排雷紅牌(收購鎖價)")
 
-        # 3) Default Top-13 quota picks 10 US + 3 HK and skips low-ATR buyout INSM so #7 MRNA is vetted
+        # 3) Default Top-16 quota picks 10 US + 6 HK (including 5.5+ HK candidates), skipping low-ATR buyout INSM & HK crash knife 2723.HK
         us_pool = [
             {"ticker": f"U{i}", "name": f"US{i}", "close": 100.0, "boll_mid": 98.0, "boll_up": 108.0, "boll_low": 88.0,
              "atr14_pct": 3.0, "trend_ok": True, "rs_value": 90.0 - i * 3}
             for i in range(1, 12)
         ] + [insm, mrna]
+        hk_crash = {
+            "ticker": "2723.HK", "name": "DeepZero", "close": 45.0, "boll_mid": 30.8, "boll_up": 64.2, "boll_low": -2.6,
+            "atr14_pct": 31.0, "total_score": 5.5, "trend_ok": True, "rs_value": 117.8,
+        }
         hk_pool = [
             {"ticker": f"000{i}.HK", "name": f"HK{i}", "close": 50.0, "boll_mid": 48.0, "boll_up": 54.0, "boll_low": 42.0,
-             "atr14_pct": 2.5, "total_score": 8.5, "trend_ok": True, "rs_value": 5.0}
-            for i in range(1, 5)
-        ]
+             "atr14_pct": 2.5, "total_score": 8.5 if i <= 3 else 6.0, "res1_pct": 8.0, "res2_pct": 15.0,
+             "trend_ok": True, "rs_value": 10.0 - i}
+            for i in range(1, 8)
+        ] + [hk_crash]
         targets, _ = nv._pick_vetting_targets({"US": {"all_items": us_pool}, "HK": {"all_items": hk_pool}})
         tks = [t["ticker"] for t in targets]
-        self.assertEqual(len(targets), 13)
+        self.assertEqual(len(targets), 16)
         self.assertNotIn("INSM", tks)
+        self.assertNotIn("2723.HK", tks)
         self.assertEqual(sum(1 for t in tks if not t.endswith(".HK")), 10)
-        self.assertEqual(sum(1 for t in tks if t.endswith(".HK")), 3)
+        self.assertEqual(sum(1 for t in tks if t.endswith(".HK")), 6)
 
-        # 4) Template copy reflects US Top 10 / HK Top 3
+        # 4) Template copy reflects US Top 10 / HK Top 6
         with open(os.path.join(ds.PROJECT_DIR, "radar_template.html"), encoding="utf-8") as f:
             tpl_txt = f.read()
-        self.assertIn("美股前 10／港股前 3", tpl_txt)
+        self.assertIn("美股前 10／港股前 6", tpl_txt)
 
 
 if __name__ == "__main__":

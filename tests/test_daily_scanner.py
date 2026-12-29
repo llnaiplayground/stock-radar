@@ -748,6 +748,114 @@ class TestDailyScannerDigest(unittest.TestCase):
         )
         self.assertEqual([x["ticker"] for x in ranked], ["2228.HK", "2018.HK", "0728.HK"])
 
+    def test_hk_extreme_crash_or_volatile_guard_blocks_2723_style_falling_knife(self):
+        crash_2723 = {
+            **_make_item("2723.HK", "DeepZero", 45.0, 5.5, 64.21, 30.79, 30.79, trend_ok=True, rs_value=117.83),
+            "chg_pct": 10.08,
+            "atr14_pct": 30.97,
+            "res1_pct": 42.7,
+            "rr_ratio": 5.34,
+            "hk_overheated_leader": True,
+            "chart_bars": [
+                ["2026-12-23", 58.0, 84.75, 53.6, 67.45, 28.0, 60.0, -4.0],
+                ["2026-12-24", 71.55, 71.55, 71.55, 71.55, 28.7, 61.4, -4.0],
+                ["2026-12-28", 75.5, 82.0, 39.0, 40.88, 29.7, 62.6, -3.2],
+                ["2026-12-29", 40.88, 45.0, 39.0, 45.0, 30.8, 64.2, -2.6],
+            ],
+        }
+        healthy_2018 = {
+            **_make_item("2018.HK", "瑞聲科技", 35.12, 6.5, 36.93, 34.71, 34.71, trend_ok=True, rs_value=11.03),
+            "chg_pct": -1.5,
+            "atr14_pct": 3.8,
+            "res1_pct": 5.2,
+            "rr_ratio": 2.1,
+            "chart_bars": [
+                ["2026-12-23", 35.5, 36.4, 35.0, 36.1, 34.5, 36.8, 32.2],
+                ["2026-12-24", 36.0, 36.8, 35.5, 36.5, 34.6, 36.9, 32.3],
+                ["2026-12-28", 36.2, 36.5, 34.8, 35.65, 34.65, 36.9, 32.4],
+                ["2026-12-29", 35.5, 35.8, 34.9, 35.12, 34.71, 36.93, 32.49],
+            ],
+        }
+
+        flagged, reason = ds._is_hk_extreme_crash_or_volatile(crash_2723)
+        self.assertTrue(flagged)
+        self.assertIn("ATR14 31.0%", reason)
+        self.assertIn("距5日高", reason)
+        self.assertIn("近2日曾插", reason)
+
+        ok_flag, ok_reason = ds._is_hk_extreme_crash_or_volatile(healthy_2018)
+        self.assertFalse(ok_flag)
+        self.assertEqual(ok_reason, "")
+
+        # Row rendering must strip flattering pills and show red crash warning
+        row_html, _ = ds._render_single_row_and_card("1", crash_2723, "HK", {}, source_tag="日線 1D")
+        pills = row_html[row_html.index("sli-bottom"):]
+        self.assertIn("🚨 妖股急插/高波勿接", pills)
+        self.assertNotIn("🎯 空間", pills)
+        self.assertNotIn("🏆 跑贏大市", pills)
+        self.assertIn('data-space-ok="0"', row_html)
+        self.assertIn('data-style="觀察名單"', row_html)
+
+        # Sorting demotes crash knife to bottom
+        ranked = sorted([crash_2723, healthy_2018], key=ds._hk_investability_sort_key, reverse=True)
+        self.assertEqual([x["ticker"] for x in ranked], ["2018.HK", "2723.HK"])
+
+        # Excluded from public HK leaderboard (visible rows) and ai_digest Section 4
+        cache_data = {
+            "market_regime": {"US": "SPY 738 [🟢偏強]", "HK": "02800.HK 22.8 [🟡反彈未復50MA]"},
+            "US": {"updated_at": "2026-12-29 12:00 HKT", "all_items": []},
+            "HK": {"updated_at": "2026-12-29 12:00 HKT", "all_items": [crash_2723, healthy_2018]},
+            "WEEKLY_US": {"all_items": []},
+            "WEEKLY_HK": {"all_items": []},
+            "CUSTOM": {},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_html = os.path.join(tmpdir, "index.html")
+            out_dig = os.path.join(tmpdir, "ai_digest.txt")
+            with patch.object(ds, "OUTPUT_HTML_PATH", out_html), patch.object(
+                ds, "AI_DIGEST_PATH", out_dig
+            ), patch.object(ds, "load_trades", return_value=[]):
+                ds.generate_html_report(cache_data, {"overall_status": "PASS", "total_findings": 0, "checks": []})
+                ds.generate_ai_digest(cache_data)
+            with open(out_html, encoding="utf-8") as f_h:
+                html_txt = f_h.read()
+            with open(out_dig, encoding="utf-8") as f_d:
+                dig_txt = f_d.read()
+        # 2723.HK is completely removed from visible public HK leaderboard, moved only to hidden lowscore pool
+        self.assertIn('id="detail-2018-HK"', html_txt)
+        self.assertNotIn('id="detail-2723-HK"', html_txt)
+        self.assertIn('id="low-hk-detail-2723-HK"', html_txt)
+        sec4 = dig_txt.split("[4. 港股日線順勢精選", 1)[1].split("[5. 我的現有持倉", 1)[0]
+        self.assertNotIn("2723.HK", sec4)
+
+    def test_drop_hk_preopen_auction_bar_before_0930_hkt(self):
+        import pandas as pd
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        import analyzer as az
+
+        dates = pd.bdate_range("2026-11-01", "2026-12-29")
+        df = pd.DataFrame(
+            {"Open": 40.0, "High": 45.0, "Low": 39.0, "Close": 41.0, "Volume": 1000000},
+            index=dates,
+        )
+        df.iloc[-1, df.columns.get_loc("Close")] = 45.0  # fake 09:17 pre-open auction stub
+
+        hk_tz = ZoneInfo("Asia/Hong_Kong")
+        pre_open = datetime(2026, 12, 29, 9, 17, tzinfo=hk_tz)
+        trimmed = az._drop_hk_preopen_auction_bar(df, market="HK", now_hk=pre_open)
+        self.assertEqual(len(trimmed), len(df) - 1)
+        self.assertEqual(trimmed.index[-1].strftime("%Y-%m-%d"), "2026-12-28")
+
+        # After 09:30 HKT open, keep live bar
+        after_open = datetime(2026, 12, 29, 9, 35, tzinfo=hk_tz)
+        kept = az._drop_hk_preopen_auction_bar(df, market="HK", now_hk=after_open)
+        self.assertEqual(len(kept), len(df))
+
+        # US market unaffected by HK pre-open rule
+        us_kept = az._drop_hk_preopen_auction_bar(df, market="US", now_hk=pre_open)
+        self.assertEqual(len(us_kept), len(df))
+
 
 if __name__ == "__main__":
     unittest.main()

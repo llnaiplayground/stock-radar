@@ -669,6 +669,33 @@ def _score_weekly_snapshot(df_slice: pd.DataFrame, divergence: str) -> tuple[flo
     return total, details
 
 
+def _drop_hk_preopen_auction_bar(
+    df: pd.DataFrame,
+    market: str,
+    now_hk: datetime | None = None,
+) -> pd.DataFrame:
+    """
+    防止港股開市前競價時段 (00:00–09:29 HKT) Yahoo Finance 回傳殘缺競價暫報價污染日線指標：
+    若當前香港時間為交易日 09:30 前且最後一根日線日期為今日，自動剔除該未開市暫報列，
+    沿用已收市確認之上日完整日線。
+    """
+    if str(market or "").upper() != "HK" or df is None or df.empty or len(df) < 37:
+        return df
+    ref_hk = now_hk if now_hk is not None else datetime.now(ZoneInfo("Asia/Hong_Kong"))
+    if ref_hk.weekday() >= 5:
+        return df
+    if (ref_hk.hour, ref_hk.minute) >= (9, 30):
+        return df
+    try:
+        last_idx = df.index[-1]
+        last_date = last_idx.date() if hasattr(last_idx, "date") else pd.Timestamp(last_idx).date()
+        if last_date == ref_hk.date():
+            return df.iloc[:-1].copy()
+    except Exception:
+        pass
+    return df
+
+
 def evaluate_stock(
     yf_ticker: str,
     display_name: str = "",
@@ -682,6 +709,8 @@ def evaluate_stock(
     df_raw = fetch_ohlcv(yf_ticker, interval="1wk" if is_weekly else "1d")
     if df_raw.empty:
         return {}
+    if not is_weekly:
+        df_raw = _drop_hk_preopen_auction_bar(df_raw, market=market)
 
     df = calculate_indicators(df_raw)
     if len(df) < 35 or pd.isna(df["BOLL_MID"].iloc[-1]):

@@ -1,9 +1,14 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-28 19:55 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-29 12:03 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-28 19:55 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-29 12:03 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地「方案 2：0-Token 港股妖股崩盤／極端波幅硬防線 ＋ 杜絕港股 `09:00–09:29` 競價假價污染 ＋ 港股 AI 新聞排雷擴至 Top 6（共 Top 16）」（`analyzer.py`、`daily_scanner.py`、`radar_signals/news_vetting.py`、`radar_template.html`、`tests/test_daily_scanner.py`、`tests/test_news_vetting.py`）**：
+    - **成因與即時修補（`2723.HK` 復盤）**：針對 `2723.HK` 於 `12/28` 單日暴跌 `-42.9%`（`ATR14 31%`）後、於 `12/29 09:17 HKT` 港股開市前競價時段被 Yahoo 回傳假反彈價 `45.0 (+10.1%)` 而在公開網頁仍掛出 `5.5/10 寬鬆機會波段` 與 `🎯 空間 +42.7%` 之漏洞，實作三層防線：
+    - **① 0-Token 港股妖股崩盤／極端波幅硬防線（`daily_scanner.py` `_is_hk_extreme_crash_or_volatile()`）**：凡港股日線命中 **`ATR14% >= 10.0%`**、**距近 5 日最高位回撤 `<= -25.0%`** 或 **近 2 日內曾單日急插 `<= -15.0%`**，即時**剔出公開港股榜單及 `ai_digest.txt` 第 4 區**、排序壓底，並強制抹除所有靚標籤（禁出 `🎯 空間`、`🏆 跑贏大市`、`寬鬆機會波段`），改掛 **`🚨 妖股急插/高波勿接`** 紅牌警告。
+    - **② 杜絕 `09:00–09:29 HKT` 港股競價殘缺假價（`analyzer.py` `_drop_hk_preopen_auction_bar()`）**：港股交易日 `09:30 HKT` 前自動剔除 Yahoo 尚未開市之當日殘缺暫報列，嚴格沿用上日已收市確認數據，杜絕盤前競價假反彈污染指標。
+    - **③ 港股 AI 新聞排雷覆蓋倍增（`radar_signals/news_vetting.py`、`radar_template.html`）**：公開網頁每日開市前單次合併 Gemini 聯網排雷名額由 **Top 13（美 10＋港 3）擴至 Top 16（美 10＋港 6）**，放寬納入港股 `>= 5.5` 分順勢候選並自動跳過併購鎖價股及妖股急插高波股，把免費配額集中給真正可買港股。
   - **優化港股日線排序一致度（方案 B：`daily_scanner.py` `_hk_investability_sort_key()`、`tests/test_daily_scanner.py`、`index.html`）**：於 `qual_tier` 與 `entry_tier` 之間新增 `space_ok`（`not is_capped and res1_pct >= 5.0 and max_runway_pct >= 10.0`）優先順位，保留 `🔥 放量起爆初段` 與 `>= 8.0` 分跑贏股置頂規則之餘，確保同屬 `5.5–6.5` 分段時，具充足 `10%+` 波段空間之標的（如 `2018.HK` `+5.2% / +14.3%`）排先於近頂被封頂／窄空間股（如 `0728.HK`、`0883.HK`、`9880.HK`），與「港股必留 10%–24% 空間抵銷 0.38% 雙邊稅費」教學 100% 一致。
   - **落地 `COHR` 盤前止蝕復盤雙升級（方案 1＋2：`22:00 HKT` 現倉美股盤前急跌／逼近止蝕預警 ＋ 網頁/摘要明確標註美股為上日正盤收市 ＋ 美股非財報期 OCO 預設僅限正規盤 RTH ＋ 雙 AI 升至 `v3.13` 自動熱同步，`us_open_hunter.py`、`daily_scanner.py`、`local_advisor.py`、`GROK_SYSTEM_PROMPT.md`、`gemini_advisor.py`、`tests/test_us_open_hunter.py`、`tests/test_gemini_futu.py`）**：
     - **根治盤前時間差誤導**：針對 `12/28 17:00 HKT` 美股盤前薄流動性（04:00 AM ET）`COHR` 裂口觸及 `$245` 止蝕、但日線摘要仍沿用上日收市 `$257.40` 顯示 `[✅趨勢正常]` 之盲點：① `us_open_hunter.py` 新增 `fetch_us_holdings_premarket_alerts()`，於每晚 `22:00 HKT` 盤前雷達簡報自動掃描現倉美股，凡**盤前急跌 `<= -3.0%` 或逼近／跌穿止蝕價 `<= +2.0%`**即於文頂發出高優先預警（無異常則報平安）；② `daily_scanner.py` 與 `local_advisor.py` 同步將美股日線狀態標註為 **`上日正盤收市·不含盤前`**／`[✅趨勢正常·上日正盤收市]`。

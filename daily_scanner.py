@@ -76,7 +76,7 @@ GITHUB_WORKFLOW_FILE = "update_radar.yml"
 MIN_PUBLIC_SCORE = 5.5
 
 # 現有持倉清單（每次買入新股或清倉舊股後更新此處，網頁會以 RADAR_ADMIN_KEY 加密跨裝置同步，ai_digest.txt 第 5 區亦會同步更新）
-MY_HOLDINGS_US = ["FIGS", "GEV", "GILD", "GKOS", "MRNA", "SMCI", "TGT", "V"]
+MY_HOLDINGS_US = ["BAH", "FIGS", "GEV", "GILD", "GKOS", "MRNA", "SMCI", "TGT", "V"]
 MY_HOLDINGS_HK = ["02018.HK", "02269.HK", "02800.HK"]
 
 # 強制納入掃描的觀察名單（已自動包含現有持倉，並納入科技巨頭、Cloud 9 低波大型避風港龍頭及經回測篩選之新興賽道有實業龍頭）
@@ -714,6 +714,13 @@ def _render_single_row_and_card(
 
     boll_width_pct = ((boll_up_v - boll_low_v) / boll_mid_v * 100.0) if boll_mid_v > 0 else 99.0
     is_buyout_flat, flat_metric = _is_buyout_flatline_item(item)
+    is_hk_crash, hk_crash_reason = (
+        _is_hk_extreme_crash_or_volatile(item)
+        if (mkt_key == "HK" and is_daily_row)
+        else (False, "")
+    )
+    if is_hk_crash:
+        style_label = "觀察名單"
 
     is_outperform = is_daily_row and is_trend and (rs_val is not None and float(rs_val) > 0)
     insider_buy_usd = float(item.get("insider_buy_usd_60d") or 0.0)
@@ -748,8 +755,10 @@ def _render_single_row_and_card(
             cw_pct_val = None
     near_call_wall = (cw_pct_val is not None and 0.0 <= cw_pct_val < 2.0)
 
-    is_space_ok = (res1_pct_num >= 3.0) and (rr_num >= 1.5) and (not near_call_wall)
-    if near_call_wall:
+    is_space_ok = (not is_hk_crash) and (res1_pct_num >= 3.0) and (rr_num >= 1.5) and (not near_call_wall)
+    if is_hk_crash:
+        space_pill_html = ""
+    elif near_call_wall:
         space_pill_html = (
             f'<span class="mini-pill pill-warn" title="距美股期權 Call 牆僅 +{cw_pct_val:.1f}%，短期易遇阻力震盪">'
             f'🧱 近Call牆 +{cw_pct_val:.1f}% · 1:{rr_num:.1f}</span>'
@@ -860,7 +869,13 @@ def _render_single_row_and_card(
         is_hk_hot = bool(item.get("hk_overheated_leader")) and mkt_key == "HK" and source_tag == "日線 1D"
         rvol_num = item.get("rvol")
 
-        if is_hk_capped and not is_hk_early:
+        if is_hk_crash:
+            verdict_cls = "verdict-warn"
+            verdict_text = (
+                f"🚨 【妖股急插／極端波幅勿接】偵測到極端風險（{hk_crash_reason}），單日波幅遠超港股 -8% 硬止蝕，切忌因技術反彈或高 RS 接飛刀！"
+            )
+            score_cls = "pill-warn"
+        elif is_hk_capped and not is_hk_early:
             verdict_cls = "verdict-wait"
             verdict_text = (
                 f"⏳ 原始四關 {raw_score:g}/10，惟距第一阻力 ({hk_r1_pct:+.1f}%) 過近或 60 日波段空間 ({hk_max_runway:+.1f}%) 不足 10%，港股扣約 0.38% 雙邊稅費後短炒值博率偏低，已自動封頂為 6.5/10；建議等回踩 20 日線 ({boll_mid_v}) 留足 10%–24% 中長波段空間，或優先檢視美股順風標的。"
@@ -914,7 +929,14 @@ def _render_single_row_and_card(
         if fakeout_cls == "vol-warn":
             vol_short_txt = f"⚠️ {vol_short_txt} 縮量"
         vol_pill = f'<span class="mini-pill {vol_short_cls}" title="{vol_tooltip}">{vol_short_txt}</span>'
-        if is_hk_early:
+        if is_hk_crash:
+            crash_pill = (
+                f'<span class="mini-pill pill-warn" title="0-Token 妖股急插／極端波幅硬防線：{hk_crash_reason}">'
+                f'🚨 妖股急插/高波勿接</span>'
+            )
+            score_sub_pill = f'<span class="mini-pill pill-neutral">四關 {total_score}/10</span>'
+            left_pills_html = f'{news_red_pill}{crash_pill}{news_mid_pill}{score_sub_pill}{news_unvetted_pill}'
+        elif is_hk_early:
             score_sub_pill = f'<span class="mini-pill pill-neutral" title="港股放量起爆初段優先於純四關評分">四關 {total_score}/10</span>'
             left_pills_html = f'{news_red_pill}{hk_extra_pill}{news_mid_pill}{space_pill_html}{us_low_px_pill}{out_pill}{vol_pill}{score_sub_pill}{news_unvetted_pill}'
         elif is_hk_capped:
@@ -954,6 +976,7 @@ def _render_single_row_and_card(
         "score": total_score,
         "raw_score": raw_score,
         "hk_space_capped": is_hk_capped,
+        "hk_extreme_crash_warn": is_hk_crash,
         "us_low_price_fee_warn": us_low_px_warn,
         "prev_score": prev_score,
         "score_diff": score_diff,
@@ -1080,7 +1103,8 @@ def generate_html_report(cache_data: dict, security_report: dict, excellence_rep
 
     hk_items = [
         x for x in hk_all
-        if x.get("total_score", 0) >= MIN_PUBLIC_SCORE or x.get("hk_early_breakout") or x.get("hk_overheated_leader")
+        if (not _is_hk_extreme_crash_or_volatile(x)[0])
+        and (x.get("total_score", 0) >= MIN_PUBLIC_SCORE or x.get("hk_early_breakout") or x.get("hk_overheated_leader"))
     ]
     hk_items.sort(key=_hk_investability_sort_key, reverse=True)
     hk_public_syms = {normalize_ticker_for_yf(x.get("ticker", "")) for x in hk_items}
@@ -1623,10 +1647,70 @@ def _hk_effective_score_and_cap(item: dict, source_tag: str = "日線 1D") -> tu
     return raw_score, False, round(res1_pct, 1), round(max_runway_pct, 1)
 
 
+def _is_hk_extreme_crash_or_volatile(item: dict) -> tuple[bool, str]:
+    """
+    0-Token 港股妖股崩盤／極端波幅硬防線（針對港股 -8% 硬止蝕環境）：
+    命中以下任一條件即強制封殺靚標籤、踢出公開精選榜單與 AI 摘要第 4 區，防 2723.HK 類急插飛刀誤導：
+    1) ATR14% >= 10.0%（單日正常波幅已超港股 -8% 硬止蝕）；
+    2) 現價距近 5 個交易日最高位回撤 <= -25.0%；
+    3) 近 2 個交易日內出現單日暴跌 <= -15.0%。
+    """
+    reasons: list[str] = []
+    atr_pct = item.get("atr14_pct")
+    if atr_pct is None:
+        atr_pct = estimate_atr14_pct_from_chart_bars(item.get("chart_bars"))
+    try:
+        if atr_pct is not None and float(atr_pct) >= 10.0:
+            reasons.append(f"ATR14 {float(atr_pct):.1f}%>=10%")
+    except (TypeError, ValueError):
+        pass
+
+    close_v = float(item.get("close") or 0.0)
+    bars = item.get("chart_bars") or []
+    if close_v > 0 and isinstance(bars, list) and bars:
+        highs_5d = []
+        for b in bars[-5:]:
+            if isinstance(b, (list, tuple)) and len(b) >= 5:
+                try:
+                    hv = float(b[2])
+                    if hv > 0:
+                        highs_5d.append(hv)
+                except (TypeError, ValueError):
+                    pass
+        if highs_5d:
+            peak_5d = max(highs_5d)
+            dd_5d = (close_v - peak_5d) / peak_5d * 100.0
+            if dd_5d <= -25.0:
+                reasons.append(f"距5日高 {dd_5d:.1f}%")
+
+    recent_chgs: list[float] = []
+    try:
+        if item.get("chg_pct") is not None:
+            recent_chgs.append(float(item["chg_pct"]))
+    except (TypeError, ValueError):
+        pass
+    if isinstance(bars, list) and len(bars) >= 3:
+        for idx in (-1, -2):
+            try:
+                c_prev = float(bars[idx - 1][4])
+                c_cur = float(bars[idx][4])
+                if c_prev > 0 and c_cur > 0:
+                    recent_chgs.append((c_cur - c_prev) / c_prev * 100.0)
+            except (TypeError, ValueError, IndexError):
+                pass
+    if recent_chgs:
+        worst_1d = min(recent_chgs)
+        if worst_1d <= -15.0:
+            reasons.append(f"近2日曾插 {worst_1d:.1f}%")
+
+    return (bool(reasons), "・".join(reasons))
+
+
 def _hk_investability_sort_key(item: dict) -> tuple:
-    """港股日線「值得投資程度由高至低」排序尺：非橫線 ➔ 非高息防守股 ➔ (>=8分順勢 或 🔥放量起爆初段) ➔ 同級內空間達標(Res1>=5%且60日空間>=10%)優先於近頂窄空間封頂股 ➔ 量比健康位階 ➔ 評分／RS"""
+    """港股日線「值得投資程度由高至低」排序尺：非妖股崩盤 ➔ 非橫線 ➔ 非高息防守股 ➔ (>=8分順勢 或 🔥放量起爆初段) ➔ 同級內空間達標(Res1>=5%且60日空間>=10%)優先於近頂窄空間封頂股 ➔ 量比健康位階 ➔ 評分／RS"""
     sym = normalize_ticker_for_yf(item.get("ticker", ""))
     name_upper = str(item.get("name", "")).upper()
+    is_hk_crash, _ = _is_hk_extreme_crash_or_volatile(item)
     is_flat, _ = _is_buyout_flatline_item(item)
     is_defensive = (sym in EXCLUDED_HK_DEFENSIVE_TICKERS) or any(kw in name_upper for kw in EXCLUDED_HK_DEFENSIVE_KEYWORDS)
     score, is_capped, res1_pct, max_runway_pct = _hk_effective_score_and_cap(item, "日線 1D")
@@ -1648,6 +1732,7 @@ def _hk_investability_sort_key(item: dict) -> tuple:
         qual_tier = 0
     entry_tier = 2 if (rvol_healthy and good_entry_zone) else (1 if rvol_healthy else 0)
     return (
+        0 if is_hk_crash else 1,
         0 if is_flat else 1,
         0 if is_news_red_minefield(item) else 1,
         0 if is_defensive else 1,
@@ -2015,7 +2100,11 @@ def generate_ai_digest(cache_data: dict):
     wk_us_top = [x for x in wk_us_all if x.get("total_score", 0) >= 9.0]
     wk_hk_top = [x for x in wk_hk_all if x.get("total_score", 0) >= 8.0]
     hk_daily_top = sorted(
-        [x for x in hk_all if _hk_effective_score_and_cap(x, "日線 1D")[0] >= 8.0 or x.get("hk_early_breakout")],
+        [
+            x for x in hk_all
+            if (not _is_hk_extreme_crash_or_volatile(x)[0])
+            and (_hk_effective_score_and_cap(x, "日線 1D")[0] >= 8.0 or x.get("hk_early_breakout"))
+        ],
         key=_hk_investability_sort_key,
         reverse=True,
     )

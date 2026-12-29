@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
 radar_signals/news_vetting.py
-公開網頁開市前 Top 13（美股前 10 ＋ 港股前 3）Gemini 聯網新聞排雷 ＋ 免費 0 成本 SEC 官方配股檔案保險層
+公開網頁開市前 Top 16（美股前 10 ＋ 港股前 6）Gemini 聯網新聞排雷 ＋ 免費 0 成本 SEC 官方配股檔案保險層
 
 設計重點：
 1. 第一層（HK$0 永久免費保險）：檢查美股近 21 日有否提交實質公開增發／配股檔案（SEC 424B5 / 424B4 / 424B1 / 424B3），
    剔除純債券發行（notes / debentures），命中即強制標註 RED「🚨 排雷紅牌(配股)」。
-2. 第二層（低成本防刷爆）：每日開市前將未命中 6 小時快取之 Top 13 熱門候選（美股前 10 ＋ 港股前 3，自動跳過橫線鎖價／低 ATR 併購股）
+2. 第二層（低成本防刷爆）：每日開市前將未命中 6 小時快取之 Top 16 熱門候選（美股前 10 ＋ 港股前 6，自動跳過橫線鎖價／低 ATR 併購股與港股妖股急插／極端高波幅股）
    合併為「單一 1 次」Gemini 聯網搜尋請求（直扣 Google AI Studio Prepay 額度，0 Grok Token），
    輸出精簡中文結論（CLEAR / WARN / RED）並將快取隨 scan_cache.json 跨執行持久化。
 3. 安全降級：任何網路錯誤、無 Key、香港 IP 400 或 429 均安全靜默降級（SEC 層仍獨立運作），
@@ -400,12 +400,53 @@ def _is_buyout_flatline(it: dict[str, Any]) -> bool:
     return False
 
 
+def _is_hk_extreme_crash_or_volatile(it: dict[str, Any]) -> bool:
+    """港股妖股急插／極端波幅硬防線（ATR14>=10% 或 5日高位回撤<=-25% 或近2日單日急插<=-15%），免浪費 AI 排雷名額。"""
+    atr_pct = it.get("atr14_pct")
+    if atr_pct is None:
+        atr_pct = estimate_atr14_pct_from_chart_bars(it.get("chart_bars"))
+    try:
+        if atr_pct is not None and float(atr_pct) >= 10.0:
+            return True
+    except (TypeError, ValueError):
+        pass
+    close_v = float(it.get("close") or 0.0)
+    bars = it.get("chart_bars") or []
+    if close_v > 0 and isinstance(bars, list) and bars:
+        highs = []
+        for b in bars[-5:]:
+            if isinstance(b, (list, tuple)) and len(b) >= 5:
+                try:
+                    hv = float(b[2])
+                    if hv > 0:
+                        highs.append(hv)
+                except (TypeError, ValueError):
+                    pass
+        if highs and ((close_v - max(highs)) / max(highs) * 100.0) <= -25.0:
+            return True
+    try:
+        if it.get("chg_pct") is not None and float(it["chg_pct"]) <= -15.0:
+            return True
+    except (TypeError, ValueError):
+        pass
+    if isinstance(bars, list) and len(bars) >= 3:
+        for idx in (-1, -2):
+            try:
+                c_prev = float(bars[idx - 1][4])
+                c_cur = float(bars[idx][4])
+                if c_prev > 0 and c_cur > 0 and ((c_cur - c_prev) / c_prev * 100.0) <= -15.0:
+                    return True
+            except (TypeError, ValueError, IndexError):
+                pass
+    return False
+
+
 def _pick_vetting_targets(
     cache_data: dict[str, Any],
-    max_gemini_tickers: int = 13,
+    max_gemini_tickers: int = 16,
     max_sec_tickers: int = 15,
 ) -> tuple[list[dict[str, str]], list[str]]:
-    """挑選需排雷之 Top 候選（美股貼線前 10＋港股前 3，自動跳過併購鎖價股，與公開網頁榜單排序對齊，總數 <= max_gemini_tickers）"""
+    """挑選需排雷之 Top 候選（美股貼線前 10＋港股前 6，自動跳過併購鎖價股與港股妖股急插高波股，與公開網頁榜單排序對齊，總數 <= max_gemini_tickers）"""
     us_items = (cache_data.get("US") or {}).get("all_items") or (cache_data.get("US") or {}).get("items") or []
     hk_items = (cache_data.get("HK") or {}).get("all_items") or (cache_data.get("HK") or {}).get("items") or []
 
@@ -429,20 +470,22 @@ def _pick_vetting_targets(
 
     hk_leaders = [
         it for it in hk_items
-        if not _is_buyout_flatline(it)
-        and (float(it.get("total_score") or 0.0) >= 8.0 or bool(it.get("hk_early_breakout")))
+        if (not _is_buyout_flatline(it))
+        and (not _is_hk_extreme_crash_or_volatile(it))
+        and (float(it.get("total_score") or 0.0) >= 5.5 or bool(it.get("hk_early_breakout")))
     ]
-    hk_leaders.sort(
-        key=lambda it: (
-            1 if (
-                (float(it.get("total_score") or 0.0) >= 8.0 and bool(it.get("trend_ok")) and float(it.get("rs_value") or -99.0) > 0.0)
-                or bool(it.get("hk_early_breakout"))
-            ) else 0,
-            float(it.get("total_score") or 0.0),
-            float(it.get("rs_value") or -99.0),
-        ),
-        reverse=True,
-    )
+
+    def _hk_vet_rank(it: dict[str, Any]) -> tuple:
+        sc = float(it.get("total_score") or 0.0)
+        outperf = bool(it.get("trend_ok")) and float(it.get("rs_value") or -99.0) > 0.0
+        is_brk = bool(it.get("hk_early_breakout"))
+        r1 = float(it.get("res1_pct") or 0.0)
+        r2 = float(it.get("res2_pct") or r1)
+        space_ok = (r1 >= 5.0) and (max(r1, r2) >= 10.0)
+        tier = 3 if ((sc >= 8.0 and outperf) or is_brk) else (2 if sc >= 8.0 else 1)
+        return (tier, 1 if space_ok else 0, sc, float(it.get("rs_value") or -99.0))
+
+    hk_leaders.sort(key=_hk_vet_rank, reverse=True)
 
     sec_syms: list[str] = []
     for it in us_leaders[:max_sec_tickers]:
@@ -450,7 +493,7 @@ def _pick_vetting_targets(
         if sym and sym not in sec_syms:
             sec_syms.append(sym)
 
-    hk_pick = hk_leaders[:3]
+    hk_pick = hk_leaders[:6]
     us_quota = max(1, max_gemini_tickers - len(hk_pick))
     gemini_targets: list[dict[str, str]] = []
     seen: set[str] = set()
@@ -465,7 +508,7 @@ def _pick_vetting_targets(
 def attach_news_vetting_to_cache(
     cache_data: dict[str, Any],
     now_dt: datetime | None = None,
-    max_gemini_tickers: int = 13,
+    max_gemini_tickers: int = 16,
     force_refresh: bool = False,
     enable_sec: bool = True,
     enable_gemini: bool = True,
