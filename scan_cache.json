@@ -2132,15 +2132,7 @@
         "vcp_tight": true,
         "near_sma20": true,
         "badge_text": "US趨勢+RS63 | VCP波動收縮 · RS +13.04%",
-        "raw_four_gate_score": 7.0,
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大利空，德意志銀行於12月16日上調評級至買入，營運執行改善。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "raw_four_gate_score": 7.0
       },
       {
         "ticker": "ORKA",
@@ -5302,15 +5294,7 @@
           "cw_tight_tag": "🧱近Call牆(+2.7%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$180(+2.7%,OI9k) | Put牆$165(-5.9%,OI7k) | 1W預期±2.3%(IV16%) [🧱近Call牆(+2.7%)]",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大利空或大行下調評級，聚焦高端化策略及AI賦能生產與營銷。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$180(+2.7%,OI9k) | Put牆$165(-5.9%,OI7k) | 1W預期±2.3%(IV16%) [🧱近Call牆(+2.7%)]"
       },
       {
         "ticker": "VNT",
@@ -9014,15 +8998,7 @@
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$720(+5.6%,OI2k) | Put牆$600(-12.0%,OI1k) | 1W預期±3.2%(IV23%)",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "獲Truist及BMO上調目標價，假期零售額增5.7%，股價創歷史新高。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 23:18 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$720(+5.6%,OI2k) | Put牆$600(-12.0%,OI1k) | 1W預期±3.2%(IV23%)"
       },
       {
         "ticker": "ABBV",
@@ -13267,15 +13243,7 @@
         "vcp_tight": true,
         "near_sma20": false,
         "badge_text": "US趨勢+RS63 | RS線近頂 | VCP波動收縮 · RS +14.86%",
-        "raw_four_gate_score": 5.0,
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大利空，開放第三方AI購物代理並聚焦AWS及OpenAI合作。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "raw_four_gate_score": 5.0
       },
       {
         "ticker": "BRK-B",
@@ -13820,15 +13788,7 @@
           "cw_tight_tag": "🧱近Call牆(+1.8%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$600(+1.8%,OI5k) | Put牆$480(-18.5%,OI5k) | 1W預期±2.1%(IV15%) [🧱近Call牆(+1.8%)]",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大利空，新管理層交接運作平穩，股價企穩52週高位附近。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$600(+1.8%,OI5k) | Put牆$480(-18.5%,OI5k) | 1W預期±2.1%(IV15%) [🧱近Call牆(+1.8%)]"
       },
       {
         "ticker": "V",
@@ -14370,15 +14330,7 @@
           "cw_tight_tag": "🧱近Call牆(+0.7%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$450(+0.7%,OI2k) | Put牆$360(-19.5%,OI10k) | 1W預期±2.9%(IV20%) [🧱近Call牆(+0.7%)]",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "獲BMO及Truist上調目標價，美國假期消費數據穩健，股價創歷史新高。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 23:18 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$450(+0.7%,OI2k) | Put牆$360(-19.5%,OI10k) | 1W預期±2.9%(IV20%) [🧱近Call牆(+0.7%)]"
       },
       {
         "ticker": "TENB",
@@ -18064,15 +18016,7 @@
           "cw_tight_tag": "🧱近Call牆(+2.6%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$45(+2.6%,OI12k) | Put牆$38(-13.3%,OI960) | 1W預期±8.3%(IV59%) [🧱近Call牆(+2.6%)]",
-        "news_vetting": {
-          "status": "WARN",
-          "badge": "⚠️ 須留意(減持)",
-          "summary": "雖於12/21納入標普500，惟董事兼大股東QVT於12/18公開減持百萬股。",
-          "reason_tag": "INSIDER_SELL",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 23:18 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$45(+2.6%,OI12k) | Put牆$38(-13.3%,OI960) | 1W預期±8.3%(IV59%) [🧱近Call牆(+2.6%)]"
       },
       {
         "ticker": "TGT",
@@ -20185,15 +20129,7 @@
         "vcp_tight": false,
         "near_sma20": false,
         "badge_text": "US趨勢+RS63 | RS線近頂 · RS +27.38%",
-        "raw_four_gate_score": 5.0,
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "上調2027財年營收及AI指引，股價創歷史新高，高層僅例行小額減持。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 23:18 HKT"
-        }
+        "raw_four_gate_score": 5.0
       },
       {
         "ticker": "PLTR",
@@ -24927,15 +24863,7 @@
         "vcp_tight": false,
         "near_sma20": false,
         "badge_text": "US趨勢+RS63 | RS線近頂 · RS +18.06%",
-        "raw_four_gate_score": 5.0,
-        "news_vetting": {
-          "status": "WARN",
-          "badge": "⚠️ 須留意(減持)",
-          "summary": "12月7日披露CEO及創辦人減持逾3億美元股份，另移出羅素Top50指數。",
-          "reason_tag": "INSIDER_SELL",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "raw_four_gate_score": 5.0
       },
       {
         "ticker": "BUG",
@@ -25459,15 +25387,7 @@
         "vcp_tight": false,
         "near_sma20": false,
         "badge_text": "US趨勢+RS63 | RS線近頂 · RS +39.06%",
-        "raw_four_gate_score": 5.0,
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大負面消息，受惠AI網安需求及大額資金淨流入，創歷史新高。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "raw_four_gate_score": 5.0
       },
       {
         "ticker": "NET",
@@ -27075,15 +26995,7 @@
           "cw_tight_tag": "🧱近Call牆(+2.9%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$250(+2.9%,OI4k) | Put牆$220(-9.5%,OI2k) | 1W預期±3.0%(IV22%) [🧱近Call牆(+2.9%)]",
-        "news_vetting": {
-          "status": "WARN",
-          "badge": "⚠️ 新聞須留意",
-          "summary": "巴克萊於12月16日將評級由增持下調至持股觀望，目標價降至258美元。",
-          "reason_tag": "DOWNGRADE",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$250(+2.9%,OI4k) | Put牆$220(-9.5%,OI2k) | 1W預期±3.0%(IV22%) [🧱近Call牆(+2.9%)]"
       },
       {
         "ticker": "SARO",
@@ -29741,15 +29653,7 @@
         "vcp_tight": true,
         "near_sma20": true,
         "badge_text": "US趨勢+RS63 | VCP波動收縮 · RS +13.04%",
-        "raw_four_gate_score": 7.0,
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大利空，德意志銀行於12月16日上調評級至買入，營運執行改善。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "raw_four_gate_score": 7.0
       },
       {
         "ticker": "ORKA",
@@ -32911,15 +32815,7 @@
           "cw_tight_tag": "🧱近Call牆(+2.7%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$180(+2.7%,OI9k) | Put牆$165(-5.9%,OI7k) | 1W預期±2.3%(IV16%) [🧱近Call牆(+2.7%)]",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大利空或大行下調評級，聚焦高端化策略及AI賦能生產與營銷。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$180(+2.7%,OI9k) | Put牆$165(-5.9%,OI7k) | 1W預期±2.3%(IV16%) [🧱近Call牆(+2.7%)]"
       },
       {
         "ticker": "VNT",
@@ -36623,15 +36519,7 @@
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$720(+5.6%,OI2k) | Put牆$600(-12.0%,OI1k) | 1W預期±3.2%(IV23%)",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "獲Truist及BMO上調目標價，假期零售額增5.7%，股價創歷史新高。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 23:18 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$720(+5.6%,OI2k) | Put牆$600(-12.0%,OI1k) | 1W預期±3.2%(IV23%)"
       },
       {
         "ticker": "ABBV",
@@ -40876,15 +40764,7 @@
         "vcp_tight": true,
         "near_sma20": false,
         "badge_text": "US趨勢+RS63 | RS線近頂 | VCP波動收縮 · RS +14.86%",
-        "raw_four_gate_score": 5.0,
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大利空，開放第三方AI購物代理並聚焦AWS及OpenAI合作。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "raw_four_gate_score": 5.0
       },
       {
         "ticker": "BRK-B",
@@ -41429,15 +41309,7 @@
           "cw_tight_tag": "🧱近Call牆(+1.8%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$600(+1.8%,OI5k) | Put牆$480(-18.5%,OI5k) | 1W預期±2.1%(IV15%) [🧱近Call牆(+1.8%)]",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大利空，新管理層交接運作平穩，股價企穩52週高位附近。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$600(+1.8%,OI5k) | Put牆$480(-18.5%,OI5k) | 1W預期±2.1%(IV15%) [🧱近Call牆(+1.8%)]"
       },
       {
         "ticker": "V",
@@ -41979,15 +41851,7 @@
           "cw_tight_tag": "🧱近Call牆(+0.7%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$450(+0.7%,OI2k) | Put牆$360(-19.5%,OI10k) | 1W預期±2.9%(IV20%) [🧱近Call牆(+0.7%)]",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "獲BMO及Truist上調目標價，美國假期消費數據穩健，股價創歷史新高。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 23:18 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$450(+0.7%,OI2k) | Put牆$360(-19.5%,OI10k) | 1W預期±2.9%(IV20%) [🧱近Call牆(+0.7%)]"
       },
       {
         "ticker": "TENB",
@@ -45673,15 +45537,7 @@
           "cw_tight_tag": "🧱近Call牆(+2.6%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$45(+2.6%,OI12k) | Put牆$38(-13.3%,OI960) | 1W預期±8.3%(IV59%) [🧱近Call牆(+2.6%)]",
-        "news_vetting": {
-          "status": "WARN",
-          "badge": "⚠️ 須留意(減持)",
-          "summary": "雖於12/21納入標普500，惟董事兼大股東QVT於12/18公開減持百萬股。",
-          "reason_tag": "INSIDER_SELL",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 23:18 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$45(+2.6%,OI12k) | Put牆$38(-13.3%,OI960) | 1W預期±8.3%(IV59%) [🧱近Call牆(+2.6%)]"
       },
       {
         "ticker": "TGT",
@@ -47794,15 +47650,7 @@
         "vcp_tight": false,
         "near_sma20": false,
         "badge_text": "US趨勢+RS63 | RS線近頂 · RS +27.38%",
-        "raw_four_gate_score": 5.0,
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "上調2027財年營收及AI指引，股價創歷史新高，高層僅例行小額減持。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 23:18 HKT"
-        }
+        "raw_four_gate_score": 5.0
       },
       {
         "ticker": "PLTR",
@@ -52536,15 +52384,7 @@
         "vcp_tight": false,
         "near_sma20": false,
         "badge_text": "US趨勢+RS63 | RS線近頂 · RS +18.06%",
-        "raw_four_gate_score": 5.0,
-        "news_vetting": {
-          "status": "WARN",
-          "badge": "⚠️ 須留意(減持)",
-          "summary": "12月7日披露CEO及創辦人減持逾3億美元股份，另移出羅素Top50指數。",
-          "reason_tag": "INSIDER_SELL",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "raw_four_gate_score": 5.0
       },
       {
         "ticker": "BUG",
@@ -53068,15 +52908,7 @@
         "vcp_tight": false,
         "near_sma20": false,
         "badge_text": "US趨勢+RS63 | RS線近頂 · RS +39.06%",
-        "raw_four_gate_score": 5.0,
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近21日無重大負面消息，受惠AI網安需求及大額資金淨流入，創歷史新高。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "raw_four_gate_score": 5.0
       },
       {
         "ticker": "NET",
@@ -54684,15 +54516,7 @@
           "cw_tight_tag": "🧱近Call牆(+2.9%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$250(+2.9%,OI4k) | Put牆$220(-9.5%,OI2k) | 1W預期±3.0%(IV22%) [🧱近Call牆(+2.9%)]",
-        "news_vetting": {
-          "status": "WARN",
-          "badge": "⚠️ 新聞須留意",
-          "summary": "巴克萊於12月16日將評級由增持下調至持股觀望，目標價降至258美元。",
-          "reason_tag": "DOWNGRADE",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$250(+2.9%,OI4k) | Put牆$220(-9.5%,OI2k) | 1W預期±3.0%(IV22%) [🧱近Call牆(+2.9%)]"
       },
       {
         "ticker": "SARO",
@@ -72596,15 +72420,7 @@
           "cw_tight_tag": "🧱近Call牆(+0.6%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$280(+0.6%,OI546) | Put牆$260(-6.6%,OI2k) | 1W預期±7.2%(IV51%) [🧱近Call牆(+0.6%)]",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "醫保覆蓋進展順利並重申指引，獲納羅素1000指數及多間大行上調目標價。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 22:48 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$280(+0.6%,OI546) | Put牆$260(-6.6%,OI2k) | 1W預期±7.2%(IV51%) [🧱近Call牆(+0.6%)]"
       },
       {
         "ticker": "COST",
@@ -73670,15 +73486,7 @@
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$120(+15.5%,OI859) | 1W預期±8.4%(IV60%)",
-        "news_vetting": {
-          "status": "WARN",
-          "badge": "⚠️ 須留意(財報)",
-          "summary": "12/10授權引進新藥致2026研發費指引增6千萬美元，當日股價曾挫約9%。",
-          "reason_tag": "EARNINGS",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 23:18 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$120(+15.5%,OI859) | 1W預期±8.4%(IV60%)"
       },
       {
         "ticker": "MKSI",
@@ -77381,15 +77189,7 @@
           "cw_tight_tag": "🧱近Call牆(+2.5%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$22.5(+2.5%,OI1k) | 1W預期±8.5%(IV61%) [🧱近Call牆(+2.5%)]",
-        "news_vetting": {
-          "status": "CLEAR",
-          "badge": "✅ 新聞乾淨",
-          "summary": "近三週無負面公告或高管減持，Q3業績勝預期且需求強勁，股價表現強勢。",
-          "reason_tag": "NEWS_CLEAR",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 23:18 HKT"
-        }
+        "options_summary": "期權(01-15): Call牆$22.5(+2.5%,OI1k) | 1W預期±8.5%(IV61%) [🧱近Call牆(+2.5%)]"
       },
       {
         "ticker": "COHR",
@@ -80513,15 +80313,7 @@
         "badge_text": "",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
-        "raw_four_gate_score": 6.5,
-        "news_vetting": {
-          "status": "WARN",
-          "badge": "⚠️ 新聞須留意",
-          "summary": "12/18市監附帶五年限制條件批准收購麥芽田，數據隔離限制協同效應。",
-          "reason_tag": "LEGAL",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 23:18 HKT"
-        }
+        "raw_four_gate_score": 6.5
       },
       {
         "ticker": "2057.HK",
@@ -88308,15 +88100,7 @@
         "badge_text": "",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
-        "raw_four_gate_score": 6.5,
-        "news_vetting": {
-          "status": "WARN",
-          "badge": "⚠️ 新聞須留意",
-          "summary": "12/18市監附帶五年限制條件批准收購麥芽田，數據隔離限制協同效應。",
-          "reason_tag": "LEGAL",
-          "source": "GEMINI_SEARCH",
-          "checked_at_hk": "2026-12-28 23:18 HKT"
-        }
+        "raw_four_gate_score": 6.5
       },
       {
         "ticker": "2057.HK",
@@ -177254,175 +177038,9 @@
     ]
   },
   "market_regime": {
-    "US": "SPY 738.58 [🟢偏強(企穩20/50日線 +2.2%｜VIX 15.8｜標準倉1%)]",
-    "HK": "02800.HK 22.66 [🟡反彈未復50MA(企穩20MA +0.6%/距50MA -2.2%｜半注0.5%試倉)]",
-    "US_VIX": 15.8
+    "US": "SPY 736.30 [🟡反彈未復50MA(企穩20MA +1.8%/距50MA -0.2%｜VIX 15.6｜半注0.5%試倉)]",
+    "HK": "02800.HK 22.54 [🔴深度偏弱(跌穿50日線 -2.9%｜暫停日線新倉留現金)]",
+    "US_VIX": 15.58
   },
-  "news_vetting_cache": {
-    "FIGS": {
-      "ts": 1798471124.6322782,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "近三週無負面公告或高管減持，Q3業績勝預期且需求強勁，股價表現強勢。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 23:18 HKT"
-      }
-    },
-    "V": {
-      "ts": 1798471124.6322782,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "獲BMO及Truist上調目標價，美國假期消費數據穩健，股價創歷史新高。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 23:18 HKT"
-      }
-    },
-    "MA": {
-      "ts": 1798471124.6322782,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "獲Truist及BMO上調目標價，假期零售額增5.7%，股價創歷史新高。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 23:18 HKT"
-      }
-    },
-    "KNSA": {
-      "ts": 1798471124.6322782,
-      "data": {
-        "status": "WARN",
-        "badge": "⚠️ 須留意(財報)",
-        "summary": "12/10授權引進新藥致2026研發費指引增6千萬美元，當日股價曾挫約9%。",
-        "reason_tag": "EARNINGS",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 23:18 HKT"
-      }
-    },
-    "3690.HK": {
-      "ts": 1798471124.6322782,
-      "data": {
-        "status": "WARN",
-        "badge": "⚠️ 新聞須留意",
-        "summary": "12/18市監附帶五年限制條件批准收購麥芽田，數據隔離限制協同效應。",
-        "reason_tag": "LEGAL",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 23:18 HKT"
-      }
-    },
-    "PG": {
-      "ts": 1798469296.9945426,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "近21日無重大利空或大行下調評級，聚焦高端化策略及AI賦能生產與營銷。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 22:48 HKT"
-      }
-    },
-    "BRK-B": {
-      "ts": 1798469296.9945426,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "近21日無重大利空，新管理層交接運作平穩，股價企穩52週高位附近。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 22:48 HKT"
-      }
-    },
-    "AMZN": {
-      "ts": 1798469296.9945426,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "近21日無重大利空，開放第三方AI購物代理並聚焦AWS及OpenAI合作。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 22:48 HKT"
-      }
-    },
-    "GKOS": {
-      "ts": 1798469296.9945426,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "醫保覆蓋進展順利並重申指引，獲納羅素1000指數及多間大行上調目標價。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 22:48 HKT"
-      }
-    },
-    "WAT": {
-      "ts": 1798469296.9945426,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "近21日無重大利空，德意志銀行於12月16日上調評級至買入，營運執行改善。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 22:48 HKT"
-      }
-    },
-    "ANET": {
-      "ts": 1798469296.9945426,
-      "data": {
-        "status": "WARN",
-        "badge": "⚠️ 須留意(減持)",
-        "summary": "12月7日披露CEO及創辦人減持逾3億美元股份，另移出羅素Top50指數。",
-        "reason_tag": "INSIDER_SELL",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 22:48 HKT"
-      }
-    },
-    "BUG": {
-      "ts": 1798469296.9945426,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "近21日無重大負面消息，受惠AI網安需求及大額資金淨流入，創歷史新高。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 22:48 HKT"
-      }
-    },
-    "WM": {
-      "ts": 1798469296.9945426,
-      "data": {
-        "status": "WARN",
-        "badge": "⚠️ 新聞須留意",
-        "summary": "巴克萊於12月16日將評級由增持下調至持股觀望，目標價降至258美元。",
-        "reason_tag": "DOWNGRADE",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 22:48 HKT"
-      }
-    },
-    "ROIV": {
-      "ts": 1798471124.6322782,
-      "data": {
-        "status": "WARN",
-        "badge": "⚠️ 須留意(減持)",
-        "summary": "雖於12/21納入標普500，惟董事兼大股東QVT於12/18公開減持百萬股。",
-        "reason_tag": "INSIDER_SELL",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 23:18 HKT"
-      }
-    },
-    "CSCO": {
-      "ts": 1798471124.6322782,
-      "data": {
-        "status": "CLEAR",
-        "badge": "✅ 新聞乾淨",
-        "summary": "上調2027財年營收及AI指引，股價創歷史新高，高層僅例行小額減持。",
-        "reason_tag": "NEWS_CLEAR",
-        "source": "GEMINI_SEARCH",
-        "checked_at_hk": "2026-12-28 23:18 HKT"
-      }
-    }
-  }
+  "news_vetting_cache": {}
 }
