@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-30 08:06 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-30 08:49 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-30 08:06 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-30 08:49 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地用戶拍板之「方案 1：關閉自動收費 Antigravity Telegram 雲端 Bot，AI Studio 專留公開網頁每日 1× 排雷」（`gemini_advisor.py`、`tests/test_gemini_futu.py`）**：
+    - `gemini_advisor.py` 新增 `AUTO_ANTIGRAVITY_TG_DISPATCH_DEFAULT = False` 及 `is_auto_antigravity_tg_dispatch_enabled()`；`spawn_async_antigravity_review()` 預設關閉（除非顯式設定 `ENABLE_ANTIGRAVITY_TG_BOT=1` 或傳入 `allow_auto_dispatch=True`），徹底停發自動扣費紫色 Telegram 雲端評審卡（同時停止自動寫入 `[ANTIGRAVITY_DECISIONS]` 至自動雙 AI PK 記分板），手動 `--shadow-check`／`--cloud-test` CLI 照常保留。
+    - Google AI Studio 預算專供公開網頁每日 1 次 Top 16 `gemini-3.5-flash-lite`（`thinking_budget=0`、`18h` TTL）新聞排雷，預計每月僅約 **HK$2–4**（充一次 US$5 夠跑超過 1 年）；滿血無思考上限嘅 Antigravity 深度分析改於桌面 Chat 直接問答（涵蓋於既有 Google AI Ultra），免費 0-Token Python Telegram 簡報（`05:30` / `22:00` / `22:45`）與 Grok 完全不受影響。
   - **正式落地「公開網頁排雷優先排序 ＋ 更新時間與朋友免責橫幅 ＋ Google AI Studio 成本控制／實銀帳本／402 斷糧警報」（`daily_scanner.py`、`radar_template.html`、`radar_signals/news_vetting.py`、`gemini_advisor.py`、`tests/test_news_vetting.py`、`tests/test_gemini_futu.py`）**：
     - **公開網頁排位對齊排雷結果**：`_us_investability_sort_key()` 與 `_hk_investability_sort_key()` 新增 `_news_vetting_sort_rank()`，同梯隊內嚴格按 **`✅ 新聞乾淨 (CLEAR) ➔ ⚠️ 黃牌留意 (WARN) ➔ ⚪ 未審新聞 (UNVETTED) ➔ 🚨 紅牌壓底 (RED)`** 排序，確保朋友打開網頁最前段見到皆為已核實排雷股。
     - **顯眼更新頻率、精確時間戳與免責提示（`radar_template.html`）**：頂部橫幅清楚列明技術掃描與 AI＋SEC 排雷更新頻率、各自最新更新時間（`港股日線`、`美股日線`、`AI＋SEC 排雷`），並明確提醒朋友買賣前必須自行查核最新新聞、業績、配股、減持及其他非技術面資訊。

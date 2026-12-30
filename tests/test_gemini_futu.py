@@ -835,11 +835,27 @@ class TestGeminiAdvisor(unittest.TestCase):
             self.assertIn("本月累計 ~US$0.07", footer)
             self.assertIn("今日自動配額 2/3", footer)
 
-            # 3) Daily dispatch cap (max_daily=3) blocks 4th event same HKT day, resets next day
+            # 3) Option 1 default-OFF: blocks auto Telegram Cloud Bot unless ENABLE_ANTIGRAVITY_TG_BOT=1
             state_p = os.path.join(tmp, "dispatch_state.json")
+
+            def _secret_off(name):
+                return "" if name == "ENABLE_ANTIGRAVITY_TG_BOT" else "DUMMY"
+
             with patch.object(ga, "LOCAL_APPDATA_DIR", tmp), patch.object(
-                ga, "_load_local_secret", return_value="DUMMY"
+                ga, "_load_local_secret", side_effect=_secret_off
             ), patch("gemini_advisor.subprocess.Popen") as mock_popen:
+                self.assertFalse(ga.is_auto_antigravity_tg_dispatch_enabled())
+                self.assertFalse(ga.spawn_async_antigravity_review("訊號", "E0", now_dt=dt_now, state_path=state_p, max_daily=3))
+                self.assertEqual(mock_popen.call_count, 0)
+
+            # 3b) Opt-in ON (ENABLE_ANTIGRAVITY_TG_BOT=1) enforces daily dispatch cap (max_daily=3) and resets next day
+            def _secret_on(name):
+                return "1" if name == "ENABLE_ANTIGRAVITY_TG_BOT" else "DUMMY"
+
+            with patch.object(ga, "LOCAL_APPDATA_DIR", tmp), patch.object(
+                ga, "_load_local_secret", side_effect=_secret_on
+            ), patch("gemini_advisor.subprocess.Popen") as mock_popen:
+                self.assertTrue(ga.is_auto_antigravity_tg_dispatch_enabled())
                 self.assertTrue(ga.spawn_async_antigravity_review("訊號", "E1", now_dt=dt_now, state_path=state_p, max_daily=3))
                 self.assertTrue(ga.spawn_async_antigravity_review("訊號", "E2", now_dt=dt_now, state_path=state_p, max_daily=3))
                 self.assertTrue(ga.spawn_async_antigravity_review("訊號", "E3", now_dt=dt_now, state_path=state_p, max_daily=3))

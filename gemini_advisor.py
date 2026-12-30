@@ -44,6 +44,7 @@ FALLBACK_MODELS: tuple[str, ...] = (
 DEFAULT_ENDPOINT_TYPE = "genai_dev"
 DEFAULT_ADVISOR_THINKING_BUDGET = 2048
 MAX_DAILY_CLOUD_DISPATCHES = 3
+AUTO_ANTIGRAVITY_TG_DISPATCH_DEFAULT = False
 USD_TO_HKD_EST = 7.80
 GEMINI_PRICING_PER_1M_USD: dict[str, tuple[float, float]] = {
     "gemini-4-hydrogen": (1.50, 7.50),
@@ -1009,17 +1010,30 @@ def run_cloud_job_from_gist() -> int:
     return 0
 
 
+def is_auto_antigravity_tg_dispatch_enabled() -> bool:
+    """預設關閉收費雲端 Telegram 自動評審（方案 1：改於 Antigravity Chat 滿血問答；需顯式設定 ENABLE_ANTIGRAVITY_TG_BOT=1 方重新開啟）"""
+    raw = str(_load_local_secret("ENABLE_ANTIGRAVITY_TG_BOT") or "").strip().lower()
+    if not raw:
+        return AUTO_ANTIGRAVITY_TG_DISPATCH_DEFAULT
+    return raw in ("1", "true", "yes", "on")
+
+
 def spawn_async_antigravity_review(
     event_type: str,
     summary_text: str,
     now_dt: datetime | None = None,
     state_path: str = ANTIGRAVITY_DISPATCH_STATE_PATH,
     max_daily: int = MAX_DAILY_CLOUD_DISPATCHES,
+    allow_auto_dispatch: bool | None = None,
 ) -> bool:
     """
-    方案 B 盲測雙推 Hook：背景非阻塞觸發 Antigravity (Gemini + 富途雲端 MCP) 獨立評審並推播紫色專屬 Telegram 卡，
-    嚴守 00:00–05:29 HKT 睡眠靜音期，每日自動上限 3 次以控管 AI Studio 預算，並跳過系統規則熱同步與連線測試事件；絕不影響 Grok 原本流程。
+    方案 1 預設關閉自動收費雲端 Telegram 評審（需顯式設定 ENABLE_ANTIGRAVITY_TG_BOT=1 或傳入 allow_auto_dispatch=True 方會觸發），
+    將 Google AI Studio 額度專留公開網頁每日 1× gemini-3.5-flash-lite 新聞排雷（約 HK$2–4/月）；手動 CLI (--shadow-check/--cloud-test) 照常可用。
+    若重新開啟，則嚴守 00:00–05:29 HKT 睡眠靜音期、每日上限 3 次，並跳過系統規則熱同步與連線測試事件；絕不影響 Grok 原本流程。
     """
+    enabled = is_auto_antigravity_tg_dispatch_enabled() if allow_auto_dispatch is None else bool(allow_auto_dispatch)
+    if not enabled:
+        return False
     ref_dt = now_dt or datetime.now(HK_TZ)
     if ref_dt.time() < dt_time(5, 30):
         return False
