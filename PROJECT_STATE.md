@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-30 08:49 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-30 09:30 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-30 08:49 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-30 09:30 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **新增 Antigravity 桌面滿血排程橋樑（方案 B：`--export-local-context` ＋ `--commit-local-review`，`gemini_advisor.py`、`tests/test_gemini_futu.py`）**：
+    - `export_local_desktop_context()` 唯讀輸出最新 `ai_digest.txt` 摘要、時間戳、脫敏富途 MCP 持倉快照（純百分比／OCO／21 日到期／板塊重疊／港股 1 手硬門檻，零總資產金額或股數）及今日已入帳清單，供桌面排程使用（`HK$0` AI Studio API 費用）。
+    - `commit_local_desktop_review()` 自動剝離並去重寫入 `[ANTIGRAVITY_DECISIONS]` 至雙 AI PK 記分帳本（`gemini_decisions_history.jsonl`），嚴守 `00:00–05:29 HKT` 靜音期後，於本機 RAM 注入精準股數換算並推送私密 Telegram（附 `AI Studio 額外費用 HK$0` 頁腳）。
+    - 已準備桌面排程「**Stock-Radar Morning Full Review & PK Sync**」（平日 `08:45 HKT`、`--model=pro`、預設停用待用戶親自啟用）。
   - **正式落地用戶拍板之「方案 1：關閉自動收費 Antigravity Telegram 雲端 Bot，AI Studio 專留公開網頁每日 1× 排雷」（`gemini_advisor.py`、`tests/test_gemini_futu.py`）**：
     - `gemini_advisor.py` 新增 `AUTO_ANTIGRAVITY_TG_DISPATCH_DEFAULT = False` 及 `is_auto_antigravity_tg_dispatch_enabled()`；`spawn_async_antigravity_review()` 預設關閉（除非顯式設定 `ENABLE_ANTIGRAVITY_TG_BOT=1` 或傳入 `allow_auto_dispatch=True`），徹底停發自動扣費紫色 Telegram 雲端評審卡（同時停止自動寫入 `[ANTIGRAVITY_DECISIONS]` 至自動雙 AI PK 記分板），手動 `--shadow-check`／`--cloud-test` CLI 照常保留。
     - Google AI Studio 預算專供公開網頁每日 1 次 Top 16 `gemini-3.5-flash-lite`（`thinking_budget=0`、`18h` TTL）新聞排雷，預計每月僅約 **HK$2–4**（充一次 US$5 夠跑超過 1 年）；滿血無思考上限嘅 Antigravity 深度分析改於桌面 Chat 直接問答（涵蓋於既有 Google AI Ultra），免費 0-Token Python Telegram 簡報（`05:30` / `22:00` / `22:45`）與 Grok 完全不受影響。

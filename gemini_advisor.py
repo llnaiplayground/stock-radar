@@ -66,6 +66,7 @@ ANTIGRAVITY_DECISIONS_HISTORY_PATH = os.path.join(LOCAL_APPDATA_DIR, "gemini_dec
 ANTIGRAVITY_DISPATCH_STATE_PATH = os.path.join(LOCAL_APPDATA_DIR, "gemini_dispatch_state.json")
 GEMINI_COST_LEDGER_PATH = os.path.join(LOCAL_APPDATA_DIR, "gemini_cost_ledger.jsonl")
 GEMINI_402_ALERT_STATE_PATH = os.path.join(LOCAL_APPDATA_DIR, "gemini_402_alert_state.json")
+DESKTOP_REVIEW_DRAFT_PATH = os.path.join(LOCAL_APPDATA_DIR, "last_desktop_review.txt")
 DECISIONS_BLOCK_RE = re.compile(
     r"\[ANTIGRAVITY_DECISIONS\](.*?)\[/ANTIGRAVITY_DECISIONS\]",
     re.DOTALL | re.IGNORECASE,
@@ -1386,6 +1387,139 @@ def dispatch_cloud_review(
     return {"ok": False, "request_id": request_id, "error": f"等待雲端回覆逾時（{timeout_sec} 秒）"}
 
 
+def export_local_desktop_context(
+    digest_path: str | None = None,
+    include_futu: bool = True,
+    history_path: str = ANTIGRAVITY_DECISIONS_HISTORY_PATH,
+    now_dt: datetime | None = None,
+) -> dict[str, Any]:
+    """供 Antigravity 桌面滿血排程（HK$0 AI Studio 費）讀取最新摘要、脫敏富途快照與今日已入帳清單"""
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    target_digest = digest_path or AI_DIGEST_PATH
+    digest_txt = _load_digest_excerpt(target_digest)
+    digest_mtime_hk = ""
+    if target_digest and os.path.exists(target_digest):
+        try:
+            digest_mtime_hk = datetime.fromtimestamp(os.path.getmtime(target_digest), tz=HK_TZ).strftime(
+                "%Y-%m-%d %H:%M HKT"
+            )
+        except Exception:
+            digest_mtime_hk = ""
+
+    portfolio: dict[str, Any] = {}
+    futu_error = ""
+    if include_futu:
+        try:
+            import futu_mcp_client  # noqa: PLC0415
+
+            mcp_client = futu_mcp_client.FutuMcpClient()
+            portfolio = futu_mcp_client.fetch_sanitized_portfolio_snapshot(client=mcp_client)
+            hk_cands = extract_hk_candidates_from_text(digest_txt)
+            if hk_cands:
+                hk_lot_map = futu_mcp_client.fetch_hk_lot_sizes_from_mcp(
+                    [c["ticker"] for c in hk_cands],
+                    client=mcp_client,
+                )
+                local_funds = futu_mcp_client.fetch_local_buying_power(client=mcp_client)
+                tot_hkd = float(local_funds.get("total_assets_hkd") or 0.0)
+                if tot_hkd > 0:
+                    portfolio["hk_candidate_lot_constraints"] = (
+                        futu_mcp_client.build_sanitized_hk_lot_constraints(
+                            hk_cands,
+                            total_assets_hkd=tot_hkd,
+                            cash_ratio_pct=float(portfolio.get("cash_ratio_pct") or 0.0),
+                            lot_sizes_map=hk_lot_map,
+                        )
+                    )
+        except Exception as exc:
+            futu_error = scrub_secrets(str(exc))
+            portfolio = {}
+
+    today_s = ref_dt.strftime("%Y-%m-%d")
+    already_logged_today = [
+        {
+            "ticker": str(r.get("ticker") or ""),
+            "verdict": str(r.get("verdict") or ""),
+            "event": str(r.get("event") or ""),
+        }
+        for r in load_antigravity_decisions_history(history_path)
+        if str(r.get("date") or "")[:10] == today_s
+    ]
+    return {
+        "checked_at_hk": ref_dt.strftime("%Y-%m-%d %H:%M HKT"),
+        "digest_mtime_hk": digest_mtime_hk,
+        "digest_excerpt": digest_txt,
+        "portfolio": portfolio,
+        "futu_error": futu_error,
+        "already_logged_today": already_logged_today,
+    }
+
+
+def commit_local_desktop_review(
+    raw_review_text: str,
+    event_type: str = "晨間滿血評審 (Desktop Ultra)",
+    send_tg: bool = True,
+    include_futu: bool = True,
+    model_label: str = "Antigravity Desktop Pro (AI Ultra)",
+    history_path: str = ANTIGRAVITY_DECISIONS_HISTORY_PATH,
+    now_dt: datetime | None = None,
+) -> dict[str, Any]:
+    """將 Antigravity 桌面滿血評審結果入帳雙 AI PK 記分板，並於本機注入股數換算後推送私密 Telegram（HK$0 AI Studio 費）"""
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    clean_txt, parsed_decisions = extract_and_strip_antigravity_decisions(raw_review_text)
+    added = (
+        append_antigravity_decisions(
+            parsed_decisions,
+            event_type=event_type,
+            history_path=history_path,
+            now_dt=ref_dt,
+        )
+        if parsed_decisions
+        else 0
+    )
+
+    tg_sent = False
+    skipped_mute = False
+    if send_tg and clean_txt.strip():
+        if ref_dt.time() < dt_time(5, 30):
+            skipped_mute = True
+        elif _load_local_secret("TELEGRAM_BOT_TOKEN") and _load_local_secret("TELEGRAM_CHAT_ID"):
+            local_funds: dict[str, Any] = {}
+            if include_futu:
+                try:
+                    import futu_mcp_client  # noqa: PLC0415
+
+                    mcp_client = futu_mcp_client.FutuMcpClient()
+                    local_funds = futu_mcp_client.fetch_local_buying_power(client=mcp_client)
+                    hk_cands = extract_hk_candidates_from_text(clean_txt)
+                    if hk_cands:
+                        local_funds["hk_lot_sizes"] = futu_mcp_client.fetch_hk_lot_sizes_from_mcp(
+                            [c["ticker"] for c in hk_cands],
+                            client=mcp_client,
+                        )
+                except Exception:
+                    local_funds = {}
+            tg_body = inject_local_order_sizing_into_reply(clean_txt, parsed_decisions, local_funds, now_dt=ref_dt)
+            footer = f"💎 Antigravity 桌面滿血版 (Google AI Ultra｜AI Studio 額外費用 HK$0)｜雙 AI PK 已入帳 +{added} 筆"
+            tg_body = f"{tg_body}\n\n{footer}"
+            branded_msg = format_antigravity_telegram_message(
+                event_type,
+                tg_body,
+                model_name=model_label,
+                created_hk=ref_dt.strftime("%Y-%m-%d %H:%M HKT"),
+            )
+            _send_telegram_chunks(branded_msg, parse_mode="HTML")
+            tg_sent = True
+
+    return {
+        "ok": True,
+        "decisions_parsed": len(parsed_decisions),
+        "decisions_added": added,
+        "telegram_sent": tg_sent,
+        "skipped_mute_window": skipped_mute,
+    }
+
+
 def run_connectivity_test() -> int:
     """實測 Gemini 連線與 Google Search Grounding（遇 404 自動輪試 FALLBACK_MODELS）"""
     primary_model = (_load_local_secret("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL).strip()
@@ -1428,7 +1562,31 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--shadow-check", default="", help="抓脫敏富途快照並派發雲端 Gemini 平行試跑核對")
     parser.add_argument("--dispatch-event-file", default="", help="背景子程序專用：讀取事件 JSON 並派發 Antigravity 獨立評審")
     parser.add_argument("--cloud-test", action="store_true", help="派發輕量雲端 Gemini 美國 IP 連線測試")
+    parser.add_argument("--export-local-context", action="store_true", help="輸出最新 ai_digest.txt 與脫敏富途快照 JSON（供桌面滿血排程使用）")
+    parser.add_argument("--commit-local-review", nargs="?", const=DESKTOP_REVIEW_DRAFT_PATH, default="", help="從檔案（或 '-' stdin）讀取桌面滿血評審，寫入雙 AI PK 記分板並推私密 Telegram")
+    parser.add_argument("--event-type", default="晨間滿血評審 (Desktop Ultra)", help="搭配 --commit-local-review 之事件標題")
+    parser.add_argument("--no-tg", action="store_true", help="搭配 --commit-local-review 略過 Telegram 推送")
+    parser.add_argument("--no-futu", action="store_true", help="略過富途雲端 MCP 連線")
     args = parser.parse_args(argv)
+
+    if args.export_local_context:
+        ctx = export_local_desktop_context(include_futu=not args.no_futu)
+        print(json.dumps(ctx, ensure_ascii=False, indent=2))
+        return 0
+    if args.commit_local_review:
+        if args.commit_local_review == "-":
+            raw_txt = sys.stdin.read()
+        else:
+            with open(args.commit_local_review, "r", encoding="utf-8") as f:
+                raw_txt = f.read()
+        res = commit_local_desktop_review(
+            raw_txt,
+            event_type=args.event_type,
+            send_tg=not args.no_tg,
+            include_futu=not args.no_futu,
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if res.get("ok") else 1
 
     if args.dispatch_event_file:
         evt_path = args.dispatch_event_file

@@ -877,6 +877,86 @@ class TestGeminiAdvisor(unittest.TestCase):
                 self.assertEqual(mock_tg.call_count, 1)
                 self.assertIn("aistudio.google.com/billing", mock_tg.call_args.args[0])
 
+    def test_desktop_bridge_export_context_and_commit_review(self):
+        from datetime import datetime as _dt
+
+        with tempfile.TemporaryDirectory() as tmp:
+            digest_p = os.path.join(tmp, "ai_digest.txt")
+            hist_p = os.path.join(tmp, "gemini_decisions_history.jsonl")
+            with open(digest_p, "w", encoding="utf-8") as f:
+                f.write("[3. 美股候選]\nFIGS 現價 22.76\n")
+
+            dt_mute = _dt(2026, 12, 30, 3, 15, tzinfo=fmc.HK_TZ)
+            dt_morning = _dt(2026, 12, 30, 8, 45, tzinfo=fmc.HK_TZ)
+
+            ctx = ga.export_local_desktop_context(
+                digest_path=digest_p,
+                include_futu=False,
+                history_path=hist_p,
+                now_dt=dt_morning,
+            )
+            self.assertIn("FIGS 現價 22.76", ctx["digest_excerpt"])
+            self.assertTrue(bool(ctx["digest_mtime_hk"]))
+            self.assertEqual(ctx["already_logged_today"], [])
+
+            sample_review = (
+                "🎯 結論：美股黃燈半注，FIGS 小注跟進。\n\n"
+                "📊 一、大市 ＆ 倉位快覽\n• 大市：黃燈半注\n\n"
+                "[ANTIGRAVITY_DECISIONS]\n"
+                '[{"ticker":"FIGS","verdict":"BUY","price":22.76,"weight_pct":2.5,"reason_cat":"CLEAN","horizon_days":21,"reason":"NEWS_CLEAR"},'
+                '{"ticker":"2723.HK","verdict":"VETO","price":45.0,"reason_cat":"OTHER","horizon_days":35,"reason":"CRASH_KNIFE"}]\n'
+                "[/ANTIGRAVITY_DECISIONS]"
+            )
+
+            # Mute window: logs decisions to PK ledger, suppresses Telegram push
+            with patch.object(ga, "_load_local_secret", return_value="DUMMY"), patch.object(
+                ga, "_send_telegram_chunks"
+            ) as mock_send:
+                r1 = ga.commit_local_desktop_review(
+                    sample_review,
+                    event_type="晨間滿血評審 (Desktop Ultra)",
+                    send_tg=True,
+                    include_futu=False,
+                    history_path=hist_p,
+                    now_dt=dt_mute,
+                )
+            self.assertEqual(r1["decisions_parsed"], 2)
+            self.assertEqual(r1["decisions_added"], 2)
+            self.assertTrue(r1["skipped_mute_window"])
+            self.assertFalse(r1["telegram_sent"])
+            mock_send.assert_not_called()
+
+            # Context now reflects today's already-logged decisions
+            ctx2 = ga.export_local_desktop_context(
+                digest_path=digest_p,
+                include_futu=False,
+                history_path=hist_p,
+                now_dt=dt_morning,
+            )
+            self.assertEqual(len(ctx2["already_logged_today"]), 2)
+
+            # Morning push: deduplicates PK entries (added == 0), strips JSON tag, sends HTML card with HK$0 footer
+            with patch.object(ga, "_load_local_secret", return_value="DUMMY"), patch.object(
+                ga, "_send_telegram_chunks"
+            ) as mock_send:
+                r2 = ga.commit_local_desktop_review(
+                    sample_review,
+                    event_type="晨間滿血評審 (Desktop Ultra)",
+                    send_tg=True,
+                    include_futu=False,
+                    history_path=hist_p,
+                    now_dt=dt_morning,
+                )
+            self.assertEqual(r2["decisions_parsed"], 2)
+            self.assertEqual(r2["decisions_added"], 0)
+            self.assertFalse(r2["skipped_mute_window"])
+            self.assertTrue(r2["telegram_sent"])
+            mock_send.assert_called_once()
+            sent_html = mock_send.call_args.args[0]
+            self.assertNotIn("[ANTIGRAVITY_DECISIONS]", sent_html)
+            self.assertIn("AI Studio 額外費用 HK$0", sent_html)
+            self.assertIn("Antigravity Desktop Pro (AI Ultra)", sent_html)
+
 
 if __name__ == "__main__":
     unittest.main()
