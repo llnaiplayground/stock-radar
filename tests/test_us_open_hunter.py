@@ -280,6 +280,7 @@ class TestUsOpenHunter(unittest.TestCase):
             with open(os.path.join(tmpdir, "pnl_reports_store.json"), "w", encoding="utf-8") as f:
                 json.dump({"monthly": {"2026-12": {"period_cash_fees_hkd": 1234.0}}}, f)
             msg = uoh.build_us_swing_telegram_message(picked, dt_hk, equity_hkd=400_000.0, reports_dir=tmpdir)
+        self.assertTrue(msg.startswith(uoh.FREE_PYTHON_RADAR_BANNER))
         self.assertIn("估計來回費約 US$", msg)
         self.assertIn("費用紀律提醒", msg)
         self.assertIn("HK$1,234", msg)
@@ -308,11 +309,13 @@ class TestUsOpenHunter(unittest.TestCase):
         dt_hk = datetime(2026, 12, 28, 22, 0, tzinfo=uoh.HK_TZ)
         flow = {"total_up": 10, "total_down": 12, "hot_industries": [], "hot_sectors": [], "weak_sectors": []}
         msg_alert = uoh.build_premarket_sector_telegram_message(flow, dt_hk, holding_alerts=alerts)
+        self.assertTrue(msg_alert.startswith(uoh.FREE_PYTHON_RADAR_BANNER))
         self.assertIn("現倉美股盤前急跌／逼近止蝕預警", msg_alert)
         self.assertIn("COHR：盤前 $245.30 (-4.7%", msg_alert)
         self.assertIn("MRNA：盤前 $215.00", msg_alert)
 
         msg_calm = uoh.build_premarket_sector_telegram_message(flow, dt_hk, holding_alerts=[])
+        self.assertTrue(msg_calm.startswith(uoh.FREE_PYTHON_RADAR_BANNER))
         self.assertIn("現倉美股盤前平穩", msg_calm)
 
 

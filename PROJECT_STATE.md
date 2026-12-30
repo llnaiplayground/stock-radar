@@ -1,9 +1,11 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-30 09:45 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-30 22:27 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-30 09:45 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-30 22:27 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **為所有免費 0-Token Python Telegram 雷達推播加上統一來源標頭（`us_open_hunter.py`、`local_advisor.py`、`tests/test_us_open_hunter.py`）**：
+    - `22:00` 美股盤前板塊雷達、`22:45` 美股開市首 2H、`05:30` 晨間早報、持倉紅黃綠燈巡檢及每日雙引擎新波段精選首行統一冠上 **`⚙️ 【Stock-Radar 免費數據雷達｜純掃描・非 AI 建議】`**，方便手機一眼區分 `⚙️` 免費數據雷達、`🟣` Antigravity AI 顧問與 `🟠` Grok。
   - **即時修復試跑發現之 3 項 Telegram 落單防呆 Bug（`gemini_advisor.py`、`tests/test_gemini_futu.py` 及桌面排程指令）**：
     - ① **嚴格鎖定只在第三區換算股數**：`inject_local_order_sizing_into_reply()` 新增 `has_action_section`／`in_action_section` 邊界並排除 `(\d+)%(?!\s*風險)` 及 `⏳/❌/🛡️/觀望/建議唔買/續抱`，徹底杜絕第二區「半注 0.5% 風險」誤計出假細單。
     - ② **多單累計扣減剩餘可用美元／港幣與 10% 現金緩衝**：每處理完一筆港美買單即扣減 `us_cash_rem`／`hk_cash_rem` 與 `cash_ratio_rem`，後單不足時即時警示「尚欠約 US$/HK$，請先兌匯或只買單一首選防借孖展」。

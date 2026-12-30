@@ -441,6 +441,9 @@ def fetch_us_holdings_premarket_alerts(
     return alerts
 
 
+FREE_PYTHON_RADAR_BANNER = "⚙️ 【Stock-Radar 免費數據雷達｜純掃描・非 AI 建議】"
+
+
 def build_premarket_sector_telegram_message(
     flow: dict,
     now_dt: datetime,
@@ -454,6 +457,7 @@ def build_premarket_sector_telegram_message(
     mood = "🟢 盤前資金偏多" if up_n > dn_n * 1.2 else ("🔴 盤前資金偏弱" if dn_n > up_n * 1.2 else "🟡 盤前多空分化")
 
     lines = [
+        FREE_PYTHON_RADAR_BANNER,
         "【🧭 美股盤前板塊資金流向雷達（開市核實參考）】",
         f"⚡ 時間：{hk_dt.strftime('%Y-%m-%d %H:%M HKT')}（美東 {et_dt.strftime('%H:%M ET')}）",
         f"📊 盤前活躍股廣度：{mood}（升>=1.5% 共 {up_n} 隻 ｜ 跌<=-1.5% 共 {dn_n} 隻）",
@@ -850,6 +854,7 @@ def build_us_swing_telegram_message(
     tier_b_list = [r for r in ordered if r.get("Signal_Tier") != "Tier A"]
 
     header = "\n".join([
+        FREE_PYTHON_RADAR_BANNER,
         "【🦅 美股開市首2H｜5日短波段買入訊號（非即日平倉）】",
         f"⚡ {hk_dt.strftime('%Y-%m-%d %H:%M HKT')}（美東 {et_dt.strftime('%H:%M ET')}）",
         f"⏱️ {win_note}",

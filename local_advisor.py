@@ -466,6 +466,9 @@ def _is_ticker_in_active_grok_red_window(ticker: str, now_dt: datetime) -> bool:
     return dt_time(21, 30) <= t < dt_time(23, 45)
 
 
+FREE_PYTHON_RADAR_BANNER = "⚙️ 【Stock-Radar 免費數據雷達｜純掃描・非 AI 建議】"
+
+
 def format_holdings_traffic_light_telegram(
     cache_data: dict,
     rows: list[dict],
@@ -495,6 +498,7 @@ def format_holdings_traffic_light_telegram(
         guidance_line = "📣 行動指引：🙌 純狀態知會（無紅燈・未觸發 Grok）—— 如已設妥富途 OCO 止盈止損單，無須任何操作！"
 
     lines = [
+        FREE_PYTHON_RADAR_BANNER,
         f"🚦 【持倉紅黃綠燈巡檢】{now_hk}",
         f"大市：美股 {us_reg}｜港股 {hk_reg}",
         f"狀態：🔴 {red_count} 警戒｜🟡 {yellow_count} 留意｜🟢 {green_count} 正常",
@@ -1073,6 +1077,7 @@ def format_daily_picks_telegram(
     us_reg = regime.get("US", "SPY [暫無數據]")
     hk_reg = regime.get("HK", "02800.HK [暫無數據]")
     lines = [
+        FREE_PYTHON_RADAR_BANNER,
         f"🎯 【每日雙引擎新波段精選】{now_hk}",
         f"大市：美股 {us_reg}｜港股 {hk_reg}",
         "────────────────────",
@@ -1229,6 +1234,7 @@ def build_morning_summary_telegram(
         else "🌅 【05:30 晨間美股收市總結 ＆ 今日港美部署早報】"
     )
     lines = [
+        FREE_PYTHON_RADAR_BANNER,
         header_title,
         f"🕒 {now_hk}",
         "━━━━━━━━━━━━━━",
