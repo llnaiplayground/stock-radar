@@ -1420,8 +1420,22 @@ def generate_html_report(cache_data: dict, security_report: dict, excellence_rep
     except Exception:
         review_panel_body_html = "<div style='color:#8b949e;'>暫無每日復盤資料</div>"
 
+    us_upd_str = str((cache_data.get("US") or {}).get("updated_at") or now_str)
+    hk_upd_str = str((cache_data.get("HK") or {}).get("updated_at") or now_str)
+    nv_cache_obj = cache_data.get("news_vetting_cache") if isinstance(cache_data.get("news_vetting_cache"), dict) else {}
+    vet_times = [
+        str((v.get("data") or {}).get("checked_at_hk") or "").strip()
+        for v in nv_cache_obj.values()
+        if isinstance(v, dict) and isinstance(v.get("data"), dict) and (v.get("data") or {}).get("checked_at_hk")
+    ]
+    vet_upd_str = max(vet_times) if vet_times else "待下次開市前更新"
+    public_update_meta_html = (
+        f"港股日線 <b>{hk_upd_str}</b> ｜ 美股日線 <b>{us_upd_str}</b> ｜ AI＋SEC 排雷 <b>{vet_upd_str}</b>"
+    )
+
     replacements = {
         "__NOW_STR__": now_str,
+        "__PUBLIC_UPDATE_META_HTML__": public_update_meta_html,
         "__SEC_BTN_CLS__": sec_btn_cls,
         "__SEC_BTN_TEXT__": sec_btn_text,
         "__SEC_CHECKED_AT__": sec_checked_at,
@@ -1592,15 +1606,34 @@ def _is_near_sma20_buyable(item: dict) -> bool:
     return dist_pct is not None and (-1.5 <= dist_pct <= 5.0)
 
 
+def _news_vetting_sort_rank(item: dict) -> int:
+    """
+    公開網頁排雷優先順位（同一技術梯隊內）：
+    3 = ✅ 新聞乾淨 (CLEAR) ➔ 2 = ⚠️ 須留意 (WARN) ➔ 1 = ⚪ 未審新聞 (UNVETTED) ➔ 0 = 🚨 紅牌 (RED)
+    """
+    nv = item.get("news_vetting")
+    if not isinstance(nv, dict):
+        return 1
+    st = str(nv.get("status") or "").strip().upper()
+    if st == "CLEAR":
+        return 3
+    if st == "WARN":
+        return 2
+    if st == "RED":
+        return 0
+    return 1
+
+
 def _us_investability_sort_key(item: dict) -> tuple:
     """
     美股日線「值得投資程度由高至低」統一排序尺（網頁左欄清單與 ai_digest 第 3 區共用）：
     Tier 4 (最頂): 🟢 貼近20日線 (-1.5%~+5%) ＋ 無14日財報雷區 ＋ 非橫線鎖死
     Tier 3 (次選): ⏳ 強勢延伸 (>+5% 等回調低吸) ＋ 無14日財報雷區 ＋ 非橫線鎖死
     Tier 2 (觀察): ⚪ 暫處20日線下方 (<-1.5%) ＋ 無14日財報雷區 ＋ 非橫線鎖死
-    Tier 1 (避險): ⚠️ 14日內公布財報雷區
+    Tier 1 (避險): ⚠️ 14日內公布財報雷區 或 🚨 新聞排雷紅牌
     Tier 0 (墊底): ⚠️ BOLL寬度 < 3.0% 疑似收購橫線鎖死 (如 BRZE)
-    同層內按「RS63 強度 + RS線近63日頂加分 (+15, 2年 IS+OOS 雙盲測 +34.87% / Ret/DD 2.90) + VCP 收縮加分 (+5)」由高至低排列；SEC Form 4 高層增持依 v2 乾淨回測降級為純參考徽章 (+0.0，不改動排序)。
+    同層內先按排雷狀態排序（✅ 新聞乾淨 ➔ ⚠️ 須留意 ➔ ⚪ 未審新聞），確保公開網頁最前段皆為已排雷乾淨股；
+    其後按「RS63 強度 + RS線近63日頂加分 (+15, 2年 IS+OOS 雙盲測 +34.87% / Ret/DD 2.90) + VCP 收縮加分 (+5)」由高至低排列；SEC Form 4 高層增持依 v2 乾淨回測降級為純參考徽章 (+0.0，不改動排序)。
     """
     is_flat, _ = _is_buyout_flatline_item(item)
     is_news_red = is_news_red_minefield(item)
@@ -1618,12 +1651,13 @@ def _us_investability_sort_key(item: dict) -> tuple:
     else:
         tier = 2
 
+    news_rank = _news_vetting_sort_rank(item)
     rs_val = float(item.get("rs_value") or 0.0)
     rs_line_bonus = 15.0 if item.get("rs_line_near_high") else 0.0
     vcp_bonus = 5.0 if item.get("vcp_tight") else 0.0
     # v2 乾淨回測實證：疊加 V2(21d+1B) 組合下 +12 加權反輸純基準 -10.11%，降級為純參考徽章 (+0.0)
     alpha_score = round(rs_val + rs_line_bonus + vcp_bonus, 3)
-    return (tier, alpha_score, float(item.get("total_score") or 0.0))
+    return (tier, news_rank, alpha_score, float(item.get("total_score") or 0.0))
 
 
 def _hk_effective_score_and_cap(item: dict, source_tag: str = "日線 1D") -> tuple[float, bool, float, float]:
@@ -1730,6 +1764,7 @@ def _hk_investability_sort_key(item: dict) -> tuple:
         qual_tier = 1
     else:
         qual_tier = 0
+    news_rank = _news_vetting_sort_rank(item)
     entry_tier = 2 if (rvol_healthy and good_entry_zone) else (1 if rvol_healthy else 0)
     return (
         0 if is_hk_crash else 1,
@@ -1738,6 +1773,7 @@ def _hk_investability_sort_key(item: dict) -> tuple:
         0 if is_defensive else 1,
         qual_tier,
         1 if space_ok else 0,
+        news_rank,
         entry_tier,
         score,
         float(item.get("rs_value") or -99.0),

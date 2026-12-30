@@ -388,6 +388,75 @@ class TestNewsVetting(unittest.TestCase):
             tpl_txt = f.read()
         self.assertIn("美股前 10／港股前 6", tpl_txt)
 
+    def test_vetted_first_ranking_and_friends_transparency_banner(self):
+        # 1) US Tier 4 ordering: ✅ CLEAR > ⚠️ WARN > ⚪ UNVETTED > 🚨 RED (even if unvetted/warn has higher RS63)
+        us_clear = {
+            "ticker": "CLR", "name": "ClearCo", "close": 102.0, "boll_mid": 100.0,
+            "boll_up": 110.0, "boll_low": 90.0, "trend_ok": True, "rs_value": 20.0, "total_score": 5.0,
+            "news_vetting": {"status": "CLEAR", "badge": "✅ 新聞乾淨"},
+        }
+        us_warn = {
+            "ticker": "WRN", "name": "WarnCo", "close": 102.0, "boll_mid": 100.0,
+            "boll_up": 110.0, "boll_low": 90.0, "trend_ok": True, "rs_value": 60.0, "total_score": 5.0,
+            "news_vetting": {"status": "WARN", "badge": "⚠️ 須留意(減持)"},
+        }
+        us_unvet = {
+            "ticker": "UNV", "name": "UnvetCo", "close": 102.0, "boll_mid": 100.0,
+            "boll_up": 110.0, "boll_low": 90.0, "trend_ok": True, "rs_value": 95.0, "total_score": 5.0,
+        }
+        us_red = {
+            "ticker": "RED", "name": "RedCo", "close": 102.0, "boll_mid": 100.0,
+            "boll_up": 110.0, "boll_low": 90.0, "trend_ok": True, "rs_value": 120.0, "total_score": 5.0,
+            "news_vetting": {"status": "RED", "badge": "🚨 排雷紅牌(配股)"},
+        }
+        ranked_us = sorted([us_red, us_unvet, us_warn, us_clear], key=ds._us_investability_sort_key, reverse=True)
+        self.assertEqual([x["ticker"] for x in ranked_us], ["CLR", "WRN", "UNV", "RED"])
+
+        # 2) HK same qual_tier + space_ok ordering: CLEAR > WARN > UNVETTED > RED
+        def _hk_item(tk: str, status: str | None, rvol: float, rs: float) -> dict:
+            d = {
+                "ticker": tk, "name": tk, "close": 50.0, "boll_mid": 48.0, "boll_up": 54.0, "boll_low": 42.0,
+                "res1_pct": 8.0, "res2_pct": 16.0, "total_score": 6.5, "trend_ok": True, "rs_value": rs, "rvol": rvol,
+                "atr14_pct": 2.5,
+            }
+            if status:
+                d["news_vetting"] = {"status": status, "badge": status}
+            return d
+
+        hk_clear = _hk_item("0001.HK", "CLEAR", 0.6, 5.0)
+        hk_warn = _hk_item("0002.HK", "WARN", 1.2, 10.0)
+        hk_unvet = _hk_item("0003.HK", None, 1.8, 25.0)
+        hk_red = _hk_item("0004.HK", "RED", 2.0, 40.0)
+        ranked_hk = sorted([hk_red, hk_unvet, hk_warn, hk_clear], key=ds._hk_investability_sort_key, reverse=True)
+        self.assertEqual([x["ticker"] for x in ranked_hk], ["0001.HK", "0002.HK", "0003.HK", "0004.HK"])
+
+        # 3) Public HTML banner shows update frequency, exact per-market timestamps, and independent news reminder
+        cache_data = {
+            "US": {"updated_at": "2026-12-30 07:10 HKT", "all_items": [us_clear, us_unvet]},
+            "HK": {"updated_at": "2026-12-30 06:55 HKT", "all_items": [hk_clear, hk_unvet]},
+            "WEEKLY_US": {"all_items": []},
+            "WEEKLY_HK": {"all_items": []},
+            "CUSTOM": {},
+            "news_vetting_cache": {
+                "CLR": {"ts": 1.0, "data": {"status": "CLEAR", "checked_at_hk": "2026-12-30 07:15 HKT"}},
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_html = os.path.join(tmpdir, "index.html")
+            with patch.object(ds, "OUTPUT_HTML_PATH", out_html), patch.object(ds, "load_trades", return_value=[]):
+                ds.generate_html_report(cache_data, {"overall_status": "PASS", "total_findings": 0, "checks": []})
+            with open(out_html, "r", encoding="utf-8") as f_h:
+                html_txt = f_h.read()
+        self.assertIn("每日更新頻率與最新時間", html_txt)
+        self.assertIn("港股日線 <b>2026-12-30 06:55 HKT</b>", html_txt)
+        self.assertIn("美股日線 <b>2026-12-30 07:10 HKT</b>", html_txt)
+        self.assertIn("AI＋SEC 排雷 <b>2026-12-30 07:15 HKT</b>", html_txt)
+        self.assertIn("必須自行透過最新新聞、業績、配股、減持及其他非技術面資訊再作獨立判斷", html_txt)
+
+        # 4) Cost optimization defaults on webpage vetting
+        self.assertEqual(nv.DEFAULT_WEB_VET_MODELS[0], "gemini-3.5-flash-lite")
+        self.assertEqual(nv.GEMINI_CACHE_TTL_SECONDS, 18 * 3600)
+
 
 if __name__ == "__main__":
     unittest.main()

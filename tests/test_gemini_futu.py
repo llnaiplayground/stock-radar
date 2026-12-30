@@ -787,6 +787,80 @@ class TestGeminiAdvisor(unittest.TestCase):
         self.assertNotIn("ACC_HIDDEN_1", json.dumps(snap, ensure_ascii=False))
         self.assertNotIn("200000", json.dumps(snap, ensure_ascii=False))
 
+    def test_cost_accounting_thinking_budget_daily_cap_and_402_alert(self):
+        from datetime import datetime as _dt
+
+        # 1) thinking_budget only injected when explicitly specified
+        p_default = ga.build_generate_payload("hello", enable_search=False)
+        self.assertNotIn("thinkingConfig", p_default["generationConfig"])
+        p_capped = ga.build_generate_payload("hello", enable_search=True, thinking_budget=2048)
+        self.assertEqual(p_capped["generationConfig"]["thinkingConfig"]["thinkingBudget"], 2048)
+
+        # 2) Accurate USD/HKD cost estimation + JSONL ledger + monthly summary + footer
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger_p = os.path.join(tmp, "gemini_cost_ledger.jsonl")
+            dt_now = _dt(2026, 12, 30, 10, 0, tzinfo=fmc.HK_TZ)
+            # Hydrogen: 20k input ($0.03) + (1k cand + 3k thought)=4k out ($0.03) = $0.06
+            c1 = ga.record_gemini_usage_cost(
+                "gemini-4-hydrogen",
+                {"promptTokenCount": 20000, "candidatesTokenCount": 1000, "thoughtsTokenCount": 3000, "totalTokenCount": 24000},
+                search_queries=3,
+                caller="advisor",
+                now_dt=dt_now,
+                ledger_path=ledger_p,
+            )
+            self.assertAlmostEqual(c1["cost_usd"], 0.06, places=5)
+            # Flash-Lite: 10k input ($0.003) + 2k out ($0.005) = $0.008
+            c2 = ga.record_gemini_usage_cost(
+                "gemini-3.5-flash-lite",
+                {"promptTokenCount": 10000, "candidatesTokenCount": 2000, "totalTokenCount": 12000},
+                search_queries=2,
+                caller="news_vet",
+                now_dt=dt_now,
+                ledger_path=ledger_p,
+            )
+            self.assertAlmostEqual(c2["cost_usd"], 0.008, places=5)
+            # Different month should NOT be counted in 2026-12 summary
+            ga.record_gemini_usage_cost(
+                "gemini-4-hydrogen",
+                {"promptTokenCount": 10000, "candidatesTokenCount": 1000, "totalTokenCount": 11000},
+                now_dt=_dt(2026, 11, 30, 10, 0, tzinfo=fmc.HK_TZ),
+                ledger_path=ledger_p,
+            )
+            msum = ga.get_monthly_gemini_cost_summary(now_dt=dt_now, ledger_path=ledger_p)
+            self.assertEqual(msum["calls"], 2)
+            self.assertAlmostEqual(msum["cost_usd"], 0.068, places=4)
+            footer = ga.format_gemini_cost_footer(c1, msum, daily_count=2, daily_cap=3)
+            self.assertIn("AI Studio 本次實耗 ~US$0.06", footer)
+            self.assertIn("本月累計 ~US$0.07", footer)
+            self.assertIn("今日自動配額 2/3", footer)
+
+            # 3) Daily dispatch cap (max_daily=3) blocks 4th event same HKT day, resets next day
+            state_p = os.path.join(tmp, "dispatch_state.json")
+            with patch.object(ga, "LOCAL_APPDATA_DIR", tmp), patch.object(
+                ga, "_load_local_secret", return_value="DUMMY"
+            ), patch("gemini_advisor.subprocess.Popen") as mock_popen:
+                self.assertTrue(ga.spawn_async_antigravity_review("訊號", "E1", now_dt=dt_now, state_path=state_p, max_daily=3))
+                self.assertTrue(ga.spawn_async_antigravity_review("訊號", "E2", now_dt=dt_now, state_path=state_p, max_daily=3))
+                self.assertTrue(ga.spawn_async_antigravity_review("訊號", "E3", now_dt=dt_now, state_path=state_p, max_daily=3))
+                self.assertFalse(ga.spawn_async_antigravity_review("訊號", "E4", now_dt=dt_now, state_path=state_p, max_daily=3))
+                self.assertEqual(mock_popen.call_count, 3)
+                # Next HKT day resets quota
+                dt_next = _dt(2026, 12, 31, 6, 0, tzinfo=fmc.HK_TZ)
+                self.assertTrue(ga.spawn_async_antigravity_review("訊號", "E4", now_dt=dt_next, state_path=state_p, max_daily=3))
+                self.assertEqual(mock_popen.call_count, 4)
+
+            # 4) HTTP 402 Telegram alert dedups 1x/HKT day and respects sleep mute window
+            alert_p = os.path.join(tmp, "alert_402.json")
+            with patch.object(ga, "_load_local_secret", return_value="DUMMY"), patch.object(
+                ga, "_post_telegram_message", return_value=True
+            ) as mock_tg:
+                self.assertFalse(ga.notify_gemini_402_if_needed("評審", "depleted", now_dt=_dt(2026, 12, 30, 3, 0, tzinfo=fmc.HK_TZ), state_path=alert_p))
+                self.assertTrue(ga.notify_gemini_402_if_needed("評審", "depleted", now_dt=dt_now, state_path=alert_p))
+                self.assertFalse(ga.notify_gemini_402_if_needed("排雷", "depleted", now_dt=dt_now, state_path=alert_p))
+                self.assertEqual(mock_tg.call_count, 1)
+                self.assertIn("aistudio.google.com/billing", mock_tg.call_args.args[0])
+
 
 if __name__ == "__main__":
     unittest.main()

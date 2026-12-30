@@ -36,12 +36,12 @@ OFFERING_FORMS = frozenset({"424B5", "424B4", "424B1", "424B3"})
 BOND_SKIP_KEYWORDS = ("notes", "debentures", "subordinated debt", "senior debt", "medium-term note")
 SEC_LOOKBACK_DAYS = 21
 SEC_CACHE_TTL_SECONDS = 18 * 3600
-GEMINI_CACHE_TTL_SECONDS = 6 * 3600
+GEMINI_CACHE_TTL_SECONDS = 18 * 3600
 ITEM_ATTACH_MAX_AGE_SECONDS = 24 * 3600
 DEFAULT_WEB_VET_MODELS: tuple[str, ...] = (
-    "gemini-4-hydrogen",
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
+    "gemini-4-hydrogen",
 )
 
 
@@ -317,10 +317,31 @@ def fetch_gemini_news_vetting_batch(
             endpoint_type="genai_dev",
             api_key=key,
             temperature=0.1,
+            thinking_budget=0 if "flash-lite" in mdl else 1024,
             timeout=timeout,
         )
         last_res = res
         if res.get("ok"):
+            try:
+                ga.record_gemini_usage_cost(
+                    model=mdl,
+                    usage=res.get("usage") or {},
+                    search_queries=len(res.get("search_queries") or []),
+                    caller="news_vet",
+                    now_dt=ref_dt,
+                )
+            except Exception:
+                pass
+            break
+        if res.get("status_code") == 402:
+            try:
+                ga.notify_gemini_402_if_needed(
+                    source="網頁新聞排雷",
+                    error_msg=str(res.get("error") or ""),
+                    now_dt=ref_dt,
+                )
+            except Exception:
+                pass
             break
         if res.get("status_code") != 404:
             break

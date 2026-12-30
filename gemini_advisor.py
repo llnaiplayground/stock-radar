@@ -42,6 +42,16 @@ FALLBACK_MODELS: tuple[str, ...] = (
     "gemini-3.1-flash-lite",
 )
 DEFAULT_ENDPOINT_TYPE = "genai_dev"
+DEFAULT_ADVISOR_THINKING_BUDGET = 2048
+MAX_DAILY_CLOUD_DISPATCHES = 3
+USD_TO_HKD_EST = 7.80
+GEMINI_PRICING_PER_1M_USD: dict[str, tuple[float, float]] = {
+    "gemini-4-hydrogen": (1.50, 7.50),
+    "gemini-4-neon": (3.00, 15.00),
+    "gemini-3.8-flash": (1.50, 7.50),
+    "gemini-3.5-flash-lite": (0.30, 2.50),
+    "gemini-3.1-flash-lite": (0.30, 2.50),
+}
 RULES_PATH = os.path.join(PROJECT_DIR, "GROK_SYSTEM_PROMPT.md")
 AI_DIGEST_PATH = os.path.join(PROJECT_DIR, "ai_digest.txt")
 GIST_REQUEST_FILE = "gemini_request.json"
@@ -53,6 +63,8 @@ LOCAL_APPDATA_DIR = os.path.join(
 )
 ANTIGRAVITY_DECISIONS_HISTORY_PATH = os.path.join(LOCAL_APPDATA_DIR, "gemini_decisions_history.jsonl")
 ANTIGRAVITY_DISPATCH_STATE_PATH = os.path.join(LOCAL_APPDATA_DIR, "gemini_dispatch_state.json")
+GEMINI_COST_LEDGER_PATH = os.path.join(LOCAL_APPDATA_DIR, "gemini_cost_ledger.jsonl")
+GEMINI_402_ALERT_STATE_PATH = os.path.join(LOCAL_APPDATA_DIR, "gemini_402_alert_state.json")
 DECISIONS_BLOCK_RE = re.compile(
     r"\[ANTIGRAVITY_DECISIONS\](.*?)\[/ANTIGRAVITY_DECISIONS\]",
     re.DOTALL | re.IGNORECASE,
@@ -87,11 +99,15 @@ def build_generate_payload(
     system_instruction: str = "",
     enable_search: bool = True,
     temperature: float = 0.2,
+    thinking_budget: int | None = None,
 ) -> dict[str, Any]:
-    """組裝 Gemini generateContent REST JSON payload（支援系統規則與 Google Search Grounding）"""
+    """組裝 Gemini generateContent REST JSON payload（支援系統規則、Google Search Grounding 與 thinkingBudget 上限）"""
+    gen_cfg: dict[str, Any] = {"temperature": float(temperature)}
+    if thinking_budget is not None:
+        gen_cfg["thinkingConfig"] = {"thinkingBudget": int(thinking_budget)}
     payload: dict[str, Any] = {
         "contents": [{"role": "user", "parts": [{"text": str(prompt or "")}]}],
-        "generationConfig": {"temperature": float(temperature)},
+        "generationConfig": gen_cfg,
     }
     sys_txt = str(system_instruction or "").strip()
     if sys_txt:
@@ -152,6 +168,7 @@ def generate_with_gemini(
     endpoint_type: str | None = None,
     api_key: str | None = None,
     temperature: float = 0.2,
+    thinking_budget: int | None = None,
     timeout: int = 35,
 ) -> dict[str, Any]:
     """呼叫 Gemini REST API 並回傳統一結構 dict（錯誤訊息強制遮罩金鑰）"""
@@ -183,6 +200,7 @@ def generate_with_gemini(
         system_instruction=system_instruction,
         enable_search=enable_search,
         temperature=temperature,
+        thinking_budget=thinking_budget,
     )
     try:
         resp = requests.post(url, json=payload, timeout=timeout)
@@ -703,6 +721,190 @@ def build_cloud_advisor_prompt(
     return "\n".join(parts)
 
 
+def estimate_gemini_cost_usd(model: str, usage: dict[str, Any] | None) -> dict[str, float | int]:
+    """依官方單價估算單次 Gemini API 實耗 USD／HKD（含 Thinking Tokens；Search 頭 5,000 次/月免費）"""
+    u = usage if isinstance(usage, dict) else {}
+    prompt_tk = int(u.get("promptTokenCount") or 0)
+    cand_tk = int(u.get("candidatesTokenCount") or 0)
+    thought_tk = int(u.get("thoughtsTokenCount") or 0)
+    total_tk = int(u.get("totalTokenCount") or 0)
+    if (cand_tk + thought_tk) > 0:
+        billable_out = cand_tk + thought_tk
+    elif total_tk > prompt_tk:
+        billable_out = max(0, total_tk - prompt_tk)
+    else:
+        billable_out = 0
+    if total_tk <= 0:
+        total_tk = prompt_tk + billable_out
+
+    mdl_low = str(model or DEFAULT_GEMINI_MODEL).strip().lower()
+    in_rate, out_rate = (1.50, 7.50)
+    for prefix, rates in GEMINI_PRICING_PER_1M_USD.items():
+        if mdl_low.startswith(prefix):
+            in_rate, out_rate = rates
+            break
+
+    cost_usd = (prompt_tk / 1_000_000.0) * in_rate + (billable_out / 1_000_000.0) * out_rate
+    cost_hkd = cost_usd * USD_TO_HKD_EST
+    return {
+        "prompt_tokens": prompt_tk,
+        "output_tokens": billable_out,
+        "total_tokens": total_tk,
+        "cost_usd": round(cost_usd, 6),
+        "cost_hkd": round(cost_hkd, 4),
+    }
+
+
+def record_gemini_usage_cost(
+    model: str,
+    usage: dict[str, Any] | None,
+    search_queries: int = 0,
+    caller: str = "advisor",
+    now_dt: datetime | None = None,
+    ledger_path: str = GEMINI_COST_LEDGER_PATH,
+) -> dict[str, Any]:
+    """記錄單次 Gemini API 實耗至倉庫外本機 JSONL 帳本（嚴禁寫入公開 Git 倉庫）"""
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    est = estimate_gemini_cost_usd(model, usage)
+    rec = {
+        "ts_hk": ref_dt.strftime("%Y-%m-%d %H:%M HKT"),
+        "month": ref_dt.strftime("%Y-%m"),
+        "date": ref_dt.strftime("%Y-%m-%d"),
+        "caller": str(caller or "advisor")[:24],
+        "model": str(model or DEFAULT_GEMINI_MODEL),
+        "search_queries": int(search_queries or 0),
+        **est,
+    }
+    try:
+        os.makedirs(os.path.dirname(ledger_path), exist_ok=True)
+        with open(ledger_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+    return rec
+
+
+def get_monthly_gemini_cost_summary(
+    now_dt: datetime | None = None,
+    ledger_path: str = GEMINI_COST_LEDGER_PATH,
+) -> dict[str, Any]:
+    """統計本月（YYYY-MM）Google AI Studio 累計預估消費與呼叫次數"""
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    month_s = ref_dt.strftime("%Y-%m")
+    calls = 0
+    cost_usd = 0.0
+    cost_hkd = 0.0
+    tokens = 0
+    if ledger_path and os.path.exists(ledger_path):
+        try:
+            with open(ledger_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    try:
+                        obj = json.loads(line)
+                    except Exception:
+                        continue
+                    if isinstance(obj, dict) and obj.get("month") == month_s:
+                        calls += 1
+                        cost_usd += float(obj.get("cost_usd") or 0.0)
+                        cost_hkd += float(obj.get("cost_hkd") or 0.0)
+                        tokens += int(obj.get("total_tokens") or 0)
+        except Exception:
+            pass
+    return {
+        "month": month_s,
+        "calls": calls,
+        "cost_usd": round(cost_usd, 4),
+        "cost_hkd": round(cost_hkd, 2),
+        "tokens": tokens,
+    }
+
+
+def format_gemini_cost_footer(
+    call_cost: dict[str, Any],
+    monthly_summary: dict[str, Any] | None = None,
+    daily_count: int | None = None,
+    daily_cap: int = MAX_DAILY_CLOUD_DISPATCHES,
+) -> str:
+    """組裝私密 Telegram 單行透明計費頁腳"""
+    u_usd = float(call_cost.get("cost_usd") or 0.0)
+    u_hkd = float(call_cost.get("cost_hkd") or 0.0)
+    parts = [f"🧾 AI Studio 本次實耗 ~US${u_usd:.2f} (HK${u_hkd:.2f})"]
+    if isinstance(monthly_summary, dict):
+        m_usd = float(monthly_summary.get("cost_usd") or 0.0)
+        m_hkd = float(monthly_summary.get("cost_hkd") or 0.0)
+        m_calls = int(monthly_summary.get("calls") or 0)
+        parts.append(f"本月累計 ~US${m_usd:.2f} (HK${m_hkd:.2f}, {m_calls}次)")
+    if daily_count is not None:
+        parts.append(f"今日自動配額 {int(daily_count)}/{int(daily_cap)}")
+    return "｜".join(parts)
+
+
+def notify_gemini_402_if_needed(
+    source: str = "Antigravity 雲端評審",
+    error_msg: str = "",
+    now_dt: datetime | None = None,
+    state_path: str = GEMINI_402_ALERT_STATE_PATH,
+) -> bool:
+    """遇到 HTTP 402 預付額度耗盡時，每日最多發 1 次私密 Telegram 警報（嚴守 00:00–05:29 靜音期）"""
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    if ref_dt.time() < dt_time(5, 30):
+        print("[INFO] 睡眠靜音期內偵測到 HTTP 402，留待 05:30 後提醒。")
+        return False
+    today_s = ref_dt.strftime("%Y-%m-%d")
+    try:
+        if state_path and os.path.exists(state_path):
+            with open(state_path, "r", encoding="utf-8") as f:
+                prev = json.load(f)
+            if isinstance(prev, dict) and prev.get("date") == today_s:
+                return False
+    except Exception:
+        pass
+
+    token = _load_local_secret("TELEGRAM_BOT_TOKEN")
+    chat_id = _load_local_secret("TELEGRAM_CHAT_ID")
+    if not (token and chat_id):
+        return False
+
+    safe_src = html.escape(str(source or "Antigravity 雲端評審"), quote=False)
+    safe_err = html.escape(scrub_secrets(str(error_msg or "Prepayment credits depleted"))[:180], quote=False)
+    msg = (
+        f"🚨 <b>【Google AI Studio 額度耗盡警報｜HTTP 402】</b>\n"
+        f"• 觸發來源：{safe_src}\n"
+        f"• 狀態：{safe_err}\n"
+        f"• 影響：Antigravity 雲端評審與網頁 AI 新聞排雷暫停（免費 0-Token Python 雷達及 SEC 配股檢查維持正常）\n"
+        f"• 即時恢復：https://aistudio.google.com/billing\n"
+        f"（此警報每日最多發送 1 次，避免洗版）"
+    )
+    ok = False
+    try:
+        ok = bool(_post_telegram_message(msg, parse_mode="HTML"))
+    except Exception:
+        ok = False
+    if ok and state_path:
+        try:
+            os.makedirs(os.path.dirname(state_path), exist_ok=True)
+            with open(state_path, "w", encoding="utf-8") as f:
+                json.dump({"date": today_s, "ts_hk": ref_dt.strftime("%Y-%m-%d %H:%M HKT"), "source": source}, f)
+        except Exception:
+            pass
+    return ok
+
+
+def _load_daily_dispatch_count(today_s: str, state_path: str = ANTIGRAVITY_DISPATCH_STATE_PATH) -> int:
+    try:
+        if state_path and os.path.exists(state_path):
+            with open(state_path, "r", encoding="utf-8") as f:
+                prev = json.load(f)
+            if isinstance(prev, dict) and prev.get("date") == today_s:
+                return int(prev.get("count") or 0)
+    except Exception:
+        pass
+    return 0
+
+
 def run_cloud_job_from_gist() -> int:
     """於 GitHub Actions 美國伺服器執行：讀取 Gist 請求 ➔ 呼叫 Gemini API (Google Search) ➔ 寫回 Gist 回覆"""
     req = read_gist_json(GIST_REQUEST_FILE)
@@ -734,6 +936,12 @@ def run_cloud_job_from_gist() -> int:
     ep_type = (_load_local_secret("GEMINI_ENDPOINT_TYPE") or DEFAULT_ENDPOINT_TYPE).strip().lower()
     ordered_models = list(dict.fromkeys([primary_model, *FALLBACK_MODELS]))
 
+    tb_raw = _load_local_secret("GEMINI_THINKING_BUDGET")
+    try:
+        tb_val = int(str(tb_raw).strip()) if str(tb_raw or "").strip() != "" else DEFAULT_ADVISOR_THINKING_BUDGET
+    except ValueError:
+        tb_val = DEFAULT_ADVISOR_THINKING_BUDGET
+
     last_res: dict[str, Any] = {}
     for mdl in ordered_models:
         res = generate_with_gemini(
@@ -742,6 +950,7 @@ def run_cloud_job_from_gist() -> int:
             enable_search=True,
             model=mdl,
             endpoint_type=ep_type,
+            thinking_budget=tb_val,
             timeout=150,
         )
         last_res = res
@@ -750,6 +959,8 @@ def run_cloud_job_from_gist() -> int:
         if res["status_code"] != 404:
             break
 
+    usage_dict = last_res.get("usage") or {}
+    cost_info = estimate_gemini_cost_usd(str(last_res.get("model") or primary_model), usage_dict)
     reply_payload = {
         "request_id": request_id,
         "completed_at_hk": datetime.now(HK_TZ).strftime("%Y-%m-%d %H:%M HKT"),
@@ -759,7 +970,9 @@ def run_cloud_job_from_gist() -> int:
         "status_code": int(last_res.get("status_code") or 0),
         "search_queries": last_res.get("search_queries") or [],
         "sources": (last_res.get("sources") or [])[:8],
-        "usage": last_res.get("usage") or {},
+        "usage": usage_dict,
+        "est_cost_usd": cost_info["cost_usd"],
+        "est_cost_hkd": cost_info["cost_hkd"],
         "text": str(last_res.get("text") or ""),
         "error": scrub_secrets(str(last_res.get("error") or "")),
     }
@@ -771,10 +984,17 @@ def run_cloud_job_from_gist() -> int:
         f"[CLOUD_RUN] request_id={request_id} ok={reply_payload['ok']} "
         f"model={reply_payload['model']} http={reply_payload['status_code']} "
         f"search_queries={len(reply_payload['search_queries'])} "
-        f"tokens={usage.get('totalTokenCount', 'n/a')}"
+        f"tokens={usage.get('totalTokenCount', 'n/a')} "
+        f"est_usd={reply_payload['est_cost_usd']:.4f}"
     )
     if not reply_payload["ok"]:
-        print(f"[CLOUD_RUN_ERR] {reply_payload['error']}")
+        err_txt = reply_payload["error"]
+        print(f"[CLOUD_RUN_ERR] {err_txt}")
+        if reply_payload["status_code"] == 402 or "prepayment credits are depleted" in err_txt.lower():
+            try:
+                notify_gemini_402_if_needed(source="Antigravity 雲端評審", error_msg=err_txt)
+            except Exception:
+                pass
         return 1
 
     if notify_tg and _load_local_secret("TELEGRAM_BOT_TOKEN") and _load_local_secret("TELEGRAM_CHAT_ID"):
@@ -794,10 +1014,11 @@ def spawn_async_antigravity_review(
     summary_text: str,
     now_dt: datetime | None = None,
     state_path: str = ANTIGRAVITY_DISPATCH_STATE_PATH,
+    max_daily: int = MAX_DAILY_CLOUD_DISPATCHES,
 ) -> bool:
     """
     方案 B 盲測雙推 Hook：背景非阻塞觸發 Antigravity (Gemini + 富途雲端 MCP) 獨立評審並推播紫色專屬 Telegram 卡，
-    嚴守 00:00–05:29 HKT 睡眠靜音期，並跳過系統規則熱同步與連線測試事件；絕不影響 Grok 原本流程。
+    嚴守 00:00–05:29 HKT 睡眠靜音期，每日自動上限 3 次以控管 AI Studio 預算，並跳過系統規則熱同步與連線測試事件；絕不影響 Grok 原本流程。
     """
     ref_dt = now_dt or datetime.now(HK_TZ)
     if ref_dt.time() < dt_time(5, 30):
@@ -809,17 +1030,21 @@ def spawn_async_antigravity_review(
         return False
 
     digest_sig = hashlib.sha256(f"{evt}|{summary_text}".encode("utf-8", errors="ignore")).hexdigest()[:16]
+    today_s = ref_dt.strftime("%Y-%m-%d")
     now_ts = time.time()
+    prev_count = 0
     try:
         if state_path and os.path.exists(state_path):
             with open(state_path, "r", encoding="utf-8") as f:
                 prev = json.load(f)
-            if isinstance(prev, dict) and prev.get("sig") == digest_sig and (now_ts - float(prev.get("ts") or 0)) < 45.0:
-                return False
-        if state_path:
-            os.makedirs(os.path.dirname(state_path), exist_ok=True)
-            with open(state_path, "w", encoding="utf-8") as f:
-                json.dump({"sig": digest_sig, "ts": now_ts}, f)
+            if isinstance(prev, dict):
+                if prev.get("sig") == digest_sig and (now_ts - float(prev.get("ts") or 0)) < 45.0:
+                    return False
+                if prev.get("date") == today_s:
+                    prev_count = int(prev.get("count") or 0)
+        if prev_count >= max_daily:
+            print(f"[INFO] 今日 Antigravity 自動評審已達上限 ({prev_count}/{max_daily})，略過本次以控管 AI Studio 預算。")
+            return False
     except Exception:
         pass
 
@@ -836,7 +1061,15 @@ def spawn_async_antigravity_review(
             stderr=subprocess.DEVNULL,
             close_fds=True,
         )
-        print(f"[OK] 已於背景派發 Antigravity (Gemini) 獨立平行評審 ({evt})")
+        new_count = prev_count + 1
+        try:
+            if state_path:
+                os.makedirs(os.path.dirname(state_path), exist_ok=True)
+                with open(state_path, "w", encoding="utf-8") as f:
+                    json.dump({"date": today_s, "count": new_count, "sig": digest_sig, "ts": now_ts}, f)
+        except Exception:
+            pass
+        print(f"[OK] 已於背景派發 Antigravity (Gemini) 獨立平行評審 ({evt}｜今日 {new_count}/{max_daily})")
         return True
     except Exception as exc:
         print(f"[WARN] 背景派發 Antigravity 評審失敗（不影響 Grok）：{scrub_secrets(str(exc))}")
@@ -1111,8 +1344,18 @@ def dispatch_cloud_review(
                 reply["parsed_decisions"] = parsed_decisions
                 if parsed_decisions:
                     append_antigravity_decisions(parsed_decisions, event_type=event_type)
+                call_cost = record_gemini_usage_cost(
+                    model=str(reply.get("model") or DEFAULT_GEMINI_MODEL),
+                    usage=reply.get("usage") or {},
+                    search_queries=len(reply.get("search_queries") or []),
+                    caller="advisor",
+                )
+                monthly_sum = get_monthly_gemini_cost_summary()
+                today_cnt = _load_daily_dispatch_count(datetime.now(HK_TZ).strftime("%Y-%m-%d"))
                 if send_tg_locally:
                     tg_body = inject_local_order_sizing_into_reply(clean_txt, parsed_decisions, local_funds)
+                    cost_line = format_gemini_cost_footer(call_cost, monthly_sum, daily_count=today_cnt or None)
+                    tg_body = f"{tg_body}\n\n{cost_line}"
                     branded_msg = format_antigravity_telegram_message(
                         event_type,
                         tg_body,
@@ -1120,6 +1363,11 @@ def dispatch_cloud_review(
                         created_hk=str(reply.get("completed_at_hk") or ""),
                     )
                     _send_telegram_chunks(branded_msg, parse_mode="HTML")
+            elif int(reply.get("status_code") or 0) == 402:
+                try:
+                    notify_gemini_402_if_needed(source="Antigravity 雲端評審", error_msg=str(reply.get("error") or ""))
+                except Exception:
+                    pass
             return reply
     return {"ok": False, "request_id": request_id, "error": f"等待雲端回覆逾時（{timeout_sec} 秒）"}
 

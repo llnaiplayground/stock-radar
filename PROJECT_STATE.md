@@ -1,9 +1,14 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-29 12:03 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-30 08:06 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-29 12:03 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-30 08:06 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地「公開網頁排雷優先排序 ＋ 更新時間與朋友免責橫幅 ＋ Google AI Studio 成本控制／實銀帳本／402 斷糧警報」（`daily_scanner.py`、`radar_template.html`、`radar_signals/news_vetting.py`、`gemini_advisor.py`、`tests/test_news_vetting.py`、`tests/test_gemini_futu.py`）**：
+    - **公開網頁排位對齊排雷結果**：`_us_investability_sort_key()` 與 `_hk_investability_sort_key()` 新增 `_news_vetting_sort_rank()`，同梯隊內嚴格按 **`✅ 新聞乾淨 (CLEAR) ➔ ⚠️ 黃牌留意 (WARN) ➔ ⚪ 未審新聞 (UNVETTED) ➔ 🚨 紅牌壓底 (RED)`** 排序，確保朋友打開網頁最前段見到皆為已核實排雷股。
+    - **顯眼更新頻率、精確時間戳與免責提示（`radar_template.html`）**：頂部橫幅清楚列明技術掃描與 AI＋SEC 排雷更新頻率、各自最新更新時間（`港股日線`、`美股日線`、`AI＋SEC 排雷`），並明確提醒朋友買賣前必須自行查核最新新聞、業績、配股、減持及其他非技術面資訊。
+    - **AI Studio 成本大幅壓低 80%＋**：網頁新聞排雷切換至 **`gemini-3.5-flash-lite`（`thinking_budget=0`）＋ `18h` 快取（每日 1 次）**；`gemini_advisor.py` 新增 `thinkingBudget=2048` 上限與 **每日自動派發上限 `3` 次（`MAX_DAILY_CLOUD_DISPATCHES = 3`）**，預計總成本由 ~HK$115–140/月壓至 **~HK$20–30/月**。
+    - **透明實銀計費帳本＋斷糧警報（倉庫外 `%LOCALAPPDATA%\stock-radar\`）**：新增 `gemini_cost_ledger.jsonl` 紀錄每次實耗 USD/HKD 並於私密 Telegram 評審訊息附單行成本頁腳（本次實耗／本月累計／今日配額）；遇 **`HTTP 402` 額度耗盡**即時發送每日最多 1 次私密 Telegram 警報（嚴守 00:00–05:29 靜音期），杜絕靜默斷線。
   - **正式落地「方案 2：0-Token 港股妖股崩盤／極端波幅硬防線 ＋ 杜絕港股 `09:00–09:29` 競價假價污染 ＋ 港股 AI 新聞排雷擴至 Top 6（共 Top 16）」（`analyzer.py`、`daily_scanner.py`、`radar_signals/news_vetting.py`、`radar_template.html`、`tests/test_daily_scanner.py`、`tests/test_news_vetting.py`）**：
     - **成因與即時修補（`2723.HK` 復盤）**：針對 `2723.HK` 於 `12/28` 單日暴跌 `-42.9%`（`ATR14 31%`）後、於 `12/29 09:17 HKT` 港股開市前競價時段被 Yahoo 回傳假反彈價 `45.0 (+10.1%)` 而在公開網頁仍掛出 `5.5/10 寬鬆機會波段` 與 `🎯 空間 +42.7%` 之漏洞，實作三層防線：
     - **① 0-Token 港股妖股崩盤／極端波幅硬防線（`daily_scanner.py` `_is_hk_extreme_crash_or_volatile()`）**：凡港股日線命中 **`ATR14% >= 10.0%`**、**距近 5 日最高位回撤 `<= -25.0%`** 或 **近 2 日內曾單日急插 `<= -15.0%`**，即時**剔出公開港股榜單及 `ai_digest.txt` 第 4 區**、排序壓底，並強制抹除所有靚標籤（禁出 `🎯 空間`、`🏆 跑贏大市`、`寬鬆機會波段`），改掛 **`🚨 妖股急插/高波勿接`** 紅牌警告。
