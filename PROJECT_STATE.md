@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-30 09:30 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-30 09:45 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-30 09:30 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-30 09:45 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **即時修復試跑發現之 3 項 Telegram 落單防呆 Bug（`gemini_advisor.py`、`tests/test_gemini_futu.py` 及桌面排程指令）**：
+    - ① **嚴格鎖定只在第三區換算股數**：`inject_local_order_sizing_into_reply()` 新增 `has_action_section`／`in_action_section` 邊界並排除 `(\d+)%(?!\s*風險)` 及 `⏳/❌/🛡️/觀望/建議唔買/續抱`，徹底杜絕第二區「半注 0.5% 風險」誤計出假細單。
+    - ② **多單累計扣減剩餘可用美元／港幣與 10% 現金緩衝**：每處理完一筆港美買單即扣減 `us_cash_rem`／`hk_cash_rem` 與 `cash_ratio_rem`，後單不足時即時警示「尚欠約 US$/HK$，請先兌匯或只買單一首選防借孖展」。
+    - ③ **消除 `WAIT` 矛盾出卡**：`build_cloud_advisor_prompt()` 與桌面排程同步鎖死第三區「今日富途操作」只准列真正執行之 `BUY / SWITCH / OCO 改單`，`WAIT`/`VETO` 嚴禁入第三區。
   - **新增 Antigravity 桌面滿血排程橋樑（方案 B：`--export-local-context` ＋ `--commit-local-review`，`gemini_advisor.py`、`tests/test_gemini_futu.py`）**：
     - `export_local_desktop_context()` 唯讀輸出最新 `ai_digest.txt` 摘要、時間戳、脫敏富途 MCP 持倉快照（純百分比／OCO／21 日到期／板塊重疊／港股 1 手硬門檻，零總資產金額或股數）及今日已入帳清單，供桌面排程使用（`HK$0` AI Studio API 費用）。
     - `commit_local_desktop_review()` 自動剝離並去重寫入 `[ANTIGRAVITY_DECISIONS]` 至雙 AI PK 記分帳本（`gemini_decisions_history.jsonl`），嚴守 `00:00–05:29 HKT` 靜音期後，於本機 RAM 注入精準股數換算並推送私密 Telegram（附 `AI Studio 額外費用 HK$0` 頁腳）。

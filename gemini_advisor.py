@@ -701,7 +701,7 @@ def build_cloud_advisor_prompt(
         "   - 頂部先寫一句總結論：`🎯 結論：...`",
         "   - 範疇一：`📊 一、大市 ＆ 倉位快覽`（分開獨立短行：`• 大市：`、`• 現金：`、`• 板塊：`列出任何 >= 15% 之重疊板塊、`• 掛單：`）",
         "   - 範疇二：`🔍 二、個股排雷分析`（每隻股票必須獨立開一張卡，多隻股之間空一行分隔；每張卡頂行寫 `📌 代號（簡稱）｜結論標籤`，下面分 3 條短句：`• 消息：`、`• 走勢：`、`• 防守：`）",
-        "   - 範疇三：`✅ 三、今日富途操作`（無操作就寫 `🙌 今日無須買賣或改單`；有買賣／改單就每隻股獨立分 5 行：`📌 代號（買入 X% 倉｜Limit $價位）` / `• 止蝕：` / `• 止賺：` / `• 條件：` / `• 理由：`）",
+        "   - 範疇三：`✅ 三、今日富途操作`（無操作就寫 `🙌 今日無須買賣或改單`；凡判為 ⏳ 觀望／候低吸 (WAIT) 或 ❌ 建議唔買 (VETO) 之標的，嚴禁出現於範疇三「今日富途操作」（只放範疇二備註）；範疇三只列今日真正建議執行之 BUY／SWITCH／OCO 改單，多於 1 隻按優先序排列；有買賣／改單就每隻股獨立分 5 行：`📌 代號（買入 X% 倉｜Limit $價位）` / `• 止蝕：` / `• 止賺：` / `• 條件：` / `• 理由：`）",
         "3) 【即時板塊重疊把關鐵律（必守）】：開倉評估前必須核對富途快照入面嘅 `sector_exposure_pct`（即時反映剛買入之最新持倉）。若按標準倉位（如 5%）買入後會令同一板塊總比重超過 `22%` 警戒線（例如醫藥／醫療現佔 18–19%，再買 5% 變 23–24%），必須直接於「個股排雷分析」與「今日富途操作」明確註明『買入後【X板塊】將升至 Y%（超 22% 警戒）』，並主動將建議倉位調低至 2.5%–3%（令板塊守住 22% 以內）或清楚列明減半防重疊原因，嚴禁忽略板塊重疊！",
         "4) 【美股滿 21 交易日到期評估與換馬優先序（必守，港股及 ETF 豁免）】：審視富途快照之 `us_time_review_21d_tickers` 與各股 `held_trading_days` / `time_review_21d`。凡非 ETF 美股已滿 21 交易日（約 1 個月），給意見時必須結合最新新聞主動表態：`⏰ 滿21日建議評估落袋／換馬`（若動能轉平或無新催化，依 V2 實證 2Y +27.23% vs 死揸 45 日 +2.05%）抑或 `🚀 滿21日特強豁免續抱`（僅限有重大新催化且企穩 20MA），保留原設 OCO 嚴禁收緊止蝕。當現金不足 10% 緩衝或倉位偏滿而出現更強新候選股時，須將「滿 21 交易日且動能轉平之美股非 ETF 持倉」與 `lowest_non_etf` 並列為優先換馬評估對象！",
         "5) 【港股難達 +15% 中長目標 ➔ 數據佐證「港轉美」建議（必守雙條件）】：審視 `ai_digest.txt` 第 5 區之 `[🔄港轉美候選:...]` 與 `[✅港股空間達標:...]`。只有當 **① 某港股非 ETF 標記 `[🔄港轉美候選]`（空間 `<10%` 且跑輸盈富／縮量／極窄貼頂）且 ② 美股 `SPY` 處 `🟢 偏強` 並有排雷通過嘅 `🎯即食領頭羊` 等緊資金（或現金 `<10%`）** 時，主動列出數據依據（實證 21 日達 `+15%` 僅 `4%–11%`、轉倉成本約 `0.24%–0.54%` vs 美股 `V2` 均 `+2.44%/13.1日`），果斷勸用戶考慮放低該港股轉移去美股！嚴禁僅因港股大市 `02800.HK < 50MA` 恐慌叫沽，亦嚴禁建議沽出 `[✅港股空間達標]` 強股（21 日達標率約 `21.3%`）。",
@@ -1162,6 +1162,17 @@ def inject_local_order_sizing_into_reply(
             dec_by_tk[tk_u] = d
 
     lines = txt.replace("\r\n", "\n").split("\n")
+    has_action_section = any(
+        ("今日富途操作" in ln or "今日你需親手執行" in ln)
+        for ln in lines
+    )
+    in_action_section = not has_action_section
+    us_cash_rem = us_cash
+    hk_cash_rem = hk_cash
+    cash_ratio_rem = float((local_funds or {}).get("cash_ratio_pct") or 0.0)
+    cash_ratio_base = cash_ratio_rem
+    us_buy_count = 0
+    hk_buy_count = 0
     out_lines: list[str] = []
     i = 0
     while i < len(lines):
@@ -1169,15 +1180,25 @@ def inject_local_order_sizing_into_reply(
         out_lines.append(line)
         stripped = line.strip()
 
-        # 僅處理行動卡標題行（含 📌 與 買入／加倉／開倉）
-        if stripped.startswith("📌") and any(k in stripped for k in ("買入", "加倉", "開倉", "BUY")):
+        if "今日富途操作" in stripped or "今日你需親手執行" in stripped:
+            in_action_section = True
+            i += 1
+            continue
+
+        # 僅處理第三區（行動卡）標題行（排除第二區「0.5% 風險」、觀望／否決／續抱等分析卡）
+        if (
+            in_action_section
+            and stripped.startswith("📌")
+            and any(k in stripped for k in ("買入", "加倉", "開倉", "BUY"))
+            and not any(k in stripped for k in ("⏳", "❌", "🛡️", "觀望", "建議唔買", "續抱"))
+        ):
             already_has = (i + 1 < len(lines) and "實際落單" in lines[i + 1])
             if not already_has:
                 m_tk = re.search(r"📌\s*[*`]*([A-Z]{1,6}(?:-[A-Z])?|\d{4,5}\.HK)", stripped.upper())
                 tk = m_tk.group(1) if m_tk else ""
                 dec = dec_by_tk.get(tk) or {}
 
-                m_pct = re.search(r"(\d+(?:\.\d+)?)\s*%", stripped)
+                m_pct = re.search(r"(\d+(?:\.\d+)?)\s*%(?!\s*風險)", stripped)
                 weight_pct = float(m_pct.group(1)) if m_pct else float(dec.get("weight_pct") or 0.0)
 
                 m_px = re.search(r"(?:LIMIT|限價|入市|買入價|@)\s*(?:US\$|HK\$|\$)?\s*(\d+(?:\.\d+)?)", stripped, re.IGNORECASE)
@@ -1199,7 +1220,6 @@ def inject_local_order_sizing_into_reply(
 
                 if tk and weight_pct > 0 and entry_px > 0:
                     is_hk = tk.endswith(".HK")
-                    cash_ratio_base = float((local_funds or {}).get("cash_ratio_pct") or 0.0)
                     hk_live_lots = (local_funds or {}).get("hk_lot_sizes") if isinstance((local_funds or {}).get("hk_lot_sizes"), dict) else {}
                     if is_hk:
                         budget_hkd = tot_hkd * (weight_pct / 100.0)
@@ -1225,14 +1245,25 @@ def inject_local_order_sizing_into_reply(
                         if shares <= 0:
                             sizing_line = f"• 實際落單：目標 {weight_pct:g}%（約 HK${budget_hkd:,.0f}）不足 1 手（{lot_sz} 股需 HK${entry_px * lot_sz:,.0f}），請自行決定略過或調倉"
                         else:
-                            cash_note = (
-                                "可用港幣足夠免孖展"
-                                if hk_cash >= cost_hkd
-                                else f"⚠️ 可用港幣 HK${hk_cash:,.0f} 不足，請減手或先兌匯防借孖展"
-                            )
+                            if hk_cash_rem >= cost_hkd:
+                                after_hkd = hk_cash_rem - cost_hkd
+                                cash_note = (
+                                    f"可用港幣足夠免孖展（買後餘約 HK${after_hkd:,.0f}）"
+                                    if hk_buy_count == 0
+                                    else f"承上餘可用港幣 HK${hk_cash_rem:,.0f} 足夠免孖展（買後餘約 HK${after_hkd:,.0f}）"
+                                )
+                                hk_cash_rem = max(0.0, after_hkd)
+                            else:
+                                need_hkd = cost_hkd - hk_cash_rem
+                                prefix = "買完前單後餘可用港幣" if hk_buy_count > 0 else "可用港幣"
+                                cash_note = f"⚠️ {prefix} HK${hk_cash_rem:,.0f} 不足（尚欠約 HK${need_hkd:,.0f}），請先兌匯、減手或只買首選防借孖展"
+                                hk_cash_rem = 0.0
                             buf_note = ""
-                            if cash_ratio_base > 0 and (cash_ratio_base - act_pct) < 10.0:
-                                buf_note = f"｜⚠️買完可提取現金降至 {cash_ratio_base - act_pct:.1f}% (<10%緩衝)"
+                            if cash_ratio_base > 0:
+                                cash_ratio_rem = max(0.0, cash_ratio_rem - act_pct)
+                                if cash_ratio_rem < 10.0:
+                                    buf_note = f"｜⚠️買完可提取現金降至 {cash_ratio_rem:.1f}% (<10%緩衝)"
+                            hk_buy_count += 1
                             sl_note = ""
                             if 0 < sl_px < entry_px:
                                 max_loss = (entry_px - sl_px) * shares
@@ -1257,14 +1288,25 @@ def inject_local_order_sizing_into_reply(
                         if shares <= 0:
                             sizing_line = f"• 實際落單：目標 {weight_pct:g}%（約 US${budget_usd:,.0f}）不足 1 股（現價 US${entry_px:,.2f}）"
                         else:
-                            cash_note = (
-                                f"可用美元 ${us_cash:,.0f} 足夠免孖展"
-                                if us_cash >= cost_usd
-                                else f"⚠️ 可用美元 ${us_cash:,.0f} 不足，請減股或先兌匯防借孖展"
-                            )
+                            if us_cash_rem >= cost_usd:
+                                after_usd = us_cash_rem - cost_usd
+                                cash_note = (
+                                    f"可用美元 ${us_cash_rem:,.0f} 足夠免孖展（買後餘約 ${after_usd:,.0f}）"
+                                    if us_buy_count == 0
+                                    else f"承上餘可用美元 ${us_cash_rem:,.0f} 足夠免孖展（買後餘約 ${after_usd:,.0f}）"
+                                )
+                                us_cash_rem = max(0.0, after_usd)
+                            else:
+                                need_usd = cost_usd - us_cash_rem
+                                prefix = "買完前單後餘可用美元" if us_buy_count > 0 else "可用美元"
+                                cash_note = f"⚠️ {prefix} ${us_cash_rem:,.0f} 不足（尚欠約 US${need_usd:,.0f}），請先從港幣兌匯或只買單一首選防借孖展"
+                                us_cash_rem = 0.0
                             buf_note = ""
-                            if cash_ratio_base > 0 and (cash_ratio_base - act_pct) < 10.0:
-                                buf_note = f"｜⚠️買完可提取現金降至 {cash_ratio_base - act_pct:.1f}% (<10%緩衝)"
+                            if cash_ratio_base > 0:
+                                cash_ratio_rem = max(0.0, cash_ratio_rem - act_pct)
+                                if cash_ratio_rem < 10.0:
+                                    buf_note = f"｜⚠️買完可提取現金降至 {cash_ratio_rem:.1f}% (<10%緩衝)"
+                            us_buy_count += 1
                             sl_note = ""
                             if 0 < sl_px < entry_px:
                                 max_loss = (entry_px - sl_px) * shares

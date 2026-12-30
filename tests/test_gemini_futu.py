@@ -957,6 +957,38 @@ class TestGeminiAdvisor(unittest.TestCase):
             self.assertIn("AI Studio 額外費用 HK$0", sent_html)
             self.assertIn("Antigravity Desktop Pro (AI Ultra)", sent_html)
 
+    def test_inject_local_order_sizing_skips_section2_and_deducts_cumulative_cash(self):
+        reply_multi = (
+            "🔍 二、個股排雷分析\n\n"
+            "📌 VNT（Vontier）｜✅ 建議買入（半注 0.5% 風險）\n"
+            "• 防守：止蝕 $41.54\n\n"
+            "✅ 三、今日富途操作\n\n"
+            "📌 VNT（買入 7.3% 倉｜Limit $44.58）\n"
+            "• 止蝕：$41.54（觸價限價）\n\n"
+            "📌 NAVN（買入 4.2% 倉｜Limit $31.26）\n"
+            "• 止蝕：$28.05（觸價限價）"
+        )
+        funds = {
+            "total_assets_usd": 50600.0,
+            "total_assets_hkd": 394680.0,
+            "us_cash_usd": 4022.0,
+            "hk_cash_hkd": 70000.0,
+            "cash_ratio_pct": 23.8,
+        }
+        out = ga.inject_local_order_sizing_into_reply(
+            reply_multi,
+            [{"ticker": "VNT", "verdict": "BUY", "price": 44.58, "weight_pct": 7.3}],
+            funds,
+        )
+        sec2, sec3 = out.split("✅ 三、今日富途操作", 1)
+        self.assertNotIn("實際落單", sec2)
+        self.assertNotIn("買入 5 股", sec2)
+        self.assertIn("買入 82 股", sec3)
+        self.assertIn("可用美元 $4,022 足夠免孖展（買後餘約", sec3)
+        self.assertIn("買完前單後餘可用美元", sec3)
+        self.assertIn("不足（尚欠約 US$", sec3)
+        self.assertIn("請先從港幣兌匯或只買單一首選防借孖展", sec3)
+
 
 if __name__ == "__main__":
     unittest.main()
