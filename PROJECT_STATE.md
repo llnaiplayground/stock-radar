@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-30 22:27 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-30 23:00 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-30 22:27 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-30 23:00 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **擴充 Antigravity 桌面滿血排程涵蓋晚間美股開市首 2H（`22:50 HKT` 雙 AI 同場公平 PK，`gemini_advisor.py`、`tests/test_gemini_futu.py`）**：
+    - `export_local_desktop_context()` 新增匯出 `live_signals_excerpt`、`live_signals_mtime_hk` 及 `has_fresh_us_first2h_signal`（僅於當晚 180 分鐘內有美股首 2H 訊號時觸發評審，無訊號靜音不洗版）。
+    - 新增第二個桌面滿血排程「**Stock-Radar US Open First-2H Full Review & PK Sync**」（逢星期一至五 `22:50 HKT`、`--model=pro`、`HK$0` AI Studio 費，預設停用待用戶親自啟用），與朝早 `08:45 HKT` 排程組成完整早晚雙檔同 Grok 公平對決。
   - **為所有免費 0-Token Python Telegram 雷達推播加上統一來源標頭（`us_open_hunter.py`、`local_advisor.py`、`tests/test_us_open_hunter.py`）**：
     - `22:00` 美股盤前板塊雷達、`22:45` 美股開市首 2H、`05:30` 晨間早報、持倉紅黃綠燈巡檢及每日雙引擎新波段精選首行統一冠上 **`⚙️ 【Stock-Radar 免費數據雷達｜純掃描・非 AI 建議】`**，方便手機一眼區分 `⚙️` 免費數據雷達、`🟣` Antigravity AI 顧問與 `🟠` Grok。
   - **即時修復試跑發現之 3 項 Telegram 落單防呆 Bug（`gemini_advisor.py`、`tests/test_gemini_futu.py` 及桌面排程指令）**：

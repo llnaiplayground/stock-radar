@@ -882,22 +882,40 @@ class TestGeminiAdvisor(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             digest_p = os.path.join(tmp, "ai_digest.txt")
+            live_p = os.path.join(tmp, "live_signals.txt")
             hist_p = os.path.join(tmp, "gemini_decisions_history.jsonl")
             with open(digest_p, "w", encoding="utf-8") as f:
                 f.write("[3. 美股候選]\nFIGS 現價 22.76\n")
+            with open(live_p, "w", encoding="utf-8") as f:
+                f.write("[美股開市首2H 5日短波段訊號]\n1. [Tier A] ZS 現價 $310.46\n")
 
             dt_mute = _dt(2026, 12, 30, 3, 15, tzinfo=fmc.HK_TZ)
             dt_morning = _dt(2026, 12, 30, 8, 45, tzinfo=fmc.HK_TZ)
+            dt_evening = _dt(2026, 12, 30, 22, 50, tzinfo=fmc.HK_TZ)
+            ts_ev = dt_evening.timestamp() - 180.0
+            os.utime(live_p, (ts_ev, ts_ev))
 
             ctx = ga.export_local_desktop_context(
                 digest_path=digest_p,
                 include_futu=False,
                 history_path=hist_p,
-                now_dt=dt_morning,
+                now_dt=dt_evening,
+                live_signals_path=live_p,
             )
             self.assertIn("FIGS 現價 22.76", ctx["digest_excerpt"])
             self.assertTrue(bool(ctx["digest_mtime_hk"]))
+            self.assertIn("ZS 現價 $310.46", ctx["live_signals_excerpt"])
+            self.assertTrue(ctx["has_fresh_us_first2h_signal"])
             self.assertEqual(ctx["already_logged_today"], [])
+
+            ctx_stale = ga.export_local_desktop_context(
+                digest_path=digest_p,
+                include_futu=False,
+                history_path=hist_p,
+                now_dt=dt_morning,
+                live_signals_path=live_p,
+            )
+            self.assertFalse(ctx_stale["has_fresh_us_first2h_signal"])
 
             sample_review = (
                 "🎯 結論：美股黃燈半注，FIGS 小注跟進。\n\n"

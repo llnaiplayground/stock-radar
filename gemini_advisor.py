@@ -55,6 +55,7 @@ GEMINI_PRICING_PER_1M_USD: dict[str, tuple[float, float]] = {
 }
 RULES_PATH = os.path.join(PROJECT_DIR, "GROK_SYSTEM_PROMPT.md")
 AI_DIGEST_PATH = os.path.join(PROJECT_DIR, "ai_digest.txt")
+LIVE_SIGNALS_PATH = os.path.join(PROJECT_DIR, "live_signals.txt")
 GIST_REQUEST_FILE = "gemini_request.json"
 GIST_REPLY_FILE = "gemini_reply.json"
 MAX_DIGEST_CHARS = 12000
@@ -1434,8 +1435,9 @@ def export_local_desktop_context(
     include_futu: bool = True,
     history_path: str = ANTIGRAVITY_DECISIONS_HISTORY_PATH,
     now_dt: datetime | None = None,
+    live_signals_path: str | None = None,
 ) -> dict[str, Any]:
-    """供 Antigravity 桌面滿血排程（HK$0 AI Studio 費）讀取最新摘要、脫敏富途快照與今日已入帳清單"""
+    """供 Antigravity 桌面滿血排程（HK$0 AI Studio 費）讀取最新摘要、即時首2H訊號、脫敏富途快照與今日已入帳清單"""
     ref_dt = now_dt or datetime.now(HK_TZ)
     target_digest = digest_path or AI_DIGEST_PATH
     digest_txt = _load_digest_excerpt(target_digest)
@@ -1447,6 +1449,24 @@ def export_local_desktop_context(
             )
         except Exception:
             digest_mtime_hk = ""
+
+    target_live = live_signals_path or LIVE_SIGNALS_PATH
+    live_txt = _load_digest_excerpt(target_live, max_chars=4000)
+    live_mtime_hk = ""
+    has_fresh_us_first2h = False
+    if target_live and os.path.exists(target_live):
+        try:
+            live_dt = datetime.fromtimestamp(os.path.getmtime(target_live), tz=HK_TZ)
+            live_mtime_hk = live_dt.strftime("%Y-%m-%d %H:%M HKT")
+            age_mins = abs((ref_dt - live_dt).total_seconds()) / 60.0
+            if (
+                live_dt.strftime("%Y-%m-%d") == ref_dt.strftime("%Y-%m-%d")
+                and age_mins <= 180.0
+                and any(k in live_txt for k in ("美股開市首2H", "美股開市初段"))
+            ):
+                has_fresh_us_first2h = True
+        except Exception:
+            live_mtime_hk = ""
 
     portfolio: dict[str, Any] = {}
     futu_error = ""
@@ -1491,6 +1511,9 @@ def export_local_desktop_context(
         "checked_at_hk": ref_dt.strftime("%Y-%m-%d %H:%M HKT"),
         "digest_mtime_hk": digest_mtime_hk,
         "digest_excerpt": digest_txt,
+        "live_signals_mtime_hk": live_mtime_hk,
+        "live_signals_excerpt": live_txt,
+        "has_fresh_us_first2h_signal": has_fresh_us_first2h,
         "portfolio": portfolio,
         "futu_error": futu_error,
         "already_logged_today": already_logged_today,
