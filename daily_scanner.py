@@ -63,6 +63,7 @@ PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 OUTPUT_HTML_PATH = os.path.join(PROJECT_DIR, "index.html")
 CACHE_JSON_PATH = os.path.join(PROJECT_DIR, "scan_cache.json")
 AI_DIGEST_PATH = os.path.join(PROJECT_DIR, "ai_digest.txt")
+PUBLIC_DIGEST_PATH = os.path.join(PROJECT_DIR, "public_digest.txt")
 TEMPLATE_SEARCH_PATHS = [
     os.path.join(PROJECT_DIR, "radar_template.html"),
     os.path.join(PROJECT_DIR, "templates", "radar_template.html"),
@@ -2027,8 +2028,15 @@ def generate_ai_digest(cache_data: dict):
     ))
     held_set = set(my_holdings_ordered)
 
-    def _fmt_candidate_section(items: list, mkt_hint: str, src_hint: str, empty_msg: str) -> list[str]:
-        eligible = [it for it in items if not _is_excluded_digest_candidate(it, mkt_hint, held_set)]
+    def _fmt_candidate_section(
+        items: list,
+        mkt_hint: str,
+        src_hint: str,
+        empty_msg: str,
+        exclude_held: set[str] | None = None,
+    ) -> list[str]:
+        ex_set = held_set if exclude_held is None else exclude_held
+        eligible = [it for it in items if not _is_excluded_digest_candidate(it, mkt_hint, ex_set)]
         lines: list[str] = []
         for idx, it in enumerate(eligible[:DIGEST_CANDIDATE_LIMIT], start=1):
             hk_brk_note = "🔥港股放量起爆初段(回測PF1.22・勿因四關<8分否決)" if (mkt_hint == "HK" and it.get("hk_early_breakout")) else ""
@@ -2052,9 +2060,15 @@ def generate_ai_digest(cache_data: dict):
             and _is_near_sma20_buyable(it)
         )
 
-    def _fmt_us_momentum_section(items: list, us_regime_text: str, empty_msg: str) -> list[str]:
+    def _fmt_us_momentum_section(
+        items: list,
+        us_regime_text: str,
+        empty_msg: str,
+        exclude_held: set[str] | None = None,
+    ) -> list[str]:
         """美股日線以 Trend+RS63+VCP 領頭羊為底，優先將「貼近20日線(<=+5%)＋無14日財報雷區＋非併購鎖價」即食位排前"""
-        eligible = [it for it in items if not _is_excluded_digest_candidate(it, "US", held_set)]
+        ex_set = held_set if exclude_held is None else exclude_held
+        eligible = [it for it in items if not _is_excluded_digest_candidate(it, "US", ex_set)]
         leaders = [
             it for it in eligible
             if it.get("trend_ok") is True and it.get("rs_value") is not None and float(it["rs_value"]) > 0.0
@@ -2278,12 +2292,41 @@ def generate_ai_digest(cache_data: dict):
         f.write("\n".join(out) + "\n")
     print(f"[OK] 已成功生成 AI 精簡摘要檔：{AI_DIGEST_PATH}")
 
+    # 同步生成公開隔離版 public_digest.txt（嚴格隔離作者個人持倉、板塊重疊與第 5 區，供朋友 AI 助手安全讀取）
+    pub_out = [
+        f"=== STOCK-RADAR PUBLIC DIGEST ({now_str}｜公開版・不含任何個人持倉) ===",
+        f"更新時間: 週線美股[{cache_data.get('WEEKLY_US', {}).get('updated_at', '-')}] | 週線港股[{cache_data.get('WEEKLY_HK', {}).get('updated_at', '-')}] | 日線美股[{cache_data.get('US', {}).get('updated_at', '-')}] | 日線港股[{cache_data.get('HK', {}).get('updated_at', '-')}]",
+        f"大市基準狀態: 美股 {us_regime_s} | 港股 {hk_regime_s}",
+        "預篩規則: 已排除傳統高息銀行/公用股及極端妖股；美股日線按「貼近20日線(<=+5%)＋無14日財報雷區＋非併購鎖價 ➔ Trend+RS63+VCP」排序，港股按更新版四關雙軌排序（美股報價為上日正盤收市價，不含即時盤前）。",
+        "AI選股位階優先序: 美股新開倉優先檢查[第3區]標註「🎯即食優先」標的（嚴禁用港股四關總分否決美股領頭羊）；按S2+VIX22三級市況定注碼（🟢偏強須同時企穩20/50日線且VIX<22標準倉1% ｜ 🟡震盪回踩守50日線、反彈未復50MA(20MA<=SPY<50MA)或VIX>=22統一半注0.5%防洗盤 ｜ 🔴深度偏弱跌穿20/50日線或單日急挫>=2%暫停日線新倉留現金），並參考[期權唯讀參考]Call牆校準OCO止賺上限與高波幅減注；[第1區]週線遠價單僅供長線觀察。",
+        "",
+        "[1. 美股週線長線頂級精選 (1W >= 9.0分｜長線觀察池，遠價預埋單勿當今日主力即食建議)]",
+    ]
+    pub_out.extend(_fmt_candidate_section(wk_us_top, mkt_hint="US", src_hint="週線 1W", empty_msg="暫無 >= 9.0 分標的", exclude_held=set()))
+    pub_out.extend(["", "[2. 港股週線長線強勢精選 (1W >= 8.0分)]"])
+    pub_out.extend(_fmt_candidate_section(wk_hk_top, mkt_hint="HK", src_hint="週線 1W", empty_msg="暫無 >= 8.0 分標的", exclude_held=set()))
+    pub_out.extend(["", "[3. 美股日線動能領頭羊精選 (Trend+RS63+VCP｜優先貼近20日線<=+5%且無14日財報雷區)]"])
+    pub_out.extend(_fmt_us_momentum_section(us_all, us_regime_text=us_regime_s, empty_msg="暫無符合 US_Trend_RS63 領頭羊標的", exclude_held=set()))
+    pub_out.extend(["", "[4. 港股日線順勢精選 (1D >= 8.0分 或 🔥放量起爆初段<=12%距20MA)]"])
+    pub_out.extend(_fmt_candidate_section(hk_daily_top, mkt_hint="HK", src_hint="日線 1D", empty_msg="暫無 >= 8.0 分或放量起爆初段標的", exclude_held=set()))
+
+    pub_digest_path = (
+        PUBLIC_DIGEST_PATH
+        if os.path.dirname(os.path.abspath(AI_DIGEST_PATH)) == PROJECT_DIR
+        else os.path.join(os.path.dirname(AI_DIGEST_PATH), "public_digest.txt")
+    )
+    with open(pub_digest_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(pub_out) + "\n")
+    print(f"[OK] 已成功生成公開隔離摘要檔：{pub_digest_path}")
+
 
 def git_push_report():
     if not AUTO_GIT_PUSH:
         return
     try:
         subprocess.run(["git", "add", "index.html", "scan_cache.json", "ai_digest.txt"], cwd=PROJECT_DIR, check=True)
+        if os.path.exists(PUBLIC_DIGEST_PATH):
+            subprocess.run(["git", "add", "public_digest.txt"], cwd=PROJECT_DIR, check=False)
         if os.path.exists(os.path.join(PROJECT_DIR, "security_status.json")):
             subprocess.run(["git", "add", "security_status.json"], cwd=PROJECT_DIR, check=False)
         msg = f"Auto update stock radar {datetime.now().strftime('%Y-%m-%d %H:%M')}"

@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-30 23:00 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-31 16:53 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-30 23:00 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2026-12-31 16:53 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **新增朋友專用「私隱隔離公開摘要 `public_digest.txt` ＋ 獨立規則檔 `PUBLIC_AI_PROMPT.md` ＋ `guide.html#ai-prompt` 一鍵接入指南」（`daily_scanner.py`、`.github/workflows/update_radar.yml`、`grok_bridge.py`、`guide.html`、`PUBLIC_AI_PROMPT.md`、`tests/test_daily_scanner.py`）**：
+    - `daily_scanner.generate_ai_digest()` 同步自動產出 `public_digest.txt`（嚴格隔離作者個人持倉第 5 區、板塊重疊提醒與 Grok 字眼，且第 1–4 區不反向排除作者持倉，徹底防反推）。
+    - `.github/workflows/update_radar.yml` 與 `grok_bridge.py` 同步納管 `public_digest.txt` 自動推送及防本機舊檔覆蓋保護。
+    - 根目錄新增 `PUBLIC_AI_PROMPT.md`，並於 `guide.html` 新增 **第 7 節「🤖 AI 助手（Muse / ChatGPT / Claude / Gemini）一鍵接入指南」**（提供「3 行懶人直連版」＋ `<details>` 折疊完整文字版，維持零 `<script>` 純靜態安全標準）。
   - **擴充 Antigravity 桌面滿血排程涵蓋晚間美股開市首 2H（`22:50 HKT` 雙 AI 同場公平 PK，`gemini_advisor.py`、`tests/test_gemini_futu.py`）**：
     - `export_local_desktop_context()` 新增匯出 `live_signals_excerpt`、`live_signals_mtime_hk` 及 `has_fresh_us_first2h_signal`（僅於當晚 180 分鐘內有美股首 2H 訊號時觸發評審，無訊號靜音不洗版）。
     - 新增第二個桌面滿血排程「**Stock-Radar US Open First-2H Full Review & PK Sync**」（逢星期一至五 `22:50 HKT`、`--model=pro`、`HK$0` AI Studio 費，預設停用待用戶親自啟用），與朝早 `08:45 HKT` 排程組成完整早晚雙檔同 Grok 公平對決。

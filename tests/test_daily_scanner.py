@@ -719,6 +719,63 @@ class TestDailyScannerDigest(unittest.TestCase):
                 digest_txt = f.read()
         self.assertIn("合併倉位板塊重疊提醒: ⚠️ AI/算力/半導體 合計 28.2%", digest_txt)
 
+    def test_public_digest_isolates_owner_holdings_and_guide_ai_prompt_integrity(self):
+        held_leader = {
+            **_make_item("VNT", "Vontier", 44.58, 7.0, 47.12, 44.21, 41.04, trend_ok=True, rs_value=47.52, vcp_tight=True),
+            "boll_mid": 44.21,
+            "boll_up": 47.12,
+            "boll_low": 41.31,
+            "atr14_pct": 2.73,
+        }
+        cache_data = {
+            "market_regime": {"US": "SPY 736 [🟡反彈未復50MA]", "HK": "02800.HK 22.9 [🟡反彈未復50MA]"},
+            "WEEKLY_US": {"updated_at": "2026-12-26 14:50 HKT", "all_items": []},
+            "WEEKLY_HK": {"updated_at": "2026-12-26 14:50 HKT", "all_items": []},
+            "US": {"updated_at": "2026-12-31 08:10 HKT", "all_items": [held_leader]},
+            "HK": {"updated_at": "2026-12-31 12:10 HKT", "all_items": []},
+            "CUSTOM": {},
+        }
+        sample_warning = "合併倉位板塊重疊提醒: ⚠️ 醫藥/醫療 合計 28.4%"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            digest_p = os.path.join(tmpdir, "ai_digest.txt")
+            pub_p = os.path.join(tmpdir, "public_digest.txt")
+            with patch.object(ds, "AI_DIGEST_PATH", digest_p), patch.object(
+                ds, "MY_HOLDINGS_US", ["VNT"]
+            ), patch.object(ds, "MY_HOLDINGS_HK", ["2018.HK"]), patch(
+                "trade_ledger.format_sector_overlap_digest_line", return_value=sample_warning
+            ):
+                ds.generate_ai_digest(cache_data)
+            with open(digest_p, "r", encoding="utf-8") as f:
+                ai_txt = f.read()
+            with open(pub_p, "r", encoding="utf-8") as f:
+                pub_txt = f.read()
+
+        # Private ai_digest excludes owner's held ticker from Section 3 and includes Section 5 + overlap warning
+        self.assertIn("[5. 我的現有持倉技術防守位", ai_txt)
+        self.assertIn("合併倉位板塊重疊提醒", ai_txt)
+        # Public digest strictly isolates personal holdings & sector overlap, and does NOT hide held leaders from Section 3
+        self.assertIn("STOCK-RADAR PUBLIC DIGEST", pub_txt)
+        self.assertNotIn("[5. 我的現有持倉", pub_txt)
+        self.assertNotIn("合併倉位板塊重疊提醒", pub_txt)
+        self.assertNotIn("2018.HK", pub_txt)
+        self.assertNotIn("Grok", pub_txt)
+        self.assertIn("VNT(Vontier)", pub_txt)
+
+        # PUBLIC_AI_PROMPT.md & guide.html#ai-prompt integrity (zero <script> tags!)
+        prompt_path = os.path.join(ds.PROJECT_DIR, "PUBLIC_AI_PROMPT.md")
+        self.assertTrue(os.path.exists(prompt_path))
+        with open(prompt_path, "r", encoding="utf-8") as f:
+            p_txt = f.read()
+        self.assertIn("public_digest.txt", p_txt)
+        self.assertNotIn("ai_digest.txt", p_txt)
+
+        with open(os.path.join(ds.PROJECT_DIR, "guide.html"), "r", encoding="utf-8") as f:
+            g_txt = f.read()
+        self.assertIn('id="ai-prompt"', g_txt)
+        self.assertIn("PUBLIC_AI_PROMPT.md", g_txt)
+        self.assertIn("public_digest.txt", g_txt)
+        self.assertNotIn("<script", g_txt.lower())
+
     def test_hk_investability_sort_ranks_sufficient_space_above_capped_narrow_space(self):
         early_brk = {
             **_make_item("2228.HK", "XtalPi", 5.44, 3.5, 5.40, 4.87, 4.87, trend_ok=False, rs_value=14.9),

@@ -236,6 +236,52 @@
             border-radius: 4px;
             font-size: 0.82rem;
         }
+        .prompt-pre {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 14px 16px;
+            color: #e6edf3;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.83rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-word;
+            overflow-x: auto;
+            margin: 10px 0;
+            user-select: all;
+        }
+        details.prompt-fold {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-top: 12px;
+        }
+        details.prompt-fold summary {
+            cursor: pointer;
+            font-weight: 700;
+            color: #79c0ff;
+            font-size: 0.9rem;
+        }
+        .raw-link-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 10px 0 4px;
+        }
+        .raw-link-btn {
+            display: inline-block;
+            background: #21262d;
+            border: 1px solid #30363d;
+            color: #79c0ff;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 8px;
+        }
+        .raw-link-btn:hover { background: #30363d; color: #fff; }
         footer { text-align: center; color: #8b949e; font-size: 0.8rem; margin: 26px 0 12px; line-height: 1.6; }
 
         @media (max-width: 640px) {
@@ -265,6 +311,7 @@
         <a href="#architecture" class="nav-pill">4. 四步協同運作圖</a>
         <a href="#playbook" class="nav-pill">5. 新手睇盤 4 步＋雙軌差異</a>
         <a href="#fees" class="nav-pill">6. 稅費陷阱與市場優先</a>
+        <a href="#ai-prompt" class="nav-pill">7. 🤖 AI 助手 (Muse) 接入</a>
     </div>
 
     <!-- Hero 總覽 -->
@@ -666,6 +713,68 @@
         </div>
         <div class="tip-note">
             <b>一句話記住：</b>「微利短炒養券商，<b>大波段先養自己</b>」——優先睇美股，港股每注 HK$10,000 出手前先問自己：「扣完約 HK$55–$75 稅費，呢隻有冇 HK$1,000–$2,400（10%–24%）空間行？」
+        </div>
+    </div>
+
+    <!-- 第七節：AI 助手 (Muse / ChatGPT / Claude / Gemini) 一鍵接入指南 -->
+    <div class="card" id="ai-prompt">
+        <h2>七、🤖 AI 助手（Muse / ChatGPT / Claude / Gemini）一鍵接入指南</h2>
+        <p class="sec-intro">
+            如果你想用自己常用嘅 AI 工具（例如 <b>Muse</b>、ChatGPT、Claude 或 Gemini）幫你即時睇大市燈號、排雷最新新聞（配股／增發／財報）同計倉位止蝕，可以直接連接本站嘅<b>公開隔離版數據</b>（完全不含網站作者任何個人持倉或資金紀錄，放心自用）。
+        </p>
+
+        <div class="raw-link-row">
+            <a href="https://raw.githubusercontent.com/llnaiplayground/stock-radar/main/PUBLIC_AI_PROMPT.md" target="_blank" rel="noopener noreferrer" class="raw-link-btn">📄 打開公開 AI 規則檔 (PUBLIC_AI_PROMPT.md)</a>
+            <a href="https://raw.githubusercontent.com/llnaiplayground/stock-radar/main/public_digest.txt" target="_blank" rel="noopener noreferrer" class="raw-link-btn">📊 打開公開雷達摘要 (public_digest.txt)</a>
+            <a href="https://raw.githubusercontent.com/llnaiplayground/stock-radar/main/live_signals.txt" target="_blank" rel="noopener noreferrer" class="raw-link-btn">⚡ 打開盤中突發訊號 (live_signals.txt)</a>
+        </div>
+
+        <div class="ind-box" style="margin-top: 12px;">
+            <div class="ind-title">
+                <span>方式 A（最推薦・3 行懶人直連版）</span>
+                <span class="pill pill-us">免貼長文・自動同步最新規則</span>
+            </div>
+            <span class="analogy-tag">點一下下方文字框即可全選複製，貼落 Muse / AI 助手設定或對話框就即刻用得：</span>
+            <pre class="prompt-pre">請先聯網讀取並嚴格遵守以下 Stock-Radar 公開規則檔與最新港美雷達數據（只作研究參考，絕不編造我嘅資金或股數）：
+1. 交易與排雷規則：https://raw.githubusercontent.com/llnaiplayground/stock-radar/main/PUBLIC_AI_PROMPT.md
+2. 最新公開雷達摘要：https://raw.githubusercontent.com/llnaiplayground/stock-radar/main/public_digest.txt
+3. 盤中突發訊號（如睇美股開市首2H或港股起爆時讀）：https://raw.githubusercontent.com/llnaiplayground/stock-radar/main/live_signals.txt
+
+我的個人設定（請按此幫我計倉位股數、防板塊重疊與檢查現金緩衝）：
+- 總投資本金：HK$____萬 ｜ 現時可用現金：HK$____萬（美元 US$____）
+- 現有持倉：____（如無請填「暫無」）
+請先睇大市燈號，再幫我即時聯網排雷最新候選股！</pre>
+        </div>
+
+        <details class="prompt-fold">
+            <summary>▸ 方式 B：如果你的 AI 工具唔支援自動讀規則網址，點此展開「完整獨立 Prompt」（點字框可全選複製）</summary>
+            <pre class="prompt-pre"># 港美股波段交易實戰分析助手（Stock-Radar 公開隔離版）
+
+1. 公開數據源：
+   - 每日公開雷達摘要：https://raw.githubusercontent.com/llnaiplayground/stock-radar/main/public_digest.txt
+   - 盤中／突發訊號：https://raw.githubusercontent.com/llnaiplayground/stock-radar/main/live_signals.txt
+   （只讀上述公開網址，並先核對頂部更新時間；嚴禁編造我的總資金或股數。）
+
+2. 大市三級倉位開關（S2 + VIX22）：
+   - 🟢 偏強（企穩 20MA 及 50MA 且 VIX &lt; 22）：首選股可用標準倉（單筆最大虧損 1.0% 本金）。
+   - 🟡 震盪回踩 / 反彈未復 50MA / VIX &gt;= 22：上限壓至半注（0.5% 風險），嚴禁滿注。
+   - 🔴 深度偏弱（跌穿 20/50MA 或單日急挫 &gt;= 2%）：暫停日線新倉，留現金防守，不做反向做空。
+
+3. 港美雙軌規則：
+   - 美股日線：優先第 3 區「🎯即食優先」（距 20 日線 &lt;= +5%、Trend+RS63+VCP），嚴禁用港股四關低分否決美股領頭羊；按 [ATR波動配倉] 設 2.5×ATR 動態止蝕（-5% 至 -12%）並以損定量（單股上限 20%）；參考期權 Call 牆校準止賺，高波幅 (1W±10%+) 減半注。
+   - 港股日線：優先第 4 區（&gt;= 8.0 分或 🔥放量起爆初段 &lt;= 12% 距 20MA）；不做港股即日短炒（雙邊稅費約 0.38%），只做 10%–24% 波段配 -8% 硬止蝕，按港交所每手股數向下取整，避開高波暴跌妖股。
+
+4. 即時聯網排雷「一票否決制」（買前必搜最新新聞）：
+   凡踩中 ① 近 30 日增發／配股／供股／可轉債／港股大股東大手減持（美股高層例行 10b5-1 減持除外）；② 未來 14 日財報（美首 2H 為 7 日內）；③ 併購鎖價橫線股（BOLL &lt; 3% 或 ATR &lt; 0.8%）；④ 日線追高 &gt; +5% 或 Call 牆下調止賺後賺蝕比 &lt; 1.0:1 ➔ 一律判 ❌ 建議唔買。
+
+5. 倉位、OCO 與輸出紀律：
+   - 保留 &gt;= 10% 現金緩衝；單一板塊 &gt; 22% 提醒減半；多單必須累計扣減剩餘可用現金並提示外幣兌換防借孖展。
+   - 買入用 Limit + GTC；成交後掛 OCO 止盈止損「僅限正規盤 (RTH)」防盤前薄盤插針；浮盈 &gt;= +10% 可上調止賺至 +24%、止蝕上移至 +5% 鎖利；非 ETF 美股滿 21 交易日檢視換馬。
+   - 全程精簡廣東話分 3 區輸出（🎯 結論 ／ 📊 一、大市 ＆ 風險定調 ／ 🔍 二、候選股即時排雷 ／ ✅ 三、可考慮操作參考）；凡 ⏳ 觀望 或 ❌ 建議唔買 嚴禁放入第三區操作參考！文末提醒僅供個人研究參考，落單前自行核實報價與公告。</pre>
+        </details>
+
+        <div class="tip-note">
+            <b>🔒 私隱隔離保證：</b><code>public_digest.txt</code> 由系統於每次掃描自動獨立生成，只包含大市燈號與公開榜單（第 1–4 區），<b>絕不含任何個人持倉名單、倉位比例或帳戶資料</b>。
         </div>
     </div>
 

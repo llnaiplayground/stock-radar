@@ -98,6 +98,9 @@ jobs:
         run: |
           set -e
           git add index.html scan_cache.json ai_digest.txt
+          if [ -f public_digest.txt ]; then
+            git add public_digest.txt
+          fi
           if [ -f security_status.json ]; then
             git add security_status.json
           fi

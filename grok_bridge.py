@@ -1696,8 +1696,8 @@ def sync_repo_to_github_api(
             if remote_shas.get(rel_path) == local_sha:
                 continue
 
-            # 防呆保護：ai_digest.txt 由雲端 GitHub Actions 定時產出，嚴禁本機過期檔覆蓋較新遠端版本；若遠端較新則自動拉回本機對齊
-            if rel_path == "ai_digest.txt" and remote_shas.get(rel_path):
+            # 防呆保護：ai_digest.txt / public_digest.txt 由雲端 GitHub Actions 定時產出，嚴禁本機過期檔覆蓋較新遠端版本；若遠端較新則自動拉回本機對齊
+            if rel_path in ("ai_digest.txt", "public_digest.txt") and remote_shas.get(rel_path):
                 try:
                     rb_resp = requests.get(
                         f"{repo_api}/git/blobs/{remote_shas[rel_path]}",
@@ -1931,7 +1931,7 @@ def main(argv: list[str] | None = None) -> int:
         d_res = poll_remote_grok_decisions()
         print("[DECISIONS_SYNC]", d_res or "遠端 grok_decisions.jsonl 暫無新增評語")
     if args.push_github:
-        for fn in ("ai_digest.txt", "live_signals.txt", "index.html", "trades_ledger.csv"):
+        for fn in ("ai_digest.txt", "public_digest.txt", "live_signals.txt", "index.html", "trades_ledger.csv"):
             fpath = os.path.join(PROJECT_DIR, fn)
             if os.path.exists(fpath):
                 upload_file_to_github_api(fpath, fn)
