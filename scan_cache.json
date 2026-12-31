@@ -1,6 +1,6 @@
 {
   "US": {
-    "updated_at": "2026-12-31 13:18 HKT",
+    "updated_at": "2026-12-31 21:18 HKT",
     "items": [
       {
         "ticker": "YOU",
@@ -1058,9 +1058,9 @@
           "call_wall_oi": 65308,
           "call_wall_pct": 6.4,
           "put_wall": 600.0,
-          "put_wall_oi": 10608,
+          "put_wall_oi": 10808,
           "put_wall_pct": -14.9,
-          "atm_iv_pct": 35.9,
+          "atm_iv_pct": 36.5,
           "expected_move_1w_pct": 5.1,
           "near_pc_oi_ratio": 0.39,
           "cw_tight_tag": "",
@@ -1602,13 +1602,13 @@
           "put_wall": 360.0,
           "put_wall_oi": 9958,
           "put_wall_pct": -18.8,
-          "atm_iv_pct": 20.6,
-          "expected_move_1w_pct": 2.9,
-          "near_pc_oi_ratio": 2.99,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 2.91,
           "cw_tight_tag": "🧱近Call牆(+1.6%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$450(+1.6%,OI2k) | Put牆$360(-18.8%,OI10k) | 1W預期±2.9%(IV21%) [🧱近Call牆(+1.6%)]"
+        "options_summary": "期權(01-15): Call牆$450(+1.6%,OI2k) | Put牆$360(-18.8%,OI10k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+1.6%)]"
       },
       {
         "ticker": "MA",
@@ -2144,13 +2144,13 @@
           "put_wall": 600.0,
           "put_wall_oi": 1407,
           "put_wall_pct": -11.3,
-          "atm_iv_pct": 22.6,
-          "expected_move_1w_pct": 3.2,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 1.44,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$720(+6.4%,OI2k) | Put牆$600(-11.3%,OI1k) | 1W預期±3.2%(IV23%)"
+        "options_summary": "期權(01-15): Call牆$720(+6.4%,OI2k) | Put牆$600(-11.3%,OI1k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "ABBV",
@@ -2686,13 +2686,13 @@
           "put_wall": 260.0,
           "put_wall_oi": 4104,
           "put_wall_pct": -11.0,
-          "atm_iv_pct": 29.3,
-          "expected_move_1w_pct": 4.1,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.78,
           "cw_tight_tag": "🧱近Call牆(+2.7%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$300(+2.7%,OI11k) | Put牆$260(-11.0%,OI4k) | 1W預期±4.1%(IV29%) [🧱近Call牆(+2.7%)]"
+        "options_summary": "期權(01-15): Call牆$300(+2.7%,OI11k) | Put牆$260(-11.0%,OI4k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+2.7%)]"
       },
       {
         "ticker": "GE",
@@ -3228,13 +3228,13 @@
           "put_wall": 300.0,
           "put_wall_oi": 9408,
           "put_wall_pct": -14.6,
-          "atm_iv_pct": 31.9,
-          "expected_move_1w_pct": 4.5,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.68,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$350(-0.4%,OI8k) | Put牆$300(-14.6%,OI9k) | 1W預期±4.5%(IV32%)"
+        "options_summary": "期權(01-15): Call牆$350(-0.4%,OI8k) | Put牆$300(-14.6%,OI9k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "WAT",
@@ -3770,13 +3770,13 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 38.4,
-          "expected_move_1w_pct": 5.4,
+          "atm_iv_pct": 30.6,
+          "expected_move_1w_pct": 4.3,
           "near_pc_oi_ratio": 0.79,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): 1W預期±5.4%(IV38%)"
+        "options_summary": "期權(01-15): 1W預期±4.3%(IV31%)"
       },
       {
         "ticker": "BILL",
@@ -5359,13 +5359,13 @@
           "put_wall": 210.0,
           "put_wall_oi": 2056,
           "put_wall_pct": -19.2,
-          "atm_iv_pct": 84.2,
-          "expected_move_1w_pct": 11.9,
-          "near_pc_oi_ratio": 0.75,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 0.71,
           "cw_tight_tag": "",
-          "iv_risk_tag": "⚠️高波幅(1W±11.9%)"
+          "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$280(+7.7%,OI3k) | Put牆$210(-19.2%,OI2k) | 1W預期±11.9%(IV84%) [⚠️高波幅(1W±11.9%)]"
+        "options_summary": "期權(01-15): Call牆$280(+7.7%,OI3k) | Put牆$210(-19.2%,OI2k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "RLAY",
@@ -6949,13 +6949,13 @@
           "put_wall": 220.0,
           "put_wall_oi": 1851,
           "put_wall_pct": -8.6,
-          "atm_iv_pct": 22.4,
-          "expected_move_1w_pct": 3.1,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.59,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$250(+3.8%,OI4k) | Put牆$220(-8.6%,OI2k) | 1W預期±3.1%(IV22%)"
+        "options_summary": "期權(01-15): Call牆$250(+3.8%,OI4k) | Put牆$220(-8.6%,OI2k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "SPCX",
@@ -11154,18 +11154,18 @@
           "expiry": "2027-01-15",
           "dte": 15,
           "call_wall": 300.0,
-          "call_wall_oi": 83210,
+          "call_wall_oi": 86015,
           "call_wall_pct": 10.4,
           "put_wall": 220.0,
           "put_wall_oi": 26848,
           "put_wall_pct": -19.1,
-          "atm_iv_pct": 29.3,
-          "expected_move_1w_pct": 4.1,
-          "near_pc_oi_ratio": 0.48,
+          "atm_iv_pct": 30.8,
+          "expected_move_1w_pct": 4.3,
+          "near_pc_oi_ratio": 0.49,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$300(+10.4%,OI83k) | Put牆$220(-19.1%,OI27k) | 1W預期±4.1%(IV29%)"
+        "options_summary": "期權(01-15): Call牆$300(+10.4%,OI86k) | Put牆$220(-19.1%,OI27k) | 1W預期±4.3%(IV31%)"
       },
       {
         "ticker": "AMD",
@@ -12222,15 +12222,15 @@
           "call_wall_oi": 6083,
           "call_wall_pct": 1.6,
           "put_wall": 800.0,
-          "put_wall_oi": 2584,
+          "put_wall_oi": 2484,
           "put_wall_pct": -0.9,
-          "atm_iv_pct": 50.5,
-          "expected_move_1w_pct": 7.1,
-          "near_pc_oi_ratio": 1.11,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 1.1,
           "cw_tight_tag": "🧱近Call牆(+1.6%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$820(+1.6%,OI6k) | Put牆$800(-0.9%,OI3k) | 1W預期±7.1%(IV50%) [🧱近Call牆(+1.6%)]"
+        "options_summary": "期權(01-15): Call牆$820(+1.6%,OI6k) | Put牆$800(-0.9%,OI2k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+1.6%)]"
       },
       {
         "ticker": "SMCI",
@@ -12760,18 +12760,18 @@
           "expiry": "2027-01-15",
           "dte": 15,
           "call_wall": 30.0,
-          "call_wall_oi": 22287,
+          "call_wall_oi": 26053,
           "call_wall_pct": 15.1,
           "put_wall": 25.0,
           "put_wall_oi": 14986,
           "put_wall_pct": -4.1,
-          "atm_iv_pct": 68.2,
-          "expected_move_1w_pct": 9.6,
-          "near_pc_oi_ratio": 1.25,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 1.16,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$30(+15.1%,OI22k) | Put牆$25(-4.1%,OI15k) | 1W預期±9.6%(IV68%)"
+        "options_summary": "期權(01-15): Call牆$30(+15.1%,OI26k) | Put牆$25(-4.1%,OI15k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "APH",
@@ -14882,13 +14882,13 @@
           "put_wall": 480.0,
           "put_wall_oi": 4910,
           "put_wall_pct": -18.8,
-          "atm_iv_pct": 17.0,
-          "expected_move_1w_pct": 2.4,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 1.62,
           "cw_tight_tag": "🧱近Call牆(+1.5%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$600(+1.5%,OI5k) | Put牆$480(-18.8%,OI5k) | 1W預期±2.4%(IV17%) [🧱近Call牆(+1.5%)]"
+        "options_summary": "期權(01-15): Call牆$600(+1.5%,OI5k) | Put牆$480(-18.8%,OI5k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+1.5%)]"
       },
       {
         "ticker": "BIP",
@@ -15948,13 +15948,13 @@
           "put_wall": 40.0,
           "put_wall_oi": 1218,
           "put_wall_pct": -14.1,
-          "atm_iv_pct": 40.1,
-          "expected_move_1w_pct": 5.6,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.77,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$55(+18.2%,OI2k) | Put牆$40(-14.1%,OI1k) | 1W預期±5.6%(IV40%)"
+        "options_summary": "期權(01-15): Call牆$55(+18.2%,OI2k) | Put牆$40(-14.1%,OI1k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "PLTR",
@@ -16478,7 +16478,24 @@
         "vcp_tight": false,
         "near_sma20": false,
         "badge_text": "US趨勢+RS63 | RS線近頂 · RS +18.16%",
-        "raw_four_gate_score": 5.0
+        "raw_four_gate_score": 5.0,
+        "options_intel": {
+          "spot": 212.92,
+          "expiry": "2027-01-15",
+          "dte": 15,
+          "call_wall": 220.0,
+          "call_wall_oi": 18232,
+          "call_wall_pct": 3.3,
+          "put_wall": 180.0,
+          "put_wall_oi": 9873,
+          "put_wall_pct": -15.5,
+          "atm_iv_pct": 47.2,
+          "expected_move_1w_pct": 6.6,
+          "near_pc_oi_ratio": 0.94,
+          "cw_tight_tag": "",
+          "iv_risk_tag": ""
+        },
+        "options_summary": "期權(01-15): Call牆$220(+3.3%,OI18k) | Put牆$180(-15.5%,OI10k) | 1W預期±6.6%(IV47%)"
       },
       {
         "ticker": "RBLX",
@@ -17014,13 +17031,13 @@
           "put_wall": 70.0,
           "put_wall_oi": 1443,
           "put_wall_pct": -11.4,
-          "atm_iv_pct": 53.2,
-          "expected_move_1w_pct": 7.5,
-          "near_pc_oi_ratio": 0.55,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 0.56,
           "cw_tight_tag": "🧱近Call牆(+1.2%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$80(+1.2%,OI5k) | Put牆$70(-11.4%,OI1k) | 1W預期±7.5%(IV53%) [🧱近Call牆(+1.2%)]"
+        "options_summary": "期權(01-15): Call牆$80(+1.2%,OI5k) | Put牆$70(-11.4%,OI1k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+1.2%)]"
       },
       {
         "ticker": "APP",
@@ -22796,9 +22813,9 @@
           "call_wall_oi": 65308,
           "call_wall_pct": 6.4,
           "put_wall": 600.0,
-          "put_wall_oi": 10608,
+          "put_wall_oi": 10808,
           "put_wall_pct": -14.9,
-          "atm_iv_pct": 35.9,
+          "atm_iv_pct": 36.5,
           "expected_move_1w_pct": 5.1,
           "near_pc_oi_ratio": 0.39,
           "cw_tight_tag": "",
@@ -23340,13 +23357,13 @@
           "put_wall": 360.0,
           "put_wall_oi": 9958,
           "put_wall_pct": -18.8,
-          "atm_iv_pct": 20.6,
-          "expected_move_1w_pct": 2.9,
-          "near_pc_oi_ratio": 2.99,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 2.91,
           "cw_tight_tag": "🧱近Call牆(+1.6%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$450(+1.6%,OI2k) | Put牆$360(-18.8%,OI10k) | 1W預期±2.9%(IV21%) [🧱近Call牆(+1.6%)]"
+        "options_summary": "期權(01-15): Call牆$450(+1.6%,OI2k) | Put牆$360(-18.8%,OI10k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+1.6%)]"
       },
       {
         "ticker": "MA",
@@ -23882,13 +23899,13 @@
           "put_wall": 600.0,
           "put_wall_oi": 1407,
           "put_wall_pct": -11.3,
-          "atm_iv_pct": 22.6,
-          "expected_move_1w_pct": 3.2,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 1.44,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$720(+6.4%,OI2k) | Put牆$600(-11.3%,OI1k) | 1W預期±3.2%(IV23%)"
+        "options_summary": "期權(01-15): Call牆$720(+6.4%,OI2k) | Put牆$600(-11.3%,OI1k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "ABBV",
@@ -24424,13 +24441,13 @@
           "put_wall": 260.0,
           "put_wall_oi": 4104,
           "put_wall_pct": -11.0,
-          "atm_iv_pct": 29.3,
-          "expected_move_1w_pct": 4.1,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.78,
           "cw_tight_tag": "🧱近Call牆(+2.7%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$300(+2.7%,OI11k) | Put牆$260(-11.0%,OI4k) | 1W預期±4.1%(IV29%) [🧱近Call牆(+2.7%)]"
+        "options_summary": "期權(01-15): Call牆$300(+2.7%,OI11k) | Put牆$260(-11.0%,OI4k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+2.7%)]"
       },
       {
         "ticker": "GE",
@@ -24966,13 +24983,13 @@
           "put_wall": 300.0,
           "put_wall_oi": 9408,
           "put_wall_pct": -14.6,
-          "atm_iv_pct": 31.9,
-          "expected_move_1w_pct": 4.5,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.68,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$350(-0.4%,OI8k) | Put牆$300(-14.6%,OI9k) | 1W預期±4.5%(IV32%)"
+        "options_summary": "期權(01-15): Call牆$350(-0.4%,OI8k) | Put牆$300(-14.6%,OI9k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "WAT",
@@ -25508,13 +25525,13 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 38.4,
-          "expected_move_1w_pct": 5.4,
+          "atm_iv_pct": 30.6,
+          "expected_move_1w_pct": 4.3,
           "near_pc_oi_ratio": 0.79,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): 1W預期±5.4%(IV38%)"
+        "options_summary": "期權(01-15): 1W預期±4.3%(IV31%)"
       },
       {
         "ticker": "BILL",
@@ -27097,13 +27114,13 @@
           "put_wall": 210.0,
           "put_wall_oi": 2056,
           "put_wall_pct": -19.2,
-          "atm_iv_pct": 84.2,
-          "expected_move_1w_pct": 11.9,
-          "near_pc_oi_ratio": 0.75,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 0.71,
           "cw_tight_tag": "",
-          "iv_risk_tag": "⚠️高波幅(1W±11.9%)"
+          "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$280(+7.7%,OI3k) | Put牆$210(-19.2%,OI2k) | 1W預期±11.9%(IV84%) [⚠️高波幅(1W±11.9%)]"
+        "options_summary": "期權(01-15): Call牆$280(+7.7%,OI3k) | Put牆$210(-19.2%,OI2k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "RLAY",
@@ -28687,13 +28704,13 @@
           "put_wall": 220.0,
           "put_wall_oi": 1851,
           "put_wall_pct": -8.6,
-          "atm_iv_pct": 22.4,
-          "expected_move_1w_pct": 3.1,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.59,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$250(+3.8%,OI4k) | Put牆$220(-8.6%,OI2k) | 1W預期±3.1%(IV22%)"
+        "options_summary": "期權(01-15): Call牆$250(+3.8%,OI4k) | Put牆$220(-8.6%,OI2k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "SPCX",
@@ -32892,18 +32909,18 @@
           "expiry": "2027-01-15",
           "dte": 15,
           "call_wall": 300.0,
-          "call_wall_oi": 83210,
+          "call_wall_oi": 86015,
           "call_wall_pct": 10.4,
           "put_wall": 220.0,
           "put_wall_oi": 26848,
           "put_wall_pct": -19.1,
-          "atm_iv_pct": 29.3,
-          "expected_move_1w_pct": 4.1,
-          "near_pc_oi_ratio": 0.48,
+          "atm_iv_pct": 30.8,
+          "expected_move_1w_pct": 4.3,
+          "near_pc_oi_ratio": 0.49,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$300(+10.4%,OI83k) | Put牆$220(-19.1%,OI27k) | 1W預期±4.1%(IV29%)"
+        "options_summary": "期權(01-15): Call牆$300(+10.4%,OI86k) | Put牆$220(-19.1%,OI27k) | 1W預期±4.3%(IV31%)"
       },
       {
         "ticker": "AMD",
@@ -33960,15 +33977,15 @@
           "call_wall_oi": 6083,
           "call_wall_pct": 1.6,
           "put_wall": 800.0,
-          "put_wall_oi": 2584,
+          "put_wall_oi": 2484,
           "put_wall_pct": -0.9,
-          "atm_iv_pct": 50.5,
-          "expected_move_1w_pct": 7.1,
-          "near_pc_oi_ratio": 1.11,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 1.1,
           "cw_tight_tag": "🧱近Call牆(+1.6%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$820(+1.6%,OI6k) | Put牆$800(-0.9%,OI3k) | 1W預期±7.1%(IV50%) [🧱近Call牆(+1.6%)]"
+        "options_summary": "期權(01-15): Call牆$820(+1.6%,OI6k) | Put牆$800(-0.9%,OI2k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+1.6%)]"
       },
       {
         "ticker": "SMCI",
@@ -34498,18 +34515,18 @@
           "expiry": "2027-01-15",
           "dte": 15,
           "call_wall": 30.0,
-          "call_wall_oi": 22287,
+          "call_wall_oi": 26053,
           "call_wall_pct": 15.1,
           "put_wall": 25.0,
           "put_wall_oi": 14986,
           "put_wall_pct": -4.1,
-          "atm_iv_pct": 68.2,
-          "expected_move_1w_pct": 9.6,
-          "near_pc_oi_ratio": 1.25,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 1.16,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$30(+15.1%,OI22k) | Put牆$25(-4.1%,OI15k) | 1W預期±9.6%(IV68%)"
+        "options_summary": "期權(01-15): Call牆$30(+15.1%,OI26k) | Put牆$25(-4.1%,OI15k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "APH",
@@ -36620,13 +36637,13 @@
           "put_wall": 480.0,
           "put_wall_oi": 4910,
           "put_wall_pct": -18.8,
-          "atm_iv_pct": 17.0,
-          "expected_move_1w_pct": 2.4,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 1.62,
           "cw_tight_tag": "🧱近Call牆(+1.5%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$600(+1.5%,OI5k) | Put牆$480(-18.8%,OI5k) | 1W預期±2.4%(IV17%) [🧱近Call牆(+1.5%)]"
+        "options_summary": "期權(01-15): Call牆$600(+1.5%,OI5k) | Put牆$480(-18.8%,OI5k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+1.5%)]"
       },
       {
         "ticker": "BIP",
@@ -37686,13 +37703,13 @@
           "put_wall": 40.0,
           "put_wall_oi": 1218,
           "put_wall_pct": -14.1,
-          "atm_iv_pct": 40.1,
-          "expected_move_1w_pct": 5.6,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.77,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$55(+18.2%,OI2k) | Put牆$40(-14.1%,OI1k) | 1W預期±5.6%(IV40%)"
+        "options_summary": "期權(01-15): Call牆$55(+18.2%,OI2k) | Put牆$40(-14.1%,OI1k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "PLTR",
@@ -38216,7 +38233,24 @@
         "vcp_tight": false,
         "near_sma20": false,
         "badge_text": "US趨勢+RS63 | RS線近頂 · RS +18.16%",
-        "raw_four_gate_score": 5.0
+        "raw_four_gate_score": 5.0,
+        "options_intel": {
+          "spot": 212.92,
+          "expiry": "2027-01-15",
+          "dte": 15,
+          "call_wall": 220.0,
+          "call_wall_oi": 18232,
+          "call_wall_pct": 3.3,
+          "put_wall": 180.0,
+          "put_wall_oi": 9873,
+          "put_wall_pct": -15.5,
+          "atm_iv_pct": 47.2,
+          "expected_move_1w_pct": 6.6,
+          "near_pc_oi_ratio": 0.94,
+          "cw_tight_tag": "",
+          "iv_risk_tag": ""
+        },
+        "options_summary": "期權(01-15): Call牆$220(+3.3%,OI18k) | Put牆$180(-15.5%,OI10k) | 1W預期±6.6%(IV47%)"
       },
       {
         "ticker": "RBLX",
@@ -38752,13 +38786,13 @@
           "put_wall": 70.0,
           "put_wall_oi": 1443,
           "put_wall_pct": -11.4,
-          "atm_iv_pct": 53.2,
-          "expected_move_1w_pct": 7.5,
-          "near_pc_oi_ratio": 0.55,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 0.56,
           "cw_tight_tag": "🧱近Call牆(+1.2%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$80(+1.2%,OI5k) | Put牆$70(-11.4%,OI1k) | 1W預期±7.5%(IV53%) [🧱近Call牆(+1.2%)]"
+        "options_summary": "期權(01-15): Call牆$80(+1.2%,OI5k) | Put牆$70(-11.4%,OI1k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+1.2%)]"
       },
       {
         "ticker": "APP",
@@ -48726,13 +48760,13 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 76.0,
-          "expected_move_1w_pct": 10.7,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.34,
           "cw_tight_tag": "🧱近Call牆(+0.3%)",
-          "iv_risk_tag": "⚠️高波幅(1W±10.7%)"
+          "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$45(+0.3%,OI2k) | 1W預期±10.7%(IV76%) [🧱近Call牆(+0.3%)·⚠️高波幅(1W±10.7%)]"
+        "options_summary": "期權(01-15): Call牆$45(+0.3%,OI2k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+0.3%)]"
       },
       {
         "ticker": "TENB",
@@ -51363,13 +51397,13 @@
           "put_wall": 105.0,
           "put_wall_oi": 503,
           "put_wall_pct": -5.6,
-          "atm_iv_pct": 39.7,
-          "expected_move_1w_pct": 5.6,
-          "near_pc_oi_ratio": 0.71,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
+          "near_pc_oi_ratio": 0.7,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$115(+3.4%,OI1k) | Put牆$105(-5.6%,OI503) | 1W預期±5.6%(IV40%)"
+        "options_summary": "期權(01-15): Call牆$115(+3.4%,OI1k) | Put牆$105(-5.6%,OI503) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "JPM",
@@ -52424,18 +52458,18 @@
           "expiry": "2027-01-15",
           "dte": 15,
           "call_wall": 35.0,
-          "call_wall_oi": 8366,
+          "call_wall_oi": 7464,
           "call_wall_pct": 9.4,
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 61.0,
-          "expected_move_1w_pct": 8.6,
+          "atm_iv_pct": 9.4,
+          "expected_move_1w_pct": 1.3,
           "near_pc_oi_ratio": 0.05,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$35(+9.4%,OI8k) | 1W預期±8.6%(IV61%)"
+        "options_summary": "期權(01-15): Call牆$35(+9.4%,OI7k) | 1W預期±1.3%(IV9%)"
       },
       {
         "ticker": "XOM",
@@ -58208,15 +58242,15 @@
           "call_wall_oi": 10417,
           "call_wall_pct": 3.3,
           "put_wall": 150.0,
-          "put_wall_oi": 2494,
+          "put_wall_oi": 2493,
           "put_wall_pct": -8.9,
-          "atm_iv_pct": 33.4,
-          "expected_move_1w_pct": 4.7,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.49,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$170(+3.3%,OI10k) | Put牆$150(-8.9%,OI2k) | 1W預期±4.7%(IV33%)"
+        "options_summary": "期權(01-15): Call牆$170(+3.3%,OI10k) | Put牆$150(-8.9%,OI2k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "GKOS",
@@ -58747,18 +58781,18 @@
           "expiry": "2027-01-15",
           "dte": 15,
           "call_wall": 280.0,
-          "call_wall_oi": 625,
+          "call_wall_oi": 627,
           "call_wall_pct": 2.0,
           "put_wall": 260.0,
           "put_wall_oi": 2087,
           "put_wall_pct": -5.3,
-          "atm_iv_pct": 54.7,
-          "expected_move_1w_pct": 7.7,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 2.93,
           "cw_tight_tag": "🧱近Call牆(+2.0%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$280(+2.0%,OI625) | Put牆$260(-5.3%,OI2k) | 1W預期±7.7%(IV55%) [🧱近Call牆(+2.0%)]"
+        "options_summary": "期權(01-15): Call牆$280(+2.0%,OI627) | Put牆$260(-5.3%,OI2k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+2.0%)]"
       },
       {
         "ticker": "VNT",
@@ -59294,13 +59328,13 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 53.6,
-          "expected_move_1w_pct": 7.5,
+          "atm_iv_pct": 57.1,
+          "expected_move_1w_pct": 8.0,
           "near_pc_oi_ratio": null,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): 1W預期±7.5%(IV54%)"
+        "options_summary": "期權(01-15): 1W預期±8.0%(IV57%)"
       },
       {
         "ticker": "IBN",
@@ -59836,13 +59870,13 @@
           "put_wall": 30.0,
           "put_wall_oi": 1759,
           "put_wall_pct": -18.7,
-          "atm_iv_pct": 135.7,
-          "expected_move_1w_pct": 19.1,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 1.96,
           "cw_tight_tag": "",
-          "iv_risk_tag": "⚠️高波幅(1W±19.1%)"
+          "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Put牆$30(-18.7%,OI2k) | 1W預期±19.1%(IV136%) [⚠️高波幅(1W±19.1%)]"
+        "options_summary": "期權(01-15): Put牆$30(-18.7%,OI2k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "COIN",
@@ -67714,13 +67748,13 @@
           "put_wall": 165.0,
           "put_wall_oi": 6870,
           "put_wall_pct": -5.1,
-          "atm_iv_pct": 17.8,
-          "expected_move_1w_pct": 2.5,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 1.1,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$180(+3.5%,OI9k) | Put牆$165(-5.1%,OI7k) | 1W預期±2.5%(IV18%)"
+        "options_summary": "期權(01-15): Call牆$180(+3.5%,OI9k) | Put牆$165(-5.1%,OI7k) | 1W預期±0.9%(IV6%)"
       },
       {
         "ticker": "SARO",
@@ -68779,13 +68813,13 @@
           "put_wall": 150.0,
           "put_wall_oi": 4313,
           "put_wall_pct": -5.3,
-          "atm_iv_pct": 33.2,
-          "expected_move_1w_pct": 4.7,
+          "atm_iv_pct": 6.3,
+          "expected_move_1w_pct": 0.9,
           "near_pc_oi_ratio": 0.69,
           "cw_tight_tag": "🧱近Call牆(+1.0%)",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$160(+1.0%,OI6k) | Put牆$150(-5.3%,OI4k) | 1W預期±4.7%(IV33%) [🧱近Call牆(+1.0%)]"
+        "options_summary": "期權(01-15): Call牆$160(+1.0%,OI6k) | Put牆$150(-5.3%,OI4k) | 1W預期±0.9%(IV6%) [🧱近Call牆(+1.0%)]"
       },
       {
         "ticker": "KNSA",
@@ -69321,13 +69355,13 @@
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 62.0,
-          "expected_move_1w_pct": 8.7,
+          "atm_iv_pct": 9.4,
+          "expected_move_1w_pct": 1.3,
           "near_pc_oi_ratio": 0.22,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$120(+15.7%,OI859) | 1W預期±8.7%(IV62%)"
+        "options_summary": "期權(01-15): Call牆$120(+15.7%,OI859) | 1W預期±1.3%(IV9%)"
       },
       {
         "ticker": "MKSI",
@@ -71953,23 +71987,23 @@
           "expiry": "2027-01-15",
           "dte": 15,
           "call_wall": 22.5,
-          "call_wall_oi": 1024,
+          "call_wall_oi": 885,
           "call_wall_pct": 8.2,
           "put_wall": null,
           "put_wall_oi": null,
           "put_wall_pct": null,
-          "atm_iv_pct": 66.5,
-          "expected_move_1w_pct": 9.4,
-          "near_pc_oi_ratio": 0.14,
+          "atm_iv_pct": 9.4,
+          "expected_move_1w_pct": 1.3,
+          "near_pc_oi_ratio": 0.47,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$22.5(+8.2%,OI1k) | 1W預期±9.4%(IV66%)"
+        "options_summary": "期權(01-15): Call牆$22.5(+8.2%,OI885) | 1W預期±1.3%(IV9%)"
       }
     ]
   },
   "HK": {
-    "updated_at": "2026-12-31 15:26 HKT",
+    "updated_at": "2026-12-31 21:17 HKT",
     "items": [
       {
         "ticker": "3690.HK",
@@ -71982,10 +72016,10 @@
         "prev_score": 6.5,
         "score_diff": 2.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.73,
+        "session_badge": "已收市確認",
+        "rvol": 0.65,
         "rr_ratio": 2.17,
-        "fakeout_status": "量比 0.73x (盤中觀察)",
+        "fakeout_status": "量比 0.65x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "嚴格順勢精選",
         "style_badge": "badge-strict",
@@ -72027,7 +72061,7 @@
         "atr14_pct": 3.52,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【嚴格順勢精選｜總分 9.0/10（較上日 6.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +6.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 64.45）作為硬止損底線。 【盤中觀察】目前尚未收市，量比 0.73x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 70.05 企穩喺布林中軌 (68.72) 之上，處於強勢賽道，上方阻力留意上軌 72.94。 2. MACD：DIF (0.23) 已率先衝上 0 軸且高於 DEA (-0.02)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (54.5) > D (53.2) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 企穩 55.1（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 72.94（BOLL上軌，+4.1%）及前頂 83.00（+18.5%）；下行心理防守位留意 68.72（BOLL中軌，-1.9%）及近期低位 61.05（-12.8%）（潛在賺蝕比約 1 : 2.2，空間充裕）。",
+        "summary_comment": "【嚴格順勢精選｜總分 9.0/10（較上日 6.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +5.0%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 64.45）作為硬止損底線。 【已收市確認】日線已正式定型（量比 0.65x），指標無盤中變動風險。 1. BOLL：現價 70.05 企穩喺布林中軌 (68.72) 之上，處於強勢賽道，上方阻力留意上軌 72.94。 2. MACD：DIF (0.23) 已率先衝上 0 軸且高於 DEA (-0.02)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (54.5) > D (53.2) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 企穩 55.1（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 72.94（BOLL上軌，+4.1%）及前頂 83.00（+18.5%）；下行心理防守位留意 68.72（BOLL中軌，-1.9%）及近期低位 61.05（-12.8%）（潛在賺蝕比約 1 : 2.2，空間充裕）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -72481,11 +72515,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 6.07,
+        "rs_value": 4.99,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": true,
-        "badge_text": "HK中趨勢+RS20 | 均線回調觀察 · RS +6.07%",
+        "badge_text": "HK中趨勢+RS20 | 均線回調觀察 · RS +4.99%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 8.5
@@ -72501,10 +72535,10 @@
         "prev_score": 5.0,
         "score_diff": 3.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.57,
+        "session_badge": "已收市確認",
+        "rvol": 0.51,
         "rr_ratio": 1.1,
-        "fakeout_status": "量比 0.57x (盤中觀察)",
+        "fakeout_status": "量比 0.51x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "嚴格順勢精選",
         "style_badge": "badge-strict",
@@ -72546,7 +72580,7 @@
         "atr14_pct": 2.79,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【嚴格順勢精選｜總分 8.5/10（較上日 5.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +5.1%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 159.99）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 178.59 空間有限，潛在賺蝕比僅 1 : 1.1，切忌高追。 【盤中觀察】目前尚未收市，量比 0.57x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 173.90 企穩喺布林中軌 (169.62) 之上，處於強勢賽道，上方阻力留意上軌 178.59。 2. MACD：DIF (0.14) 已率先衝上 0 軸且高於 DEA (-1.17)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (67.6) > D (66.5) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 企穩 57.6（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 178.59（BOLL上軌，+2.7%）及前頂 206.60（+18.8%）；下行心理防守位留意 169.62（BOLL中軌，-2.5%）及近期低位 150.30（-13.6%）（⚠️ 潛在賺蝕比約 1 : 1.1，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【嚴格順勢精選｜總分 8.5/10（較上日 5.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +6.5%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 159.99）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 178.59 空間有限，潛在賺蝕比僅 1 : 1.1，切忌高追。 【已收市確認】日線已正式定型（量比 0.51x），指標無盤中變動風險。 1. BOLL：現價 173.90 企穩喺布林中軌 (169.62) 之上，處於強勢賽道，上方阻力留意上軌 178.59。 2. MACD：DIF (0.14) 已率先衝上 0 軸且高於 DEA (-1.17)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (67.6) > D (66.5) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 企穩 57.6（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 178.59（BOLL上軌，+2.7%）及前頂 206.60（+18.8%）；下行心理防守位留意 169.62（BOLL中軌，-2.5%）及近期低位 150.30（-13.6%）（⚠️ 潛在賺蝕比約 1 : 1.1，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -73000,7 +73034,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": 5.12,
+        "rs_value": 6.47,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
@@ -73020,10 +73054,10 @@
         "prev_score": 7.0,
         "score_diff": 1.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 1.06,
+        "session_badge": "已收市確認",
+        "rvol": 0.95,
         "rr_ratio": 0.06,
-        "fakeout_status": "量比 1.06x (盤中觀察)",
+        "fakeout_status": "量比 0.95x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "嚴格順勢精選",
         "style_badge": "badge-strict",
@@ -73065,7 +73099,7 @@
         "atr14_pct": 3.33,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【嚴格順勢精選｜總分 8.0/10（較上日 7.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +1.9%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 63.43）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 69.17 空間有限，潛在賺蝕比僅 1 : 0.1，切忌高追。 【盤中觀察】目前尚未收市，量比 1.06x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 68.95 企穩喺布林中軌 (65.26) 之上，處於強勢賽道，上方阻力留意上軌 69.17。 2. MACD：DIF (0.96) 與 DEA (0.74) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (63.7) > D (62.3) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 報 70.0，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 69.17（BOLL上軌，+0.3%）及前頂 69.95（+1.5%）；下行心理防守位留意 65.26（BOLL中軌，-5.3%）及近期低位 56.75（-17.7%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【嚴格順勢精選｜總分 8.0/10（較上日 7.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +4.6%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 63.43）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 69.17 空間有限，潛在賺蝕比僅 1 : 0.1，切忌高追。 【已收市確認】日線已正式定型（量比 0.95x），指標無盤中變動風險。 1. BOLL：現價 68.95 企穩喺布林中軌 (65.26) 之上，處於強勢賽道，上方阻力留意上軌 69.17。 2. MACD：DIF (0.96) 與 DEA (0.74) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (63.7) > D (62.3) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 報 70.0，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 69.17（BOLL上軌，+0.3%）及前頂 69.95（+1.5%）；下行心理防守位留意 65.26（BOLL中軌，-5.3%）及近期低位 56.75（-17.7%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -73519,11 +73553,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 1.87,
+        "rs_value": 4.6,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +1.87%",
+        "badge_text": "HK中趨勢+RS20 · RS +4.60%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 7.5
@@ -73539,10 +73573,10 @@
         "prev_score": 7.0,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.5,
+        "session_badge": "已收市確認",
+        "rvol": 0.45,
         "rr_ratio": 0.47,
-        "fakeout_status": "量比 0.50x (盤中觀察)",
+        "fakeout_status": "量比 0.45x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -73584,7 +73618,7 @@
         "atr14_pct": 1.63,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 7.5/10（較上日 7.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +5.5%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 96.69）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 106.27 空間有限，潛在賺蝕比僅 1 : 0.5，切忌高追。 【盤中觀察】目前尚未收市，量比 0.50x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 105.10 企穩喺布林中軌 (102.63) 之上，處於強勢賽道，上方阻力留意上軌 106.27。 2. MACD：DIF (1.28) 與 DEA (1.05) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (77.9) / J (78.7) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 65.4（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 106.27（BOLL上軌，+1.1%）及前頂 106.50（+1.3%）；下行心理防守位留意 102.63（BOLL中軌，-2.4%）及近期低位 97.95（-6.8%）（⚠️ 潛在賺蝕比約 1 : 0.5，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【寬鬆機會波段｜總分 7.5/10（較上日 7.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +5.5%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 96.69）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 106.27 空間有限，潛在賺蝕比僅 1 : 0.5，切忌高追。 【已收市確認】日線已正式定型（量比 0.45x），指標無盤中變動風險。 1. BOLL：現價 105.10 企穩喺布林中軌 (102.63) 之上，處於強勢賽道，上方阻力留意上軌 106.27。 2. MACD：DIF (1.28) 與 DEA (1.05) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (77.9) / J (78.7) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 65.4（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 106.27（BOLL上軌，+1.1%）及前頂 106.50（+1.3%）；下行心理防守位留意 102.63（BOLL中軌，-2.4%）及近期低位 97.95（-6.8%）（⚠️ 潛在賺蝕比約 1 : 0.5，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -74038,11 +74072,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 5.54,
+        "rs_value": 5.49,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +5.54%",
+        "badge_text": "HK中趨勢+RS20 · RS +5.49%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 7.0
@@ -74058,10 +74092,10 @@
         "prev_score": 6.5,
         "score_diff": 1.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.34,
+        "session_badge": "已收市確認",
+        "rvol": 0.31,
         "rr_ratio": 0.99,
-        "fakeout_status": "量比 0.34x (⚠️縮量防騙線)",
+        "fakeout_status": "量比 0.31x (縮量反彈)",
         "fakeout_cls": "vol-warn",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -74103,7 +74137,7 @@
         "atr14_pct": 4.18,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 7.5/10（較上日 6.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +0.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 32.94）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 36.89 空間有限，潛在賺蝕比僅 1 : 1.0，切忌高追。 【⚠️ 盤中防騙線提醒】股價雖升 1.3%，但推算全日量比僅 0.34x（明顯縮量），慎防無量虛升騙線，建議等 15:30 臨近收市確認。 1. BOLL：現價 35.80 企穩喺布林中軌 (34.70) 之上，處於強勢賽道，上方阻力留意上軌 36.89。 2. MACD：DIF (0.25) 與 DEA (0.03) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (48.9) / J (40.9) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 56.9（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 36.89（BOLL上軌，+3.1%）及前頂 40.14（+12.1%）；下行心理防守位留意 34.70（BOLL中軌，-3.1%）及近期低位 30.50（-14.8%）（⚠️ 潛在賺蝕比約 1 : 1.0，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【寬鬆機會波段｜總分 7.5/10（較上日 6.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +1.2%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 32.94）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 36.89 空間有限，潛在賺蝕比僅 1 : 1.0，切忌高追。 【量價提醒】上日雖收升但量比僅 0.31x，後續需補量先能延續升勢。 1. BOLL：現價 35.80 企穩喺布林中軌 (34.70) 之上，處於強勢賽道，上方阻力留意上軌 36.89。 2. MACD：DIF (0.25) 與 DEA (0.03) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (48.9) / J (40.9) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 56.9（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 36.89（BOLL上軌，+3.1%）及前頂 40.14（+12.1%）；下行心理防守位留意 34.70（BOLL中軌，-3.1%）及近期低位 30.50（-14.8%）（⚠️ 潛在賺蝕比約 1 : 1.0，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -74557,11 +74591,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 0.06,
+        "rs_value": 1.24,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +0.06%",
+        "badge_text": "HK中趨勢+RS20 · RS +1.24%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 7.0
@@ -74577,10 +74611,10 @@
         "prev_score": 4.5,
         "score_diff": 2.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.99,
+        "session_badge": "已收市確認",
+        "rvol": 0.89,
         "rr_ratio": 0.2,
-        "fakeout_status": "量比 0.99x (盤中觀察)",
+        "fakeout_status": "量比 0.89x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -74622,7 +74656,7 @@
         "atr14_pct": 2.02,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 6.5/10（較上日 4.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +3.9%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 20.46）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 22.37 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【盤中觀察】目前尚未收市，量比 0.99x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 22.24 企穩喺布林中軌 (21.59) 之上，處於強勢賽道，上方阻力留意上軌 22.37。 2. MACD：DIF (0.04) 已率先衝上 0 軸且高於 DEA (-0.13)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (75.6) / J (83.4) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 64.8（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 22.37（BOLL上軌，+0.6%）及前頂 25.00（+12.4%）；下行心理防守位留意 21.59（BOLL中軌，-2.9%）及近期低位 20.64（-7.2%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【寬鬆機會波段｜總分 6.5/10（較上日 4.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +4.0%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 20.46）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 22.37 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【已收市確認】日線已正式定型（量比 0.89x），指標無盤中變動風險。 1. BOLL：現價 22.24 企穩喺布林中軌 (21.59) 之上，處於強勢賽道，上方阻力留意上軌 22.37。 2. MACD：DIF (0.04) 已率先衝上 0 軸且高於 DEA (-0.13)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (75.6) / J (83.4) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 64.8（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 22.37（BOLL上軌，+0.6%）及前頂 25.00（+12.4%）；下行心理防守位留意 21.59（BOLL中軌，-2.9%）及近期低位 20.64（-7.2%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -75076,7 +75110,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": 3.91,
+        "rs_value": 3.96,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
@@ -75096,10 +75130,10 @@
         "prev_score": 3.5,
         "score_diff": 2.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 3.17,
+        "session_badge": "已收市確認",
+        "rvol": 2.85,
         "rr_ratio": 0.21,
-        "fakeout_status": "量比 3.17x (放量配合)",
+        "fakeout_status": "量比 2.85x (放量確認)",
         "fakeout_cls": "vol-ok",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -75141,7 +75175,7 @@
         "atr14_pct": 4.32,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 6.0/10（較上日 3.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +3.2%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 141.31）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 155.18 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 3.17x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 153.60 企穩喺布林中軌 (146.00) 之上，處於強勢賽道，上方阻力留意上軌 155.18。 2. MACD：DIF (-3.87) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (45.8) 於低位上穿 D (32.0)，J 值 73.2 剛起步發力，屬最佳低吸時機。 4. RSI：RSI1 達 74.4（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 155.18（BOLL上軌，+1.0%）及前頂 222.20（+44.7%）；下行心理防守位留意 146.00（BOLL中軌，-4.9%）及近期低位 131.40（-14.5%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【寬鬆機會波段｜總分 6.0/10（較上日 3.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +3.6%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 141.31）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 155.18 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【已收市確認】全日成交量比達 2.85x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 153.60 企穩喺布林中軌 (146.00) 之上，處於強勢賽道，上方阻力留意上軌 155.18。 2. MACD：DIF (-3.87) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (45.8) 於低位上穿 D (32.0)，J 值 73.2 剛起步發力，屬最佳低吸時機。 4. RSI：RSI1 達 74.4（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 155.18（BOLL上軌，+1.0%）及前頂 222.20（+44.7%）；下行心理防守位留意 146.00（BOLL中軌，-4.9%）及近期低位 131.40（-14.5%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -75595,7 +75629,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": 3.19,
+        "rs_value": 3.57,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
@@ -75615,10 +75649,10 @@
         "prev_score": 4.5,
         "score_diff": 1.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.61,
+        "session_badge": "已收市確認",
+        "rvol": 0.55,
         "rr_ratio": 0.21,
-        "fakeout_status": "量比 0.61x (盤中觀察)",
+        "fakeout_status": "量比 0.55x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -75660,7 +75694,7 @@
         "atr14_pct": 2.33,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 4.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +8.2%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 39.62）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 43.55 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【盤中觀察】目前尚未收市，量比 0.61x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 43.06 企穩喺布林中軌 (40.68) 之上，處於強勢賽道，上方阻力留意上軌 43.55。 2. MACD：DIF (0.45) 與 DEA (0.08) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (85.6) / J (92.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 81.0（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 43.55（BOLL上軌，+1.1%）及前頂 44.74（+3.9%）；下行心理防守位留意 40.68（BOLL中軌，-5.5%）及近期低位 38.22（-11.2%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 4.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +10.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 39.62）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 43.55 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【已收市確認】日線已正式定型（量比 0.55x），指標無盤中變動風險。 1. BOLL：現價 43.06 企穩喺布林中軌 (40.68) 之上，處於強勢賽道，上方阻力留意上軌 43.55。 2. MACD：DIF (0.45) 與 DEA (0.08) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (85.6) / J (92.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 81.0（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 43.55（BOLL上軌，+1.1%）及前頂 44.74（+3.9%）；下行心理防守位留意 40.68（BOLL中軌，-5.5%）及近期低位 38.22（-11.2%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -76114,11 +76148,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 8.15,
+        "rs_value": 10.06,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +8.15%",
+        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +10.06%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 5.0
@@ -76134,10 +76168,10 @@
         "prev_score": 5.5,
         "score_diff": 0.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.73,
+        "session_badge": "已收市確認",
+        "rvol": 0.65,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 0.73x (⚠️縮量防騙線)",
+        "fakeout_status": "量比 0.65x (縮量反彈)",
         "fakeout_cls": "vol-warn",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -76179,7 +76213,7 @@
         "atr14_pct": 3.03,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +8.5%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 193.57）作為硬止損底線。 【⚠️ 盤中防騙線提醒】股價雖升 3.4%，但推算全日量比僅 0.73x（明顯縮量），慎防無量虛升騙線，建議等 15:30 臨近收市確認。 1. BOLL：現價 210.40 企穩喺布林中軌 (194.85) 之上，處於強勢賽道，上方阻力留意上軌 209.46。 2. MACD：DIF (3.22) 與 DEA (1.32) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (88.6) / J (105.6) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 79.3（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 209.46（BOLL上軌，+-0.4%）及前頂 219.20（+4.2%）；下行心理防守位留意 194.85（BOLL中軌，-7.4%）及近期低位 177.90（-15.4%）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +8.5%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 193.57）作為硬止損底線。 【量價提醒】上日雖收升但量比僅 0.65x，後續需補量先能延續升勢。 1. BOLL：現價 210.40 企穩喺布林中軌 (194.85) 之上，處於強勢賽道，上方阻力留意上軌 209.46。 2. MACD：DIF (3.22) 與 DEA (1.32) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (88.6) / J (105.6) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 79.3（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 209.46（BOLL上軌，+-0.4%）及前頂 219.20（+4.2%）；下行心理防守位留意 194.85（BOLL中軌，-7.4%）及近期低位 177.90（-15.4%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -76633,11 +76667,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 8.46,
+        "rs_value": 8.5,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +8.46%",
+        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +8.50%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 5.0
@@ -76653,10 +76687,10 @@
         "prev_score": 5.0,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.74,
+        "session_badge": "已收市確認",
+        "rvol": 0.66,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 0.74x (⚠️縮量防騙線)",
+        "fakeout_status": "量比 0.66x (縮量反彈)",
         "fakeout_cls": "vol-warn",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -76698,7 +76732,7 @@
         "atr14_pct": 3.89,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +21.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 50.28）作為硬止損底線。 【⚠️ 盤中防騙線提醒】股價雖升 4.0%，但推算全日量比僅 0.74x（明顯縮量），慎防無量虛升騙線，建議等 15:30 臨近收市確認。 1. BOLL：現價 54.65 企穩喺布林中軌 (48.21) 之上，處於強勢賽道，上方阻力留意上軌 54.33。 2. MACD：DIF (1.90) 與 DEA (1.14) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (90.5) / J (102.1) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 80.8（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 54.33（BOLL上軌，+-0.6%）及前頂 57.25（+4.8%）；下行心理防守位留意 48.21（BOLL中軌，-11.8%）及近期低位 40.00（-26.8%）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +17.7%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 50.28）作為硬止損底線。 【量價提醒】上日雖收升但量比僅 0.66x，後續需補量先能延續升勢。 1. BOLL：現價 54.65 企穩喺布林中軌 (48.21) 之上，處於強勢賽道，上方阻力留意上軌 54.33。 2. MACD：DIF (1.90) 與 DEA (1.14) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (90.5) / J (102.1) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 80.8（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 54.33（BOLL上軌，+-0.6%）及前頂 57.25（+4.8%）；下行心理防守位留意 48.21（BOLL中軌，-11.8%）及近期低位 40.00（-26.8%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -77152,11 +77186,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 21.13,
+        "rs_value": 17.68,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +21.13%",
+        "badge_text": "HK中趨勢+RS20 · RS +17.68%",
         "hk_early_breakout": false,
         "hk_overheated_leader": true,
         "raw_four_gate_score": 5.0
@@ -77172,10 +77206,10 @@
         "prev_score": 5.5,
         "score_diff": 0.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 1.63,
+        "session_badge": "已收市確認",
+        "rvol": 1.46,
         "rr_ratio": 0.18,
-        "fakeout_status": "量比 1.63x (放量配合)",
+        "fakeout_status": "量比 1.46x (放量確認)",
         "fakeout_cls": "vol-ok",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -77217,7 +77251,7 @@
         "atr14_pct": 4.31,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +33.9%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 35.68）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 39.34 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 1.63x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 38.78 企穩喺布林中軌 (33.93) 之上，處於強勢賽道，上方阻力留意上軌 39.34。 2. MACD：DIF (2.23) 與 DEA (1.89) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (87.3) / J (93.3) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 79.6（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 39.34（BOLL上軌，+1.4%）及前頂 39.34（+1.4%）；下行心理防守位留意 33.93（BOLL中軌，-12.5%）及近期低位 24.06（-38.0%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +30.8%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 35.68）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 39.34 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【已收市確認】全日成交量比達 1.46x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 38.78 企穩喺布林中軌 (33.93) 之上，處於強勢賽道，上方阻力留意上軌 39.34。 2. MACD：DIF (2.23) 與 DEA (1.89) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (87.3) / J (93.3) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 79.6（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 39.34（BOLL上軌，+1.4%）及前頂 39.34（+1.4%）；下行心理防守位留意 33.93（BOLL中軌，-12.5%）及近期低位 24.06（-38.0%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -77671,11 +77705,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 33.9,
+        "rs_value": 30.75,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +33.90%",
+        "badge_text": "HK中趨勢+RS20 · RS +30.75%",
         "hk_early_breakout": false,
         "hk_overheated_leader": true,
         "raw_four_gate_score": 5.0
@@ -77691,10 +77725,10 @@
         "prev_score": 4.0,
         "score_diff": 1.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.55,
+        "session_badge": "已收市確認",
+        "rvol": 0.49,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 0.55x (盤中觀察)",
+        "fakeout_status": "量比 0.49x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -77736,7 +77770,7 @@
         "atr14_pct": 1.96,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 4.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +3.0%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 16.44）作為硬止損底線。 【盤中觀察】目前尚未收市，量比 0.55x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 17.87 企穩喺布林中軌 (16.95) 之上，處於強勢賽道，上方阻力留意上軌 17.72。 2. MACD：DIF (0.19) 與 DEA (0.07) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (88.5) / J (107.2) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 87.3（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 17.72（BOLL上軌，+-0.8%）及前頂 17.93（+0.3%）；下行心理防守位留意 16.95（BOLL中軌，-5.1%）及近期低位 16.25（-9.1%）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 4.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +2.9%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 16.44）作為硬止損底線。 【已收市確認】日線已正式定型（量比 0.49x），指標無盤中變動風險。 1. BOLL：現價 17.87 企穩喺布林中軌 (16.95) 之上，處於強勢賽道，上方阻力留意上軌 17.72。 2. MACD：DIF (0.19) 與 DEA (0.07) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (88.5) / J (107.2) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 87.3（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 17.72（BOLL上軌，+-0.8%）及前頂 17.93（+0.3%）；下行心理防守位留意 16.95（BOLL中軌，-5.1%）及近期低位 16.25（-9.1%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -78190,11 +78224,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 3.05,
+        "rs_value": 2.94,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +3.05%",
+        "badge_text": "HK中趨勢+RS20 · RS +2.94%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 5.0
@@ -78210,10 +78244,10 @@
         "prev_score": 5.0,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 3.43,
+        "session_badge": "已收市確認",
+        "rvol": 3.08,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 3.43x (放量配合)",
+        "fakeout_status": "量比 3.08x (放量確認)",
         "fakeout_cls": "vol-ok",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -78255,7 +78289,7 @@
         "atr14_pct": 2.55,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +8.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 6.62）作為硬止損底線。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 3.43x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 7.20 企穩喺布林中軌 (6.67) 之上，處於強勢賽道，上方阻力留意上軌 7.19。 2. MACD：DIF (0.12) 與 DEA (0.05) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (95.6) / J (107.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 84.5（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 7.19（BOLL上軌，+-0.1%）及前頂 7.20（+0.0%）；下行心理防守位留意 6.67（BOLL中軌，-7.3%）及近期低位 6.24（-13.3%）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +7.4%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 6.62）作為硬止損底線。 【已收市確認】全日成交量比達 3.08x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 7.20 企穩喺布林中軌 (6.67) 之上，處於強勢賽道，上方阻力留意上軌 7.19。 2. MACD：DIF (0.12) 與 DEA (0.05) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (95.6) / J (107.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 84.5（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 7.19（BOLL上軌，+-0.1%）及前頂 7.20（+0.0%）；下行心理防守位留意 6.67（BOLL中軌，-7.3%）及近期低位 6.24（-13.3%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -78709,11 +78743,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 8.12,
+        "rs_value": 7.43,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +8.12%",
+        "badge_text": "HK中趨勢+RS20 · RS +7.43%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 5.0
@@ -78729,10 +78763,10 @@
         "prev_score": 5.0,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.35,
+        "session_badge": "已收市確認",
+        "rvol": 0.32,
         "rr_ratio": 0.68,
-        "fakeout_status": "量比 0.35x (盤中觀察)",
+        "fakeout_status": "量比 0.32x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -78774,7 +78808,7 @@
         "atr14_pct": 4.69,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +4.3%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 17.90）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 20.09 空間有限，潛在賺蝕比僅 1 : 0.7，切忌高追。 【盤中觀察】目前尚未收市，量比 0.35x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 19.46 企穩喺布林中軌 (18.54) 之上，處於強勢賽道，上方阻力留意上軌 20.09。 2. MACD：DIF (-0.05) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (73.0) / J (77.2) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 62.0（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 20.09（BOLL上軌，+3.3%）及前頂 35.76（+83.8%）；下行心理防守位留意 18.54（BOLL中軌，-4.7%）及近期低位 14.92（-23.3%）（⚠️ 潛在賺蝕比約 1 : 0.7，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +3.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 17.90）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 20.09 空間有限，潛在賺蝕比僅 1 : 0.7，切忌高追。 【已收市確認】日線已正式定型（量比 0.32x），指標無盤中變動風險。 1. BOLL：現價 19.46 企穩喺布林中軌 (18.54) 之上，處於強勢賽道，上方阻力留意上軌 20.09。 2. MACD：DIF (-0.05) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (73.0) / J (77.2) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 62.0（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 20.09（BOLL上軌，+3.3%）及前頂 35.76（+83.8%）；下行心理防守位留意 18.54（BOLL中軌，-4.7%）及近期低位 14.92（-23.3%）（⚠️ 潛在賺蝕比約 1 : 0.7，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -79228,11 +79262,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 4.29,
+        "rs_value": 3.11,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +4.29%",
+        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +3.11%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 5.0
@@ -79248,10 +79282,10 @@
         "prev_score": 3.5,
         "score_diff": 2.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 5.66,
+        "session_badge": "已收市確認",
+        "rvol": 5.08,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 5.66x (放量配合)",
+        "fakeout_status": "量比 5.08x (放量確認)",
         "fakeout_cls": "vol-ok",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -79293,7 +79327,7 @@
         "atr14_pct": 4.06,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 3.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +8.3%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 6.06）作為硬止損底線。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 5.66x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 6.59 已衝破上軌 (6.34)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (-0.09) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (48.5) 於低位上穿 D (37.8)，J 值 70.0 剛起步發力，屬最佳低吸時機。 4. RSI：RSI1 達 81.5（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 6.34（BOLL上軌，+-3.8%）及前頂 8.85（+34.3%）；下行心理防守位留意 5.93（BOLL中軌，-10.1%）及近期低位 5.24（-20.5%）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 3.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +7.7%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 6.06）作為硬止損底線。 【已收市確認】全日成交量比達 5.08x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 6.59 已衝破上軌 (6.34)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (-0.09) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (48.5) 於低位上穿 D (37.8)，J 值 70.0 剛起步發力，屬最佳低吸時機。 4. RSI：RSI1 達 81.5（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 6.34（BOLL上軌，+-3.8%）及前頂 8.85（+34.3%）；下行心理防守位留意 5.93（BOLL中軌，-10.1%）及近期低位 5.24（-20.5%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -79747,11 +79781,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 8.3,
+        "rs_value": 7.68,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +8.30%",
+        "badge_text": "HK中趨勢+RS20 · RS +7.68%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 5.0
@@ -79769,10 +79803,10 @@
         "prev_score": 6.5,
         "score_diff": 2.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.73,
+        "session_badge": "已收市確認",
+        "rvol": 0.65,
         "rr_ratio": 2.17,
-        "fakeout_status": "量比 0.73x (盤中觀察)",
+        "fakeout_status": "量比 0.65x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "嚴格順勢精選",
         "style_badge": "badge-strict",
@@ -79814,7 +79848,7 @@
         "atr14_pct": 3.52,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【嚴格順勢精選｜總分 9.0/10（較上日 6.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +6.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 64.45）作為硬止損底線。 【盤中觀察】目前尚未收市，量比 0.73x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 70.05 企穩喺布林中軌 (68.72) 之上，處於強勢賽道，上方阻力留意上軌 72.94。 2. MACD：DIF (0.23) 已率先衝上 0 軸且高於 DEA (-0.02)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (54.5) > D (53.2) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 企穩 55.1（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 72.94（BOLL上軌，+4.1%）及前頂 83.00（+18.5%）；下行心理防守位留意 68.72（BOLL中軌，-1.9%）及近期低位 61.05（-12.8%）（潛在賺蝕比約 1 : 2.2，空間充裕）。",
+        "summary_comment": "【嚴格順勢精選｜總分 9.0/10（較上日 6.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +5.0%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 64.45）作為硬止損底線。 【已收市確認】日線已正式定型（量比 0.65x），指標無盤中變動風險。 1. BOLL：現價 70.05 企穩喺布林中軌 (68.72) 之上，處於強勢賽道，上方阻力留意上軌 72.94。 2. MACD：DIF (0.23) 已率先衝上 0 軸且高於 DEA (-0.02)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (54.5) > D (53.2) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 企穩 55.1（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 72.94（BOLL上軌，+4.1%）及前頂 83.00（+18.5%）；下行心理防守位留意 68.72（BOLL中軌，-1.9%）及近期低位 61.05（-12.8%）（潛在賺蝕比約 1 : 2.2，空間充裕）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -80268,11 +80302,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 6.07,
+        "rs_value": 4.99,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": true,
-        "badge_text": "HK中趨勢+RS20 | 均線回調觀察 · RS +6.07%",
+        "badge_text": "HK中趨勢+RS20 | 均線回調觀察 · RS +4.99%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 8.5
@@ -80288,10 +80322,10 @@
         "prev_score": 5.0,
         "score_diff": 3.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.57,
+        "session_badge": "已收市確認",
+        "rvol": 0.51,
         "rr_ratio": 1.1,
-        "fakeout_status": "量比 0.57x (盤中觀察)",
+        "fakeout_status": "量比 0.51x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "嚴格順勢精選",
         "style_badge": "badge-strict",
@@ -80333,7 +80367,7 @@
         "atr14_pct": 2.79,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【嚴格順勢精選｜總分 8.5/10（較上日 5.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +5.1%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 159.99）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 178.59 空間有限，潛在賺蝕比僅 1 : 1.1，切忌高追。 【盤中觀察】目前尚未收市，量比 0.57x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 173.90 企穩喺布林中軌 (169.62) 之上，處於強勢賽道，上方阻力留意上軌 178.59。 2. MACD：DIF (0.14) 已率先衝上 0 軸且高於 DEA (-1.17)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (67.6) > D (66.5) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 企穩 57.6（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 178.59（BOLL上軌，+2.7%）及前頂 206.60（+18.8%）；下行心理防守位留意 169.62（BOLL中軌，-2.5%）及近期低位 150.30（-13.6%）（⚠️ 潛在賺蝕比約 1 : 1.1，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【嚴格順勢精選｜總分 8.5/10（較上日 5.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +6.5%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 159.99）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 178.59 空間有限，潛在賺蝕比僅 1 : 1.1，切忌高追。 【已收市確認】日線已正式定型（量比 0.51x），指標無盤中變動風險。 1. BOLL：現價 173.90 企穩喺布林中軌 (169.62) 之上，處於強勢賽道，上方阻力留意上軌 178.59。 2. MACD：DIF (0.14) 已率先衝上 0 軸且高於 DEA (-1.17)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (67.6) > D (66.5) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 企穩 57.6（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 178.59（BOLL上軌，+2.7%）及前頂 206.60（+18.8%）；下行心理防守位留意 169.62（BOLL中軌，-2.5%）及近期低位 150.30（-13.6%）（⚠️ 潛在賺蝕比約 1 : 1.1，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -80787,7 +80821,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": 5.12,
+        "rs_value": 6.47,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
@@ -80807,10 +80841,10 @@
         "prev_score": 7.0,
         "score_diff": 1.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 1.06,
+        "session_badge": "已收市確認",
+        "rvol": 0.95,
         "rr_ratio": 0.06,
-        "fakeout_status": "量比 1.06x (盤中觀察)",
+        "fakeout_status": "量比 0.95x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "嚴格順勢精選",
         "style_badge": "badge-strict",
@@ -80852,7 +80886,7 @@
         "atr14_pct": 3.33,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【嚴格順勢精選｜總分 8.0/10（較上日 7.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +1.9%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 63.43）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 69.17 空間有限，潛在賺蝕比僅 1 : 0.1，切忌高追。 【盤中觀察】目前尚未收市，量比 1.06x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 68.95 企穩喺布林中軌 (65.26) 之上，處於強勢賽道，上方阻力留意上軌 69.17。 2. MACD：DIF (0.96) 與 DEA (0.74) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (63.7) > D (62.3) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 報 70.0，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 69.17（BOLL上軌，+0.3%）及前頂 69.95（+1.5%）；下行心理防守位留意 65.26（BOLL中軌，-5.3%）及近期低位 56.75（-17.7%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【嚴格順勢精選｜總分 8.0/10（較上日 7.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +4.6%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 63.43）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 69.17 空間有限，潛在賺蝕比僅 1 : 0.1，切忌高追。 【已收市確認】日線已正式定型（量比 0.95x），指標無盤中變動風險。 1. BOLL：現價 68.95 企穩喺布林中軌 (65.26) 之上，處於強勢賽道，上方阻力留意上軌 69.17。 2. MACD：DIF (0.96) 與 DEA (0.74) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (63.7) > D (62.3) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 報 70.0，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 69.17（BOLL上軌，+0.3%）及前頂 69.95（+1.5%）；下行心理防守位留意 65.26（BOLL中軌，-5.3%）及近期低位 56.75（-17.7%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -81306,11 +81340,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 1.87,
+        "rs_value": 4.6,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +1.87%",
+        "badge_text": "HK中趨勢+RS20 · RS +4.60%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 7.5
@@ -81326,10 +81360,10 @@
         "prev_score": 7.0,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.5,
+        "session_badge": "已收市確認",
+        "rvol": 0.45,
         "rr_ratio": 0.47,
-        "fakeout_status": "量比 0.50x (盤中觀察)",
+        "fakeout_status": "量比 0.45x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -81371,7 +81405,7 @@
         "atr14_pct": 1.63,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 7.5/10（較上日 7.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +5.5%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 96.69）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 106.27 空間有限，潛在賺蝕比僅 1 : 0.5，切忌高追。 【盤中觀察】目前尚未收市，量比 0.50x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 105.10 企穩喺布林中軌 (102.63) 之上，處於強勢賽道，上方阻力留意上軌 106.27。 2. MACD：DIF (1.28) 與 DEA (1.05) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (77.9) / J (78.7) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 65.4（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 106.27（BOLL上軌，+1.1%）及前頂 106.50（+1.3%）；下行心理防守位留意 102.63（BOLL中軌，-2.4%）及近期低位 97.95（-6.8%）（⚠️ 潛在賺蝕比約 1 : 0.5，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【寬鬆機會波段｜總分 7.5/10（較上日 7.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +5.5%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 96.69）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 106.27 空間有限，潛在賺蝕比僅 1 : 0.5，切忌高追。 【已收市確認】日線已正式定型（量比 0.45x），指標無盤中變動風險。 1. BOLL：現價 105.10 企穩喺布林中軌 (102.63) 之上，處於強勢賽道，上方阻力留意上軌 106.27。 2. MACD：DIF (1.28) 與 DEA (1.05) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (77.9) / J (78.7) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 65.4（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 106.27（BOLL上軌，+1.1%）及前頂 106.50（+1.3%）；下行心理防守位留意 102.63（BOLL中軌，-2.4%）及近期低位 97.95（-6.8%）（⚠️ 潛在賺蝕比約 1 : 0.5，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -81825,11 +81859,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 5.54,
+        "rs_value": 5.49,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +5.54%",
+        "badge_text": "HK中趨勢+RS20 · RS +5.49%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 7.0
@@ -81845,10 +81879,10 @@
         "prev_score": 6.5,
         "score_diff": 1.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.34,
+        "session_badge": "已收市確認",
+        "rvol": 0.31,
         "rr_ratio": 0.99,
-        "fakeout_status": "量比 0.34x (⚠️縮量防騙線)",
+        "fakeout_status": "量比 0.31x (縮量反彈)",
         "fakeout_cls": "vol-warn",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -81890,7 +81924,7 @@
         "atr14_pct": 4.18,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 7.5/10（較上日 6.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +0.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 32.94）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 36.89 空間有限，潛在賺蝕比僅 1 : 1.0，切忌高追。 【⚠️ 盤中防騙線提醒】股價雖升 1.3%，但推算全日量比僅 0.34x（明顯縮量），慎防無量虛升騙線，建議等 15:30 臨近收市確認。 1. BOLL：現價 35.80 企穩喺布林中軌 (34.70) 之上，處於強勢賽道，上方阻力留意上軌 36.89。 2. MACD：DIF (0.25) 與 DEA (0.03) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (48.9) / J (40.9) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 56.9（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 36.89（BOLL上軌，+3.1%）及前頂 40.14（+12.1%）；下行心理防守位留意 34.70（BOLL中軌，-3.1%）及近期低位 30.50（-14.8%）（⚠️ 潛在賺蝕比約 1 : 1.0，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【寬鬆機會波段｜總分 7.5/10（較上日 6.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +1.2%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 32.94）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 36.89 空間有限，潛在賺蝕比僅 1 : 1.0，切忌高追。 【量價提醒】上日雖收升但量比僅 0.31x，後續需補量先能延續升勢。 1. BOLL：現價 35.80 企穩喺布林中軌 (34.70) 之上，處於強勢賽道，上方阻力留意上軌 36.89。 2. MACD：DIF (0.25) 與 DEA (0.03) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (48.9) / J (40.9) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 56.9（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 36.89（BOLL上軌，+3.1%）及前頂 40.14（+12.1%）；下行心理防守位留意 34.70（BOLL中軌，-3.1%）及近期低位 30.50（-14.8%）（⚠️ 潛在賺蝕比約 1 : 1.0，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -82344,11 +82378,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 0.06,
+        "rs_value": 1.24,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +0.06%",
+        "badge_text": "HK中趨勢+RS20 · RS +1.24%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 7.0
@@ -82364,10 +82398,10 @@
         "prev_score": 4.5,
         "score_diff": 2.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.99,
+        "session_badge": "已收市確認",
+        "rvol": 0.89,
         "rr_ratio": 0.2,
-        "fakeout_status": "量比 0.99x (盤中觀察)",
+        "fakeout_status": "量比 0.89x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -82409,7 +82443,7 @@
         "atr14_pct": 2.02,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 6.5/10（較上日 4.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +3.9%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 20.46）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 22.37 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【盤中觀察】目前尚未收市，量比 0.99x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 22.24 企穩喺布林中軌 (21.59) 之上，處於強勢賽道，上方阻力留意上軌 22.37。 2. MACD：DIF (0.04) 已率先衝上 0 軸且高於 DEA (-0.13)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (75.6) / J (83.4) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 64.8（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 22.37（BOLL上軌，+0.6%）及前頂 25.00（+12.4%）；下行心理防守位留意 21.59（BOLL中軌，-2.9%）及近期低位 20.64（-7.2%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【寬鬆機會波段｜總分 6.5/10（較上日 4.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +4.0%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 20.46）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 22.37 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【已收市確認】日線已正式定型（量比 0.89x），指標無盤中變動風險。 1. BOLL：現價 22.24 企穩喺布林中軌 (21.59) 之上，處於強勢賽道，上方阻力留意上軌 22.37。 2. MACD：DIF (0.04) 已率先衝上 0 軸且高於 DEA (-0.13)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (75.6) / J (83.4) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 64.8（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 22.37（BOLL上軌，+0.6%）及前頂 25.00（+12.4%）；下行心理防守位留意 21.59（BOLL中軌，-2.9%）及近期低位 20.64（-7.2%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -82863,7 +82897,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": 3.91,
+        "rs_value": 3.96,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
@@ -82883,10 +82917,10 @@
         "prev_score": 3.5,
         "score_diff": 2.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 3.17,
+        "session_badge": "已收市確認",
+        "rvol": 2.85,
         "rr_ratio": 0.21,
-        "fakeout_status": "量比 3.17x (放量配合)",
+        "fakeout_status": "量比 2.85x (放量確認)",
         "fakeout_cls": "vol-ok",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -82928,7 +82962,7 @@
         "atr14_pct": 4.32,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 6.0/10（較上日 3.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +3.2%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 141.31）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 155.18 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 3.17x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 153.60 企穩喺布林中軌 (146.00) 之上，處於強勢賽道，上方阻力留意上軌 155.18。 2. MACD：DIF (-3.87) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (45.8) 於低位上穿 D (32.0)，J 值 73.2 剛起步發力，屬最佳低吸時機。 4. RSI：RSI1 達 74.4（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 155.18（BOLL上軌，+1.0%）及前頂 222.20（+44.7%）；下行心理防守位留意 146.00（BOLL中軌，-4.9%）及近期低位 131.40（-14.5%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【寬鬆機會波段｜總分 6.0/10（較上日 3.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +3.6%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 141.31）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 155.18 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【已收市確認】全日成交量比達 2.85x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 153.60 企穩喺布林中軌 (146.00) 之上，處於強勢賽道，上方阻力留意上軌 155.18。 2. MACD：DIF (-3.87) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (45.8) 於低位上穿 D (32.0)，J 值 73.2 剛起步發力，屬最佳低吸時機。 4. RSI：RSI1 達 74.4（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 155.18（BOLL上軌，+1.0%）及前頂 222.20（+44.7%）；下行心理防守位留意 146.00（BOLL中軌，-4.9%）及近期低位 131.40（-14.5%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -83382,7 +83416,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": 3.19,
+        "rs_value": 3.57,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
@@ -83402,10 +83436,10 @@
         "prev_score": 4.5,
         "score_diff": 1.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.61,
+        "session_badge": "已收市確認",
+        "rvol": 0.55,
         "rr_ratio": 0.21,
-        "fakeout_status": "量比 0.61x (盤中觀察)",
+        "fakeout_status": "量比 0.55x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -83447,7 +83481,7 @@
         "atr14_pct": 2.33,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 4.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +8.2%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 39.62）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 43.55 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【盤中觀察】目前尚未收市，量比 0.61x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 43.06 企穩喺布林中軌 (40.68) 之上，處於強勢賽道，上方阻力留意上軌 43.55。 2. MACD：DIF (0.45) 與 DEA (0.08) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (85.6) / J (92.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 81.0（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 43.55（BOLL上軌，+1.1%）及前頂 44.74（+3.9%）；下行心理防守位留意 40.68（BOLL中軌，-5.5%）及近期低位 38.22（-11.2%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 4.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +10.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 39.62）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 43.55 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【已收市確認】日線已正式定型（量比 0.55x），指標無盤中變動風險。 1. BOLL：現價 43.06 企穩喺布林中軌 (40.68) 之上，處於強勢賽道，上方阻力留意上軌 43.55。 2. MACD：DIF (0.45) 與 DEA (0.08) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (85.6) / J (92.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 81.0（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 43.55（BOLL上軌，+1.1%）及前頂 44.74（+3.9%）；下行心理防守位留意 40.68（BOLL中軌，-5.5%）及近期低位 38.22（-11.2%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -83901,11 +83935,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 8.15,
+        "rs_value": 10.06,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +8.15%",
+        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +10.06%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 5.0
@@ -83921,10 +83955,10 @@
         "prev_score": 5.5,
         "score_diff": 0.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.73,
+        "session_badge": "已收市確認",
+        "rvol": 0.65,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 0.73x (⚠️縮量防騙線)",
+        "fakeout_status": "量比 0.65x (縮量反彈)",
         "fakeout_cls": "vol-warn",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -83966,7 +84000,7 @@
         "atr14_pct": 3.03,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +8.5%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 193.57）作為硬止損底線。 【⚠️ 盤中防騙線提醒】股價雖升 3.4%，但推算全日量比僅 0.73x（明顯縮量），慎防無量虛升騙線，建議等 15:30 臨近收市確認。 1. BOLL：現價 210.40 企穩喺布林中軌 (194.85) 之上，處於強勢賽道，上方阻力留意上軌 209.46。 2. MACD：DIF (3.22) 與 DEA (1.32) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (88.6) / J (105.6) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 79.3（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 209.46（BOLL上軌，+-0.4%）及前頂 219.20（+4.2%）；下行心理防守位留意 194.85（BOLL中軌，-7.4%）及近期低位 177.90（-15.4%）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +8.5%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 193.57）作為硬止損底線。 【量價提醒】上日雖收升但量比僅 0.65x，後續需補量先能延續升勢。 1. BOLL：現價 210.40 企穩喺布林中軌 (194.85) 之上，處於強勢賽道，上方阻力留意上軌 209.46。 2. MACD：DIF (3.22) 與 DEA (1.32) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (88.6) / J (105.6) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 79.3（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 209.46（BOLL上軌，+-0.4%）及前頂 219.20（+4.2%）；下行心理防守位留意 194.85（BOLL中軌，-7.4%）及近期低位 177.90（-15.4%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -84420,11 +84454,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 8.46,
+        "rs_value": 8.5,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +8.46%",
+        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +8.50%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 5.0
@@ -84440,10 +84474,10 @@
         "prev_score": 5.0,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.74,
+        "session_badge": "已收市確認",
+        "rvol": 0.66,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 0.74x (⚠️縮量防騙線)",
+        "fakeout_status": "量比 0.66x (縮量反彈)",
         "fakeout_cls": "vol-warn",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -84485,7 +84519,7 @@
         "atr14_pct": 3.89,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +21.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 50.28）作為硬止損底線。 【⚠️ 盤中防騙線提醒】股價雖升 4.0%，但推算全日量比僅 0.74x（明顯縮量），慎防無量虛升騙線，建議等 15:30 臨近收市確認。 1. BOLL：現價 54.65 企穩喺布林中軌 (48.21) 之上，處於強勢賽道，上方阻力留意上軌 54.33。 2. MACD：DIF (1.90) 與 DEA (1.14) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (90.5) / J (102.1) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 80.8（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 54.33（BOLL上軌，+-0.6%）及前頂 57.25（+4.8%）；下行心理防守位留意 48.21（BOLL中軌，-11.8%）及近期低位 40.00（-26.8%）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +17.7%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 50.28）作為硬止損底線。 【量價提醒】上日雖收升但量比僅 0.66x，後續需補量先能延續升勢。 1. BOLL：現價 54.65 企穩喺布林中軌 (48.21) 之上，處於強勢賽道，上方阻力留意上軌 54.33。 2. MACD：DIF (1.90) 與 DEA (1.14) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (90.5) / J (102.1) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 80.8（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 54.33（BOLL上軌，+-0.6%）及前頂 57.25（+4.8%）；下行心理防守位留意 48.21（BOLL中軌，-11.8%）及近期低位 40.00（-26.8%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -84939,11 +84973,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 21.13,
+        "rs_value": 17.68,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +21.13%",
+        "badge_text": "HK中趨勢+RS20 · RS +17.68%",
         "hk_early_breakout": false,
         "hk_overheated_leader": true,
         "raw_four_gate_score": 5.0
@@ -84959,10 +84993,10 @@
         "prev_score": 5.5,
         "score_diff": 0.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 1.63,
+        "session_badge": "已收市確認",
+        "rvol": 1.46,
         "rr_ratio": 0.18,
-        "fakeout_status": "量比 1.63x (放量配合)",
+        "fakeout_status": "量比 1.46x (放量確認)",
         "fakeout_cls": "vol-ok",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -85004,7 +85038,7 @@
         "atr14_pct": 4.31,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +33.9%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 35.68）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 39.34 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 1.63x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 38.78 企穩喺布林中軌 (33.93) 之上，處於強勢賽道，上方阻力留意上軌 39.34。 2. MACD：DIF (2.23) 與 DEA (1.89) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (87.3) / J (93.3) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 79.6（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 39.34（BOLL上軌，+1.4%）及前頂 39.34（+1.4%）；下行心理防守位留意 33.93（BOLL中軌，-12.5%）及近期低位 24.06（-38.0%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +30.8%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 35.68）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 39.34 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【已收市確認】全日成交量比達 1.46x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 38.78 企穩喺布林中軌 (33.93) 之上，處於強勢賽道，上方阻力留意上軌 39.34。 2. MACD：DIF (2.23) 與 DEA (1.89) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (87.3) / J (93.3) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 79.6（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 39.34（BOLL上軌，+1.4%）及前頂 39.34（+1.4%）；下行心理防守位留意 33.93（BOLL中軌，-12.5%）及近期低位 24.06（-38.0%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -85458,11 +85492,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 33.9,
+        "rs_value": 30.75,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +33.90%",
+        "badge_text": "HK中趨勢+RS20 · RS +30.75%",
         "hk_early_breakout": false,
         "hk_overheated_leader": true,
         "raw_four_gate_score": 5.0
@@ -85478,10 +85512,10 @@
         "prev_score": 4.0,
         "score_diff": 1.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.55,
+        "session_badge": "已收市確認",
+        "rvol": 0.49,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 0.55x (盤中觀察)",
+        "fakeout_status": "量比 0.49x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -85523,7 +85557,7 @@
         "atr14_pct": 1.96,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 4.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +3.0%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 16.44）作為硬止損底線。 【盤中觀察】目前尚未收市，量比 0.55x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 17.87 企穩喺布林中軌 (16.95) 之上，處於強勢賽道，上方阻力留意上軌 17.72。 2. MACD：DIF (0.19) 與 DEA (0.07) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (88.5) / J (107.2) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 87.3（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 17.72（BOLL上軌，+-0.8%）及前頂 17.93（+0.3%）；下行心理防守位留意 16.95（BOLL中軌，-5.1%）及近期低位 16.25（-9.1%）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 4.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +2.9%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 16.44）作為硬止損底線。 【已收市確認】日線已正式定型（量比 0.49x），指標無盤中變動風險。 1. BOLL：現價 17.87 企穩喺布林中軌 (16.95) 之上，處於強勢賽道，上方阻力留意上軌 17.72。 2. MACD：DIF (0.19) 與 DEA (0.07) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (88.5) / J (107.2) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 87.3（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 17.72（BOLL上軌，+-0.8%）及前頂 17.93（+0.3%）；下行心理防守位留意 16.95（BOLL中軌，-5.1%）及近期低位 16.25（-9.1%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -85977,11 +86011,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 3.05,
+        "rs_value": 2.94,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +3.05%",
+        "badge_text": "HK中趨勢+RS20 · RS +2.94%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 5.0
@@ -85997,10 +86031,10 @@
         "prev_score": 5.0,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 3.43,
+        "session_badge": "已收市確認",
+        "rvol": 3.08,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 3.43x (放量配合)",
+        "fakeout_status": "量比 3.08x (放量確認)",
         "fakeout_cls": "vol-ok",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -86042,7 +86076,7 @@
         "atr14_pct": 2.55,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +8.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 6.62）作為硬止損底線。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 3.43x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 7.20 企穩喺布林中軌 (6.67) 之上，處於強勢賽道，上方阻力留意上軌 7.19。 2. MACD：DIF (0.12) 與 DEA (0.05) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (95.6) / J (107.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 84.5（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 7.19（BOLL上軌，+-0.1%）及前頂 7.20（+0.0%）；下行心理防守位留意 6.67（BOLL中軌，-7.3%）及近期低位 6.24（-13.3%）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +7.4%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 6.62）作為硬止損底線。 【已收市確認】全日成交量比達 3.08x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 7.20 企穩喺布林中軌 (6.67) 之上，處於強勢賽道，上方阻力留意上軌 7.19。 2. MACD：DIF (0.12) 與 DEA (0.05) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (95.6) / J (107.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 84.5（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 7.19（BOLL上軌，+-0.1%）及前頂 7.20（+0.0%）；下行心理防守位留意 6.67（BOLL中軌，-7.3%）及近期低位 6.24（-13.3%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -86496,11 +86530,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 8.12,
+        "rs_value": 7.43,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +8.12%",
+        "badge_text": "HK中趨勢+RS20 · RS +7.43%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 5.0
@@ -86516,10 +86550,10 @@
         "prev_score": 5.0,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.35,
+        "session_badge": "已收市確認",
+        "rvol": 0.32,
         "rr_ratio": 0.68,
-        "fakeout_status": "量比 0.35x (盤中觀察)",
+        "fakeout_status": "量比 0.32x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -86561,7 +86595,7 @@
         "atr14_pct": 4.69,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +4.3%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 17.90）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 20.09 空間有限，潛在賺蝕比僅 1 : 0.7，切忌高追。 【盤中觀察】目前尚未收市，量比 0.35x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 19.46 企穩喺布林中軌 (18.54) 之上，處於強勢賽道，上方阻力留意上軌 20.09。 2. MACD：DIF (-0.05) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (73.0) / J (77.2) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 62.0（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 20.09（BOLL上軌，+3.3%）及前頂 35.76（+83.8%）；下行心理防守位留意 18.54（BOLL中軌，-4.7%）及近期低位 14.92（-23.3%）（⚠️ 潛在賺蝕比約 1 : 0.7，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +3.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 17.90）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 20.09 空間有限，潛在賺蝕比僅 1 : 0.7，切忌高追。 【已收市確認】日線已正式定型（量比 0.32x），指標無盤中變動風險。 1. BOLL：現價 19.46 企穩喺布林中軌 (18.54) 之上，處於強勢賽道，上方阻力留意上軌 20.09。 2. MACD：DIF (-0.05) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (73.0) / J (77.2) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 62.0（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 20.09（BOLL上軌，+3.3%）及前頂 35.76（+83.8%）；下行心理防守位留意 18.54（BOLL中軌，-4.7%）及近期低位 14.92（-23.3%）（⚠️ 潛在賺蝕比約 1 : 0.7，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -87015,11 +87049,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 4.29,
+        "rs_value": 3.11,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +4.29%",
+        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +3.11%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 5.0
@@ -87035,10 +87069,10 @@
         "prev_score": 3.5,
         "score_diff": 2.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 5.66,
+        "session_badge": "已收市確認",
+        "rvol": 5.08,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 5.66x (放量配合)",
+        "fakeout_status": "量比 5.08x (放量確認)",
         "fakeout_cls": "vol-ok",
         "style_label": "寬鬆機會波段",
         "style_badge": "badge-opp",
@@ -87080,7 +87114,7 @@
         "atr14_pct": 4.06,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 3.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +8.3%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 6.06）作為硬止損底線。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 5.66x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 6.59 已衝破上軌 (6.34)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (-0.09) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (48.5) 於低位上穿 D (37.8)，J 值 70.0 剛起步發力，屬最佳低吸時機。 4. RSI：RSI1 達 81.5（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 6.34（BOLL上軌，+-3.8%）及前頂 8.85（+34.3%）；下行心理防守位留意 5.93（BOLL中軌，-10.1%）及近期低位 5.24（-20.5%）。",
+        "summary_comment": "【寬鬆機會波段｜總分 5.5/10（較上日 3.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +7.7%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 6.06）作為硬止損底線。 【已收市確認】全日成交量比達 5.08x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 6.59 已衝破上軌 (6.34)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (-0.09) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (48.5) 於低位上穿 D (37.8)，J 值 70.0 剛起步發力，屬最佳低吸時機。 4. RSI：RSI1 達 81.5（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 6.34（BOLL上軌，+-3.8%）及前頂 8.85（+34.3%）；下行心理防守位留意 5.93（BOLL中軌，-10.1%）及近期低位 5.24（-20.5%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -87534,11 +87568,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 8.3,
+        "rs_value": 7.68,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +8.30%",
+        "badge_text": "HK中趨勢+RS20 · RS +7.68%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 5.0
@@ -87554,10 +87588,10 @@
         "prev_score": 4.5,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.91,
+        "session_badge": "已收市確認",
+        "rvol": 0.82,
         "rr_ratio": 0.07,
-        "fakeout_status": "量比 0.91x (盤中觀察)",
+        "fakeout_status": "量比 0.82x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -87599,7 +87633,7 @@
         "atr14_pct": 1.53,
         "atr_risk_parity": null,
         "divergence": "底背離支持",
-        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 4.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +8.0%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 4.37）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 4.77 空間有限，潛在賺蝕比僅 1 : 0.1，切忌高追。 【盤中觀察】目前尚未收市，量比 0.91x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 4.76 企穩喺布林中軌 (4.53) 之上，處於強勢賽道，上方阻力留意上軌 4.77。 2. MACD：DIF (0.05) 與 DEA (0.01) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (89.0) / J (95.9) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 86.4（底背離支持），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 4.77（BOLL上軌，+0.2%）及前頂 4.93（+3.8%）；下行心理防守位留意 4.53（BOLL中軌，-4.7%）及近期低位 4.32（-9.3%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 4.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +6.5%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 4.37）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 4.77 空間有限，潛在賺蝕比僅 1 : 0.1，切忌高追。 【已收市確認】日線已正式定型（量比 0.82x），指標無盤中變動風險。 1. BOLL：現價 4.76 企穩喺布林中軌 (4.53) 之上，處於強勢賽道，上方阻力留意上軌 4.77。 2. MACD：DIF (0.05) 與 DEA (0.01) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (89.0) / J (95.9) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 86.4（底背離支持），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 4.77（BOLL上軌，+0.2%）及前頂 4.93（+3.8%）；下行心理防守位留意 4.53（BOLL中軌，-4.7%）及近期低位 4.32（-9.3%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -88053,7 +88087,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": 8.0,
+        "rs_value": 6.5,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
@@ -88073,10 +88107,10 @@
         "prev_score": 4.0,
         "score_diff": 1.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 1.23,
+        "session_badge": "已收市確認",
+        "rvol": 1.11,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 1.23x (盤中觀察)",
+        "fakeout_status": "量比 1.11x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -88118,7 +88152,7 @@
         "atr14_pct": 1.72,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 4.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +7.7%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 4.35）止損。 【盤中觀察】目前尚未收市，量比 1.23x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 4.72 企穩喺布林中軌 (4.43) 之上，處於強勢賽道，上方阻力留意上軌 4.68。 2. MACD：DIF (0.06) 與 DEA (0.02) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (86.4) / J (100.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 82.7（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 4.68（BOLL上軌，+-1.0%）及前頂 4.78（+1.1%）；下行心理防守位留意 4.43（BOLL中軌，-6.3%）及近期低位 4.28（-9.5%）。",
+        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 4.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +7.8%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 4.35）止損。 【已收市確認】日線已正式定型（量比 1.11x），指標無盤中變動風險。 1. BOLL：現價 4.72 企穩喺布林中軌 (4.43) 之上，處於強勢賽道，上方阻力留意上軌 4.68。 2. MACD：DIF (0.06) 與 DEA (0.02) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (86.4) / J (100.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 82.7（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 4.68（BOLL上軌，+-1.0%）及前頂 4.78（+1.1%）；下行心理防守位留意 4.43（BOLL中軌，-6.3%）及近期低位 4.28（-9.5%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -88572,7 +88606,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": 7.68,
+        "rs_value": 7.77,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
@@ -88592,10 +88626,10 @@
         "prev_score": 4.5,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.84,
+        "session_badge": "已收市確認",
+        "rvol": 0.76,
         "rr_ratio": 0.13,
-        "fakeout_status": "量比 0.84x (盤中觀察)",
+        "fakeout_status": "量比 0.76x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -88637,7 +88671,7 @@
         "atr14_pct": 2.21,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 4.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +4.9%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 9.26）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 10.14 空間有限，潛在賺蝕比僅 1 : 0.1，切忌高追。 【盤中觀察】目前尚未收市，量比 0.84x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 10.07 企穩喺布林中軌 (9.52) 之上，處於強勢賽道，上方阻力留意上軌 10.14。 2. MACD：DIF (0.04) 已率先衝上 0 軸且高於 DEA (-0.07)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (89.2) / J (107.6) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 85.3（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 10.14（BOLL上軌，+0.7%）及前頂 11.29（+12.1%）；下行心理防守位留意 9.52（BOLL中軌，-5.4%）及近期低位 8.87（-11.9%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 4.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +4.4%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 9.26）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 10.14 空間有限，潛在賺蝕比僅 1 : 0.1，切忌高追。 【已收市確認】日線已正式定型（量比 0.76x），指標無盤中變動風險。 1. BOLL：現價 10.07 企穩喺布林中軌 (9.52) 之上，處於強勢賽道，上方阻力留意上軌 10.14。 2. MACD：DIF (0.04) 已率先衝上 0 軸且高於 DEA (-0.07)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (89.2) / J (107.6) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 85.3（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 10.14（BOLL上軌，+0.7%）及前頂 11.29（+12.1%）；下行心理防守位留意 9.52（BOLL中軌，-5.4%）及近期低位 8.87（-11.9%）（⚠️ 潛在賺蝕比約 1 : 0.1，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -89091,11 +89125,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 4.91,
+        "rs_value": 4.44,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +4.91%",
+        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +4.44%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 4.5
@@ -89111,11 +89145,11 @@
         "prev_score": 4.5,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 1.33,
+        "session_badge": "已收市確認",
+        "rvol": 1.19,
         "rr_ratio": 0.2,
-        "fakeout_status": "量比 1.33x (放量配合)",
-        "fakeout_cls": "vol-ok",
+        "fakeout_status": "量比 1.19x (已收市)",
+        "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
         "boll_score": 2.0,
@@ -89156,7 +89190,7 @@
         "atr14_pct": 1.98,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 4.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +1.5%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 5.67）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 6.22 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 1.33x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 6.16 企穩喺布林中軌 (5.86) 之上，處於強勢賽道，上方阻力留意上軌 6.22。 2. MACD：DIF (0.03) 已率先衝上 0 軸且高於 DEA (-0.02)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (92.1) / J (105.3) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 80.8（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 6.22（BOLL上軌，+0.9%）及前頂 6.42（+4.2%）；下行心理防守位留意 5.86（BOLL中軌，-4.9%）及近期低位 5.53（-10.1%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 4.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +3.3%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 5.67）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 6.22 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【已收市確認】日線已正式定型（量比 1.19x），指標無盤中變動風險。 1. BOLL：現價 6.16 企穩喺布林中軌 (5.86) 之上，處於強勢賽道，上方阻力留意上軌 6.22。 2. MACD：DIF (0.03) 已率先衝上 0 軸且高於 DEA (-0.02)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (92.1) / J (105.3) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 80.8（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 6.22（BOLL上軌，+0.9%）及前頂 6.42（+4.2%）；下行心理防守位留意 5.86（BOLL中軌，-4.9%）及近期低位 5.53（-10.1%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -89610,11 +89644,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 1.49,
+        "rs_value": 3.27,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +1.49%",
+        "badge_text": "HK中趨勢+RS20 · RS +3.27%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 4.5
@@ -89630,10 +89664,10 @@
         "prev_score": 4.5,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.71,
+        "session_badge": "已收市確認",
+        "rvol": 0.64,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 0.71x (盤中觀察)",
+        "fakeout_status": "量比 0.64x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -89675,7 +89709,7 @@
         "atr14_pct": 1.0,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 4.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +2.5%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 73.88）作為硬止損底線。 【盤中觀察】目前尚未收市，量比 0.71x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 80.30 企穩喺布林中軌 (78.22) 之上，處於強勢賽道，上方阻力留意上軌 80.26。 2. MACD：DIF (0.30) 已率先衝上 0 軸且高於 DEA (-0.06)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (86.1) / J (99.2) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 75.6（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 80.26（BOLL上軌，+-0.1%）及前頂 81.70（+1.7%）；下行心理防守位留意 78.22（BOLL中軌，-2.6%）及近期低位 76.90（-4.2%）。",
+        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 4.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +2.7%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 73.88）作為硬止損底線。 【已收市確認】日線已正式定型（量比 0.64x），指標無盤中變動風險。 1. BOLL：現價 80.30 企穩喺布林中軌 (78.22) 之上，處於強勢賽道，上方阻力留意上軌 80.26。 2. MACD：DIF (0.30) 已率先衝上 0 軸且高於 DEA (-0.06)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (86.1) / J (99.2) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 75.6（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 80.26（BOLL上軌，+-0.1%）及前頂 81.70（+1.7%）；下行心理防守位留意 78.22（BOLL中軌，-2.6%）及近期低位 76.90（-4.2%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -90129,11 +90163,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 2.47,
+        "rs_value": 2.66,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +2.47%",
+        "badge_text": "HK中趨勢+RS20 · RS +2.66%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 4.5
@@ -90149,10 +90183,10 @@
         "prev_score": 4.5,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 2.36,
+        "session_badge": "已收市確認",
+        "rvol": 2.12,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 2.36x (放量配合)",
+        "fakeout_status": "量比 2.12x (放量確認)",
         "fakeout_cls": "vol-ok",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -90194,7 +90228,7 @@
         "atr14_pct": 2.36,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 4.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +2.0%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 8.29）作為硬止損底線。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 2.36x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 9.02 企穩喺布林中軌 (8.45) 之上，處於強勢賽道，上方阻力留意上軌 8.99。 2. MACD：DIF (0.07) 已率先衝上 0 軸且高於 DEA (-0.01)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (95.2) / J (109.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 85.8（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 8.99（BOLL上軌，+-0.3%）及前頂 9.24（+2.5%）；下行心理防守位留意 8.45（BOLL中軌，-6.2%）及近期低位 7.93（-12.0%）。",
+        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 4.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +2.0%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 8.29）作為硬止損底線。 【已收市確認】全日成交量比達 2.12x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 9.02 企穩喺布林中軌 (8.45) 之上，處於強勢賽道，上方阻力留意上軌 8.99。 2. MACD：DIF (0.07) 已率先衝上 0 軸且高於 DEA (-0.01)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (95.2) / J (109.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 85.8（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 8.99（BOLL上軌，+-0.3%）及前頂 9.24（+2.5%）；下行心理防守位留意 8.45（BOLL中軌，-6.2%）及近期低位 7.93（-12.0%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -90648,11 +90682,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 2.04,
+        "rs_value": 1.98,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +2.04%",
+        "badge_text": "HK中趨勢+RS20 · RS +1.98%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 4.5
@@ -90668,10 +90702,10 @@
         "prev_score": 6.5,
         "score_diff": -1.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.34,
+        "session_badge": "已收市確認",
+        "rvol": 0.31,
         "rr_ratio": 0.25,
-        "fakeout_status": "量比 0.34x (盤中觀察)",
+        "fakeout_status": "量比 0.31x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -90713,7 +90747,7 @@
         "atr14_pct": 1.94,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 6.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +6.5%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 45.47）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 49.72 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【盤中觀察】目前尚未收市，量比 0.34x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 49.42 企穩喺布林中軌 (48.24) 之上，處於強勢賽道，上方阻力留意上軌 49.72。 2. MACD：兩線仍企穩 0 軸以上強勢區，紅柱收窄準備再次金叉（典型強勢股空中加油）。 3. KDJ：K (68.0) / J (83.4) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 71.9，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 49.72（BOLL上軌，+0.6%）及前頂 49.82（+0.8%）；下行心理防守位留意 48.24（BOLL中軌，-2.4%）及近期低位 45.08（-8.8%）（⚠️ 潛在賺蝕比約 1 : 0.3，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 6.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +4.7%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 45.47）作為硬止損底線。【⚠️ 賺蝕空間提醒】距離第一阻力 49.72 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【已收市確認】日線已正式定型（量比 0.31x），指標無盤中變動風險。 1. BOLL：現價 49.42 企穩喺布林中軌 (48.24) 之上，處於強勢賽道，上方阻力留意上軌 49.72。 2. MACD：兩線仍企穩 0 軸以上強勢區，紅柱收窄準備再次金叉（典型強勢股空中加油）。 3. KDJ：K (68.0) / J (83.4) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 71.9，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 49.72（BOLL上軌，+0.6%）及前頂 49.82（+0.8%）；下行心理防守位留意 48.24（BOLL中軌，-2.4%）及近期低位 45.08（-8.8%）（⚠️ 潛在賺蝕比約 1 : 0.3，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -91167,11 +91201,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 6.5,
+        "rs_value": 4.71,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +6.50%",
+        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +4.71%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 4.5
@@ -91187,10 +91221,10 @@
         "prev_score": 5.0,
         "score_diff": 0.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.69,
+        "session_badge": "已收市確認",
+        "rvol": 0.62,
         "rr_ratio": 2.85,
-        "fakeout_status": "量比 0.69x (盤中觀察)",
+        "fakeout_status": "量比 0.62x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -91232,7 +91266,7 @@
         "atr14_pct": 2.66,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 5.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +0.3%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 322.55）止損。 【盤中觀察】目前尚未收市，量比 0.69x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 350.60 企穩喺布林中軌 (347.39) 之上，處於強勢賽道，上方阻力留意上軌 359.76。 2. MACD：DIF (-3.47) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (45.8) / J (40.1) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 50.3（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 359.76（BOLL上軌，+2.6%）及前頂 431.20（+23.0%）；下行心理防守位留意 347.39（BOLL中軌，-0.9%）及近期低位 333.00（-5.0%）（潛在賺蝕比約 1 : 2.9，空間充裕）。",
+        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 5.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +1.3%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 322.55）止損。 【已收市確認】日線已正式定型（量比 0.62x），指標無盤中變動風險。 1. BOLL：現價 350.60 企穩喺布林中軌 (347.39) 之上，處於強勢賽道，上方阻力留意上軌 359.76。 2. MACD：DIF (-3.47) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (45.8) / J (40.1) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 50.3（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 359.76（BOLL上軌，+2.6%）及前頂 431.20（+23.0%）；下行心理防守位留意 347.39（BOLL中軌，-0.9%）及近期低位 333.00（-5.0%）（潛在賺蝕比約 1 : 2.9，空間充裕）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -91686,7 +91720,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": 0.35,
+        "rs_value": 1.27,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": true,
@@ -91706,10 +91740,10 @@
         "prev_score": 7.0,
         "score_diff": -2.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.44,
+        "session_badge": "已收市確認",
+        "rvol": 0.4,
         "rr_ratio": 0.52,
-        "fakeout_status": "量比 0.44x (盤中觀察)",
+        "fakeout_status": "量比 0.40x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -91751,7 +91785,7 @@
         "atr14_pct": 3.68,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 7.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -5.0%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 287.04）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 317.14 空間有限，潛在賺蝕比僅 1 : 0.5，切忌高追。 【盤中觀察】目前尚未收市，量比 0.44x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 312.00 企穩喺布林中軌 (302.07) 之上，處於強勢賽道，上方阻力留意上軌 317.14。 2. MACD：DIF (-8.96) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (68.4) / J (81.5) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 65.5（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 317.14（BOLL上軌，+1.6%）及前頂 513.50（+64.6%）；下行心理防守位留意 302.07（BOLL中軌，-3.2%）及近期低位 280.00（-10.3%）（⚠️ 潛在賺蝕比約 1 : 0.5，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 7.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -3.8%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 287.04）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 317.14 空間有限，潛在賺蝕比僅 1 : 0.5，切忌高追。 【已收市確認】日線已正式定型（量比 0.40x），指標無盤中變動風險。 1. BOLL：現價 312.00 企穩喺布林中軌 (302.07) 之上，處於強勢賽道，上方阻力留意上軌 317.14。 2. MACD：DIF (-8.96) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (68.4) / J (81.5) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 65.5（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 317.14（BOLL上軌，+1.6%）及前頂 513.50（+64.6%）；下行心理防守位留意 302.07（BOLL中軌，-3.2%）及近期低位 280.00（-10.3%）（⚠️ 潛在賺蝕比約 1 : 0.5，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -92205,7 +92239,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": -4.99,
+        "rs_value": -3.82,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
@@ -92225,10 +92259,10 @@
         "prev_score": 4.0,
         "score_diff": 1.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.81,
+        "session_badge": "已收市確認",
+        "rvol": 0.73,
         "rr_ratio": 3.43,
-        "fakeout_status": "量比 0.81x (盤中觀察)",
+        "fakeout_status": "量比 0.73x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -92270,7 +92304,7 @@
         "atr14_pct": 1.46,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 4.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -2.4%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 331.75）止損。 【盤中觀察】目前尚未收市，量比 0.81x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 360.60 企穩喺布林中軌 (358.21) 之上，處於強勢賽道，上方阻力留意上軌 368.79。 2. MACD：DIF (-2.53) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (72.9) / J (97.2) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 64.5（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 368.79（BOLL上軌，+2.3%）及前頂 397.20（+10.1%）；下行心理防守位留意 358.21（BOLL中軌，-0.7%）及近期低位 345.20（-4.3%）（潛在賺蝕比約 1 : 3.4，空間充裕）。",
+        "summary_comment": "【觀察名單｜總分 5.0/10（較上日 4.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -2.7%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 331.75）止損。 【已收市確認】日線已正式定型（量比 0.73x），指標無盤中變動風險。 1. BOLL：現價 360.60 企穩喺布林中軌 (358.21) 之上，處於強勢賽道，上方阻力留意上軌 368.79。 2. MACD：DIF (-2.53) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (72.9) / J (97.2) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 64.5（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 368.79（BOLL上軌，+2.3%）及前頂 397.20（+10.1%）；下行心理防守位留意 358.21（BOLL中軌，-0.7%）及近期低位 345.20（-4.3%）（潛在賺蝕比約 1 : 3.4，空間充裕）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -92724,7 +92758,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": -2.37,
+        "rs_value": -2.68,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": true,
@@ -92744,10 +92778,10 @@
         "prev_score": 5.0,
         "score_diff": -0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 1.2,
+        "session_badge": "已收市確認",
+        "rvol": 1.08,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 1.20x (盤中觀察)",
+        "fakeout_status": "量比 1.08x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -92789,7 +92823,7 @@
         "atr14_pct": 7.23,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 4.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +69.2%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 54.19）作為硬止損底線。 【盤中觀察】目前尚未收市，量比 1.20x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 58.90 已衝破上軌 (57.55)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (3.81) 與 DEA (2.18) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (85.6) / J (92.6) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 85.8（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 57.55（BOLL上軌，+-2.3%）及前頂 79.15（+34.4%）；下行心理防守位留意 43.60（BOLL中軌，-26.0%）及近期低位 30.40（-48.4%）。",
+        "summary_comment": "【觀察名單｜總分 4.5/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +70.2%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 54.19）作為硬止損底線。 【已收市確認】日線已正式定型（量比 1.08x），指標無盤中變動風險。 1. BOLL：現價 58.90 已衝破上軌 (57.55)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (3.81) 與 DEA (2.18) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (85.6) / J (92.6) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 85.8（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 57.55（BOLL上軌，+-2.3%）及前頂 79.15（+34.4%）；下行心理防守位留意 43.60（BOLL中軌，-26.0%）及近期低位 30.40（-48.4%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -93243,11 +93277,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 69.23,
+        "rs_value": 70.18,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +69.23%",
+        "badge_text": "HK中趨勢+RS20 · RS +70.18%",
         "hk_early_breakout": false,
         "hk_overheated_leader": true,
         "raw_four_gate_score": 4.0
@@ -93263,11 +93297,11 @@
         "prev_score": 4.0,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 1.31,
+        "session_badge": "已收市確認",
+        "rvol": 1.18,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 1.31x (放量配合)",
-        "fakeout_cls": "vol-ok",
+        "fakeout_status": "量比 1.18x (已收市)",
+        "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
         "boll_score": 1.0,
@@ -93308,7 +93342,7 @@
         "atr14_pct": 2.17,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 4.5/10（較上日 4.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +4.6%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 19.36）作為硬止損底線。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 1.31x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 21.04 已衝破上軌 (20.71)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (0.20) 與 DEA (0.05) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (87.3) / J (107.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 89.6（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 20.71（BOLL上軌，+-1.6%）及前頂 21.10（+0.3%）；下行心理防守位留意 19.81（BOLL中軌，-5.8%）及近期低位 18.93（-10.0%）。",
+        "summary_comment": "【觀察名單｜總分 4.5/10（較上日 4.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +3.9%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 19.36）作為硬止損底線。 【已收市確認】日線已正式定型（量比 1.18x），指標無盤中變動風險。 1. BOLL：現價 21.04 已衝破上軌 (20.71)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (0.20) 與 DEA (0.05) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (87.3) / J (107.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 89.6（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 20.71（BOLL上軌，+-1.6%）及前頂 21.10（+0.3%）；下行心理防守位留意 19.81（BOLL中軌，-5.8%）及近期低位 18.93（-10.0%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -93762,11 +93796,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 4.64,
+        "rs_value": 3.91,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +4.64%",
+        "badge_text": "HK中趨勢+RS20 · RS +3.91%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 4.0
@@ -93782,10 +93816,10 @@
         "prev_score": 4.0,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 1.52,
+        "session_badge": "已收市確認",
+        "rvol": 1.36,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 1.52x (放量配合)",
+        "fakeout_status": "量比 1.36x (放量確認)",
         "fakeout_cls": "vol-ok",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -93827,7 +93861,7 @@
         "atr14_pct": 1.84,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 4.5/10（較上日 4.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +9.4%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 49.54）作為硬止損底線。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 1.52x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 53.85 已衝破上軌 (52.96)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (0.85) 與 DEA (0.45) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (89.2) / J (107.4) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 88.8（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 52.96（BOLL上軌，+-1.7%）及前頂 53.95（+0.2%）；下行心理防守位留意 50.37（BOLL中軌，-6.5%）及近期低位 47.90（-11.0%）。",
+        "summary_comment": "【觀察名單｜總分 4.5/10（較上日 4.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +7.4%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 49.54）作為硬止損底線。 【已收市確認】全日成交量比達 1.36x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 53.85 已衝破上軌 (52.96)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (0.85) 與 DEA (0.45) 穩企 0 軸以上且多頭排列，大方向明確向上。 3. KDJ：K (89.2) / J (107.4) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 88.8（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 52.96（BOLL上軌，+-1.7%）及前頂 53.95（+0.2%）；下行心理防守位留意 50.37（BOLL中軌，-6.5%）及近期低位 47.90（-11.0%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -94281,11 +94315,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 9.36,
+        "rs_value": 7.44,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +9.36%",
+        "badge_text": "HK中趨勢+RS20 · RS +7.44%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 4.0
@@ -94301,10 +94335,10 @@
         "prev_score": 4.5,
         "score_diff": 0.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.69,
+        "session_badge": "已收市確認",
+        "rvol": 0.62,
         "rr_ratio": 0.28,
-        "fakeout_status": "量比 0.69x (盤中觀察)",
+        "fakeout_status": "量比 0.62x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -94346,7 +94380,7 @@
         "atr14_pct": 1.59,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 4.5/10（較上日 4.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -1.5%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 48.44）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 53.10 空間有限，潛在賺蝕比僅 1 : 0.3，切忌高追。 【盤中觀察】目前尚未收市，量比 0.69x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 52.65 企穩喺布林中軌 (51.06) 之上，處於強勢賽道，上方阻力留意上軌 53.10。 2. MACD：DIF (0.16) 已率先衝上 0 軸且高於 DEA (-0.11)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (84.4) / J (115.3) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 82.9（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 53.10（BOLL上軌，+0.9%）及前頂 54.45（+3.4%）；下行心理防守位留意 51.06（BOLL中軌，-3.0%）及近期低位 48.92（-7.1%）（⚠️ 潛在賺蝕比約 1 : 0.3，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【觀察名單｜總分 4.5/10（較上日 4.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -1.2%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 48.44）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 53.10 空間有限，潛在賺蝕比僅 1 : 0.3，切忌高追。 【已收市確認】日線已正式定型（量比 0.62x），指標無盤中變動風險。 1. BOLL：現價 52.65 企穩喺布林中軌 (51.06) 之上，處於強勢賽道，上方阻力留意上軌 53.10。 2. MACD：DIF (0.16) 已率先衝上 0 軸且高於 DEA (-0.11)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (84.4) / J (115.3) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 82.9（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 53.10（BOLL上軌，+0.9%）及前頂 54.45（+3.4%）；下行心理防守位留意 51.06（BOLL中軌，-3.0%）及近期低位 48.92（-7.1%）（⚠️ 潛在賺蝕比約 1 : 0.3，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -94800,7 +94834,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": -1.51,
+        "rs_value": -1.2,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
@@ -94820,10 +94854,10 @@
         "prev_score": 3.5,
         "score_diff": 1.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.46,
+        "session_badge": "已收市確認",
+        "rvol": 0.42,
         "rr_ratio": 19.0,
-        "fakeout_status": "量比 0.46x (⚠️縮量防騙線)",
+        "fakeout_status": "量比 0.42x (縮量反彈)",
         "fakeout_cls": "vol-warn",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -94865,7 +94899,7 @@
         "atr14_pct": 2.97,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 4.5/10（較上日 3.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -4.3%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 22.56）止損。 【⚠️ 盤中防騙線提醒】股價雖升 1.7%，但推算全日量比僅 0.46x（明顯縮量），慎防無量虛升騙線，建議等 15:30 臨近收市確認。 1. BOLL：現價 24.52 啱啱貼近中軌 (24.48) 邊緣，需觀察收市能否企穩以防假突破。 2. MACD：DIF (-0.59) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (33.3) / J (29.7) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 51.1（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 25.28（BOLL上軌，+3.1%）及前頂 31.74（+29.4%）；下行心理防守位留意 24.48（BOLL中軌，-0.2%）及近期低位 23.56（-3.9%）（潛在賺蝕比約 1 : 19.4，空間充裕）。",
+        "summary_comment": "【觀察名單｜總分 4.5/10（較上日 3.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -2.0%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 22.56）止損。 【量價提醒】上日雖收升但量比僅 0.42x，後續需補量先能延續升勢。 1. BOLL：現價 24.52 啱啱貼近中軌 (24.48) 邊緣，需觀察收市能否企穩以防假突破。 2. MACD：DIF (-0.59) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (33.3) / J (29.7) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 51.1（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 25.28（BOLL上軌，+3.1%）及前頂 31.74（+29.4%）；下行心理防守位留意 24.48（BOLL中軌，-0.2%）及近期低位 23.56（-3.9%）（潛在賺蝕比約 1 : 19.4，空間充裕）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -95319,7 +95353,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": -4.27,
+        "rs_value": -1.96,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": true,
@@ -95339,10 +95373,10 @@
         "prev_score": 4.0,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 3.74,
+        "session_badge": "已收市確認",
+        "rvol": 3.35,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 3.74x (放量配合)",
+        "fakeout_status": "量比 3.35x (放量確認)",
         "fakeout_cls": "vol-ok",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -95384,7 +95418,7 @@
         "atr14_pct": 3.06,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 4.5/10（較上日 4.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +3.8%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 24.34）作為硬止損底線。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 3.74x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 26.46 已衝破上軌 (25.96)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (-0.24) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (53.6) > D (42.2) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 達 77.1（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 25.96（BOLL上軌，+-1.9%）及前頂 33.90（+28.1%）；下行心理防守位留意 24.98（BOLL中軌，-5.6%）及近期低位 22.30（-15.7%）。",
+        "summary_comment": "【觀察名單｜總分 4.5/10（較上日 4.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +5.4%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 24.34）作為硬止損底線。 【已收市確認】全日成交量比達 3.35x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 26.46 已衝破上軌 (25.96)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (-0.24) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (53.6) > D (42.2) 保持向上發散，短線動能健康且未到 80 超買區。 4. RSI：RSI1 達 77.1（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 25.96（BOLL上軌，+-1.9%）及前頂 33.90（+28.1%）；下行心理防守位留意 24.98（BOLL中軌，-5.6%）及近期低位 22.30（-15.7%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -95838,12 +95872,12 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 3.78,
+        "rs_value": 5.41,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +3.78%",
-        "hk_early_breakout": false,
+        "badge_text": "HK中趨勢+RS20 | 低波收縮 · RS +5.41%",
+        "hk_early_breakout": true,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 4.0
       },
@@ -95858,11 +95892,11 @@
         "prev_score": 4.5,
         "score_diff": -0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 1.38,
+        "session_badge": "已收市確認",
+        "rvol": 1.23,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 1.38x (放量配合)",
-        "fakeout_cls": "vol-ok",
+        "fakeout_status": "量比 1.23x (已收市)",
+        "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
         "boll_score": 1.0,
@@ -95903,7 +95937,7 @@
         "atr14_pct": 2.26,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 4.0/10（較上日 4.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +3.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 5.27）作為硬止損底線。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 1.38x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 5.73 已衝破上軌 (5.67)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (0.03) 已率先衝上 0 軸且高於 DEA (-0.02)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (92.6) / J (110.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 81.8（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 5.67（BOLL上軌，+-1.1%）及前頂 5.75（+0.3%）；下行心理防守位留意 5.36（BOLL中軌，-6.4%）及近期低位 5.07（-11.5%）。",
+        "summary_comment": "【觀察名單｜總分 4.0/10（較上日 4.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +2.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 5.27）作為硬止損底線。 【已收市確認】日線已正式定型（量比 1.23x），指標無盤中變動風險。 1. BOLL：現價 5.73 已衝破上軌 (5.67)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (0.03) 已率先衝上 0 軸且高於 DEA (-0.02)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (92.6) / J (110.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 81.8（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 5.67（BOLL上軌，+-1.1%）及前頂 5.75（+0.3%）；下行心理防守位留意 5.36（BOLL中軌，-6.4%）及近期低位 5.07（-11.5%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -96357,11 +96391,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 3.14,
+        "rs_value": 2.06,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +3.14%",
+        "badge_text": "HK中趨勢+RS20 · RS +2.06%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 3.5
@@ -96377,10 +96411,10 @@
         "prev_score": 3.5,
         "score_diff": 0.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 2.39,
+        "session_badge": "已收市確認",
+        "rvol": 2.15,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 2.39x (放量配合)",
+        "fakeout_status": "量比 2.15x (放量確認)",
         "fakeout_cls": "vol-ok",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -96422,7 +96456,7 @@
         "atr14_pct": 5.92,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 4.0/10（較上日 3.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +24.5%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 5.85）作為硬止損底線。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 2.39x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 6.36 已衝破上軌 (5.98)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (0.14) 已率先衝上 0 軸且高於 DEA (-0.04)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (77.1) / J (96.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 80.4（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 5.98（BOLL上軌，+-5.9%）及前頂 8.10（+27.4%）；下行心理防守位留意 5.11（BOLL中軌，-19.7%）及近期低位 4.36（-31.4%）。",
+        "summary_comment": "【觀察名單｜總分 4.0/10（較上日 3.5/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +26.1%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 5.85）作為硬止損底線。 【已收市確認】全日成交量比達 2.15x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 6.36 已衝破上軌 (5.98)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (0.14) 已率先衝上 0 軸且高於 DEA (-0.04)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (77.1) / J (96.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 80.4（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 5.98（BOLL上軌，+-5.9%）及前頂 8.10（+27.4%）；下行心理防守位留意 5.11（BOLL中軌，-19.7%）及近期低位 4.36（-31.4%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -96876,11 +96910,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 24.51,
+        "rs_value": 26.09,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +24.51%",
+        "badge_text": "HK中趨勢+RS20 · RS +26.09%",
         "hk_early_breakout": false,
         "hk_overheated_leader": true,
         "raw_four_gate_score": 3.5
@@ -96896,10 +96930,10 @@
         "prev_score": 5.0,
         "score_diff": -1.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 4.81,
+        "session_badge": "已收市確認",
+        "rvol": 4.32,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 4.81x (放量配合)",
+        "fakeout_status": "量比 4.32x (放量確認)",
         "fakeout_cls": "vol-ok",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -96941,7 +96975,7 @@
         "atr14_pct": 3.8,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 4.0/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +12.4%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 11.64）作為硬止損底線。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 4.81x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 12.65 已衝破上軌 (11.94)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (0.04) 已率先衝上 0 軸且高於 DEA (-0.15)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (74.3) / J (86.9) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 85.7（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 11.94（BOLL上軌，+-5.6%）及前頂 15.68（+24.0%）；下行心理防守位留意 11.05（BOLL中軌，-12.7%）及近期低位 9.85（-22.1%）。",
+        "summary_comment": "【觀察名單｜總分 4.0/10（較上日 5.0/10）】【🇭🇰 港股中期趨勢確認 +0.5 分】股價穩企 50 日中期線上方且近 20 日跑贏盈富 +13.4%，符合港股順勢標準；若進場，建議嚴格以買入價 -8%（現價參考約 11.64）作為硬止損底線。 【已收市確認】全日成交量比達 4.32x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 12.65 已衝破上軌 (11.94)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (0.04) 已率先衝上 0 軸且高於 DEA (-0.15)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (74.3) / J (86.9) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 85.7（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 11.94（BOLL上軌，+-5.6%）及前頂 15.68（+24.0%）；下行心理防守位留意 11.05（BOLL中軌，-12.7%）及近期低位 9.85（-22.1%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -97395,11 +97429,11 @@
           ]
         ],
         "trend_ok": true,
-        "rs_value": 12.42,
+        "rs_value": 13.41,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
-        "badge_text": "HK中趨勢+RS20 · RS +12.42%",
+        "badge_text": "HK中趨勢+RS20 · RS +13.41%",
         "hk_early_breakout": false,
         "hk_overheated_leader": false,
         "raw_four_gate_score": 3.5
@@ -97415,10 +97449,10 @@
         "prev_score": 4.5,
         "score_diff": -1.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.95,
+        "session_badge": "已收市確認",
+        "rvol": 0.85,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 0.95x (盤中觀察)",
+        "fakeout_status": "量比 0.85x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -97460,7 +97494,7 @@
         "atr14_pct": 2.49,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 3.5/10（較上日 4.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +3.2%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 3.28）止損。 【盤中觀察】目前尚未收市，量比 0.95x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 3.57 已衝破上軌 (3.51)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (0.02) 已率先衝上 0 軸且高於 DEA (-0.01)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (83.5) / J (117.4) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 82.3（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 3.51（BOLL上軌，+-1.6%）及前頂 3.57（+0.0%）；下行心理防守位留意 3.33（BOLL中軌，-6.6%）及近期低位 3.18（-10.8%）。",
+        "summary_comment": "【觀察名單｜總分 3.5/10（較上日 4.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +4.3%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 3.28）止損。 【已收市確認】日線已正式定型（量比 0.85x），指標無盤中變動風險。 1. BOLL：現價 3.57 已衝破上軌 (3.51)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (0.02) 已率先衝上 0 軸且高於 DEA (-0.01)，處於由弱轉強嘅主升啟動段。 3. KDJ：K (83.5) / J (117.4) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 82.3（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 3.51（BOLL上軌，+-1.6%）及前頂 3.57（+0.0%）；下行心理防守位留意 3.33（BOLL中軌，-6.6%）及近期低位 3.18（-10.8%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -97914,7 +97948,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": 3.2,
+        "rs_value": 4.34,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
@@ -97934,10 +97968,10 @@
         "prev_score": 3.5,
         "score_diff": 0.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.4,
+        "session_badge": "已收市確認",
+        "rvol": 0.36,
         "rr_ratio": 3.94,
-        "fakeout_status": "量比 0.40x (盤中觀察)",
+        "fakeout_status": "量比 0.36x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -97979,7 +98013,7 @@
         "atr14_pct": 2.21,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 3.5/10（較上日 3.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -0.6%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 67.80）止損。 【盤中觀察】目前尚未收市，量比 0.40x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 73.70 企穩喺布林中軌 (72.75) 之上，處於強勢賽道，上方阻力留意上軌 77.44。 2. MACD：DIF (-0.37) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (83.0) / J (103.7) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 67.1，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 77.44（BOLL上軌，+5.1%）及前頂 80.00（+8.5%）；下行心理防守位留意 72.75（BOLL中軌，-1.3%）及近期低位 68.00（-7.7%）（潛在賺蝕比約 1 : 3.9，空間充裕）。",
+        "summary_comment": "【觀察名單｜總分 3.5/10（較上日 3.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -0.6%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 67.80）止損。 【已收市確認】日線已正式定型（量比 0.36x），指標無盤中變動風險。 1. BOLL：現價 73.70 企穩喺布林中軌 (72.75) 之上，處於強勢賽道，上方阻力留意上軌 77.44。 2. MACD：DIF (-0.37) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (83.0) / J (103.7) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 67.1，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 77.44（BOLL上軌，+5.1%）及前頂 80.00（+8.5%）；下行心理防守位留意 72.75（BOLL中軌，-1.3%）及近期低位 68.00（-7.7%）（潛在賺蝕比約 1 : 3.9，空間充裕）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -98433,7 +98467,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": -0.57,
+        "rs_value": -0.55,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": true,
@@ -98453,11 +98487,11 @@
         "prev_score": 5.5,
         "score_diff": -2.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.86,
+        "session_badge": "已收市確認",
+        "rvol": 0.77,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 0.86x (盤中觀察)",
-        "fakeout_cls": "vol-neutral",
+        "fakeout_status": "量比 0.77x (縮量反彈)",
+        "fakeout_cls": "vol-warn",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
         "boll_score": 2.0,
@@ -98498,7 +98532,7 @@
         "atr14_pct": 3.74,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 3.5/10（較上日 5.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +0.2%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 55.11）止損。 【盤中觀察】目前尚未收市，量比 0.86x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 59.90 企穩喺布林中軌 (56.30) 之上，處於強勢賽道，上方阻力留意上軌 59.60。 2. MACD：DIF (-1.14) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (66.2) / J (94.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 70.4，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 59.60（BOLL上軌，+-0.5%）及前頂 77.60（+29.5%）；下行心理防守位留意 56.30（BOLL中軌，-6.0%）及近期低位 52.45（-12.4%）。",
+        "summary_comment": "【觀察名單｜總分 3.5/10（較上日 5.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +7.1%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 55.11）止損。 【量價提醒】上日雖收升但量比僅 0.77x，後續需補量先能延續升勢。 1. BOLL：現價 59.90 企穩喺布林中軌 (56.30) 之上，處於強勢賽道，上方阻力留意上軌 59.60。 2. MACD：DIF (-1.14) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (66.2) / J (94.8) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 70.4，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 59.60（BOLL上軌，+-0.5%）及前頂 77.60（+29.5%）；下行心理防守位留意 56.30（BOLL中軌，-6.0%）及近期低位 52.45（-12.4%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -98952,7 +98986,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": 0.17,
+        "rs_value": 7.09,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": false,
@@ -98972,10 +99006,10 @@
         "prev_score": 3.5,
         "score_diff": 0.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.67,
+        "session_badge": "已收市確認",
+        "rvol": 0.6,
         "rr_ratio": 1.16,
-        "fakeout_status": "量比 0.67x (盤中觀察)",
+        "fakeout_status": "量比 0.60x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -99017,7 +99051,7 @@
         "atr14_pct": 1.8,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 3.5/10（較上日 3.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -2.6%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 41.73）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 46.45 空間有限，潛在賺蝕比僅 1 : 1.2，切忌高追。 【盤中觀察】目前尚未收市，量比 0.67x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 45.36 企穩喺布林中軌 (44.42) 之上，處於強勢賽道，上方阻力留意上軌 46.45。 2. MACD：DIF (-0.51) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (87.6) / J (110.2) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 71.0，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 46.45（BOLL上軌，+2.4%）及前頂 52.25（+15.2%）；下行心理防守位留意 44.42（BOLL中軌，-2.1%）及近期低位 42.00（-7.4%）（⚠️ 潛在賺蝕比約 1 : 1.2，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【觀察名單｜總分 3.5/10（較上日 3.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -3.0%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 41.73）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 46.45 空間有限，潛在賺蝕比僅 1 : 1.2，切忌高追。 【已收市確認】日線已正式定型（量比 0.60x），指標無盤中變動風險。 1. BOLL：現價 45.36 企穩喺布林中軌 (44.42) 之上，處於強勢賽道，上方阻力留意上軌 46.45。 2. MACD：DIF (-0.51) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (87.6) / J (110.2) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 71.0，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 46.45（BOLL上軌，+2.4%）及前頂 52.25（+15.2%）；下行心理防守位留意 44.42（BOLL中軌，-2.1%）及近期低位 42.00（-7.4%）（⚠️ 潛在賺蝕比約 1 : 1.2，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -99471,7 +99505,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": -2.57,
+        "rs_value": -2.97,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
@@ -99491,10 +99525,10 @@
         "prev_score": 7.5,
         "score_diff": -4.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.28,
+        "session_badge": "已收市確認",
+        "rvol": 0.25,
         "rr_ratio": 1.0,
-        "fakeout_status": "量比 0.28x (⚠️縮量防騙線)",
+        "fakeout_status": "量比 0.25x (縮量反彈)",
         "fakeout_cls": "vol-warn",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -99536,7 +99570,7 @@
         "atr14_pct": 2.42,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 3.5/10（較上日 7.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -2.2%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 18.79）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 20.66 空間有限，潛在賺蝕比僅 1 : 1.0，切忌高追。 【⚠️ 盤中防騙線提醒】股價雖升 1.1%，但推算全日量比僅 0.28x（明顯縮量），慎防無量虛升騙線，建議等 15:30 臨近收市確認。 1. BOLL：現價 20.42 企穩喺布林中軌 (20.18) 之上，處於強勢賽道，上方阻力留意上軌 20.66。 2. MACD：DIF (-0.11) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (54.6) / J (83.5) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 68.0，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 20.66（BOLL上軌，+1.2%）及前頂 24.38（+19.4%）；下行心理防守位留意 20.18（BOLL中軌，-1.2%）及近期低位 18.34（-10.2%）（⚠️ 潛在賺蝕比約 1 : 1.0，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【觀察名單｜總分 3.5/10（較上日 7.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -0.1%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 18.79）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 20.66 空間有限，潛在賺蝕比僅 1 : 1.0，切忌高追。 【量價提醒】上日雖收升但量比僅 0.25x，後續需補量先能延續升勢。 1. BOLL：現價 20.42 企穩喺布林中軌 (20.18) 之上，處於強勢賽道，上方阻力留意上軌 20.66。 2. MACD：DIF (-0.11) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (54.6) / J (83.5) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 68.0，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 20.66（BOLL上軌，+1.2%）及前頂 24.38（+19.4%）；下行心理防守位留意 20.18（BOLL中軌，-1.2%）及近期低位 18.34（-10.2%）（⚠️ 潛在賺蝕比約 1 : 1.0，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -99990,7 +100024,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": -2.22,
+        "rs_value": -0.06,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": true,
@@ -100005,16 +100039,16 @@
         "market": "HK",
         "timeframe": "1d",
         "close": 22.92,
-        "chg_pct": 1.15,
+        "chg_pct": 0.0,
         "total_score": 3.5,
-        "prev_score": 7.0,
-        "score_diff": -3.5,
+        "prev_score": 3.5,
+        "score_diff": 0.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.63,
-        "rr_ratio": 0.23,
-        "fakeout_status": "量比 0.63x (⚠️縮量防騙線)",
-        "fakeout_cls": "vol-warn",
+        "session_badge": "已收市確認",
+        "rvol": 0.55,
+        "rr_ratio": 0.26,
+        "fakeout_status": "量比 0.55x (已收市)",
+        "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
         "boll_score": 2.0,
@@ -100029,44 +100063,34 @@
         "macd_tag": "零軸下超賣反彈",
         "kdj_tag": "高位超買或死叉",
         "rsi_tag": "氣力偏弱觀察",
-        "boll_mid": 22.53,
-        "boll_up": 23.01,
+        "boll_mid": 22.54,
+        "boll_up": 23.02,
         "boll_low": 22.05,
-        "res1_price": 23.01,
+        "res1_price": 23.02,
         "res1_label": "BOLL上軌",
-        "res1_pct": 0.4,
+        "res1_pct": 0.5,
         "res2_price": 25.2,
         "res2_label": "60日波段頂",
         "res2_pct": 9.9,
-        "sup1_price": 22.53,
+        "sup1_price": 22.54,
         "sup1_label": "BOLL中軌",
         "sup1_pct": -1.7,
         "sup2_price": 21.88,
         "sup2_label": "30日心理底",
         "sup2_pct": -4.5,
-        "dif": -0.127,
-        "dea": -0.236,
-        "macd_hist": 0.218,
-        "prev_macd_hist": 0.1887,
-        "k": 71.9,
-        "d": 63.4,
-        "j": 89.0,
+        "dif": -0.093,
+        "dea": -0.208,
+        "macd_hist": 0.2292,
+        "prev_macd_hist": 0.218,
+        "k": 75.9,
+        "d": 67.6,
+        "j": 92.6,
         "rsi1": 66.3,
-        "atr14_pct": 1.3,
+        "atr14_pct": 1.34,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 3.5/10（較上日 7.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 +0.0%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 21.09）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 23.01 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【⚠️ 盤中防騙線提醒】股價雖升 1.1%，但推算全日量比僅 0.63x（明顯縮量），慎防無量虛升騙線，建議等 15:30 臨近收市確認。 1. BOLL：現價 22.92 企穩喺布林中軌 (22.53) 之上，處於強勢賽道，上方阻力留意上軌 23.01。 2. MACD：DIF (-0.13) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (71.9) / J (89.0) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 66.3，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 23.01（BOLL上軌，+0.4%）及前頂 25.20（+9.9%）；下行心理防守位留意 22.53（BOLL中軌，-1.7%）及近期低位 21.88（-4.5%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【觀察名單｜總分 3.5/10（較上日 3.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 +0.0%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 21.09）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 23.02 空間有限，潛在賺蝕比僅 1 : 0.3，切忌高追。 【已收市確認】日線已正式定型（量比 0.55x），指標無盤中變動風險。 1. BOLL：現價 22.92 企穩喺布林中軌 (22.54) 之上，處於強勢賽道，上方阻力留意上軌 23.02。 2. MACD：DIF (-0.09) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (75.9) / J (92.6) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 報 66.3，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 23.02（BOLL上軌，+0.5%）及前頂 25.20（+9.9%）；下行心理防守位留意 22.54（BOLL中軌，-1.7%）及近期低位 21.88（-4.5%）（⚠️ 潛在賺蝕比約 1 : 0.3，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
-          [
-            "2026-10-28",
-            23.74,
-            23.84,
-            23.68,
-            23.78,
-            24.53,
-            25.546,
-            23.514
-          ],
           [
             "2026-10-29",
             23.82,
@@ -100498,14 +100522,24 @@
             22.049
           ],
           [
+            "2026-12-30",
+            22.58,
+            23.0,
+            22.58,
+            22.92,
+            22.532,
+            23.009,
+            22.054
+          ],
+          [
             "2026-12-31",
             22.7,
             22.92,
             22.7,
             22.92,
-            22.532,
-            23.009,
-            22.054
+            22.536,
+            23.025,
+            22.046
           ]
         ],
         "trend_ok": false,
@@ -100529,10 +100563,10 @@
         "prev_score": 3.0,
         "score_diff": 0.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.51,
+        "session_badge": "已收市確認",
+        "rvol": 0.46,
         "rr_ratio": 0.23,
-        "fakeout_status": "量比 0.51x (盤中觀察)",
+        "fakeout_status": "量比 0.46x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -100574,7 +100608,7 @@
         "atr14_pct": 2.42,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 3.0/10（較上日 3.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -3.4%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 21.58）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 23.65 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【盤中觀察】目前尚未收市，量比 0.51x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 23.46 企穩喺布林中軌 (22.65) 之上，處於強勢賽道，上方阻力留意上軌 23.65。 2. MACD：DIF (-0.04) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (84.8) / J (106.5) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 81.1（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 23.65（BOLL上軌，+0.8%）及前頂 27.48（+17.1%）；下行心理防守位留意 22.65（BOLL中軌，-3.5%）及近期低位 21.02（-10.4%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【觀察名單｜總分 3.0/10（較上日 3.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -0.3%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 21.58）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 23.65 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【已收市確認】日線已正式定型（量比 0.46x），指標無盤中變動風險。 1. BOLL：現價 23.46 企穩喺布林中軌 (22.65) 之上，處於強勢賽道，上方阻力留意上軌 23.65。 2. MACD：DIF (-0.04) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (84.8) / J (106.5) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 81.1（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 23.65（BOLL上軌，+0.8%）及前頂 27.48（+17.1%）；下行心理防守位留意 22.65（BOLL中軌，-3.5%）及近期低位 21.02（-10.4%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -101028,7 +101062,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": -3.36,
+        "rs_value": -0.35,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
@@ -101048,10 +101082,10 @@
         "prev_score": 3.0,
         "score_diff": 0.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.67,
+        "session_badge": "已收市確認",
+        "rvol": 0.6,
         "rr_ratio": 0.24,
-        "fakeout_status": "量比 0.67x (盤中觀察)",
+        "fakeout_status": "量比 0.60x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -101093,7 +101127,7 @@
         "atr14_pct": 2.06,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 3.0/10（較上日 3.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -5.7%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 112.52）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 123.84 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【盤中觀察】目前尚未收市，量比 0.67x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 122.30 受制於中軌 (123.84) 之下，趨勢尚未轉強。 2. MACD：DIF (-2.73) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (72.0) / J (82.7) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 45.2（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 123.84（BOLL中軌，+1.3%）及前頂 152.70（+24.9%）；下行心理防守位留意 116.00（BOLL下軌，-5.2%）及近期低位 115.50（-5.6%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【觀察名單｜總分 3.0/10（較上日 3.0/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -6.8%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 112.52）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 123.84 空間有限，潛在賺蝕比僅 1 : 0.2，切忌高追。 【已收市確認】日線已正式定型（量比 0.60x），指標無盤中變動風險。 1. BOLL：現價 122.30 受制於中軌 (123.84) 之下，趨勢尚未轉強。 2. MACD：DIF (-2.73) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (72.0) / J (82.7) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 企穩 45.2（50 中軸強勢區且未過熱），無明顯背離，續航力充足。 【持倉參考】上行壓力留意 123.84（BOLL中軌，+1.3%）及前頂 152.70（+24.9%）；下行心理防守位留意 116.00（BOLL下軌，-5.2%）及近期低位 115.50（-5.6%）（⚠️ 潛在賺蝕比約 1 : 0.2，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -101547,7 +101581,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": -5.68,
+        "rs_value": -6.85,
         "rs_line_near_high": false,
         "vcp_tight": false,
         "near_sma20": true,
@@ -101567,10 +101601,10 @@
         "prev_score": 4.5,
         "score_diff": -2.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.74,
+        "session_badge": "已收市確認",
+        "rvol": 0.67,
         "rr_ratio": 1.45,
-        "fakeout_status": "量比 0.74x (盤中觀察)",
+        "fakeout_status": "量比 0.67x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -101612,7 +101646,7 @@
         "atr14_pct": 2.96,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 2.5/10（較上日 4.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -6.6%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 74.89）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 83.44 空間有限，潛在賺蝕比僅 1 : 1.4，切忌高追。 【盤中觀察】目前尚未收市，量比 0.74x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 81.40 受制於中軌 (83.44) 之下，趨勢尚未轉強。 2. MACD：DIF (-2.14) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (26.6) 已回落至超賣區冷卻，正等待向上穿過 D (30.6) 確認轉強。 4. RSI：RSI1 報 40.9，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 83.44（BOLL中軌，+2.5%）及前頂 113.20（+39.1%）；下行心理防守位留意 79.99（BOLL下軌，-1.7%）及近期低位 79.50（-2.3%）（⚠️ 潛在賺蝕比約 1 : 1.4，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【觀察名單｜總分 2.5/10（較上日 4.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -6.5%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 74.89）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 83.44 空間有限，潛在賺蝕比僅 1 : 1.4，切忌高追。 【已收市確認】日線已正式定型（量比 0.67x），指標無盤中變動風險。 1. BOLL：現價 81.40 受制於中軌 (83.44) 之下，趨勢尚未轉強。 2. MACD：DIF (-2.14) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (26.6) 已回落至超賣區冷卻，正等待向上穿過 D (30.6) 確認轉強。 4. RSI：RSI1 報 40.9，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 83.44（BOLL中軌，+2.5%）及前頂 113.20（+39.1%）；下行心理防守位留意 79.99（BOLL下軌，-1.7%）及近期低位 79.50（-2.3%）（⚠️ 潛在賺蝕比約 1 : 1.4，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -102066,7 +102100,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": -6.64,
+        "rs_value": -6.46,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
@@ -102086,10 +102120,10 @@
         "prev_score": 1.5,
         "score_diff": 1.0,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 0.32,
+        "session_badge": "已收市確認",
+        "rvol": 0.29,
         "rr_ratio": 1.43,
-        "fakeout_status": "量比 0.32x (盤中觀察)",
+        "fakeout_status": "量比 0.29x (已收市)",
         "fakeout_cls": "vol-neutral",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -102131,7 +102165,7 @@
         "atr14_pct": 7.18,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 2.5/10（較上日 1.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -14.7%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 69.09）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 81.26 空間有限，潛在賺蝕比僅 1 : 1.4，切忌高追。 【盤中觀察】目前尚未收市，量比 0.32x 屬正常水平，指標仍可能隨收市價變動。 1. BOLL：現價 75.10 仍處於中軌 (81.26) 下方弱勢區，但於下軌 (70.78) 附近出現止跌反彈。 2. MACD：DIF (-3.91) 低於 DEA (-3.86) 且動能未轉強，大方向仍需時間修復。 3. KDJ：K (15.7) 已回落至超賣區冷卻，正等待向上穿過 D (21.9) 確認轉強。 4. RSI：RSI1 報 32.5，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 81.26（BOLL中軌，+8.2%）及前頂 188.00（+150.3%）；下行心理防守位留意 70.78（BOLL下軌，-5.8%）及近期低位 66.25（-11.8%）（⚠️ 潛在賺蝕比約 1 : 1.4，距離上方阻力較近，慎防高追撞頂）。",
+        "summary_comment": "【觀察名單｜總分 2.5/10（較上日 1.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑輸盈富 -19.9%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 69.09）止損。【⚠️ 賺蝕空間提醒】距離第一阻力 81.26 空間有限，潛在賺蝕比僅 1 : 1.4，切忌高追。 【已收市確認】日線已正式定型（量比 0.29x），指標無盤中變動風險。 1. BOLL：現價 75.10 仍處於中軌 (81.26) 下方弱勢區，但於下軌 (70.78) 附近出現止跌反彈。 2. MACD：DIF (-3.91) 低於 DEA (-3.86) 且動能未轉強，大方向仍需時間修復。 3. KDJ：K (15.7) 已回落至超賣區冷卻，正等待向上穿過 D (21.9) 確認轉強。 4. RSI：RSI1 報 32.5，買盤氣力尚待進一步企穩 50 中軸確認。 【持倉參考】上行壓力留意 81.26（BOLL中軌，+8.2%）及前頂 188.00（+150.3%）；下行心理防守位留意 70.78（BOLL下軌，-5.8%）及近期低位 66.25（-11.8%）（⚠️ 潛在賺蝕比約 1 : 1.4，距離上方阻力較近，慎防高追撞頂）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -102585,7 +102619,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": -14.68,
+        "rs_value": -19.86,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
@@ -102605,10 +102639,10 @@
         "prev_score": 3.5,
         "score_diff": -1.5,
         "compare_unit": "較上日",
-        "session_badge": "盤中進行中｜未收市",
-        "rvol": 4.02,
+        "session_badge": "已收市確認",
+        "rvol": 3.61,
         "rr_ratio": 0.0,
-        "fakeout_status": "量比 4.02x (放量配合)",
+        "fakeout_status": "量比 3.61x (放量確認)",
         "fakeout_cls": "vol-ok",
         "style_label": "觀察名單",
         "style_badge": "badge-watch",
@@ -102650,7 +102684,7 @@
         "atr14_pct": 2.95,
         "atr_risk_parity": null,
         "divergence": "無明顯背離",
-        "summary_comment": "【觀察名單｜總分 2.0/10（較上日 3.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +3.0%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 19.72）止損。 【盤中驗證】目前處於交易時段（未收市），推算全日量比達 4.02x，成交量配合升勢，假突破風險較低。 1. BOLL：現價 21.44 已衝破上軌 (20.68)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (-0.48) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (81.9) / J (102.9) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 85.6（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 20.68（BOLL上軌，+-3.6%）及前頂 33.74（+57.4%）；下行心理防守位留意 19.67（BOLL中軌，-8.2%）及近期低位 18.55（-13.5%）。",
+        "summary_comment": "【觀察名單｜總分 2.0/10（較上日 3.5/10）】【🇭🇰 港股反彈觀察（未達中期趨勢）】目前未同時滿足「企穩 50 日線」及「跑贏盈富」（近 20 日跑贏盈富 +4.1%），可保留作反彈跟進但宜控制注碼，切忌重倉；如短線參與必須嚴守 -8%（約 19.72）止損。 【已收市確認】全日成交量比達 3.61x（高於20日均量），訊號具備真實資金支持。 1. BOLL：現價 21.44 已衝破上軌 (20.68)，短線走勢極強但偏離中軌較遠，小心高追震盪。 2. MACD：DIF (-0.48) 仍處 0 軸以下負數區，目前金叉僅屬跌深技術反彈，大趨勢尚未完全轉牛。 3. KDJ：K (81.9) / J (102.9) 已處高位超買或向下交叉，短線不宜高追。 4. RSI：RSI1 達 85.6（無明顯背離），短線氣力透支或出現見頂背離警號，應收緊止賺。 【持倉參考】上行壓力留意 20.68（BOLL上軌，+-3.6%）及前頂 33.74（+57.4%）；下行心理防守位留意 19.67（BOLL中軌，-8.2%）及近期低位 18.55（-13.5%）。",
         "chart_bars": [
           [
             "2026-10-29",
@@ -103104,7 +103138,7 @@
           ]
         ],
         "trend_ok": false,
-        "rs_value": 3.05,
+        "rs_value": 4.13,
         "rs_line_near_high": false,
         "vcp_tight": true,
         "near_sma20": false,
@@ -171823,9 +171857,9 @@
     ]
   },
   "market_regime": {
-    "US": "SPY 729.61 [🟡反彈未復50MA(企穩20MA +1.0%/距50MA -1.0%｜VIX 17.8｜半注0.5%試倉)]",
-    "HK": "02800.HK 22.92 [🟡反彈未復50MA(企穩20MA +1.7%/距50MA -1.0%｜半注0.5%試倉)]",
-    "US_VIX": 17.77
+    "US": "SPY 729.61 [🟡反彈未復50MA(企穩20MA +1.0%/距50MA -1.0%｜VIX 18.0｜半注0.5%試倉)]",
+    "HK": "02800.HK 22.92 [🟡反彈未復50MA(企穩20MA +1.7%/距50MA -0.9%｜半注0.5%試倉)]",
+    "US_VIX": 18.05
   },
   "news_vetting_cache": {}
 }
