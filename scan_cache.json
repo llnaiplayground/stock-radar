@@ -1,6 +1,6 @@
 {
   "US": {
-    "updated_at": "2026-12-31 21:18 HKT",
+    "updated_at": "2026-12-31 21:48 HKT",
     "items": [
       {
         "ticker": "YOU",
@@ -1060,7 +1060,7 @@
           "put_wall": 600.0,
           "put_wall_oi": 10808,
           "put_wall_pct": -14.9,
-          "atm_iv_pct": 36.5,
+          "atm_iv_pct": 36.3,
           "expected_move_1w_pct": 5.1,
           "near_pc_oi_ratio": 0.39,
           "cw_tight_tag": "",
@@ -11159,13 +11159,13 @@
           "put_wall": 220.0,
           "put_wall_oi": 26848,
           "put_wall_pct": -19.1,
-          "atm_iv_pct": 30.8,
+          "atm_iv_pct": 30.4,
           "expected_move_1w_pct": 4.3,
           "near_pc_oi_ratio": 0.49,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$300(+10.4%,OI86k) | Put牆$220(-19.1%,OI27k) | 1W預期±4.3%(IV31%)"
+        "options_summary": "期權(01-15): Call牆$300(+10.4%,OI86k) | Put牆$220(-19.1%,OI27k) | 1W預期±4.3%(IV30%)"
       },
       {
         "ticker": "AMD",
@@ -16489,13 +16489,13 @@
           "put_wall": 180.0,
           "put_wall_oi": 9873,
           "put_wall_pct": -15.5,
-          "atm_iv_pct": 47.2,
-          "expected_move_1w_pct": 6.6,
+          "atm_iv_pct": 47.3,
+          "expected_move_1w_pct": 6.7,
           "near_pc_oi_ratio": 0.94,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$220(+3.3%,OI18k) | Put牆$180(-15.5%,OI10k) | 1W預期±6.6%(IV47%)"
+        "options_summary": "期權(01-15): Call牆$220(+3.3%,OI18k) | Put牆$180(-15.5%,OI10k) | 1W預期±6.7%(IV47%)"
       },
       {
         "ticker": "RBLX",
@@ -22815,7 +22815,7 @@
           "put_wall": 600.0,
           "put_wall_oi": 10808,
           "put_wall_pct": -14.9,
-          "atm_iv_pct": 36.5,
+          "atm_iv_pct": 36.3,
           "expected_move_1w_pct": 5.1,
           "near_pc_oi_ratio": 0.39,
           "cw_tight_tag": "",
@@ -32914,13 +32914,13 @@
           "put_wall": 220.0,
           "put_wall_oi": 26848,
           "put_wall_pct": -19.1,
-          "atm_iv_pct": 30.8,
+          "atm_iv_pct": 30.4,
           "expected_move_1w_pct": 4.3,
           "near_pc_oi_ratio": 0.49,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$300(+10.4%,OI86k) | Put牆$220(-19.1%,OI27k) | 1W預期±4.3%(IV31%)"
+        "options_summary": "期權(01-15): Call牆$300(+10.4%,OI86k) | Put牆$220(-19.1%,OI27k) | 1W預期±4.3%(IV30%)"
       },
       {
         "ticker": "AMD",
@@ -38244,13 +38244,13 @@
           "put_wall": 180.0,
           "put_wall_oi": 9873,
           "put_wall_pct": -15.5,
-          "atm_iv_pct": 47.2,
-          "expected_move_1w_pct": 6.6,
+          "atm_iv_pct": 47.3,
+          "expected_move_1w_pct": 6.7,
           "near_pc_oi_ratio": 0.94,
           "cw_tight_tag": "",
           "iv_risk_tag": ""
         },
-        "options_summary": "期權(01-15): Call牆$220(+3.3%,OI18k) | Put牆$180(-15.5%,OI10k) | 1W預期±6.6%(IV47%)"
+        "options_summary": "期權(01-15): Call牆$220(+3.3%,OI18k) | Put牆$180(-15.5%,OI10k) | 1W預期±6.7%(IV47%)"
       },
       {
         "ticker": "RBLX",
@@ -72003,7 +72003,7 @@
     ]
   },
   "HK": {
-    "updated_at": "2026-12-31 21:17 HKT",
+    "updated_at": "2026-12-31 21:47 HKT",
     "items": [
       {
         "ticker": "3690.HK",
@@ -171857,9 +171857,9 @@
     ]
   },
   "market_regime": {
-    "US": "SPY 729.61 [🟡反彈未復50MA(企穩20MA +1.0%/距50MA -1.0%｜VIX 18.0｜半注0.5%試倉)]",
+    "US": "SPY 729.61 [🟡反彈未復50MA(企穩20MA +1.0%/距50MA -1.0%｜VIX 17.9｜半注0.5%試倉)]",
     "HK": "02800.HK 22.92 [🟡反彈未復50MA(企穩20MA +1.7%/距50MA -0.9%｜半注0.5%試倉)]",
-    "US_VIX": 18.05
+    "US_VIX": 17.93
   },
   "news_vetting_cache": {}
 }
