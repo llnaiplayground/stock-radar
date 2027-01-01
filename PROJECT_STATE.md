@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-01 15:35 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-01 15:52 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2027-01-01 15:35 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2027-01-01 15:52 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地用戶拍板之「選項 A（`v3.15`）：`E2` 大市紅燈高位鎖半利 ＋ 現倉 24h 突發壞新聞／`<= 5` 交易日臨財報主動早走」（`local_advisor.py`、`GROK_SYSTEM_PROMPT.md`、`gemini_advisor.py`、早晚兩套桌面滿血排程、`tests/test_local_advisor.py`、`tests/test_gemini_futu.py`）**：
+    - **`local_advisor.py`（0-Token 引擎＋`05:30` 早報）**：新增 `_is_market_regime_red()` 與 `evaluate_red_light_profit_lock_signal()`，僅於所屬市場基準亮 `🔴 深度偏弱` 且非 ETF 持倉浮盈 `>= +5.0%` 時觸發 `RED_TRIM_HALF_E2`（美股建議先沽一半落袋＋餘半 OCO 移 `+1%` 保本 RTH；港股 `>= 2` 手先沽半＋保本 `+1%`，`1` 手無法拆半則退回 `E1` 移保本 `+1%`；與 `STEP_UP_L1/L2` 並存不互相覆蓋，嚴禁觸發 ETF 或虧損股）。`05:30` 早報新增獨立 `🛡️ 大市紅燈高位鎖半利（E2 實證・不強制全清）` 段落。
+    - **雙 AI 規則升級 `v3.15` 並自動熱同步至 Grok**：`GROK_SYSTEM_PROMPT.md` 與 `gemini_advisor.py`（`build_cloud_advisor_prompt()` 新增 `4b)`）同步納入 `E2` 紅燈高位鎖半利（明確禁止 `E4/E5` 低位恐慌全清／砍破 20MA 股），並強化「每次早報／盤前／美股首 2H 必掃全數非 ETF 現倉過去 24h 突發實質壞新聞及未來 `<= 5` 交易日內財報，命中即於第三區主動出卡建議早走／減半／下調止賺」。
+    - **同步升級早晚兩套桌面滿血排程**（`stock-radar-morning-review` `08:45 HKT` ＆ `stock-radar-us-open-review` `22:50 HKT`，僅更新 Prompt 指令，維持原有權限與啟用狀態）：強制 `search_web` 逐隻核查現倉 24h 壞新聞、`<= 5` 交易日財報及 `E2` 觸發情況，並容許第三區主動發出早走／減半／改單卡。
   - **完成美港股「大市氣氛轉差高位逃生門（`E0–E6`／`E0–E5`）」2 年零未來函數回測（純研究・暫未改動實盤規則／Prompt，`backtest/regime_exit_protection_bt.py`、`backtest/results/regime_exit_protection_us.csv`、`backtest/results/regime_exit_protection_hk.csv`）**：
     - **全場雙市場總冠軍：`E2_Red_SellHalf_Gain5`（紅燈日收市確認後，對浮盈 `>= +5%` 持倉於 `T+1` 先沽一半落袋 ＋ 餘下一半止蝕移至 `+1%` 保本）**：
       - **美股（`503` 股、`S2+VIX22 + 2.5×ATR + 1B + 21d`、扣 `0.10%` 雙邊費）**：觸發 `15` 次，2Y 回報 **`+28.74%`**（vs `E0` `+27.23%`）、**`$PF 1.53`**（vs `1.49`）、DD `-11.33%`、`R/DD 2.54`（vs `2.40`）、OOS 6M `+6.81%`（略低 `E0` `+7.65%`；PF `2.61`），**離場後 10 日股價平均 `-3.35%`**（真避開急跌回吐）。

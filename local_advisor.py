@@ -204,6 +204,65 @@ def compute_position_plan(
     }
 
 
+def _is_market_regime_red(regime_str: str) -> bool:
+    """判定該市場基準燈號是否處於『🔴 深度偏弱／暫停日線新倉』紅燈狀態。"""
+    s = str(regime_str or "")
+    return any(tok in s for tok in ("🔴", "深度偏弱", "深度轉弱", "暫停日線新倉"))
+
+
+def evaluate_red_light_profit_lock_signal(
+    item: dict,
+    mkt: str,
+    open_trade: dict | None,
+    market_regime_str: str = "",
+) -> dict | None:
+    """
+    大市紅燈高位鎖半利（E2｜2 年零未來函數美港雙市場全勝實證）：
+    - 美股 (503 股)：2Y +28.74% (vs E0 +27.23%) / $PF 1.53 (vs 1.49) / R/DD 2.54 / 離場後 10 日均 -3.35%
+    - 港股 (85 股)：2Y +23.97% (vs E0 +20.57%) / DD -9.13% (vs -10.34%) / $PF 1.46 / 離場後 10 日均 -0.52%
+    僅於所屬市場亮紅燈且非 ETF 持倉浮盈 >= +5.0% 時觸發；嚴禁對虧損股或破 20MA 股無差別恐慌清倉。
+    """
+    if not isinstance(open_trade, dict) or open_trade.get("status") != "OPEN":
+        return None
+    sym = normalize_ticker_for_yf(str(item.get("ticker") or open_trade.get("ticker") or ""))
+    if sym in CORE_ETF_TICKERS:
+        return None
+    if not _is_market_regime_red(market_regime_str):
+        return None
+    try:
+        entry_px = float(open_trade.get("entry_price") or 0.0)
+    except (TypeError, ValueError):
+        return None
+    close_v = float(item.get("close") or 0.0)
+    if entry_px <= 0 or close_v <= 0:
+        return None
+    gain_pct = (close_v - entry_px) / entry_px * 100.0
+    if gain_pct < 5.0:
+        return None
+    breakeven_sl = round(entry_px * 1.01, 2)
+    if mkt == "HK":
+        note = (
+            f"大市紅燈且浮盈已達 {gain_pct:+.1f}%（2年實證E2：2Y +23.97% / DD -9.13%）！"
+            f"若持有 ≥2 手先沽一半落袋、餘半 OCO 止蝕移至 {breakeven_sl:.2f}(+1%保本)；"
+            f"若僅持 1 手無法拆半，直接將 OCO 止蝕上移至 {breakeven_sl:.2f}(E1保本+1%)"
+        )
+    else:
+        note = (
+            f"大市紅燈且浮盈已達 {gain_pct:+.1f}%（2年實證E2：2Y +28.74% / $PF 1.53 / 走後10日均-3.35%）！"
+            f"建議先沽一半落袋，餘半 OCO 止蝕上移至 {breakeven_sl:.2f}(+1%保本｜僅限正規盤RTH)"
+        )
+    return {
+        "stage": "RED_TRIM_HALF_E2",
+        "direction": "PROTECT",
+        "badge": "🛡️ 紅燈高位鎖半利(E2)",
+        "gain_pct": round(gain_pct, 2),
+        "entry_px": round(entry_px, 2),
+        "breakeven_sl": breakeven_sl,
+        "market": mkt,
+        "note": note,
+    }
+
+
 def evaluate_dynamic_oco_signal(
     item: dict,
     mkt: str,
@@ -370,11 +429,16 @@ def evaluate_holdings_traffic_light(
         tp_session = "GTC【必選盤前盤後+夜盤】" if mkt == "US" else "GTC正規盤"
 
         dyn_oco = None
+        red_profit_lock = None
         time_review = None
         hk_runway = None
         needs_grok_oco = False
+        mkt_regime_str = str((cache_data.get("market_regime") or {}).get(mkt) or "")
         if not is_etf:
             dyn_oco = evaluate_dynamic_oco_signal(it, mkt, open_by_tk.get(sym), ref_dt=ref_dt)
+            red_profit_lock = evaluate_red_light_profit_lock_signal(
+                it, mkt, open_by_tk.get(sym), market_regime_str=mkt_regime_str
+            )
             if mkt == "US":
                 time_review = evaluate_us_time_review_signal(it, mkt, open_by_tk.get(sym), ref_dt=ref_dt)
             else:
@@ -410,6 +474,14 @@ def evaluate_holdings_traffic_light(
                     f"⚠️ 觸發不利消息下調參考（帳面 {dyn_oco['gain_pct']:+.1f}%）！【⏳ 待 Grok 核對富途現單，以 Grok 回覆為準】"
                     f"理論快閃位：止賺 {dyn_oco['new_tp']:.2f}／止損 {dyn_oco['new_sl']:.2f}（若富途已改妥可忽略）"
                 )
+            if red_profit_lock is not None:
+                safe_sl = max(float(dyn_oco["new_sl"]), float(red_profit_lock["breakeven_sl"]))
+                action = f"{action}｜🛡️ 大市紅燈(E2)：可同步先沽一半落袋，餘半止蝕守 {safe_sl:.2f}"
+        elif red_profit_lock is not None:
+            light, badge = "YELLOW", red_profit_lock["badge"]
+            needs_grok_oco = True
+            triggers = list(triggers) + [red_profit_lock["stage"]]
+            action = f"🛡️ {red_profit_lock['note']}【⏳ 待 AI 核對富途現單與股數】"
         elif below_mid and trend_ok:
             light, badge = "YELLOW", "🟡 黃燈回踩觀察"
             action = f"【純知會・已有富途 OCO 免操作】短線回踩20日線但 Trend+RS 仍在（未觸發 Grok；OCO 止損參考 {stop_ref:.2f}，收復 {r1:.2f} 轉強）"
@@ -447,6 +519,7 @@ def evaluate_holdings_traffic_light(
             "is_etf": is_etf,
             "needs_grok_oco": needs_grok_oco,
             "dynamic_oco": dyn_oco,
+            "red_profit_lock": red_profit_lock,
             "time_review": time_review,
             "hk_runway": hk_runway,
         })
@@ -1269,6 +1342,7 @@ def build_morning_summary_telegram(
     if has_futu:
         must_modify_blocks: list[str] = []
         red_watch_lines: list[str] = []
+        red_profit_lock_lines: list[str] = []
         time_review_lines: list[str] = []
         hk_switch_lines: list[str] = []
         ok_locked_tks: list[str] = []
@@ -1281,8 +1355,14 @@ def build_morning_summary_telegram(
             sym = r["ticker"]
             fr = futu_map.get(sym)
             dyn = r.get("dynamic_oco") if isinstance(r.get("dynamic_oco"), dict) else None
+            rpl_info = r.get("red_profit_lock") if isinstance(r.get("red_profit_lock"), dict) else None
             tr_info = r.get("time_review") if isinstance(r.get("time_review"), dict) else None
             rw_info = r.get("hk_runway") if isinstance(r.get("hk_runway"), dict) else None
+            if rpl_info:
+                sl_cur_rpl = f"{fr['sl_px']:.2f}" if (fr and fr.get("sl_px") is not None) else "未掛"
+                red_profit_lock_lines.append(
+                    f"• 🛡️ {sym}({r['name']}) 浮盈 {rpl_info['gain_pct']:+.1f}%（現止蝕 {sl_cur_rpl}）｜{rpl_info['note']}"
+                )
             if tr_info:
                 time_review_lines.append(
                     f"• ⏰ {sym}({r['name']}) 滿 {tr_info['held_trading_days']} 交易日（{tr_info['gain_pct']:+.1f}%）"
@@ -1329,6 +1409,11 @@ def build_morning_summary_telegram(
             lines.append("")
             lines.append(f"🔴 紅燈警戒（只守止蝕・等 AI 新聞排雷｜{len(red_watch_lines)} 隻）：")
             lines.extend(red_watch_lines)
+
+        if red_profit_lock_lines:
+            lines.append("")
+            lines.append(f"🛡️ 大市紅燈高位鎖半利（E2 實證・不強制全清｜{len(red_profit_lock_lines)} 隻）：")
+            lines.extend(red_profit_lock_lines)
 
         if time_review_lines:
             lines.append("")

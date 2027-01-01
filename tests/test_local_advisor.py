@@ -1075,6 +1075,61 @@ class TestLocalAdvisor(unittest.TestCase):
         self.assertNotIn("費用紀律提醒", pub_payload)
         self.assertNotIn("HK$53,700", pub_payload)
 
+    def test_red_light_profit_lock_e2_triggers_only_on_red_market_and_gain_5pct(self):
+        # 1) US & HK non-ETF gain >= +5% in Red Light -> triggers E2
+        us_item = {"ticker": "GEV", "name": "GEV", "close": 106.5, "chg_pct": 1.0, "boll_mid": 102.0, "sup1_price": 98.0, "res1_price": 115.0, "total_score": 6.5, "trend_ok": True}
+        hk_item = {"ticker": "2269.HK", "name": "藥明生物", "close": 53.5, "chg_pct": 0.8, "boll_mid": 50.5, "sup1_price": 47.0, "res1_price": 60.0, "total_score": 6.0, "trend_ok": True}
+        etf_item = {"ticker": "02800.HK", "name": "盈富基金", "close": 24.0, "chg_pct": 0.2, "boll_mid": 23.0, "sup1_price": 22.0, "res1_price": 26.0, "total_score": 5.5, "trend_ok": True}
+        low_item = {"ticker": "V", "name": "Visa", "close": 103.0, "chg_pct": 0.1, "boll_mid": 101.0, "sup1_price": 96.0, "res1_price": 112.0, "total_score": 5.5, "trend_ok": True}
+
+        open_trades = [
+            {"ticker": "GEV", "status": "OPEN", "entry_price": 100.0, "entry_date": "2026-12-20"},
+            {"ticker": "2269.HK", "status": "OPEN", "entry_price": 50.0, "entry_date": "2026-12-20"},
+            {"ticker": "02800.HK", "status": "OPEN", "entry_price": 20.0, "entry_date": "2026-12-20"},
+            {"ticker": "V", "status": "OPEN", "entry_price": 100.0, "entry_date": "2026-12-20"},
+        ]
+        # Non-red market -> NO trigger
+        self.assertIsNone(la.evaluate_red_light_profit_lock_signal(us_item, "US", open_trades[0], "SPY 735 [🟡震盪回踩]"))
+        self.assertIsNone(la.evaluate_red_light_profit_lock_signal(hk_item, "HK", open_trades[1], "02800.HK 23.0 [🟢偏強]"))
+        # Gain < +5% -> NO trigger even in Red Light
+        self.assertIsNone(la.evaluate_red_light_profit_lock_signal(low_item, "US", open_trades[3], "SPY 700 [🔴深度偏弱]"))
+        # ETF -> NO trigger even in Red Light with +20% gain
+        self.assertIsNone(la.evaluate_red_light_profit_lock_signal(etf_item, "HK", open_trades[2], "02800.HK 21.0 [🔴深度偏弱]"))
+
+        cache_red = {
+            "market_regime": {
+                "US": "SPY 700 [🔴深度偏弱(暫停日線新倉)]",
+                "HK": "02800.HK 21.0 [🔴深度偏弱(暫停日線新倉)]",
+            },
+            "US": {"all_items": [us_item, low_item]},
+            "HK": {"all_items": [hk_item, etf_item]},
+        }
+        with patch.object(la.ds, "MY_HOLDINGS_US", ["GEV", "V"]), patch.object(la.ds, "MY_HOLDINGS_HK", ["2269.HK", "02800.HK"]):
+            rows = la.evaluate_holdings_traffic_light(cache_red, open_trades=open_trades, now_dt=datetime(2027, 1, 1, 10, 0, tzinfo=ZoneInfo("Asia/Hong_Kong")))
+            by_tk = {r["ticker"]: r for r in rows}
+            self.assertIsNotNone(by_tk["GEV"]["red_profit_lock"])
+            self.assertEqual(by_tk["GEV"]["red_profit_lock"]["stage"], "RED_TRIM_HALF_E2")
+            self.assertEqual(by_tk["GEV"]["red_profit_lock"]["breakeven_sl"], 101.0)
+            self.assertTrue(by_tk["GEV"]["needs_grok_oco"])
+            self.assertIsNotNone(by_tk["2269.HK"]["red_profit_lock"])
+            self.assertEqual(by_tk["2269.HK"]["red_profit_lock"]["breakeven_sl"], 50.5)
+            self.assertIn("1 手", by_tk["2269.HK"]["red_profit_lock"]["note"])
+            self.assertIsNone(by_tk["V"]["red_profit_lock"])
+            self.assertIsNone(by_tk["2800.HK"]["red_profit_lock"])
+
+            # Verify morning summary surfaces E2 block cleanly
+            with patch("trade_ledger.load_trades", return_value=open_trades):
+                msg = la.build_morning_summary_telegram(
+                    cache_red,
+                    equity_hkd=400_000.0,
+                    cash_hkd=100_000.0,
+                    now_dt=datetime(2027, 1, 1, 5, 30, tzinfo=ZoneInfo("Asia/Hong_Kong")),
+                    check_earnings=False,
+                    futu_snapshot={"holdings": [{"ticker": "GEV", "has_sl_order": True, "has_tp_order": True, "active_orders": [{"side": "SELL", "order_type": "STOP_LIMIT", "aux_price": 93.0}]}]},
+                )
+            self.assertIn("大市紅燈高位鎖半利（E2 實證", msg)
+            self.assertIn("GEV", msg)
+
 
 if __name__ == "__main__":
     unittest.main()
