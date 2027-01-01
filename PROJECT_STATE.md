@@ -1,9 +1,12 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-01 15:52 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-01 15:57 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2027-01-01 15:52 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2027-01-01 15:57 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **新增星期六週報「🔍 每週漏網大升股死因彙總（反思系統進步空間）」（0-Token 純公開統計，`daily_review.py`、`radar_excellence.py`、`tests/test_daily_review.py`、`tests/test_radar_excellence.py`）**：
+    - `daily_review.py`：`_append_and_tally_history()` 新增保存每日 `top_movers`（精簡公開欄位，兼容舊紀錄）；新增 `summarize_weekly_missed_movers()` 滾動彙總近 7 日各死因分佈、Top 5 漏網大升股及反思優化提案（並自動併入最新 `daily_review.json`）。
+    - `radar_excellence.py`：`build_excellence_report()` 接入 `weekly_missed_review`，同步嵌入每週六 `09:00 HKT` Telegram 週報第 `4` 節（平日異常警示不打擾）、[excellence_report.md](excellence_report.md) 第 `五` 節及網頁版 `#excellence-panel` 卡片（`166/166` 單元測試 PASS）。
   - **正式落地用戶拍板之「選項 A（`v3.15`）：`E2` 大市紅燈高位鎖半利 ＋ 現倉 24h 突發壞新聞／`<= 5` 交易日臨財報主動早走」（`local_advisor.py`、`GROK_SYSTEM_PROMPT.md`、`gemini_advisor.py`、早晚兩套桌面滿血排程、`tests/test_local_advisor.py`、`tests/test_gemini_futu.py`）**：
     - **`local_advisor.py`（0-Token 引擎＋`05:30` 早報）**：新增 `_is_market_regime_red()` 與 `evaluate_red_light_profit_lock_signal()`，僅於所屬市場基準亮 `🔴 深度偏弱` 且非 ETF 持倉浮盈 `>= +5.0%` 時觸發 `RED_TRIM_HALF_E2`（美股建議先沽一半落袋＋餘半 OCO 移 `+1%` 保本 RTH；港股 `>= 2` 手先沽半＋保本 `+1%`，`1` 手無法拆半則退回 `E1` 移保本 `+1%`；與 `STEP_UP_L1/L2` 並存不互相覆蓋，嚴禁觸發 ETF 或虧損股）。`05:30` 早報新增獨立 `🛡️ 大市紅燈高位鎖半利（E2 實證・不強制全清）` 段落。
     - **雙 AI 規則升級 `v3.15` 並自動熱同步至 Grok**：`GROK_SYSTEM_PROMPT.md` 與 `gemini_advisor.py`（`build_cloud_advisor_prompt()` 新增 `4b)`）同步納入 `E2` 紅燈高位鎖半利（明確禁止 `E4/E5` 低位恐慌全清／砍破 20MA 股），並強化「每次早報／盤前／美股首 2H 必掃全數非 ETF 現倉過去 24h 突發實質壞新聞及未來 `<= 5` 交易日內財報，命中即於第三區主動出卡建議早走／減半／下調止賺」。

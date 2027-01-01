@@ -140,6 +140,38 @@ class TestDailyReview(unittest.TestCase):
             self.assertIn("③ 雷達已上榜・觀察/未執行開倉", rep["grok_missed_catalysts"][0])
             self.assertNotIn("② 未達起爆線", rep["grok_missed_catalysts"][0])
 
+    def test_append_history_stores_top_movers_and_weekly_summary_aggregates(self):
+        import json
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            hist_p = os.path.join(tmpdir, "daily_review_history.jsonl")
+            # Seed an older legacy row without top_movers (backward compatibility)
+            with open(hist_p, "w", encoding="utf-8") as f:
+                f.write(json.dumps({"date": "2026-12-29", "counts": {"GATE_2_EXTENDED": 2, "GATE_1_UNIVERSE": 1}}, ensure_ascii=False) + "\n")
+                f.write(json.dumps({"date": "2026-12-01", "counts": {"GATE_2_TECH_SCORE": 9}}, ensure_ascii=False) + "\n")
+
+            movers = [
+                {"market": "HK", "ticker": "1208.HK", "name": "五礦資源", "chg_pct": 14.9, "gate_code": "GATE_1_UNIVERSE", "gate_label": "① 初篩池盲區"},
+                {"market": "US", "ticker": "RBRK", "name": "Rubrik", "chg_pct": 10.2, "gate_code": "GATE_2_EXTENDED", "gate_label": "② 技術濾網：偏離20MA嫌貴等回調"},
+            ]
+            dr._append_and_tally_history("2026-12-31", movers, history_path=hist_p)
+
+            summary = dr.summarize_weekly_missed_movers(
+                base_dir=tmpdir,
+                history_path=hist_p,
+                lookback_days=7,
+                now_dt=datetime(2027, 1, 2, 9, 0, tzinfo=ZoneInfo("Asia/Hong_Kong")),
+            )
+            # Excludes 2026-12-01, aggregates 12-29 (3) + 12-31 (2) = 5
+            self.assertEqual(summary["total_missed"], 5)
+            self.assertEqual(summary["days_covered"], 2)
+            self.assertEqual(summary["cause_breakdown"][0]["gate_code"], "GATE_2_EXTENDED")
+            self.assertEqual(summary["cause_breakdown"][0]["count"], 3)
+            self.assertEqual(summary["top_movers"][0]["ticker"], "1208.HK")
+            self.assertEqual(summary["top_movers"][1]["ticker"], "RBRK")
+
 
 if __name__ == "__main__":
     unittest.main()

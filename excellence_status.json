@@ -1,5 +1,5 @@
 {
-  "checked_at": "2027-01-01 15:46 HKT",
+  "checked_at": "2027-01-01 15:57 HKT",
   "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -269,6 +269,93 @@
       "同板塊隱形重疊過高：其他個股 合計佔總倉 40.6%（2018.HK(AI 4.4%) + FIGS(AI 4.4%) + TGT(AI 9.6%)），忌兩邊重覆買同一主題。"
     ],
     "summary_line": "樣本 26 筆（私人 12 ／ AI 14，統計有效）｜止蝕覆蓋 100%｜私人均倉 7.5% vs AI 5.9%｜重點：私人注碼偏重"
+  },
+  "weekly_missed_review": {
+    "window_days": 7,
+    "days_covered": 5,
+    "date_range": "2026-12-25..2026-12-31",
+    "total_missed": 22,
+    "cause_breakdown": [
+      {
+        "gate_code": "GATE_2_TECH_SCORE",
+        "gate_label": "② 技術濾網：T-1趨勢/量比未達起爆線",
+        "count": 10,
+        "share_pct": 45.5
+      },
+      {
+        "gate_code": "GATE_2_EXTENDED",
+        "gate_label": "② 技術濾網：偏離20MA嫌貴等回調",
+        "count": 6,
+        "share_pct": 27.3
+      },
+      {
+        "gate_code": "GATE_3_RADAR_UNBOUGHT",
+        "gate_label": "③ 雷達已上榜・觀察/未執行開倉",
+        "count": 3,
+        "share_pct": 13.6
+      },
+      {
+        "gate_code": "GATE_1_UNIVERSE",
+        "gate_label": "① 初篩池盲區",
+        "count": 2,
+        "share_pct": 9.1
+      },
+      {
+        "gate_code": "GATE_3_GROK_VETO",
+        "gate_label": "③ 雷達已捉到・Grok否決/大市紅燈攔截",
+        "count": 1,
+        "share_pct": 4.5
+      }
+    ],
+    "top_movers": [
+      {
+        "date": "2026-12-31",
+        "market": "HK",
+        "ticker": "1208.HK",
+        "name": "五礦資源",
+        "chg_pct": 14.91,
+        "gate_code": "GATE_1_UNIVERSE",
+        "gate_label": "① 初篩池盲區"
+      },
+      {
+        "date": "2026-12-31",
+        "market": "US",
+        "ticker": "AVPT",
+        "name": "AvePoint, Inc.",
+        "chg_pct": 13.49,
+        "gate_code": "GATE_2_TECH_SCORE",
+        "gate_label": "② 技術濾網：T-1趨勢/量比未達起爆線"
+      },
+      {
+        "date": "2026-12-31",
+        "market": "HK",
+        "ticker": "3993.HK",
+        "name": "洛陽鉬業",
+        "chg_pct": 13.35,
+        "gate_code": "GATE_2_TECH_SCORE",
+        "gate_label": "② 技術濾網：T-1趨勢/量比未達起爆線"
+      },
+      {
+        "date": "2026-12-31",
+        "market": "US",
+        "ticker": "BB",
+        "name": "BlackBerry Limited",
+        "chg_pct": 11.66,
+        "gate_code": "GATE_2_EXTENDED",
+        "gate_label": "② 技術濾網：偏離20MA嫌貴等回調"
+      },
+      {
+        "date": "2026-12-31",
+        "market": "HK",
+        "ticker": "2315.HK",
+        "name": "百奧賽圖－Ｂ",
+        "chg_pct": 11.03,
+        "gate_code": "GATE_3_RADAR_UNBOUGHT",
+        "gate_label": "③ 雷達已上榜・觀察/未執行開倉"
+      }
+    ],
+    "alpha_hypothesis": "🧪 【回測提案：強勢逼空股 10 日線二波上車機制（近10日累計 18 隻漏網）】多隻大牛股因 T-1 偏離 20MA >+5% 被判等回調而一路不回頭；可於 backtest/ 測試「RS Top 5 超強股改以緊貼 10MA (<=3%) 作二波買點」之勝率與回撤。",
+    "summary_line": "近 5 交易日累計 22 隻漏網大升股｜頭號死因：② 技術濾網：T-1趨勢/量比未達起爆線 (10 隻 / 46%)"
   },
   "discoveries": [
     {

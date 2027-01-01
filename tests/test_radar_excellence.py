@@ -293,6 +293,49 @@ class TestRadarExcellence(unittest.TestCase):
         self.assertIn("同場公平 PK", tg_msg)
         self.assertNotIn("$", tg_msg)
 
+    def test_weekly_missed_review_renders_in_digest_md_and_panel_only_weekly(self):
+        rep = {
+            "checked_at": "2027-01-02 09:05 HKT",
+            "overall_status": "PASS",
+            "static_security_status": "PASS",
+            "static_security_findings": 0,
+            "qa_checks": [],
+            "hygiene_checks": [],
+            "grok_scorecard": {},
+            "antigravity_scorecard": {},
+            "head_to_head_pk": {},
+            "habit_audit": {},
+            "weekly_missed_review": {
+                "date_range": "2026-12-28..2026-12-31",
+                "total_missed": 12,
+                "cause_breakdown": [
+                    {"gate_code": "GATE_2_TECH_SCORE", "gate_label": "② 技術濾網：T-1趨勢/量比未達起爆線", "count": 7, "share_pct": 58.3},
+                    {"gate_code": "GATE_2_EXTENDED", "gate_label": "② 技術濾網：偏離20MA嫌貴等回調", "count": 5, "share_pct": 41.7},
+                ],
+                "top_movers": [
+                    {"market": "HK", "ticker": "1208.HK", "name": "五礦資源", "chg_pct": 14.9, "gate_label": "① 初篩池盲區"},
+                ],
+                "alpha_hypothesis": "測試 10MA 二波回踩買點",
+                "summary_line": "近 4 交易日累計 12 隻漏網大升股｜頭號死因：② 技術濾網：T-1趨勢/量比未達起爆線 (7 隻 / 58%)",
+            },
+            "discoveries": [],
+        }
+        tg_weekly = rex.format_excellence_telegram_message(rep, is_weekly_digest=True)
+        self.assertIn("本週漏網大升股死因彙總", tg_weekly)
+        self.assertIn("1208.HK", tg_weekly)
+        self.assertIn("10MA 二波回踩買點", tg_weekly)
+
+        tg_alert = rex.format_excellence_telegram_message(rep, is_weekly_digest=False)
+        self.assertNotIn("本週漏網大升股死因彙總", tg_alert)
+
+        md_out = rex.render_excellence_markdown(rep)
+        self.assertIn("每週漏網大升股死因彙總", md_out)
+        self.assertIn("1208.HK", md_out)
+
+        _, _, panel_html = rex.render_excellence_panel_html(rep)
+        self.assertIn("本週漏網大升股死因彙總", panel_html)
+        self.assertIn("1208.HK", panel_html)
+
 
 if __name__ == "__main__":
     unittest.main()

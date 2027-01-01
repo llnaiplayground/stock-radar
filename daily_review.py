@@ -687,7 +687,19 @@ def _append_and_tally_history(today_s: str, missed_movers: list[dict], history_p
             existing = []
 
     day_counts = dict(Counter(str(m.get("gate_code") or "OTHER") for m in missed_movers))
-    existing.append({"date": today_s, "counts": day_counts})
+    top_movers_slim = [
+        {
+            "market": str(m.get("market") or "").upper(),
+            "ticker": str(m.get("ticker") or "").strip(),
+            "name": str(m.get("name") or "").strip()[:20],
+            "chg_pct": round(float(m.get("chg_pct") or 0.0), 2),
+            "gate_code": str(m.get("gate_code") or "OTHER"),
+            "gate_label": str(m.get("gate_label") or GATE_LABELS.get(str(m.get("gate_code") or "OTHER"), "其他")),
+        }
+        for m in sorted(missed_movers, key=lambda x: abs(float(x.get("chg_pct") or 0.0)), reverse=True)[:6]
+        if m.get("ticker")
+    ]
+    existing.append({"date": today_s, "counts": day_counts, "top_movers": top_movers_slim})
     existing = existing[-10:]
 
     if history_path:
@@ -704,6 +716,118 @@ def _append_and_tally_history(today_s: str, missed_movers: list[dict], history_p
         for k, v in (row.get("counts") or {}).items():
             agg[k] += int(v)
     return dict(agg)
+
+
+def summarize_weekly_missed_movers(
+    base_dir: str = PROJECT_DIR,
+    history_path: str = REVIEW_HISTORY_PATH,
+    lookback_days: int = 7,
+    now_dt: datetime | None = None,
+) -> dict:
+    """彙總過去 N 日漏網大升股死因分佈、Top 5 代表股與反思優化提案（0-Token 純公開安全資料）"""
+    from datetime import timedelta
+
+    ref_dt = now_dt or datetime.now(HK_TZ)
+    cutoff = (ref_dt - timedelta(days=lookback_days)).strftime("%Y-%m-%d")
+
+    gate_counts: Counter = Counter()
+    days_seen: set[str] = set()
+    movers_pool: list[dict] = []
+    seen_mover_keys: set[tuple[str, str]] = set()
+
+    def _add_mover(dt_s: str, m: dict) -> None:
+        tk = str(m.get("ticker") or "").strip()
+        if not tk:
+            return
+        k = (dt_s, tk.upper())
+        if k in seen_mover_keys:
+            return
+        seen_mover_keys.add(k)
+        gc = str(m.get("gate_code") or "OTHER")
+        movers_pool.append(
+            {
+                "date": dt_s,
+                "market": str(m.get("market") or "").upper(),
+                "ticker": tk,
+                "name": str(m.get("name") or tk).strip()[:20],
+                "chg_pct": round(float(m.get("chg_pct") or 0.0), 2),
+                "gate_code": gc,
+                "gate_label": str(m.get("gate_label") or GATE_LABELS.get(gc, "其他")),
+            }
+        )
+
+    if history_path and os.path.exists(history_path):
+        try:
+            with open(history_path, "r", encoding="utf-8") as f:
+                for ln in f:
+                    if not ln.strip():
+                        continue
+                    row = json.loads(ln)
+                    if not isinstance(row, dict):
+                        continue
+                    dt_s = str(row.get("date") or "")[:10]
+                    if not dt_s or dt_s < cutoff:
+                        continue
+                    days_seen.add(dt_s)
+                    for k, v in (row.get("counts") or {}).items():
+                        gate_counts[str(k)] += int(v or 0)
+                    for mv in row.get("top_movers") or []:
+                        if isinstance(mv, dict):
+                            _add_mover(dt_s, mv)
+        except Exception:
+            pass
+
+    rep = load_existing_daily_review(os.path.join(base_dir, "daily_review.json")) or {}
+    rep_date = str(rep.get("reviewed_at") or "")[:10]
+    rep_mm = rep.get("missed_movers") or []
+    if rep_mm and (not rep_date or rep_date >= cutoff):
+        use_dt = rep_date or ref_dt.strftime("%Y-%m-%d")
+        for mv in rep_mm:
+            if isinstance(mv, dict):
+                _add_mover(use_dt, mv)
+        if not gate_counts:
+            days_seen.add(use_dt)
+            for mv in rep_mm:
+                if isinstance(mv, dict):
+                    gate_counts[str(mv.get("gate_code") or "OTHER")] += 1
+
+    total_missed = sum(gate_counts.values())
+    cause_breakdown = [
+        {
+            "gate_code": gc,
+            "gate_label": GATE_LABELS.get(gc, gc),
+            "count": int(cnt),
+            "share_pct": round(cnt / total_missed * 100.0, 1) if total_missed > 0 else 0.0,
+        }
+        for gc, cnt in gate_counts.most_common()
+    ]
+    top_movers = sorted(movers_pool, key=lambda x: x["chg_pct"], reverse=True)[:5]
+
+    alpha_hypothesis = str(rep.get("alpha_hypothesis") or "").strip()
+    if not alpha_hypothesis and cause_breakdown:
+        alpha_hypothesis = synthesize_alpha_hypothesis(top_movers, [], dict(gate_counts))
+
+    sorted_days = sorted(days_seen)
+    date_range = f"{sorted_days[0]}..{sorted_days[-1]}" if sorted_days else ""
+    if total_missed > 0 and cause_breakdown:
+        top_c = cause_breakdown[0]
+        summary_line = (
+            f"近 {len(sorted_days) or 1} 交易日累計 {total_missed} 隻漏網大升股｜"
+            f"頭號死因：{top_c['gate_label']} ({top_c['count']} 隻 / {top_c['share_pct']:.0f}%)"
+        )
+    else:
+        summary_line = f"近 {lookback_days} 日暫無漏網大升股統計紀錄。"
+
+    return {
+        "window_days": lookback_days,
+        "days_covered": len(sorted_days),
+        "date_range": date_range,
+        "total_missed": total_missed,
+        "cause_breakdown": cause_breakdown,
+        "top_movers": top_movers,
+        "alpha_hypothesis": alpha_hypothesis,
+        "summary_line": summary_line,
+    }
 
 
 def render_daily_review_markdown(report: dict) -> str:

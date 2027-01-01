@@ -1337,6 +1337,13 @@ def build_excellence_report(
     else:
         overall = "PASS"
 
+    try:
+        from daily_review import summarize_weekly_missed_movers  # noqa: PLC0415
+
+        weekly_missed_review = summarize_weekly_missed_movers(base_dir=base_dir, now_dt=ref_dt)
+    except Exception:
+        weekly_missed_review = {"total_missed": 0, "cause_breakdown": [], "top_movers": [], "summary_line": ""}
+
     report = {
         "checked_at": now_str,
         "overall_status": overall,
@@ -1348,6 +1355,7 @@ def build_excellence_report(
         "antigravity_scorecard": antigravity_scorecard,
         "head_to_head_pk": head_to_head_pk,
         "habit_audit": habit_audit,
+        "weekly_missed_review": weekly_missed_review,
         "discoveries": discoveries,
     }
 
@@ -1441,9 +1449,32 @@ def render_excellence_markdown(report: dict) -> str:
     for r in (ha.get("risks") or [])[:3]:
         lines.append(f"- ⚠️ **隱患提醒**：{r}")
 
+    wm = report.get("weekly_missed_review") or {}
     lines.extend([
         "",
-        "## 五、🔭 GitHub 開源投資新角度精選（互補現有量價盲點）",
+        "## 五、🔍 每週漏網大升股死因彙總（反思系統進步空間）",
+        f"- **總覽**：{wm.get('summary_line') or '近 7 日暫無漏網大升股統計紀錄'}",
+    ])
+    if wm.get("date_range"):
+        lines.append(f"- **統計區間**：`{wm['date_range']}`（累計 **`{wm.get('total_missed', 0)}`** 隻）")
+    if wm.get("cause_breakdown"):
+        cb_txt = " ｜ ".join(
+            f"{c['gate_label']} `{c['count']}` 隻 (`{c['share_pct']:.0f}%`)"
+            for c in wm["cause_breakdown"][:4]
+        )
+        lines.append(f"- **死因分佈**：{cb_txt}")
+    if wm.get("top_movers"):
+        lines.append("- **漏網代表股（Top 5）**：")
+        for m in wm["top_movers"][:5]:
+            lines.append(
+                f"  - `[{m.get('market')}] {m.get('ticker')}` ({m.get('name')}) **`{float(m.get('chg_pct') or 0):+.1f}%`**｜{m.get('gate_label')}"
+            )
+    if wm.get("alpha_hypothesis"):
+        lines.append(f"- **反思優化提案**：{wm['alpha_hypothesis']}")
+
+    lines.extend([
+        "",
+        "## 六、🔭 GitHub 開源投資新角度精選（互補現有量價盲點）",
         "> **精益求精原則**：以下開源專案僅作「新因子／新風控假設來源」，切勿未經回測直接套用實盤；睇中任何一項可交由 Antigravity 於本地 `backtest/` 做零未來函數實證。",
         "",
     ])
@@ -1646,11 +1677,29 @@ def render_excellence_panel_html(report: dict | None) -> tuple[str, str, str]:
         f"</div>"
     )
 
+    wm = data.get("weekly_missed_review") or {}
+    wm_html = ""
+    if int(wm.get("total_missed") or 0) > 0:
+        wm_sum = html.escape(str(wm.get("summary_line") or ""))
+        wm_mv_html = "".join(
+            f"<div style='font-size:0.75rem; color:#c9d1d9; margin-top:2px;'>• [{html.escape(str(m.get('market') or ''))}] <b>{html.escape(str(m.get('ticker') or ''))}</b> ({html.escape(str(m.get('name') or ''))}) {float(m.get('chg_pct') or 0):+.1f}% · {html.escape(str(m.get('gate_label') or ''))}</div>"
+            for m in (wm.get("top_movers") or [])[:4]
+        )
+        wm_hyp = f"<div style='font-size:0.74rem; color:#e3b341; margin-top:4px;'>🧪 {html.escape(str(wm['alpha_hypothesis']))}</div>" if wm.get("alpha_hypothesis") else ""
+        wm_html = (
+            f"<div style='padding:8px 11px; margin-bottom:11px; background:#0d1117; border:1px solid #30363d; border-radius:8px;'>"
+            f"<div style='font-size:0.8rem; color:#ffa657; font-weight:700;'>🔍 本週漏網大升股死因彙總（反思進步空間）</div>"
+            f"<div style='font-size:0.77rem; color:#c9d1d9; margin-top:3px;'>{wm_sum}</div>"
+            f"{wm_mv_html}{wm_hyp}"
+            f"</div>"
+        )
+
     body_html = (
         f"<div style='font-size:0.82rem; color:#79c0ff; font-weight:700; margin-top:2px;'>🤝 AI 工具溝通協調 ＆ 動態保安衛生（{checked_at}）</div>"
         f"{qa_html}"
         f"{sc_html}"
         f"{ha_html}"
+        f"{wm_html}"
         f"<div style='font-size:0.82rem; color:#d2a8ff; font-weight:700; margin-bottom:6px;'>🔭 GitHub 開源投資新角度精選（0 Token 挖掘 · 須經本機回測實證方入實盤）</div>"
         f"{disc_html}"
     )
@@ -1718,12 +1767,30 @@ def format_excellence_telegram_message(report: dict, is_weekly_digest: bool = Tr
         for r in (ha.get("risks") or [])[:3]:
             lines.append(f"⚠️ {r}")
 
+    wm = report.get("weekly_missed_review") or {}
+    if is_weekly_digest and int(wm.get("total_missed") or 0) > 0:
+        lines.extend([
+            "",
+            "━━━━━━━━━━━━━━",
+            "🔍 【4. 本週漏網大升股死因彙總（反思進步空間）】",
+            f"📊 {wm.get('date_range') or '近7日'}｜累計 {wm['total_missed']} 隻漏網大升股",
+        ])
+        if wm.get("cause_breakdown"):
+            cb_s = "｜".join(f"{c['gate_label']} {c['count']}({c['share_pct']:.0f}%)" for c in wm["cause_breakdown"][:3])
+            lines.append(f"🧩 死因：{cb_s}")
+        for m in (wm.get("top_movers") or [])[:5]:
+            lines.append(
+                f"• [{m.get('market')}] {m.get('ticker')}({m.get('name')}) {float(m.get('chg_pct') or 0):+.1f}%｜{m.get('gate_label')}"
+            )
+        if wm.get("alpha_hypothesis"):
+            lines.append(f"🧪 提案：{wm['alpha_hypothesis']}")
+
     disc = report.get("discoveries") or []
     if is_weekly_digest and disc:
         lines.extend([
             "",
             "━━━━━━━━━━━━━━",
-            "🔭 【4. 本週 GitHub 開源投資新角度（供回測揀題）】",
+            "🔭 【5. 本週 GitHub 開源投資新角度（供回測揀題）】",
         ])
         d_blocks = []
         for idx, d in enumerate(disc[:4], start=1):
