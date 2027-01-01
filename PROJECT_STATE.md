@@ -1,9 +1,14 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-01 16:09 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-01 16:17 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2027-01-01 16:09 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2027-01-01 16:17 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成選項 B：美股 `10MA` 強龍頭「統一池按 RS 合併排名（`M5/M6/M7`）」＋ `SPY` 買入持有真實基準對照（2Y + Lockbox，`backtest/us_10ma_second_wave_bt.py`、`backtest/results/us_10ma_second_wave_bt.csv`）**：
+    - **`SPY` 同窗基準（`2024-12-09..2026-12-08`）**：2Y **`+22.56%`**｜DD **`-18.76%`**｜`R/DD 1.20`｜`LOCKBOX +0.36% (DD -11.46%)`。
+    - **現行 `v3.15` 基線（`M0_Baseline_20MA_Only`）大幅跑贏 `SPY`**：2Y **`+32.00%`**（贏 `SPY` **`+9.44%`**）｜DD **`-11.37%`**｜`R/DD 2.81`｜`LOCKBOX +8.18% (PF 2.74 / DD -5.75%)` ➔ **`PASS`**。
+    - **合併按 RS 排序全數明顯跑輸 `M0`（切勿塞同一個池搶格位！）**：`M5_Merged_Rank_AllRegime` **`+24.64%` / `LOCKBOX -0.99% (PF 0.91)` ➔ `FAIL_LOCKBOX`**；`M6_Merged_Rank_GreenOnly` **`+23.54%` / `LOCKBOX +3.39%`**；`M7_Merged_Rank_GreenOnly_075x` **`+20.99%`**（甚至略輸 `SPY`）。主因為 `10MA_TopRS`（`RS>=25%`）天然高分，合併排序會於高位擠走低風險 `20MA` 貼線股；反之獨立純跑 `LEG_10MA_TopRS_Only` 為 `+51.63% / DD -6.07% / LOCKBOX +0.82% (PF 1.40)`。
+    - **Lockbox 配額**：`us_10ma_second_wave` 本週已用 `2/3`（餘 `1` 次）。**結論：絕不將 `10MA` 合併入 `20MA` 主排序搶格位**，待用戶決定是否做選項 A（純參考獨立觀察區）或維持純 `M0`。
   - **完成美股「`10MA` 二波上車機制」2 年零未來函數 ＋ 三段式鎖箱盲測（`IS / VAL / LOCKBOX`，純研究・暫不改動實盤規則，`backtest/us_10ma_second_wave_bt.py`、`backtest/results/us_10ma_second_wave_bt.csv`）**：
     - **重要單位備忘**：實測核實 `evaluate_trend_rs_vcp()` 回傳之 `rs_value` 實為**百分比數值**（如 `19.14` 代表 `+19.14%`），並非小數（舊註釋有誤）。
     - **核心實證（`502` 隻美股、`v3.15` 基線 `S2+VIX22 + 2.5×ATR + 1B + E2 + 21d`，`IS: 2024-12..2025-12` / `VAL: 2025-12..2026-06` / `LOCKBOX: 2026-06..2026-12`）**：

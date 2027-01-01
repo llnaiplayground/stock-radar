@@ -1,8 +1,6 @@
 ﻿Variant,Desc,Trades,Wave2_Trades,WinRate_Pct,Dollar_PF,TotRet_2Y_Pct,MaxDD_2Y_Pct,Ret_to_DD,IS_PF,VAL_PF,LOCKBOX_N,LOCKBOX_Ret_Pct,LOCKBOX_PF,LOCKBOX_DD_Pct,Lockbox_Verdict
 M0_Baseline_20MA_Only,現行v3.15基線：100% 貼20MA,140,0,60.0,1.54,32.0,-11.37,2.81,1.88,1.91,37,8.18,2.74,-5.75,PASS
-M1_FillEmpty_10MA_All,20MA優先＋空位補10MA(1.0x),140,0,60.0,1.54,32.0,-11.37,2.81,1.88,1.91,37,8.18,2.74,-5.75,PASS
-M2_FillEmpty_10MA_GreenHalf,20MA優先＋綠燈空位補10MA(0.5x),140,0,60.0,1.54,32.0,-11.37,2.81,1.88,1.91,37,8.18,2.74,-5.75,PASS
-M3_Reserve1_10MA_TopRS_GreenFull,綠燈留1格給10MA強龍頭(1.0x),139,54,56.8,1.43,26.78,-11.11,2.41,1.51,2.38,33,3.9,1.83,-7.82,PASS
-M4_Reserve1_10MA_TopRS_GreenHalf,綠燈留1格給10MA強龍頭(0.5x),139,54,56.8,1.37,17.78,-8.58,2.07,1.51,2.38,33,4.63,1.83,-7.15,PASS
-LEG_10MA_All_Only,獨立檢驗：純10MA全部候選,129,129,55.8,1.41,26.99,-11.53,2.34,2.15,1.5,35,0.09,1.03,-6.02,FAIL_LOCKBOX
+M5_Merged_Rank_AllRegime,合併按RS排序(綠+黃燈均允許10MA強龍頭),137,42,56.9,1.38,24.64,-13.3,1.85,1.87,1.97,33,-0.99,0.91,-11.75,FAIL_LOCKBOX
+M6_Merged_Rank_GreenOnly,合併按RS排序(僅綠燈允許10MA強龍頭 1.0x),139,36,56.8,1.37,23.54,-11.54,2.04,1.61,1.97,35,3.39,1.84,-7.08,PASS
+M7_Merged_Rank_GreenOnly_075x,合併按RS排序(僅綠燈允許10MA強龍頭 0.75x),139,36,56.8,1.36,20.99,-10.39,2.02,1.61,1.97,35,3.89,1.84,-6.85,PASS
 LEG_10MA_TopRS_Only,獨立檢驗：純10MA強龍頭(RS>=25%),106,106,67.0,2.2,51.63,-6.07,8.51,2.63,4.92,28,0.82,1.4,-5.26,PASS

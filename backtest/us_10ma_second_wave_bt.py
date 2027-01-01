@@ -221,6 +221,7 @@ def build_dataset(years: int = 2) -> dict:
         "first_idx": first_idx,
         "splits": splits,
         "us_red": us_red,
+        "spy_c": spy_c,
         "close_p": close_p,
         "high_p": high_p,
         "low_p": low_p,
@@ -423,6 +424,20 @@ def simulate_variant(data: dict, variant: str, desc: str) -> dict:
                     if reg == "GREEN":
                         _take(sig["pool_10_toprs"], "10MA", 1, base_m * 0.5)
                     _take(sig["pool_20"], "20MA", avail - len(chosen), base_m)
+                elif variant in ("M5_Merged_Rank_AllRegime", "M6_Merged_Rank_GreenOnly", "M7_Merged_Rank_GreenOnly_075x"):
+                    allow_10 = True if variant == "M5_Merged_Rank_AllRegime" else (reg == "GREEN")
+                    merged: list[tuple[dict, str]] = [(c, "20MA") for c in sig["pool_20"]]
+                    if allow_10:
+                        merged.extend((c, "10MA") for c in sig["pool_10_toprs"])
+                    merged.sort(key=lambda pair: pair[0]["rank_score"], reverse=True)
+                    for cand, leg in merged:
+                        if len(chosen) >= avail:
+                            break
+                        if cand["ticker"] in held:
+                            continue
+                        use_mult = (base_m * 0.75) if (variant == "M7_Merged_Rank_GreenOnly_075x" and leg == "10MA") else base_m
+                        chosen.append(_make_order(cand, leg, use_mult))
+                        held.add(cand["ticker"])
                 elif variant == "LEG_10MA_All_Only":
                     _take(sig["pool_10_all"], "10MA", avail, base_m)
                 elif variant == "LEG_10MA_TopRS_Only":
@@ -499,30 +514,44 @@ def main() -> int:
 
     variants = [
         ("M0_Baseline_20MA_Only", "現行v3.15基線：100% 貼20MA"),
-        ("M1_FillEmpty_10MA_All", "20MA優先＋空位補10MA(1.0x)"),
-        ("M2_FillEmpty_10MA_GreenHalf", "20MA優先＋綠燈空位補10MA(0.5x)"),
-        ("M3_Reserve1_10MA_TopRS_GreenFull", "綠燈留1格給10MA強龍頭(1.0x)"),
-        ("M4_Reserve1_10MA_TopRS_GreenHalf", "綠燈留1格給10MA強龍頭(0.5x)"),
-        ("LEG_10MA_All_Only", "獨立檢驗：純10MA全部候選"),
+        ("M5_Merged_Rank_AllRegime", "合併按RS排序(綠+黃燈均允許10MA強龍頭)"),
+        ("M6_Merged_Rank_GreenOnly", "合併按RS排序(僅綠燈允許10MA強龍頭 1.0x)"),
+        ("M7_Merged_Rank_GreenOnly_075x", "合併按RS排序(僅綠燈允許10MA強龍頭 0.75x)"),
         ("LEG_10MA_TopRS_Only", "獨立檢驗：純10MA強龍頭(RS>=25%)"),
     ]
     rows = [simulate_variant(data, v, d) for v, d in variants]
+
+    # Compute SPY Buy-and-Hold over identical window for context
+    master = data["master"]
+    first_idx = data["first_idx"]
+    lb_start = splits["lockbox_start"]
+    spy_win = data["spy_c"].iloc[first_idx:].dropna().to_numpy(dtype=float)
+    spy_peak = np.maximum.accumulate(spy_win)
+    spy_ret = float((spy_win[-1] / spy_win[0] - 1.0) * 100.0)
+    spy_dd = float(((spy_win / spy_peak - 1.0) * 100.0).min())
+    spy_rdd = spy_ret / abs(spy_dd) if spy_dd < -1e-6 else 0.0
+    spy_lb = data["spy_c"].loc[lb_start:].dropna().to_numpy(dtype=float)
+    spy_lb_peak = np.maximum.accumulate(spy_lb)
+    spy_lb_ret = float((spy_lb[-1] / spy_lb[0] - 1.0) * 100.0)
+    spy_lb_dd = float(((spy_lb / spy_lb_peak - 1.0) * 100.0).min())
+
     df = pd.DataFrame(rows)
     OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(OUT_CSV, index=False, encoding="utf-8-sig")
-    leg_verdicts = ", ".join(
-        f"{r['Variant']}={r['Lockbox_Verdict']}"
-        for r in rows
-        if r["Variant"].startswith("LEG_") or r["Variant"] in ("M0_Baseline_20MA_Only", "M3_Reserve1_10MA_TopRS_GreenFull")
-    )
+    verdicts = ", ".join(f"{r['Variant']}={r['Lockbox_Verdict']}" for r in rows)
     peek = record_lockbox_peek(
         "us_10ma_second_wave",
-        "2Y 10MA second-wave entry validation (502 US stocks, v3.15 baseline)",
-        leg_verdicts,
+        "2Y unified-pool merged ranking M5/M6/M7 vs M0 + SPY benchmark",
+        verdicts,
     )
     print(f"[LOCKBOX] Audit peek recorded: {peek}", flush=True)
-    print("\n=== US 10MA SECOND-WAVE ENTRY — 2Y + 3-WAY LOCKBOX RESULTS ===")
+    print("\n=== US 10MA UNIFIED-POOL MERGED RANKING — 2Y + 3-WAY LOCKBOX RESULTS ===")
     print(df.to_string(index=False))
+    print(
+        f"\n[BENCHMARK] SPY Buy & Hold ({master[first_idx].date()}..{master[-1].date()}): "
+        f"2Y={spy_ret:+.2f}% | MaxDD={spy_dd:.2f}% | R/DD={spy_rdd:.2f} | "
+        f"LOCKBOX({lb_start.date()}..{master[-1].date()})={spy_lb_ret:+.2f}% (DD={spy_lb_dd:.2f}%)"
+    )
     return 0
 
 

@@ -16,5 +16,14 @@
     "weekly_used": 1,
     "weekly_quota": 3,
     "quota_exceeded": false
+  },
+  {
+    "ts_hkt": "2027-01-01 16:16:14 HKT",
+    "study_family": "us_10ma_second_wave",
+    "description": "2Y unified-pool merged ranking M5/M6/M7 vs M0 + SPY benchmark",
+    "verdict_summary": "M0_Baseline_20MA_Only=PASS, M5_Merged_Rank_AllRegime=FAIL_LOCKBOX, M6_Merged_Rank_GreenOnly=PASS, M7_Merged_Rank_GreenOnly_075x=PASS, LEG_10MA_TopRS_Only=PASS",
+    "weekly_used": 2,
+    "weekly_quota": 3,
+    "quota_exceeded": false
   }
 ]
