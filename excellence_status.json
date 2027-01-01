@@ -1,5 +1,5 @@
 {
-  "checked_at": "2027-01-01 17:48 HKT",
+  "checked_at": "2027-01-02 04:32 HKT",
   "overall_status": "PASS",
   "static_security_status": "PASS",
   "static_security_findings": 0,
@@ -26,7 +26,7 @@
       "id": "cloud_actions",
       "label": "雲端 GitHub Actions 自動掃描健康度",
       "status": "PASS",
-      "detail": "離線快速檢查模式（已略過雲端查詢）"
+      "detail": "最近一次 Update Stock Radar 狀態正常 (in_progress)"
     },
     {
       "id": "local_bridge_sched",
@@ -41,7 +41,14 @@
       "detail": "帳本結構正常（記錄在案：持倉中 15 筆｜已結算 11 筆）"
     }
   ],
-  "hygiene_checks": [],
+  "hygiene_checks": [
+    {
+      "id": "remote_raw_privacy",
+      "label": "雲端公開 Raw 檔案私隱零洩漏覆核",
+      "status": "PASS",
+      "detail": "線上 ai_digest.txt 與 live_signals.txt 均無金鑰、路徑或成本外洩"
+    }
+  ],
   "grok_scorecard": {
     "total_logged": 0,
     "date_range": "",
@@ -179,15 +186,15 @@
         "id": "entry_chase_vs_pullback",
         "title": "高追 vs 貼線低吸實效",
         "status": "GOOD",
-        "metric": "貼線(<=5%): 14筆(+1.3%)｜延伸: 3筆｜高追(>10%): 3筆(+4.6%)",
+        "metric": "貼線(<=5%): 18筆(+1.4%)｜延伸: 4筆｜高追(>10%): 4筆(+8.2%)",
         "verdict": "買入位階大多貼近 20 日線或回踩承接區，未見過度追高失控。"
       },
       {
         "id": "regime_discipline",
         "title": "大市紅燈逆勢出手體檢",
-        "status": "INFO",
-        "metric": "紅燈期私人逆勢開倉：0 筆",
-        "verdict": "暫無標註紅燈日開倉紀錄，後續將隨每日大市狀態自動核對。"
+        "status": "WARN",
+        "metric": "紅燈私人出手 11 筆｜均倉 7.8%｜勝率 73%｜均 +3.8%",
+        "verdict": "於大市紅燈期間仍以平均 7.8% 倉位逆勢出手（高於 AI 紅燈 <=5% 半倉防守線）；雖暫錄正回報，但樣本尚少切忌誤當常態（慎防熊市反彈倖存者偏差）。"
       },
       {
         "id": "payoff_and_veto_pk",
@@ -206,13 +213,13 @@
     ],
     "strengths": [
       "止蝕執行力滿分（100% 持倉皆設硬止蝕，徹底避開虧損拖成死貨的散戶通病）。",
-      "貼 20 日線低吸勝效佳（14 筆貼線股平均回報 +1.3%）。",
+      "貼 20 日線低吸勝效佳（18 筆貼線股平均回報 +1.4%）。",
       "私人自主選股嗅覺敏銳（12 筆有價交易正報酬率達 67%，善捕焦點強勢股）。"
     ],
     "risks": [
       "私人注碼偏重：均倉 7.5%（AI 5.9%），MRNA(1.08%) 單筆風險超 1.0% 紅線，連輸易傷元氣。",
       "止蝕闊度兩極化（過緊(<2.5%): 6862.HK(-1.0%)；偏闊(>10%): MRNA(-14.0%)、NAVN(-13.2%)、0100.HK(-12.8%)、SHAZ(-12.1%)、GKOS(-11.4%)、BAH(-11.2%)）：過緊易被開市噪音震走，偏闊須嚴格減注。",
-      "同板塊隱形重疊過高：其他個股 合計佔總倉 40.6%（2018.HK(AI 4.4%) + FIGS(AI 4.4%) + TGT(AI 9.6%)），忌兩邊重覆買同一主題。"
+      "大市紅燈期私人仍用均倉 7.8% 逆勢出手（11 筆），慎防短線好彩掩蓋系統性風險。"
     ],
     "summary_line": "樣本 26 筆（私人 12 ／ AI 14，統計有效）｜止蝕覆蓋 100%｜私人均倉 7.5% vs AI 5.9%｜重點：私人注碼偏重"
   },
@@ -291,10 +298,10 @@
       "theme_title": "🕵️ 內部人與機構聰明錢",
       "full_name": "dgunning/edgartools",
       "html_url": "https://github.com/dgunning/edgartools",
-      "stars": 3043,
-      "pushed_at": "2026-12-25",
+      "stars": 3211,
+      "pushed_at": "2027-01-01",
       "description": "Read and analyze SEC EDGAR filings in Python. 10-K, 8-K, XBRL financials, Form 3/4/5, 13F, ADV — clean API, well-typed, MIT-licensed.",
-      "quality_score": 51.83,
+      "quality_score": 52.07,
       "complement": "於美股 VCP 突破前疊加 SEC Form 4 管理層真金白銀增持、13F 機構建倉或 8-K 公告訊號，過濾純技術假突破。",
       "backtest_idea": "可利用免 Key 官方 SEC EDGAR Form 4 內部人淨買入日期，疊加於 backtest/ 美股 RS63+VCP 訊號對比勝率與 PF 提升幅度。"
     },
@@ -303,10 +310,10 @@
       "theme_title": "⚡ 期權異動與隱含波動率催化",
       "full_name": "Aurokrishnaa/black-scholes-option-dashboard-aurokrishnaa",
       "html_url": "https://github.com/Aurokrishnaa/black-scholes-option-dashboard-aurokrishnaa",
-      "stars": 71,
+      "stars": 72,
       "pushed_at": "2026-12-18",
       "description": "A professional Black-Scholes Option Pricing & Risk Analysis Dashboard built by Aurokrishnaa R L using Python and Streamlit. Includes Greeks, P&L, Sensitivity Heatmaps and Implied V",
-      "quality_score": 38.01,
+      "quality_score": 38.07,
       "complement": "提取美股期權鏈隱含波動率偏度（IV Skew）與異常成交，輔助 22:45 開市首 2H 波段選股與財報前避險。",
       "backtest_idea": "可結合期權 Put/Call IV 偏度或成交量比，於本地 501 隻美股快取回測 5 日短波段期望值。"
     },
@@ -315,10 +322,10 @@
       "theme_title": "🧭 大市波動率濾網與板塊輪動",
       "full_name": "tradermonty/claude-trading-skills",
       "html_url": "https://github.com/tradermonty/claude-trading-skills",
-      "stars": 11271,
-      "pushed_at": "2026-12-26",
+      "stars": 11542,
+      "pushed_at": "2027-01-01",
       "description": "Claude Code skills for equity investors and traders — market analysis, technical charting, economic calendars, screeners, and trading strategy development.",
-      "quality_score": 60.02,
+      "quality_score": 60.12,
       "complement": "細化 SPY / 02800.HK 偏弱時的防守開關（如 VIX 波動率計算器或行業領先輪動），減少震盪市無謂止蝕。",
       "backtest_idea": "可直接在 857 日跨市場回測框架加入 VIX 波動率政權濾網（Regime Filter），檢驗最大回撤能否進一步收窄。"
     },
@@ -328,7 +335,7 @@
       "full_name": "varsity-tech-product/quandora-plugins",
       "html_url": "https://github.com/varsity-tech-product/quandora-plugins",
       "stars": 78,
-      "pushed_at": "2026-12-24",
+      "pushed_at": "2027-01-01",
       "description": "Quandora plugin for AI agents: research global asset Factors, Strategies and Portfolios, run backtests, manage Simulations and analyze Live trading over MCP. Works with Codex, Clau",
       "quality_score": 40.92,
       "complement": "引入因子有效性（IC / IR）衰減檢驗與組合風險配置，持續監察現有 RS63 / 四關因子有否退化並優化移動止賺。",
