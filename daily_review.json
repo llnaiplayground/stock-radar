@@ -1,6 +1,6 @@
 {
-  "reviewed_at": "2026-12-31 17:15 HKT",
-  "review_date": "2026-12-31",
+  "reviewed_at": "2027-01-01 17:15 HKT",
+  "review_date": "2027-01-01",
   "missed_movers": [
     {
       "market": "HK",
@@ -9,14 +9,12 @@
       "close": 6.59,
       "chg_pct": 14.91,
       "turnover": 627535643.01,
-      "market_cap": 73160374783.0,
+      "market_cap": 73674231168.0,
       "rvol": 5.94,
       "sector": "Non-Energy Minerals",
-      "open_gap_pct": 0.26,
-      "dist20_t1_pct": -2.81,
-      "gate_code": "GATE_1_UNIVERSE",
-      "gate_label": "① 初篩池盲區",
-      "detail": "T-1 成交額偏低（未入活躍初篩池），今日突發放量 5.94x 起爆",
+      "gate_code": "GATE_3_RADAR_UNBOUGHT",
+      "gate_label": "③ 雷達已上榜・觀察/未執行開倉",
+      "detail": "Python 雷達其實已納入候選池（因大市深度偏弱防守、位階偏高觀察或未落單而錯過）",
       "needs_grok_catalyst": true
     },
     {
@@ -26,14 +24,12 @@
       "close": 12.65,
       "chg_pct": 13.35,
       "turnover": 1318864319.8500001,
-      "market_cap": 290881042091.0,
+      "market_cap": 293782850310.0,
       "rvol": 4.5,
       "sector": "Distribution Services",
-      "open_gap_pct": -1.43,
-      "dist20_t1_pct": 1.73,
-      "gate_code": "GATE_2_TECH_SCORE",
-      "gate_label": "② 技術濾網：T-1趨勢/量比未達起爆線",
-      "detail": "T-1 尚未觸發起爆條件（T-1 距 20MA +1.7%、量比 0.55x），今日首日放量啟動（可留意回踩二次上車）",
+      "gate_code": "GATE_3_RADAR_UNBOUGHT",
+      "gate_label": "③ 雷達已上榜・觀察/未執行開倉",
+      "detail": "Python 雷達其實已納入候選池（因大市深度偏弱防守、位階偏高觀察或未落單而錯過）",
       "needs_grok_catalyst": true
     },
     {
@@ -43,7 +39,7 @@
       "close": 58.9,
       "chg_pct": 11.03,
       "turnover": 190981777.5,
-      "market_cap": 22166112332.0,
+      "market_cap": 23574823920.0,
       "rvol": 1.05,
       "sector": "Commercial Services",
       "gate_code": "GATE_3_RADAR_UNBOUGHT",
@@ -53,133 +49,50 @@
     },
     {
       "market": "US",
-      "ticker": "AVPT",
-      "name": "AvePoint, Inc.",
-      "close": 22.04,
-      "chg_pct": 13.49,
-      "turnover": 167476075.32,
-      "market_cap": 4079689349.0,
-      "rvol": 3.61,
-      "sector": "Technology Services",
-      "open_gap_pct": 3.04,
-      "dist20_t1_pct": 4.88,
-      "gate_code": "GATE_2_TECH_SCORE",
-      "gate_label": "② 技術濾網：T-1趨勢/量比未達起爆線",
-      "detail": "T-1 處於 50/200MA 下方（未入 Stage 2 上升趨勢，距 20MA +4.9%），屬低位跌深反彈股",
-      "needs_grok_catalyst": true
+      "ticker": "HBM",
+      "name": "Hudbay Minerals Inc.",
+      "close": 20.44,
+      "chg_pct": 13.05,
+      "turnover": 233172202.48000002,
+      "market_cap": 7994555552.1839,
+      "rvol": 3.42,
+      "sector": "Non-Energy Minerals",
+      "open_gap_pct": 10.34,
+      "dist20_t1_pct": -3.54,
+      "gate_code": "GATE_4_EVENT_GAP",
+      "gate_label": "④ 純突發跳空事件(免自責・勿改濾網)",
+      "detail": "開市直接跳空 +10.3%（T-1 量比僅 0.81x 無先兆），屬突發財報/收購/消息跳空，技術系統不應強賭",
+      "needs_grok_catalyst": false
     },
     {
       "market": "US",
-      "ticker": "BB",
-      "name": "BlackBerry Limited",
-      "close": 14.46,
-      "chg_pct": 11.66,
-      "turnover": 645910500.96,
-      "market_cap": 7565123882.1252,
-      "rvol": 2.03,
-      "sector": "Technology Services",
-      "open_gap_pct": 5.56,
-      "dist20_t1_pct": 11.73,
-      "gate_code": "GATE_2_EXTENDED",
-      "gate_label": "② 技術濾網：偏離20MA嫌貴等回調",
-      "detail": "T-1 已高於 20MA +11.7%（超過 +5% 即食上限被判等回調），結果不回調繼續逼空大升",
-      "needs_grok_catalyst": true
-    },
-    {
-      "market": "US",
-      "ticker": "RBRK",
-      "name": "Rubrik, Inc.",
-      "close": 164.62,
-      "chg_pct": 10.17,
-      "turnover": 1213551806.94,
-      "market_cap": 31260597041.0,
-      "rvol": 1.94,
-      "sector": "Technology Services",
-      "open_gap_pct": 2.4,
-      "dist20_t1_pct": 23.42,
-      "gate_code": "GATE_2_EXTENDED",
-      "gate_label": "② 技術濾網：偏離20MA嫌貴等回調",
-      "detail": "T-1 已高於 20MA +23.4%（超過 +5% 即食上限被判等回調），結果不回調繼續逼空大升",
-      "needs_grok_catalyst": true
+      "ticker": "FCX",
+      "name": "Freeport-McMoRan, Inc.",
+      "close": 56.3,
+      "chg_pct": 12.53,
+      "turnover": 2395163693.6,
+      "market_cap": 71789848087.0,
+      "rvol": 3.99,
+      "sector": "Non-Energy Minerals",
+      "open_gap_pct": 11.53,
+      "dist20_t1_pct": -2.47,
+      "gate_code": "GATE_4_EVENT_GAP",
+      "gate_label": "④ 純突發跳空事件(免自責・勿改濾網)",
+      "detail": "開市直接跳空 +11.5%（T-1 量比僅 0.61x 無先兆），屬突發財報/收購/消息跳空，技術系統不應強賭",
+      "needs_grok_catalyst": false
     }
   ],
   "grok_query_targets": [
-    "1208.HK(五礦資源 +14.9%｜① 初篩池盲區)",
-    "3993.HK(洛陽鉬業 +13.3%｜② 技術濾網：T-1趨勢/量比未達起爆線)",
+    "1208.HK(五礦資源 +14.9%｜③ 雷達已上榜・觀察/未執行開倉)",
+    "3993.HK(洛陽鉬業 +13.3%｜③ 雷達已上榜・觀察/未執行開倉)",
     "2315.HK(百奧賽圖－Ｂ +11.0%｜③ 雷達已上榜・觀察/未執行開倉)"
   ],
   "grok_missed_catalysts": [
-    "MISSED | HK | 1208.HK | 五礦資源 | +14.9% | ① 初篩池盲區",
-    "MISSED | HK | 3993.HK | 洛陽鉬業 | +13.3% | ② 技術濾網：T-1趨勢/量比未達起爆線",
+    "MISSED | HK | 1208.HK | 五礦資源 | +14.9% | ③ 雷達已上榜・觀察/未執行開倉",
+    "MISSED | HK | 3993.HK | 洛陽鉬業 | +13.3% | ③ 雷達已上榜・觀察/未執行開倉",
     "MISSED | HK | 2315.HK | 百奧賽圖－Ｂ | +11.0% | ③ 雷達已上榜・觀察/未執行開倉"
   ],
   "decision_reviews": [
-    {
-      "date": "2026-12-30",
-      "ticker": "0883.HK",
-      "verdict": "BUY",
-      "reason_cat": "CLEAN",
-      "eval_price": 22.36,
-      "current_price": 22.18,
-      "ret_pct": -0.81,
-      "effect": "NEUTRAL",
-      "attribution": "⚪ 持平整固 (-0.81%)：剛建倉於成本區窄幅蓄勢"
-    },
-    {
-      "date": "2026-12-30",
-      "ticker": "NAVN",
-      "verdict": "BUY",
-      "reason_cat": "CLEAN",
-      "eval_price": 31.74,
-      "current_price": 32.0,
-      "ret_pct": 0.82,
-      "effect": "NEUTRAL",
-      "attribution": "⚪ 持平整固 (+0.82%)：剛建倉於成本區窄幅蓄勢"
-    },
-    {
-      "date": "2026-12-30",
-      "ticker": "GEN",
-      "verdict": "VETO",
-      "reason_cat": "ORDERBOOK",
-      "eval_price": 33.73,
-      "current_price": 32.56,
-      "ret_pct": -3.47,
-      "effect": "NEUTRAL",
-      "attribution": "😐 普通橫行／未見大雷 (否決後 -3.47%)：非大跌股，僅省機會成本（原因:ORDERBOOK）"
-    },
-    {
-      "date": "2026-12-30",
-      "ticker": "ZS",
-      "verdict": "VETO",
-      "reason_cat": "ORDERBOOK",
-      "eval_price": 310.8,
-      "current_price": 239.49,
-      "ret_pct": -22.94,
-      "effect": "POSITIVE",
-      "attribution": "🛡️ 真避大雷 (否決後大跌 -22.94%)：因 ORDERBOOK 否決，成功減少買入大跌股"
-    },
-    {
-      "date": "2026-12-30",
-      "ticker": "OKTA",
-      "verdict": "VETO",
-      "reason_cat": "ORDERBOOK",
-      "eval_price": 260.68,
-      "current_price": 254.05,
-      "ret_pct": -2.54,
-      "effect": "NEUTRAL",
-      "attribution": "😐 普通橫行／未見大雷 (否決後 -2.54%)：非大跌股，僅省機會成本（原因:ORDERBOOK）"
-    },
-    {
-      "date": "2026-12-30",
-      "ticker": "NET",
-      "verdict": "VETO",
-      "reason_cat": "ORDERBOOK",
-      "eval_price": 421.25,
-      "current_price": 393.82,
-      "ret_pct": -6.51,
-      "effect": "POSITIVE",
-      "attribution": "🛡️ 真避大雷 (否決後大跌 -6.51%)：因 ORDERBOOK 否決，成功減少買入大跌股"
-    },
     {
       "date": "2026-12-31",
       "ticker": "AMZN",
@@ -190,6 +103,17 @@
       "ret_pct": -0.12,
       "effect": "NEUTRAL",
       "attribution": "😐 普通橫行／未見大雷 (否決後 -0.12%)：非大跌股，僅省機會成本（原因:OFFERING）"
+    },
+    {
+      "date": "2026-12-31",
+      "ticker": "RBRK",
+      "verdict": "VETO",
+      "reason_cat": "ORDERBOOK",
+      "eval_price": 169.47,
+      "current_price": 167.97,
+      "ret_pct": -0.89,
+      "effect": "NEUTRAL",
+      "attribution": "😐 普通橫行／未見大雷 (否決後 -0.89%)：非大跌股，僅省機會成本（原因:ORDERBOOK）"
     }
   ],
   "holding_reviews": [
@@ -197,101 +121,115 @@
       "ticker": "GEV",
       "name": "GE Vernova",
       "source": "AI",
-      "ret_pct": 11.48,
+      "ret_pct": 10.05,
       "tp_adjustment_hint": "🚀 浮盈強勢 (>=+10% 企穩20MA)：可考慮將富途 OCO 止賺上調一級捉大浪，並將止損推至成本+5%鎖利防回吐"
     },
     {
       "ticker": "SMCI",
       "name": "Super Micro Computer",
       "source": "AI",
-      "ret_pct": 15.89,
+      "ret_pct": 14.03,
       "tp_adjustment_hint": "🚀 浮盈強勢 (>=+10% 企穩20MA)：可考慮將富途 OCO 止賺上調一級捉大浪，並將止損推至成本+5%鎖利防回吐"
     },
     {
       "ticker": "2269.HK",
       "name": "WUXI BIO",
       "source": "PERSONAL",
-      "ret_pct": 9.3,
+      "ret_pct": 8.8,
       "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
     },
     {
       "ticker": "GKOS",
       "name": "Glaukos",
       "source": "PERSONAL",
-      "ret_pct": 2.21,
+      "ret_pct": 1.74,
       "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
     },
     {
       "ticker": "MRNA",
       "name": "Moderna",
       "source": "PERSONAL",
-      "ret_pct": 5.39,
+      "ret_pct": 3.41,
       "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
     },
     {
       "ticker": "GILD",
       "name": "Gilead Sciences",
       "source": "AI",
-      "ret_pct": 1.64,
+      "ret_pct": 1.17,
       "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
     },
     {
       "ticker": "V",
       "name": "Visa",
       "source": "AI",
-      "ret_pct": 1.0,
-      "tp_adjustment_hint": "🎯 逼近第一阻力 (450.97)：若放量突破可上調止賺，若縮量受阻維持原 OCO 鎖利"
+      "ret_pct": -1.02,
+      "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
     },
     {
       "ticker": "2018.HK",
       "name": "AAC TECH",
-      "source": "PERSONAL",
-      "ret_pct": 0.85,
+      "source": "AI",
+      "ret_pct": 0.56,
       "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
     },
     {
       "ticker": "FIGS",
       "name": "FIGS Inc",
       "source": "AI",
-      "ret_pct": -8.74,
+      "ret_pct": -9.17,
       "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
     },
     {
       "ticker": "TGT",
       "name": "Target",
       "source": "AI",
-      "ret_pct": -2.43,
+      "ret_pct": -3.33,
       "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
     },
     {
       "ticker": "BAH",
       "name": "Booz Allen Hamilton Holding ",
-      "source": "PERSONAL",
-      "ret_pct": 2.37,
-      "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
+      "source": "AI",
+      "ret_pct": 1.17,
+      "tp_adjustment_hint": "🎯 逼近第一阻力 (112.64)：若放量突破可上調止賺，若縮量受阻維持原 OCO 鎖利"
     },
     {
       "ticker": "NTSK",
       "name": "Netskope",
       "source": "PERSONAL",
-      "ret_pct": 3.46,
-      "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
+      "ret_pct": 0.78,
+      "tp_adjustment_hint": "🎯 逼近第一阻力 (44.21)：若放量突破可上調止賺，若縮量受阻維持原 OCO 鎖利"
     },
     {
       "ticker": "NAVN",
       "name": "Navan",
       "source": "AI",
-      "ret_pct": -0.47,
+      "ret_pct": 0.25,
       "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
+    },
+    {
+      "ticker": "PLTR",
+      "name": "Palantir",
+      "source": "PERSONAL",
+      "ret_pct": -0.91,
+      "tp_adjustment_hint": "🛡️ 結構正常：維持現有富途 OCO 止盈止損保護"
+    },
+    {
+      "ticker": "VNT",
+      "name": "Vontier",
+      "source": "AI",
+      "ret_pct": -3.04,
+      "tp_adjustment_hint": "🎯 逼近第一阻力 (43.92)：若放量突破可上調止賺，若縮量受阻維持原 OCO 鎖利"
     }
   ],
   "gate_counts_10d": {
-    "GATE_2_EXTENDED": 18,
-    "GATE_3_GROK_VETO": 3,
-    "GATE_1_UNIVERSE": 5,
-    "GATE_2_TECH_SCORE": 18,
-    "GATE_3_RADAR_UNBOUGHT": 4,
-    "GATE_4_EVENT_GAP": 1
+    "GATE_2_TECH_SCORE": 16,
+    "GATE_3_RADAR_UNBOUGHT": 7,
+    "GATE_2_EXTENDED": 16,
+    "GATE_4_EVENT_GAP": 3,
+    "GATE_1_UNIVERSE": 4,
+    "GATE_3_GROK_VETO": 2
   },
-  "alpha_hypothesis": "🧪 【回測提案：強勢逼空股 10 日線二波上車機制（近10日累計 18 隻漏網）】多隻大牛股因 T-1 偏離 20MA >+5% 被判等回調而一路不回頭；可於 backtest/ 測試「RS Top 5 超強股改以緊貼 10MA (<=3%) 作二波買點」之勝率與回撤。"
+  "alpha_hypothesis": "🧪 【回測提案：持續累積 5~10 個交易日漏網牛股樣本】系統正每日自動記錄死因分佈，滿 5 日後將自動鎖定最高勝率之濾網放寬方向。"
 }
