@@ -1,9 +1,17 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-01 15:57 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-01 16:09 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2027-01-01 15:57 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2027-01-01 16:09 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成美股「`10MA` 二波上車機制」2 年零未來函數 ＋ 三段式鎖箱盲測（`IS / VAL / LOCKBOX`，純研究・暫不改動實盤規則，`backtest/us_10ma_second_wave_bt.py`、`backtest/results/us_10ma_second_wave_bt.csv`）**：
+    - **重要單位備忘**：實測核實 `evaluate_trend_rs_vcp()` 回傳之 `rs_value` 實為**百分比數值**（如 `19.14` 代表 `+19.14%`），並非小數（舊註釋有誤）。
+    - **核心實證（`502` 隻美股、`v3.15` 基線 `S2+VIX22 + 2.5×ATR + 1B + E2 + 21d`，`IS: 2024-12..2025-12` / `VAL: 2025-12..2026-06` / `LOCKBOX: 2026-06..2026-12`）**：
+      - **`M0_Baseline_20MA_Only`（現行 `20MA`）**：`140` 筆，勝率 `60.0%`、`$PF 1.54`、2Y **`+32.00%`**、DD `-11.37%`、`R/DD 2.81`、`IS PF 1.88 / VAL PF 1.91 / LOCKBOX +8.18% (PF 2.74)` ➔ **`PASS`**。
+      - **`LEG_10MA_All_Only`（無 RS 門檻盲追延伸股）**：2Y `+26.99%`、**`LOCKBOX +0.09% (PF 1.03)`** ➔ **`FAIL_LOCKBOX`**（證實普通延伸股唔值得追）。
+      - **`LEG_10MA_TopRS_Only`（僅限 `RS63 >= 25%` ＋ `RS線 >= 95%` ＋ `5%<距20MA<=15%` ＋ `距10MA -1%~+3%` ＋ `SMA10>SMA20`）**：**`106` 筆**，勝率 **`67.0%`**、**`$PF 2.20`**、2Y **`+51.63%`**、DD 僅 **`-6.07%`**、**`R/DD 8.51`**、`IS PF 2.63 / VAL PF 4.92 / LOCKBOX +0.82% (PF 1.40, 28筆)` ➔ **`PASS`**（但注意近期 `LOCKBOX` 明顯弱於 `M0` `+8.18%`，反映大升市爆發強、震盪市回歸平穩）。
+      - **`M3/M4`（硬留 1 格給 `10MA`）**：因喺 `LOCKBOX` 震盪期硬搶咗 `20MA` 頂級格位，2Y 跌至 `+26.78%`（`M3`）／`+17.78%`（`M4`），**不宜直接硬取代 `20MA`**。
+    - **Lockbox 配額**：`us_10ma_second_wave` 本週已用 `1/3`（餘 `2` 次）。待用戶決定是否「只喺網頁／`ai_digest.txt` 增設純參考 `🔥 10MA 強龍頭二波` 標籤」抑或維持純 `20MA` 主戰。
   - **新增星期六週報「🔍 每週漏網大升股死因彙總（反思系統進步空間）」（0-Token 純公開統計，`daily_review.py`、`radar_excellence.py`、`tests/test_daily_review.py`、`tests/test_radar_excellence.py`）**：
     - `daily_review.py`：`_append_and_tally_history()` 新增保存每日 `top_movers`（精簡公開欄位，兼容舊紀錄）；新增 `summarize_weekly_missed_movers()` 滾動彙總近 7 日各死因分佈、Top 5 漏網大升股及反思優化提案（並自動併入最新 `daily_review.json`）。
     - `radar_excellence.py`：`build_excellence_report()` 接入 `weekly_missed_review`，同步嵌入每週六 `09:00 HKT` Telegram 週報第 `4` 節（平日異常警示不打擾）、[excellence_report.md](excellence_report.md) 第 `五` 節及網頁版 `#excellence-panel` 卡片（`166/166` 單元測試 PASS）。

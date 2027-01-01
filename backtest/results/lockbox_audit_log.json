@@ -7,5 +7,14 @@
     "weekly_used": 1,
     "weekly_quota": 3,
     "quota_exceeded": false
+  },
+  {
+    "ts_hkt": "2027-01-01 16:08:56 HKT",
+    "study_family": "us_10ma_second_wave",
+    "description": "2Y 10MA second-wave entry validation (502 US stocks, v3.15 baseline)",
+    "verdict_summary": "M0_Baseline_20MA_Only=PASS, M3_Reserve1_10MA_TopRS_GreenFull=PASS, LEG_10MA_All_Only=FAIL_LOCKBOX, LEG_10MA_TopRS_Only=PASS",
+    "weekly_used": 1,
+    "weekly_quota": 3,
+    "quota_exceeded": false
   }
 ]
