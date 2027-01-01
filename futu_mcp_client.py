@@ -1076,7 +1076,17 @@ def build_futu_sync_block_from_mcp(
     mcp = client or FutuMcpClient()
     ref_dt = now_dt or datetime.now(HK_TZ)
     date_s = ref_dt.strftime("%Y-%m-%d")
-    ai_set = {str(t or "").strip().upper() for t in (ai_buy_tickers or set()) if str(t or "").strip()}
+    ai_set: set[str] = set()
+    for t in (ai_buy_tickers or set()):
+        tk = str(t or "").strip().upper()
+        if not tk:
+            continue
+        ai_set.add(tk)
+        if tk.endswith(".HK"):
+            code_part = tk[:-3]
+            if code_part.isdigit():
+                ai_set.add(f"{(code_part.lstrip('0') or '0').zfill(4)}.HK")
+                ai_set.add(f"{(code_part.lstrip('0') or '0').zfill(5)}.HK")
 
     snap = fetch_sanitized_portfolio_snapshot(client=mcp)
     fills = fetch_today_fills(client=mcp)

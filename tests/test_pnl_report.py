@@ -249,6 +249,128 @@ class TestPnlReport(unittest.TestCase):
             # Idempotent
             self.assertEqual(pr.append_local_fee_reminder(appended, reports_dir=tmpdir, now_dt=now_dt), appended)
 
+    def test_same_day_partial_sell_fills_aggregated_to_one_trade(self):
+        fills = [
+            {
+                "deal_id": "b1", "order_id": "OB1", "market": "HK", "currency": "HKD",
+                "ticker": "00165.HK", "name": "CHINA EB LTD", "side": "BUY",
+                "qty": 12000.0, "price": 4.40, "ts_hk": datetime(2026, 12, 9, 10, 0, tzinfo=HK_TZ),
+                "trade_date": "2026-12-09",
+            },
+            {
+                "deal_id": "s1", "order_id": "OS1", "market": "HK", "currency": "HKD",
+                "ticker": "00165.HK", "name": "CHINA EB LTD", "side": "SELL",
+                "qty": 4000.0, "price": 4.37, "ts_hk": datetime(2026, 12, 9, 14, 0, tzinfo=HK_TZ),
+                "trade_date": "2026-12-09",
+            },
+            {
+                "deal_id": "s2", "order_id": "OS1", "market": "HK", "currency": "HKD",
+                "ticker": "00165.HK", "name": "CHINA EB LTD", "side": "SELL",
+                "qty": 2000.0, "price": 4.37, "ts_hk": datetime(2026, 12, 9, 14, 1, tzinfo=HK_TZ),
+                "trade_date": "2026-12-09",
+            },
+            {
+                "deal_id": "s3", "order_id": "OS2", "market": "HK", "currency": "HKD",
+                "ticker": "00165.HK", "name": "CHINA EB LTD", "side": "SELL",
+                "qty": 2000.0, "price": 4.36, "ts_hk": datetime(2026, 12, 9, 14, 2, tzinfo=HK_TZ),
+                "trade_date": "2026-12-09",
+            },
+            {
+                "deal_id": "s4", "order_id": "OS2", "market": "HK", "currency": "HKD",
+                "ticker": "00165.HK", "name": "CHINA EB LTD", "side": "SELL",
+                "qty": 2000.0, "price": 4.36, "ts_hk": datetime(2026, 12, 9, 14, 3, tzinfo=HK_TZ),
+                "trade_date": "2026-12-09",
+            },
+            # Next-day sell must stay a separate logical trade
+            {
+                "deal_id": "s5", "order_id": "OS3", "market": "HK", "currency": "HKD",
+                "ticker": "00165.HK", "name": "CHINA EB LTD", "side": "SELL",
+                "qty": 2000.0, "price": 4.50, "ts_hk": datetime(2026, 12, 10, 10, 0, tzinfo=HK_TZ),
+                "trade_date": "2026-12-10",
+            },
+        ]
+        order_fees = {
+            "OB1": {"order_id": "OB1", "currency": "HKD", "total_fee": 60.0, "breakdown": {"印花稅": 45.0, "平台費": 15.0}},
+            "OS1": {"order_id": "OS1", "currency": "HKD", "total_fee": 30.0, "breakdown": {"印花稅": 20.0, "平台費": 10.0}},
+            "OS2": {"order_id": "OS2", "currency": "HKD", "total_fee": 20.0, "breakdown": {"印花稅": 15.0, "平台費": 5.0}},
+            "OS3": {"order_id": "OS3", "currency": "HKD", "total_fee": 15.0, "breakdown": {"印花稅": 10.0, "平台費": 5.0}},
+        }
+        ledger = [
+            {"ticker": "0165.HK", "entry_date": "2026-12-09", "exit_date": "2026-12-09", "source": "AI"},
+        ]
+        rep = pr.compute_fifo_pnl_report(
+            fills=fills,
+            order_fees=order_fees,
+            start_date=date(2026, 12, 1),
+            end_date=date(2026, 12, 31),
+            period_key="2026-12",
+            period_label="2026 年 12 月月報",
+            ledger_trades=ledger,
+            usd_to_hkd=7.78,
+        )
+        # 4 same-day fills on 12-09 merged into 1 loss trade; 12-10 sell stays separate win trade
+        self.assertEqual(rep["summary"]["count"], 2)
+        self.assertEqual(rep["summary"]["wins"], 1)
+        self.assertEqual(rep["summary"]["losses"], 1)
+        self.assertEqual(rep["summary"]["win_rate_pct"], 50.0)
+        self.assertEqual(rep["by_source"]["AI"]["count"], 2)
+
+        t_day0 = next(t for t in rep["trades"] if t["exit_date"] == "2026-12-09")
+        self.assertEqual(t_day0["fill_count"], 4)
+        self.assertEqual(t_day0["qty"], 10000.0)
+        # Buy notional: 10000 * 4.40 = 44000; Sell notional: 6000*4.37 + 4000*4.36 = 43660 -> gross = -340
+        # Weighted avg exit = 43660 / 10000 = 4.366
+        self.assertAlmostEqual(t_day0["exit_price"], 4.366, places=4)
+        self.assertAlmostEqual(t_day0["gross_pnl"], -340.0, places=2)
+        # Buy fee alloc: 50; Sell fee: 30 + 20 = 50 -> total fee = 100; net = -440
+        self.assertAlmostEqual(t_day0["total_fee"], 100.0, places=2)
+        self.assertAlmostEqual(t_day0["net_pnl"], -440.0, places=2)
+
+        # Next-day trade: 2000 * (4.50 - 4.40) = +200; fee = 10 + 15 = 25; net = +175
+        t_day1 = next(t for t in rep["trades"] if t["exit_date"] == "2026-12-10")
+        self.assertEqual(t_day1["fill_count"], 1)
+        self.assertEqual(t_day1["qty"], 2000.0)
+        self.assertAlmostEqual(t_day1["net_pnl"], 175.0, places=2)
+        self.assertAlmostEqual(rep["summary"]["net_pnl_hkd"], -265.0, places=2)
+
+    def test_hk_alias_matching_and_5d_lookback_for_auto_sync(self):
+        import futu_mcp_client as fmc
+        import grok_bridge as gb
+
+        ref_dt = datetime(2026, 12, 29, 17, 0, tzinfo=HK_TZ)
+        fake_grok_hist = [
+            {"date": "2026-12-25", "ticker": "BAH", "verdict": "BUY"},
+            {"date": "2026-12-28", "ticker": "2018.HK", "verdict": "BUY"},
+            {"date": "2026-12-20", "ticker": "OLD.US", "verdict": "BUY"},
+        ]
+        with patch.object(gb, "load_grok_decisions_history", return_value=fake_grok_hist), patch(
+            "gemini_advisor.load_antigravity_decisions_history", return_value=[]
+        ):
+            tks = gb._recent_ai_buy_tickers(ref_dt=ref_dt)
+        # 5-day lookback catches Christmas 12-25 BAH, and expands 2018.HK <-> 02018.HK
+        self.assertIn("BAH", tks)
+        self.assertIn("2018.HK", tks)
+        self.assertIn("02018.HK", tks)
+        self.assertNotIn("OLD.US", tks)
+
+        fake_snap = {
+            "cash_ratio_pct": 12.5,
+            "holdings": [
+                {
+                    "ticker": "02018.HK", "market": "HK", "name": "AAC TECH",
+                    "weight_pct": 4.4, "current_price": 35.8, "active_orders": [],
+                }
+            ],
+        }
+        fake_fills = [
+            {"ticker": "02018.HK", "market": "HK", "name": "AAC TECH", "side": "BUY", "avg_price": 35.5}
+        ]
+        with patch.object(fmc, "fetch_sanitized_portfolio_snapshot", return_value=fake_snap), patch.object(
+            fmc, "fetch_today_fills", return_value=fake_fills
+        ):
+            res = fmc.build_futu_sync_block_from_mcp(client=MagicMock(), ai_buy_tickers={"2018.HK"}, now_dt=ref_dt)
+        self.assertIn("| AI | 富途雲端MCP自動同步買入", res["block_text"])
+
 
 if __name__ == "__main__":
     unittest.main()

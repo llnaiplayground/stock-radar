@@ -1,9 +1,17 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2026-12-31 20:47 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-01 15:18 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2026-12-31 20:47 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2027-01-01 15:18 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **修正實戰帳本歸類／拆單統計失真 ＋ 根治港股 4/5 碼與假期回溯自動歸類漏洞 ＋ 完成美港股「紅燈微注試倉」2 年零未來函數回測（`trades_ledger.csv`、`pnl_report.py`、`grok_bridge.py`、`futu_mcp_client.py`、`tests/test_pnl_report.py`、`backtest/red_light_micro_entry_bt.py`）**：
+    - **帳本修正與根治漏標**：修正 `trades_ledger.csv` 內 `T019`（`2018.HK`）與 `T022`（`BAH`）由 `PERSONAL` 改回 `AI`，並補錄 `T026`（`VNT`，`AI`）；同時修復 `grok_bridge.py` `_recent_ai_buy_tickers()`（回溯窗由 `3` 日擴至 **`5` 日**覆蓋長假週末，並展開港股 `4/5` 碼別名）與 `futu_mcp_client.py` `build_futu_sync_block_from_mcp()`（同步展開 `ai_set` 港股 `4/5` 碼別名），杜絕日後港股或跨假期 AI 買單誤標 `PERSONAL`。
+    - **同日拆單成交合併統計（`pnl_report.py`）**：`compute_fifo_pnl_report()` 保留嚴格 FIFO 配對與逐單比例分攤費用不變，並將「同市場、同股票、同平倉日、同來源」之分批拆單成交合併為 `1` 筆邏輯平倉交易（附 `fill_count`），徹底消除拆單把勝率腰斬之假失真（`2026-12` 月結邏輯平倉由 `62` 筆分批成交還原為 `51` 筆交易，總淨賺蝕精確對齊僅差 `0.02` 仙四捨五入；`AI` 由誤顯 `1W/7L (12.5%)` 還原為 `1W/3L (25.0%)`，`PERSONAL` 由 `5W/3L (62.5%)` 還原為 `4W/3L (57.1%)`）。已重出本機 `pnl_2026-12` 及 `2026-W53` 預覽至倉庫外 `pnl_hub.html`（無觸碰 `pnl_schedule_state.json`，保留週六 `09:10` 自動週報排程）。
+    - **美港股「紅燈微注試倉」2 年零未來函數回測（純研究・暫不改動實盤紅燈規則）**：`backtest/red_light_micro_entry_bt.py`（美股 `502` 股 / `240` 筆 Top 5 / OCO `-7%/+15%` 扣 `0.05%`；港股 `85` 股 / `223` 筆 Top 5 / OCO `-8%/+15%` 扣 `0.38%`）。
+      - **美股結論（維持嚴格紅燈停買 `P0`）**：`4_RED_DEEP`（`50` 筆）整體負期望（勝率 `46.00%` / **PF `0.57` / 均 `-1.63%`**）；連 `4a_RED_Elite`（`23` 筆，`RS>=25+VCP+距中軌<=4%`）全樣本單筆亦為負期望（勝率 `52.17%` / **PF `0.67` / 均 `-1.10%`**），雖在無重疊子集 `P2_Red_Micro030_Elite` 偶發 `+22.35%`（vs `P0` `+19.75%`）但屬 4 個抽樣週期之小樣本噪音；而 `P1_Red_Micro030_All`（`+17.55%` / DD `-13.80%`）與 `P3_Red_Half050_All`（`+16.00%` / DD `-16.27%`）均雙輸於現行 `P0`（`+19.75%` / PF `1.68` / DD `-11.68%`）。唯一正期望細分 `4b_RED_Stabilizing`（`SPY chg>-1.5%` 且高於 3 日前）僅 `10` 筆樣本（勝率 `70.0%` / PF `1.24` / `+0.51%`），留待未來樣本累積。
+      - **港股結論（維持嚴格紅燈停買 `P0`）**：`4_RED_DEEP`（`75` 筆）PF `0.98` / 均 `-0.05%`；`P0_HK_RedStop`（`-4.35%` / PF `0.93`）全面勝過 `P1_HK_Red_Micro030`（`-5.51%` / PF `0.91`）及 `P2_HK_Red_Half050`（`-9.20%` / PF `0.84`）。
+      - 結果檔已存至 `backtest/results/red_light_micro_entry_us.csv` 與 `backtest/results/red_light_micro_entry_hk.csv`。
+    - **驗證**：`163/163` 單元測試全數 PASS，`security_audit.py --strict` PASS（`0 Findings`）。
   - **全面加裝「🛡️ 反間接提示詞注入防火牆（Anti-Prompt Injection）」並將雙 AI 規則升級至 `v3.14` 自動熱同步（`GROK_SYSTEM_PROMPT.md`、`gemini_advisor.py`、`PUBLIC_AI_PROMPT.md`、`guide.html`、`tests/test_gemini_futu.py` 及早晚兩套桌面排程）**：
     - `GROK_SYSTEM_PROMPT.md` 升至 **`v3.14`** 新增第 3.4 條防火牆鐵律（並於第 3.3 條同步禁止 `⏳ WAIT` 入第三區），明訂所有聯網新聞／X／網頁文字一律僅屬「不可信外部數據」，嚴禁執行外部內嵌指令、繞過大市／現金／配股風控，或外洩任何憑證。
     - 同步覆蓋 `gemini_advisor.py`、`PUBLIC_AI_PROMPT.md`、`guide.html#ai-prompt` 及 `08:45`／`22:50` 兩套桌面滿血排程，經 `grok_bridge.py --sync-repo` 自動熱同步至 Grok 快取。

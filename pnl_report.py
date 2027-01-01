@@ -436,6 +436,7 @@ def compute_fifo_pnl_report(
 
     # 先找出每一筆 BUY 在 FIFO 配對結束後是否仍有剩餘（用來分辨期內未平倉買單手續費）
     all_buys_in_period: list[dict[str, Any]] = []
+    raw_matched_chunks: list[dict[str, Any]] = []
 
     for f in sorted_fills:
         f_date = datetime.strptime(f["trade_date"], "%Y-%m-%d").date()
@@ -506,14 +507,8 @@ def compute_fifo_pnl_report(
                     queues[key].popleft()
 
             if in_period and agg_qty > 0:
-                avg_entry = agg_buy_notional / agg_qty
-                gross = agg_qty * (price - avg_entry)
-                tot_fee = agg_buy_fee + agg_sell_fee
-                net = gross - tot_fee
-                net_pct = (net / agg_buy_notional * 100.0) if agg_buy_notional > 0 else 0.0
-                hold_days = (f["ts_hk"].date() - earliest_entry_dt.date()).days if earliest_entry_dt else None
                 src = _match_ledger_source(f["ticker"], f["trade_date"], first_entry_date, ledger)
-                matched_trades.append(
+                raw_matched_chunks.append(
                     {
                         "market": mkt,
                         "currency": cur,
@@ -521,22 +516,68 @@ def compute_fifo_pnl_report(
                         "name": f["name"],
                         "source": src,
                         "entry_date": first_entry_date,
+                        "earliest_entry_dt": earliest_entry_dt,
                         "exit_date": f["trade_date"],
-                        "hold_days": hold_days,
-                        "qty": round(agg_qty, 4),
-                        "avg_entry_price": round(avg_entry, 4),
-                        "exit_price": round(price, 4),
-                        "gross_pnl": round(gross, 2),
-                        "buy_fee": round(agg_buy_fee, 2),
-                        "sell_fee": round(agg_sell_fee, 2),
-                        "total_fee": round(tot_fee, 2),
-                        "net_pnl": round(net, 2),
-                        "net_return_pct": round(net_pct, 2),
-                        "gross_pnl_hkd": round(_to_hkd(gross, cur, usd_to_hkd), 2),
-                        "total_fee_hkd": round(_to_hkd(tot_fee, cur, usd_to_hkd), 2),
-                        "net_pnl_hkd": round(_to_hkd(net, cur, usd_to_hkd), 2),
+                        "exit_dt": f["ts_hk"],
+                        "qty": agg_qty,
+                        "buy_notional": agg_buy_notional,
+                        "sell_notional": agg_qty * price,
+                        "buy_fee": agg_buy_fee,
+                        "sell_fee": agg_sell_fee,
                     }
                 )
+
+    # 將同市場、同股票、同平倉日、同來源之分批拆單成交合併為 1 筆邏輯平倉交易（保持總賺蝕與總費用精確不變）
+    grouped_chunks: dict[tuple[str, str, str, str], list[dict[str, Any]]] = defaultdict(list)
+    for ch in raw_matched_chunks:
+        gkey = (ch["market"], ch["ticker"], ch["exit_date"], ch["source"])
+        grouped_chunks[gkey].append(ch)
+
+    for gkey, chunks in grouped_chunks.items():
+        mkt, ticker, exit_date, src = gkey
+        cur = chunks[0]["currency"]
+        name = chunks[0]["name"]
+        tot_qty = sum(c["qty"] for c in chunks)
+        buy_notional = sum(c["buy_notional"] for c in chunks)
+        sell_notional = sum(c["sell_notional"] for c in chunks)
+        buy_fee = sum(c["buy_fee"] for c in chunks)
+        sell_fee = sum(c["sell_fee"] for c in chunks)
+        tot_fee = buy_fee + sell_fee
+        gross = sell_notional - buy_notional
+        net = gross - tot_fee
+        avg_entry = (buy_notional / tot_qty) if tot_qty > 0 else 0.0
+        avg_exit = (sell_notional / tot_qty) if tot_qty > 0 else 0.0
+        net_pct = (net / buy_notional * 100.0) if buy_notional > 0 else 0.0
+        entry_dates = [c["entry_date"] for c in chunks if c["entry_date"]]
+        first_entry_date = min(entry_dates) if entry_dates else ""
+        entry_dts = [c["earliest_entry_dt"] for c in chunks if c["earliest_entry_dt"] is not None]
+        exit_dts = [c["exit_dt"] for c in chunks if c["exit_dt"] is not None]
+        hold_days = (max(exit_dts).date() - min(entry_dts).date()).days if (entry_dts and exit_dts) else None
+        matched_trades.append(
+            {
+                "market": mkt,
+                "currency": cur,
+                "ticker": ticker,
+                "name": name,
+                "source": src,
+                "entry_date": first_entry_date,
+                "exit_date": exit_date,
+                "hold_days": hold_days,
+                "fill_count": len(chunks),
+                "qty": round(tot_qty, 4),
+                "avg_entry_price": round(avg_entry, 4),
+                "exit_price": round(avg_exit, 4),
+                "gross_pnl": round(gross, 2),
+                "buy_fee": round(buy_fee, 2),
+                "sell_fee": round(sell_fee, 2),
+                "total_fee": round(tot_fee, 2),
+                "net_pnl": round(net, 2),
+                "net_return_pct": round(net_pct, 2),
+                "gross_pnl_hkd": round(_to_hkd(gross, cur, usd_to_hkd), 2),
+                "total_fee_hkd": round(_to_hkd(tot_fee, cur, usd_to_hkd), 2),
+                "net_pnl_hkd": round(_to_hkd(net, cur, usd_to_hkd), 2),
+            }
+        )
 
     for lot in all_buys_in_period:
         if lot["rem_qty"] > 1e-9:

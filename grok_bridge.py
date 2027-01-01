@@ -940,7 +940,21 @@ def poll_remote_macro_events(
     return parsed
 
 
-def _recent_ai_buy_tickers(ref_dt: datetime | None = None, lookback_days: int = 3) -> set[str]:
+def _expand_hk_ticker_aliases(ticker: str) -> set[str]:
+    """展開港股 4 碼 / 5 碼別名（例如 2018.HK <-> 02018.HK），避免比對 AI 決策時漏網。"""
+    tk = str(ticker or "").strip().upper()
+    if not tk:
+        return set()
+    aliases = {tk}
+    if tk.endswith(".HK"):
+        code_part = tk[:-3]
+        if code_part.isdigit():
+            aliases.add(f"{(code_part.lstrip('0') or '0').zfill(4)}.HK")
+            aliases.add(f"{(code_part.lstrip('0') or '0').zfill(5)}.HK")
+    return aliases
+
+
+def _recent_ai_buy_tickers(ref_dt: datetime | None = None, lookback_days: int = 5) -> set[str]:
     """從 Grok 與 Antigravity 近期歸檔決策彙整建議買入／換馬標的，自動判定新倉來源為 AI 抑或 PERSONAL"""
     from datetime import timedelta
 
@@ -950,9 +964,7 @@ def _recent_ai_buy_tickers(ref_dt: datetime | None = None, lookback_days: int = 
     try:
         for r in load_grok_decisions_history():
             if str(r.get("date") or "")[:10] >= cutoff and str(r.get("verdict") or "").upper() in ("BUY", "SWITCH"):
-                tk = str(r.get("ticker") or "").strip().upper()
-                if tk:
-                    found.add(tk)
+                found.update(_expand_hk_ticker_aliases(str(r.get("ticker") or "")))
     except Exception:
         pass
     try:
@@ -960,9 +972,7 @@ def _recent_ai_buy_tickers(ref_dt: datetime | None = None, lookback_days: int = 
 
         for r in gemini_advisor.load_antigravity_decisions_history():
             if str(r.get("date") or "")[:10] >= cutoff and str(r.get("verdict") or "").upper() in ("BUY", "SWITCH"):
-                tk = str(r.get("ticker") or "").strip().upper()
-                if tk:
-                    found.add(tk)
+                found.update(_expand_hk_ticker_aliases(str(r.get("ticker") or "")))
     except Exception:
         pass
     return found
