@@ -574,6 +574,11 @@ def _attach_trend_rs_vcp(res: dict | None, market: str, bench_close_map: dict):
     res["vcp_tight"] = sig["vcp_tight"]
     res["near_sma20"] = sig["near_sma20"]
     res["badge_text"] = sig["badge_text"]
+    if df is not None and "Close" in df and len(df) >= 10:
+        try:
+            res["sma10"] = round(float(df["Close"].tail(10).mean()), 4)
+        except Exception:
+            pass
     apply_market_dual_track_scoring(res, sig)
 
 
@@ -859,7 +864,13 @@ def _render_single_row_and_card(
         )
         insider_pill = f'<span class="mini-pill pill-insider">{insider_badge_txt}</span>' if insider_badge_txt else ""
         rs_pill = f'<span class="mini-pill pill-rs">{rs_str}</span>'
-        left_pills_html = f"{news_red_pill}{pos_pill_html}{news_mid_pill}{space_pill_html}{us_low_px_pill}{rs_pill}{rs_high_pill}{insider_pill}{vcp_pill}{news_unvetted_pill}"
+        w2_info = evaluate_us_10ma_wave2(item)
+        wave2_pill = (
+            '<span class="mini-pill" style="background:rgba(210,153,34,0.16); color:#f0b72f; border:1px solid rgba(210,153,34,0.4);" '
+            'title="獨立參考：RS63>=25%+RS線近頂+貼10MA（2年鎖箱+51.6%/DD-6.1%；不搶20MA主榜格位）">🔥 10MA二波</span>'
+            if w2_info["qualified"] else ""
+        )
+        left_pills_html = f"{news_red_pill}{pos_pill_html}{news_mid_pill}{space_pill_html}{us_low_px_pill}{rs_pill}{rs_high_pill}{wave2_pill}{insider_pill}{vcp_pill}{news_unvetted_pill}"
     else:
         if mkt_key == "HK" and source_tag == "日線 1D":
             engine_badge_txt = f"🇭🇰 港股四關轉勢｜總分 {total_score}/10"
@@ -965,6 +976,7 @@ def _render_single_row_and_card(
         vet_prefix = f"🚨 【新聞排雷一票否決】{news_summary or '近期偵測到重大利空或配股增發風險'}（切勿因技術形態盲目買入！） "
         verdict_text = f"{vet_prefix}{verdict_text}"
 
+    w2_payload = evaluate_us_10ma_wave2(item) if is_us_daily_mode else {"qualified": False, "sma10": None, "dist_10ma_pct": None}
     ai_payload = {
         "idx_label": idx_label,
         "ticker": norm_sym,
@@ -999,6 +1011,9 @@ def _render_single_row_and_card(
         "is_near_mid": is_near_mid,
         "is_buyout_flat": is_buyout_flat,
         "rs_line_near_high": bool(item.get("rs_line_near_high")),
+        "is_10ma_wave2": bool(w2_payload["qualified"]),
+        "sma10": w2_payload["sma10"],
+        "dist_10ma_pct": w2_payload["dist_10ma_pct"],
         "res1_p": res1_p,
         "res1_l": res1_l,
         "res1_pct": res1_pct,
@@ -1046,6 +1061,7 @@ def _render_single_row_and_card(
         f'id="{anchor_id}" data-ticker="{norm_sym}" data-market="{mkt_key}" data-source="{source_tag}" '
         f'data-style="{style_label}" data-score="{total_score}" data-raw-score="{raw_score}" '
         f'data-vcp="{"1" if is_vcp else "0"}" data-near-mid="{"1" if (is_near_mid and not is_buyout_flat) else "0"}" '
+        f'data-wave2-10ma="{"1" if w2_payload["qualified"] else "0"}" '
         f'data-space-ok="{"1" if is_space_ok else "0"}" '
         f'data-trend="{"1" if is_trend else "0"}" data-engine="{engine_badge_txt}" '
         f'data-search="{search_attr}"'
@@ -1607,6 +1623,66 @@ def _is_near_sma20_buyable(item: dict) -> bool:
     return dist_pct is not None and (-1.5 <= dist_pct <= 5.0)
 
 
+def evaluate_us_10ma_wave2(item: dict) -> dict:
+    """
+    獨立參考區偵測：美股『🔥 10MA 強龍頭二波』（純參考・絕不改動 _us_investability_sort_key 主排序）。
+    2 年零未來函數鎖箱實證（LEG_10MA_TopRS_Only：2Y +51.63% / DD -6.07% / R/DD 8.51 / LOCKBOX PASS）；
+    因合併排序（M5/M6）會擠走 20MA 貼線股拉低回報，故嚴格獨立呈現作二波參考。
+    """
+    empty = {"qualified": False, "sma10": None, "dist_10ma_pct": None}
+    if not isinstance(item, dict):
+        return empty
+    close_v = float(item.get("close") or 0.0)
+    boll_mid = float(item.get("boll_mid") or 0.0)
+    if close_v <= 0 or boll_mid <= 0:
+        return empty
+
+    sma10: float | None = None
+    if item.get("sma10") not in (None, ""):
+        try:
+            v = float(item["sma10"])
+            if v > 0:
+                sma10 = v
+        except (TypeError, ValueError):
+            sma10 = None
+    if sma10 is None:
+        bars = item.get("chart_bars") or []
+        if isinstance(bars, list) and len(bars) >= 10:
+            closes = []
+            for b in bars[-10:]:
+                if isinstance(b, dict) and b.get("c") not in (None, ""):
+                    try:
+                        closes.append(float(b["c"]))
+                    except (TypeError, ValueError):
+                        pass
+            if len(closes) == 10 and sum(closes) > 0:
+                sma10 = sum(closes) / 10.0
+
+    dist_mid_pct = _dist_to_boll_mid_pct(item)
+    dist_10ma_pct = ((close_v - sma10) / sma10 * 100.0) if (sma10 and sma10 > 0) else None
+    rs_val = float(item["rs_value"]) if item.get("rs_value") not in (None, "") else -999.0
+
+    qualified = bool(
+        item.get("trend_ok") is True
+        and rs_val >= 25.0
+        and bool(item.get("rs_line_near_high"))
+        and not _is_buyout_flatline_item(item)[0]
+        and not _is_earnings_minefield_14d(item)
+        and not is_news_red_minefield(item)
+        and dist_mid_pct is not None
+        and (5.0 < dist_mid_pct <= 15.0)
+        and sma10 is not None
+        and sma10 > boll_mid
+        and dist_10ma_pct is not None
+        and (-1.0 <= dist_10ma_pct <= 3.0)
+    )
+    return {
+        "qualified": qualified,
+        "sma10": round(sma10, 2) if (sma10 and sma10 > 0) else None,
+        "dist_10ma_pct": round(dist_10ma_pct, 1) if dist_10ma_pct is not None else None,
+    }
+
+
 def _news_vetting_sort_rank(item: dict) -> int:
     """
     公開網頁排雷優先順位（同一技術梯隊內）：
@@ -2119,6 +2195,26 @@ def generate_ai_digest(cache_data: dict):
                         hide_four_gates=True,
                     )
                 )
+            wave2_cands = []
+            for it in leaders:
+                w2 = evaluate_us_10ma_wave2(it)
+                if w2["qualified"]:
+                    wave2_cands.append((it, w2))
+            wave2_cands.sort(key=lambda pair: float(pair[0].get("rs_value") or 0.0), reverse=True)
+            if wave2_cands:
+                out_lines.append("")
+                out_lines.append("🔥 【獨立參考區｜美股 10MA 強龍頭二波（RS≥25%＋RS線近頂＋貼10MA｜絕不搶佔 20MA 主榜格位）】")
+                out_lines.append("   （2年獨立鎖箱 +51.6%/DD -6.1%，但合併排序會拖低回報；僅供大市綠燈且20MA無更優即食股或有餘裕閒錢時作細注參考）")
+                for w_idx, (wit, w2) in enumerate(wave2_cands[:3], start=1):
+                    w_close = float(wit.get("close") or 0.0)
+                    w_rs = float(wit.get("rs_value") or 0.0)
+                    w_d20 = _dist_to_boll_mid_pct(wit) or 0.0
+                    w_rp = _resolve_us_atr_risk_parity(wit, w_close)
+                    sl_txt = f"｜ATR止蝕參考 {w_rp['stop_px']:.2f}(-{w_rp['stop_pct']:.1f}%)" if w_rp else ""
+                    out_lines.append(
+                        f"   {w_idx}. {wit.get('ticker')}({wit.get('name', '')}) 現:{w_close:.2f}｜"
+                        f"RS63 {w_rs:+.1f}%｜距20MA {w_d20:+.1f}%｜SMA10 {w2['sma10']:.2f}(距{w2['dist_10ma_pct']:+.1f}%){sl_txt}"
+                    )
             return out_lines
 
         fallback_items = [it for it in eligible if float(it.get("total_score") or 0.0) >= 8.0]

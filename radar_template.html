@@ -1114,6 +1114,7 @@
                     <button type="button" class="filter-btn" data-fval="SPACE_OK" onclick="filterRows('SPACE_OK')">🎯 空間充足 (≥3%·1:1.5+)</button>
                     <button type="button" class="filter-btn" data-fval="US_VCP" onclick="filterRows('US_VCP')">🔥 VCP收縮</button>
                     <button type="button" class="filter-btn" data-fval="US_EXTENDED" onclick="filterRows('US_EXTENDED')">⏳ 已延伸 (&gt;5%)</button>
+                    <button type="button" class="filter-btn" data-fval="US_10MA_WAVE2" onclick="filterRows('US_10MA_WAVE2')">🔥 10MA強龍頭二波</button>
                 </div>
 
                 <!-- 港股日線 / 週線篩選 -->
@@ -1549,6 +1550,7 @@ function matchesStyleAndScore(el, style) {
     if (style === "US_VCP") return el.getAttribute("data-vcp") === "1";
     if (style === "US_NEAR_MID") return el.getAttribute("data-near-mid") === "1";
     if (style === "US_EXTENDED") return el.getAttribute("data-near-mid") === "0";
+    if (style === "US_10MA_WAVE2") return el.getAttribute("data-wave2-10ma") === "1";
     if (style === "SPACE_OK") return el.getAttribute("data-space-ok") === "1";
     const itemStyle = el.getAttribute("data-style") || "";
     const itemScore = parseFloat(el.getAttribute("data-score") || "0");
@@ -1694,6 +1696,9 @@ function renderDetailPane(d) {
     const volCls = d.fakeout_cls === "vol-ok" ? "pill-good" : (d.fakeout_cls === "vol-warn" ? "pill-warn" : "pill-neutral");
 
     let newsVetHtml = "";
+    const wave2BannerHtml = (d.is_10ma_wave2 && d.sma10 != null)
+        ? `<div class="verdict-banner verdict-wait" style="margin-top:6px; border-color:rgba(210,153,34,0.55); background:rgba(210,153,34,0.12); color:#f0b72f;">🔥 10MA 強龍頭二波（獨立參考・不搶 20MA 主位）：RS63 ≥ +25% 且貼近 10MA（$${escapeHtml(String(d.sma10))}，距 ${d.dist_10ma_pct >= 0 ? "+" : ""}${escapeHtml(String(d.dist_10ma_pct))}%）。2年獨立鎖箱 +51.6% / DD -6.1%；惟震盪市仍以 🟢 貼20日線主倉為優先。</div>`
+        : "";
     const nv = (d.news_vetting && typeof d.news_vetting === "object") ? d.news_vetting : null;
     if (nv && nv.status) {
         const nvSt = String(nv.status).toUpperCase();
@@ -1822,6 +1827,7 @@ function renderDetailPane(d) {
         <div class="verdict-banner ${escapeHtml(d.verdict_cls)}">
             ${escapeHtml(d.verdict_text)}
         </div>
+        ${wave2BannerHtml}
         ${newsVetHtml}
 
         <!-- 紅—藍—綠 視覺價位進度尺 -->

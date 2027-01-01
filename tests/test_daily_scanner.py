@@ -913,6 +913,72 @@ class TestDailyScannerDigest(unittest.TestCase):
         us_kept = az._drop_hk_preopen_auction_bar(df, market="US", now_hk=pre_open)
         self.assertEqual(len(us_kept), len(df))
 
+    def test_us_10ma_wave2_isolated_reference_never_displaces_sma20_rank(self):
+        # Qualifying wave-2 strong leader: RS63=+45%, rs_line_near_high, dist_20MA=+8%, dist_10MA=+1.5%, SMA10>SMA20
+        wave2_star = {
+            **_make_item("RBRK", "Rubrik", 108.0, 5.0, 120.0, 96.0, 100.0, trend_ok=True, rs_value=45.0),
+            "rs_line_near_high": True,
+            "sma10": 106.4,
+            "boll_up": 112.0,
+            "boll_low": 88.0,
+            "atr14_pct": 3.5,
+        }
+        # Qualifying via chart_bars fallback (no explicit sma10)
+        bars = [{"c": 106.4} for _ in range(10)]
+        wave2_fallback = {
+            **_make_item("APP", "AppLovin", 108.0, 5.0, 120.0, 96.0, 100.0, trend_ok=True, rs_value=32.0),
+            "rs_line_near_high": True,
+            "chart_bars": bars,
+            "boll_up": 112.0,
+            "boll_low": 88.0,
+        }
+        # Disqualified cases: low RS (<25%), already near 20MA (<=5%), too far from 10MA (>3%)
+        low_rs = {**wave2_star, "ticker": "LOWRS", "rs_value": 18.0}
+        near_20 = {**wave2_star, "ticker": "NEAR20", "close": 103.0, "sma10": 102.0}
+        far_10 = {**wave2_star, "ticker": "FAR10", "close": 110.0, "sma10": 105.0}
+        # Standard 20MA leader with lower RS must STILL outrank wave2_star in main list!
+        primary_20 = {
+            **_make_item("VNT", "Vontier", 102.0, 5.0, 118.0, 95.0, 100.0, trend_ok=True, rs_value=20.0),
+            "rs_line_near_high": False,
+            "boll_up": 110.0,
+            "boll_low": 90.0,
+        }
+
+        self.assertTrue(ds.evaluate_us_10ma_wave2(wave2_star)["qualified"])
+        self.assertTrue(ds.evaluate_us_10ma_wave2(wave2_fallback)["qualified"])
+        self.assertFalse(ds.evaluate_us_10ma_wave2(low_rs)["qualified"])
+        self.assertFalse(ds.evaluate_us_10ma_wave2(near_20)["qualified"])
+        self.assertFalse(ds.evaluate_us_10ma_wave2(far_10)["qualified"])
+
+        # Anti-crowding invariant: 20MA leader strictly outranks 10MA wave-2 leader
+        ranked = sorted([wave2_star, primary_20], key=ds._us_investability_sort_key, reverse=True)
+        self.assertEqual(ranked[0]["ticker"], "VNT")
+        self.assertEqual(ranked[1]["ticker"], "RBRK")
+
+        cache_data = {
+            "market_regime": {"US": "SPY 740 [🟢偏強]", "HK": "02800.HK 23.0 [🟢偏強]"},
+            "WEEKLY_US": {"updated_at": "2027-01-01 16:00 HKT", "all_items": []},
+            "WEEKLY_HK": {"updated_at": "2027-01-01 16:00 HKT", "all_items": []},
+            "US": {"updated_at": "2027-01-01 16:00 HKT", "all_items": [primary_20, wave2_star, low_rs]},
+            "HK": {"updated_at": "2027-01-01 16:00 HKT", "all_items": []},
+            "CUSTOM": {},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dig_p = os.path.join(tmpdir, "ai_digest.txt")
+            pub_p = os.path.join(tmpdir, "public_digest.txt")
+            with patch.object(ds, "AI_DIGEST_PATH", dig_p), patch.object(ds, "MY_HOLDINGS_US", []), patch.object(ds, "MY_HOLDINGS_HK", []):
+                ds.generate_ai_digest(cache_data)
+            ai_txt = open(dig_p, encoding="utf-8").read()
+            pub_txt = open(pub_p, encoding="utf-8").read()
+            for txt in (ai_txt, pub_txt):
+                self.assertIn("🔥 【獨立參考區｜美股 10MA 強龍頭二波", txt)
+                self.assertIn("RBRK(Rubrik)", txt)
+                self.assertNotIn("LOWRS(", txt.split("🔥 【獨立參考區", 1)[1])
+
+        tpl = open(os.path.join(ds.PROJECT_DIR, "radar_template.html"), encoding="utf-8").read()
+        self.assertIn("US_10MA_WAVE2", tpl)
+        self.assertIn("data-wave2-10ma", tpl)
+
 
 if __name__ == "__main__":
     unittest.main()

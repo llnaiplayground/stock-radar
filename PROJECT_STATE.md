@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-01 16:17 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-01 16:23 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2027-01-01 16:17 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2027-01-01 16:23 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地用戶拍板之「選擇 1（選項 A）：美股 `🔥 10MA 強龍頭二波` 獨立參考區（不搶 `20MA` 主榜排序）」（`daily_scanner.py`、`radar_template.html`、`GROK_SYSTEM_PROMPT.md`、`tests/test_daily_scanner.py`）**：
+    - `daily_scanner.py`：新增 `evaluate_us_10ma_wave2()`（嚴格對齊 `LEG_10MA_TopRS_Only`：`trend_ok`、`RS63 >= 25%`、`RS線近頂`、`5% < 距20MA <= 15%`、`SMA10 > SMA20`、`距10MA -1%~+3%`、無財報/配股/鎖價雷區，向下相容 `chart_bars` 回退計算 `SMA10`），**完全零改動 `_us_investability_sort_key()`**，確保 `20MA` Tier 4 永遠排先於 `10MA` Tier 3。
+    - 摘要與網頁同步：`_fmt_us_momentum_section()`（同步覆蓋 `ai_digest.txt` 及 `public_digest.txt`）於主榜後方獨立附加 Top 3 `🔥 【獨立參考區｜美股 10MA 強龍頭二波】`；`radar_template.html` 新增 `🔥 10MA強龍頭二波` 篩選膠囊、左清單徽章與右詳情琥珀色提示橫幅（零 `<script src>`）。
+    - `GROK_SYSTEM_PROMPT.md`（維持 `v3.15` 主版號、自動熱同步 Grok）：明訂 `10MA` 二波區嚴禁搶走 `🎯即食優先` `20MA` 格位，僅限大市 `🟢 偏強`、現金充裕且無更優 `20MA` 標的時作可選半注補充參考。
   - **完成選項 B：美股 `10MA` 強龍頭「統一池按 RS 合併排名（`M5/M6/M7`）」＋ `SPY` 買入持有真實基準對照（2Y + Lockbox，`backtest/us_10ma_second_wave_bt.py`、`backtest/results/us_10ma_second_wave_bt.csv`）**：
     - **`SPY` 同窗基準（`2024-12-09..2026-12-08`）**：2Y **`+22.56%`**｜DD **`-18.76%`**｜`R/DD 1.20`｜`LOCKBOX +0.36% (DD -11.46%)`。
     - **現行 `v3.15` 基線（`M0_Baseline_20MA_Only`）大幅跑贏 `SPY`**：2Y **`+32.00%`**（贏 `SPY` **`+9.44%`**）｜DD **`-11.37%`**｜`R/DD 2.81`｜`LOCKBOX +8.18% (PF 2.74 / DD -5.75%)` ➔ **`PASS`**。
