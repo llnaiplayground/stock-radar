@@ -1,9 +1,16 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-01 15:18 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-01 15:35 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2027-01-01 15:18 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2027-01-01 15:35 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成美港股「大市氣氛轉差高位逃生門（`E0–E6`／`E0–E5`）」2 年零未來函數回測（純研究・暫未改動實盤規則／Prompt，`backtest/regime_exit_protection_bt.py`、`backtest/results/regime_exit_protection_us.csv`、`backtest/results/regime_exit_protection_hk.csv`）**：
+    - **全場雙市場總冠軍：`E2_Red_SellHalf_Gain5`（紅燈日收市確認後，對浮盈 `>= +5%` 持倉於 `T+1` 先沽一半落袋 ＋ 餘下一半止蝕移至 `+1%` 保本）**：
+      - **美股（`503` 股、`S2+VIX22 + 2.5×ATR + 1B + 21d`、扣 `0.10%` 雙邊費）**：觸發 `15` 次，2Y 回報 **`+28.74%`**（vs `E0` `+27.23%`）、**`$PF 1.53`**（vs `1.49`）、DD `-11.33%`、`R/DD 2.54`（vs `2.40`）、OOS 6M `+6.81%`（略低 `E0` `+7.65%`；PF `2.61`），**離場後 10 日股價平均 `-3.35%`**（真避開急跌回吐）。
+      - **港股（`85` 股、`4-Gate + -8%/+18% + 1B + 35d`、扣 `0.38%` 雙邊費）**：觸發 `18` 次，2Y 回報 **`+23.97%`**（vs `E0` `+20.57%`）、**`$PF 1.46`**（vs `1.39`）、DD 縮細至 **`-9.13%`**（vs `-10.34%`）、`R/DD 2.63`（vs `1.99`）、OOS 6M **`-2.17%`**（vs `-3.05%`），**離場後 10 日股價平均 `-0.52%`**。（註：實盤港股若僅持 `1` 手無法拆半，可退回 `E1` 移保本 `+1%`，港股回測亦優於 `E0`：`+21.69%` / DD `-10.21%` / `$PF 1.42`。）
+      - **註明統計口徑防誤導**：`E2` 拆半會增加平倉筆數（美 `118->133`／港 `87->105`），故評價優先看無灌水之 **`$PF`、2Y 總回報、`MaxDD`、`Ret/DD` 及 `PostExit10d`**，全部均真實勝過 `E0`。
+    - **明確證偽「恐慌亂沽」兩大陷阱**：`E4_Red_ExitAll`（紅燈無差別全倉走）與 `E5_Red_OnlyBroken20MA`（紅燈只沽穿 20MA 股）於美港雙市場均全面跑輸 `E0`（美股 `+23.76% / +24.58%`，離場後 10 日反而升 `+0.93% / +1.15%`；港股 `+14.48% / +16.36%`，離場後 10 日升 `+0.12% / +1.11%`），證實「**趁高位浮盈鎖半利**」可行，而「**低位砍弱／全清**」必被假跌破洗走。
+    - **待用戶拍板**：是否將 **`E2_Red_SellHalf_Gain5`（港股 1 手則退為 `E1` 保本 `+1%`）＋「現倉 24h 突發壞新聞／5 日內臨財報主動早走」** 同步寫入 `local_advisor.py`、`GROK_SYSTEM_PROMPT.md` 及兩套桌面滿血排程。
   - **修正實戰帳本歸類／拆單統計失真 ＋ 根治港股 4/5 碼與假期回溯自動歸類漏洞 ＋ 完成美港股「紅燈微注試倉」2 年零未來函數回測（`trades_ledger.csv`、`pnl_report.py`、`grok_bridge.py`、`futu_mcp_client.py`、`tests/test_pnl_report.py`、`backtest/red_light_micro_entry_bt.py`）**：
     - **帳本修正與根治漏標**：修正 `trades_ledger.csv` 內 `T019`（`2018.HK`）與 `T022`（`BAH`）由 `PERSONAL` 改回 `AI`，並補錄 `T026`（`VNT`，`AI`）；同時修復 `grok_bridge.py` `_recent_ai_buy_tickers()`（回溯窗由 `3` 日擴至 **`5` 日**覆蓋長假週末，並展開港股 `4/5` 碼別名）與 `futu_mcp_client.py` `build_futu_sync_block_from_mcp()`（同步展開 `ai_set` 港股 `4/5` 碼別名），杜絕日後港股或跨假期 AI 買單誤標 `PERSONAL`。
     - **同日拆單成交合併統計（`pnl_report.py`）**：`compute_fifo_pnl_report()` 保留嚴格 FIFO 配對與逐單比例分攤費用不變，並將「同市場、同股票、同平倉日、同來源」之分批拆單成交合併為 `1` 筆邏輯平倉交易（附 `fill_count`），徹底消除拆單把勝率腰斬之假失真（`2026-12` 月結邏輯平倉由 `62` 筆分批成交還原為 `51` 筆交易，總淨賺蝕精確對齊僅差 `0.02` 仙四捨五入；`AI` 由誤顯 `1W/7L (12.5%)` 還原為 `1W/3L (25.0%)`，`PERSONAL` 由 `5W/3L (62.5%)` 還原為 `4W/3L (57.1%)`）。已重出本機 `pnl_2026-12` 及 `2026-W53` 預覽至倉庫外 `pnl_hub.html`（無觸碰 `pnl_schedule_state.json`，保留週六 `09:10` 自動週報排程）。
