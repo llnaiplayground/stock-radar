@@ -201,6 +201,27 @@ class TestTradeLedger(unittest.TestCase):
             line_clean = tl.format_sector_overlap_digest_line(ledger_path=csv_path)
             self.assertEqual(line_clean, "")
 
+    def test_sector_mapping_avoids_false_other_stocks_overlap_alert(self):
+        self.assertEqual(tl._infer_trade_sector("2018.HK"), "消費電子/光學")
+        self.assertEqual(tl._infer_trade_sector("BAH"), "電力/工業/國防")
+        self.assertEqual(tl._infer_trade_sector("VNT"), "電力/工業/國防")
+        self.assertEqual(tl._infer_trade_sector("TGT"), "消費/零售/餐飲")
+        self.assertEqual(tl._infer_trade_sector("FIGS"), "消費/零售/餐飲")
+        self.assertEqual(tl._infer_trade_sector("NTSK"), "互聯網/軟件/金融")
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_path = os.path.join(tmp, "ledger.csv")
+            tl.record_trade(
+                ticker="ZZZZ", entry_price=10.0, weight_pct=15.0, stop_price=9.0,
+                strategy="US_Daily", name="Unclassified A", entry_date="2026-12-01",
+                source="AI", csv_path=csv_path,
+            )
+            tl.record_trade(
+                ticker="YYYY", entry_price=10.0, weight_pct=15.0, stop_price=9.0,
+                strategy="US_Daily", name="Unclassified B", entry_date="2026-12-01",
+                source="AI", csv_path=csv_path,
+            )
+            self.assertEqual(tl.format_sector_overlap_digest_line(ledger_path=csv_path), "")
+
     def test_wide_stops_lists_all_four_widest_first(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             csv_path = os.path.join(tmpdir, "trades.csv")

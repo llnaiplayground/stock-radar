@@ -1,9 +1,13 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-02 16:38 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-02 17:06 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2027-01-02 16:38 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2027-01-02 17:06 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成用戶拍板之「方案 A：同步審計 3 大漏洞一次過修補」（`gemini_advisor.py`、`trade_ledger.py`、`tests/test_gemini_futu.py`、`tests/test_trade_ledger.py`、`ai_digest.txt`）**：
+    - **① 根治 `ai_digest.txt` 靜默截斷**：`MAX_DIGEST_CHARS` 由 `12000` 調升至 **`24000`**（原 `12,312` 字會斬走尾端 `MRNA` `[SEC財報]`／`[ATR波動配倉]` 及 `2018.HK`）。
+    - **② 補齊雲端 `gemini_advisor.py` 7 條細則（新增 `3b)`）**：明確寫齊 `禁拿美股四關低分否決`、`RS線近63日頂 +15`、`10MA 強龍頭二波不搶 20MA 主位`、`[ATR波動配倉] 2.5×ATR`、`[期權唯讀參考] Call牆/高波幅減半`、`1B 階梯上調 OCO (+10%/+18%)` 及 `港股妖股 ATR>=10% 攔截`。
+    - **③ 根治「其他個股 40.6%」假板塊重疊警報**：`_SECTOR_TICKER_MAP` 補齊 `2018.HK/2382.HK/0992.HK/0285.HK`（`消費電子/光學`）、`BAH/VNT`（`電力/工業/國防`）、`TGT/FIGS`（`消費/零售/餐飲`）、`NTSK/ZS/OKTA/NET` 等網安雲端股（`互聯網/軟件/金融`），並於 `format_sector_overlap_digest_line()` 排除未分類 `其他個股`，令實盤提醒精準還原為真實高濃度風險 **`⚠️ 醫藥/醫療 27.1%`**。
   - **正式落地用戶拍板之「選項 1（`v3.16`）：官方免費 SEC EDGAR XBRL 基本面 Point-in-Time 訊號上線實盤（`F1` 雙弱壓底 ＋ `Rev_Accel > 0` `+15` 軟加權 ＋ `EPS加速` 純參考徽章）」（`radar_signals/sec_xbrl.py`、`daily_scanner.py`、`radar_template.html`、`GROK_SYSTEM_PROMPT.md`、`gemini_advisor.py`、早晚兩套桌面滿血排程、`tests/test_sec_xbrl.py`、`tests/test_gemini_futu.py`）**：
     - **零費用・零 Key・18h 倉庫外本機快取**：`radar_signals/sec_xbrl.py` 沿用 `sec_form4._sec_headers()`（無硬編碼電郵），快取存放於倉庫外 `%LOCALAPPDATA%\stock-radar\sec_xbrl_live_cache.json`（離線自動回退舊快取，嚴格按 `filed <= as_of_date` 零未來函數計算 Q4 補齊與 YoY／加速度）。
     - **`daily_scanner.py` 實盤排序與摘要整合**：`_attach_us_leader_earnings_days()` 為前 `40` 隻美股 `Trend+RS63` 候選附加 XBRL 訊號；`_us_investability_sort_key()` 將 **`F1` 雙弱（`營收YoY<-5% 且 EPS YoY<-10%`）** 壓後至避險層 `Tier 1`、為 **`Rev_Accel > 0`** 加 **`+15.0`** 軟加權（`F8` 2Y `+43.05% / $PF 1.77 / DD -9.65% / R/DD 4.46 / LOCKBOX PASS`），並嚴守 **`EPS_Accel > 0` `+0.0` 純參考徽章**；網頁左清單、右詳情橫幅及 `ai_digest.txt`/`public_digest.txt` 同步輸出 **`[SEC財報]`** 與 `⚠️ 營收EPS雙弱`／`📈 營收加速`／`💰 EPS加速` 徽章。

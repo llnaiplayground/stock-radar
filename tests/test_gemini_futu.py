@@ -651,12 +651,26 @@ class TestGeminiAdvisor(unittest.TestCase):
         self.assertIn("買入 1 手（100 股", out_hk)
         self.assertIn("HK$35,000", out_hk)
 
-        # 4) Cloud prompt enforces >22% sector overlap rule, v3.16 SEC XBRL + E2 red-light profit lock + 24h bad-news/earnings early exit, anti-prompt-injection firewall, 21d US advisory, HK-to-US rotation, RTH OCO, and HK 1-lot hard guard
-        prompt = ga.build_cloud_advisor_prompt("首2H訊號", "評審 GILD", {"sector_exposure_pct": [{"sector": "醫藥/醫療", "weight_pct": 18.8}]})
+        # 4) Cloud prompt enforces >22% sector overlap rule, v3.16 SEC XBRL + 3b data guide + E2 red-light profit lock + 24h bad-news/earnings early exit, anti-prompt-injection firewall, 21d US advisory, HK-to-US rotation, RTH OCO, and HK 1-lot hard guard
+        long_digest = "A" * 13000 + "TAIL_MARKER_MRNA"
+        prompt = ga.build_cloud_advisor_prompt(
+            "首2H訊號",
+            "評審 GILD",
+            {"sector_exposure_pct": [{"sector": "醫藥/醫療", "weight_pct": 18.8}]},
+            ai_digest_text=long_digest,
+        )
+        self.assertGreaterEqual(ga.MAX_DIGEST_CHARS, 20000)
+        self.assertIn("TAIL_MARKER_MRNA", prompt)
         self.assertIn("sector_exposure_pct", prompt)
         self.assertIn("22%", prompt)
         self.assertIn("v3.16", prompt)
         self.assertIn("[SEC財報]", prompt)
+        self.assertIn("10MA 強龍頭二波", prompt)
+        self.assertIn("[ATR波動配倉]", prompt)
+        self.assertIn("Call牆", prompt)
+        self.assertIn("1B", prompt)
+        self.assertIn("四關低分", prompt)
+        self.assertIn("妖股", prompt)
         self.assertIn("紅燈高位鎖半利", prompt)
         self.assertIn("24h 突發實質壞新聞", prompt)
         self.assertIn("<=5 交易日", prompt)

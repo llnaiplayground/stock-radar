@@ -496,10 +496,11 @@ def _evaluate_trade_bucket(trades: list[dict], price_map: dict[str, float]) -> d
 _SECTOR_TICKER_MAP: dict[str, tuple[str, ...]] = {
     "航空/旅遊": ("DAL", "0293.HK", "UAL", "AAL", "LUV", "0753.HK", "0670.HK", "1055.HK", "BKNG", "ABNB", "MAR", "HLT", "RCL", "CCL"),
     "AI/算力/半導體": ("SMCI", "NXPI", "NVDA", "AMD", "AVGO", "TSM", "ASML", "KLAC", "LRCX", "AMAT", "MKSI", "INTC", "QCOM", "TXN", "MU", "MRVL", "ANET", "COHR", "APH", "TEL", "0100.HK", "SHAZ", "0981.HK", "1347.HK", "6869.HK"),
-    "電力/工業/國防": ("GEV", "NOC", "LMT", "RTX", "GD", "ETN", "PWR", "PH", "EMR", "GLW", "CAT", "DE", "HON", "GE", "URI"),
+    "消費電子/光學": ("2018.HK", "2382.HK", "0992.HK", "0285.HK"),
+    "電力/工業/國防": ("GEV", "NOC", "LMT", "RTX", "GD", "BAH", "VNT", "ETN", "PWR", "PH", "EMR", "GLW", "CAT", "DE", "HON", "GE", "URI"),
     "醫藥/醫療": ("GMAB", "LLY", "NVO", "UNH", "JNJ", "ABBV", "MRK", "ISRG", "SYK", "BSX", "6078.HK", "KNSA", "ROIV", "RPRX", "WAT", "ILMN", "ZBH", "EW", "MDT", "1093.HK", "2269.HK", "6160.HK", "GKOS", "MRNA", "GILD", "INSM", "KOD", "AMGN", "VRTX", "REGN", "BMY", "PFE", "2268.HK", "2359.HK", "2228.HK", "1177.HK", "1801.HK"),
-    "消費/餐飲/家電": ("6862.HK", "0300.HK", "COST", "WMT", "DUOL", "PG", "KO", "PEP", "MCD", "SBUX", "NKE", "9992.HK", "9633.HK", "0291.HK", "1929.HK"),
-    "互聯網/軟件/金融": ("0700.HK", "9988.HK", "1810.HK", "3690.HK", "9618.HK", "9999.HK", "0165.HK", "1299.HK", "0388.HK", "COIN", "CRCL", "SHOP", "MA", "V", "BRK-B", "MSFT", "AAPL", "GOOGL", "META", "AMZN", "PLTR", "CRM", "NOW", "SNOW", "CRWD", "PANW"),
+    "消費/零售/餐飲": ("6862.HK", "0300.HK", "COST", "WMT", "TGT", "FIGS", "DUOL", "PG", "KO", "PEP", "MCD", "SBUX", "NKE", "9992.HK", "9633.HK", "0291.HK", "1929.HK"),
+    "互聯網/軟件/金融": ("0700.HK", "9988.HK", "1810.HK", "3690.HK", "9618.HK", "9999.HK", "0165.HK", "1299.HK", "0388.HK", "COIN", "CRCL", "SHOP", "MA", "V", "BRK-B", "MSFT", "AAPL", "GOOGL", "META", "AMZN", "PLTR", "CRM", "NOW", "SNOW", "CRWD", "PANW", "NTSK", "ZS", "OKTA", "NET", "FTNT", "CYBR", "RBRK", "BOX", "PCOR", "NAVN", "GEN", "DDOG"),
     "ETF/指數": ("2800.HK", "2828.HK", "3033.HK", "SPY", "QQQ", "IWM", "DIA", "SGOV", "SH", "TLT"),
 }
 
@@ -962,7 +963,7 @@ def format_sector_overlap_digest_line(
         if not tk:
             continue
         sec = _infer_trade_sector(tk, str(tr.get("name") or ""), sector_map=sector_map)
-        if sec == "ETF/指數":
+        if sec in ("ETF/指數", "其他個股"):
             continue
         try:
             w = float(tr.get("weight_pct") or 0.0)
