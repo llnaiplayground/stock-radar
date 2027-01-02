@@ -1,9 +1,14 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-02 15:34 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-02 16:38 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2027-01-02 15:34 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2027-01-02 16:38 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **正式落地用戶拍板之「選項 1（`v3.16`）：官方免費 SEC EDGAR XBRL 基本面 Point-in-Time 訊號上線實盤（`F1` 雙弱壓底 ＋ `Rev_Accel > 0` `+15` 軟加權 ＋ `EPS加速` 純參考徽章）」（`radar_signals/sec_xbrl.py`、`daily_scanner.py`、`radar_template.html`、`GROK_SYSTEM_PROMPT.md`、`gemini_advisor.py`、早晚兩套桌面滿血排程、`tests/test_sec_xbrl.py`、`tests/test_gemini_futu.py`）**：
+    - **零費用・零 Key・18h 倉庫外本機快取**：`radar_signals/sec_xbrl.py` 沿用 `sec_form4._sec_headers()`（無硬編碼電郵），快取存放於倉庫外 `%LOCALAPPDATA%\stock-radar\sec_xbrl_live_cache.json`（離線自動回退舊快取，嚴格按 `filed <= as_of_date` 零未來函數計算 Q4 補齊與 YoY／加速度）。
+    - **`daily_scanner.py` 實盤排序與摘要整合**：`_attach_us_leader_earnings_days()` 為前 `40` 隻美股 `Trend+RS63` 候選附加 XBRL 訊號；`_us_investability_sort_key()` 將 **`F1` 雙弱（`營收YoY<-5% 且 EPS YoY<-10%`）** 壓後至避險層 `Tier 1`、為 **`Rev_Accel > 0`** 加 **`+15.0`** 軟加權（`F8` 2Y `+43.05% / $PF 1.77 / DD -9.65% / R/DD 4.46 / LOCKBOX PASS`），並嚴守 **`EPS_Accel > 0` `+0.0` 純參考徽章**；網頁左清單、右詳情橫幅及 `ai_digest.txt`/`public_digest.txt` 同步輸出 **`[SEC財報]`** 與 `⚠️ 營收EPS雙弱`／`📈 營收加速`／`💰 EPS加速` 徽章。
+    - **雙 AI 與早晚桌面滿血排程同步升至 `v3.16`**：`GROK_SYSTEM_PROMPT.md`（自動熱同步至 Grok 快取 `latest_rules.md`）、`gemini_advisor.py`、`stock-radar-morning-review`（`08:45 HKT`）與 `stock-radar-us-open-review`（`22:50 HKT`）全部對齊 `v3.16`，嚴禁 AI 自行套用硬 CANSLIM 門檻誤殺轉勢股。
+    - **實證與反過擬合備忘**：`+10/+15/+20` 屬 6 格集中倉單調跳升，實盤不預期字面 `+55%`；僅採用具雙重證據（單桶＋組合）之 `F1` 與 `Rev_Accel(+15)`，`EPS_Accel` 暫留純徽章觀察。
   - **完成選項 A：SEC EDGAR XBRL 基本面加速因子乾淨拆驗（`F1 / Rev_Accel / EPS_Accel / F1+Rev_Accel(+10/+15/+20)`，`backtest/us_fundamental_accel_bt.py --ablation`、`backtest/results/us_fundamental_ablation_clean.csv`）**：
     - **純研究暫未改動實盤**：`us_sec_xbrl_fundamentals` 本週 Lockbox 配額已用 `2/3`（餘 `1` 次）。
     - **全部 5 個加速變體均全階段 `PASS` 並壓低最大回撤（`-11.37% -> -7.61%~-9.65%`）**：

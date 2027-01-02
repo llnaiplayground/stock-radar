@@ -1699,6 +1699,9 @@ function renderDetailPane(d) {
     const wave2BannerHtml = (d.is_10ma_wave2 && d.sma10 != null)
         ? `<div class="verdict-banner verdict-wait" style="margin-top:6px; border-color:rgba(210,153,34,0.55); background:rgba(210,153,34,0.12); color:#f0b72f;">🔥 10MA 強龍頭二波（獨立參考・不搶 20MA 主位）：RS63 ≥ +25% 且貼近 10MA（$${escapeHtml(String(d.sma10))}，距 ${d.dist_10ma_pct >= 0 ? "+" : ""}${escapeHtml(String(d.dist_10ma_pct))}%）。2年獨立鎖箱 +51.6% / DD -6.1%；惟震盪市仍以 🟢 貼20日線主倉為優先。</div>`
         : "";
+    const xbrlSummaryHtml = (d.market === "US" && d.xbrl_summary)
+        ? `<div class="verdict-banner ${d.xbrl_double_weak ? "verdict-warn" : (d.xbrl_rev_accel_up ? "verdict-good" : "verdict-neutral")}" style="margin-top:6px; font-size:0.84rem;">📊 <b>SEC EDGAR 財報（官方 Point-in-Time・免費用）：</b>${d.xbrl_badge ? `${escapeHtml(d.xbrl_badge)} · ` : ""}${escapeHtml(d.xbrl_summary)}${d.xbrl_double_weak ? "（F1 雙弱已自動壓後至避險層）" : (d.xbrl_rev_accel_up ? "（Rev加速已獲 +15 軟加權）" : "（純參考徽章，不額外加權）")}</div>`
+        : "";
     const nv = (d.news_vetting && typeof d.news_vetting === "object") ? d.news_vetting : null;
     if (nv && nv.status) {
         const nvSt = String(nv.status).toUpperCase();
@@ -1813,6 +1816,7 @@ function renderDetailPane(d) {
                     <span class="mini-pill pill-rs">${escapeHtml(d.engine_badge)}</span>
                     ${d.rs_line_near_high ? '<span class="mini-pill pill-good" title="個股相對 SPY 強弱線達近 63 日高位 >= 98%（2年雙盲測 +34.87%）">📈 RS線近頂</span>' : ""}
                     ${d.insider_badge ? `<span class="mini-pill pill-insider" title="近60日 SEC Form 4 高層公開市場主動買入（v2乾淨回測 1M PF 2.72 / 3M PF 3.39・純參考徽章不改排序）">${escapeHtml(d.insider_badge)}</span>` : ""}
+                    ${d.xbrl_badge ? `<span class="mini-pill ${d.xbrl_double_weak ? "pill-warn" : (d.xbrl_rev_accel_up ? "pill-good" : "pill-insider")}" title="官方 SEC EDGAR XBRL 季度財報訊號（零費用・18h 快取）">${escapeHtml(d.xbrl_badge)}</span>` : ""}
                     ${d.earn_warn_badge ? `<span class="mini-pill pill-warn">${escapeHtml(d.earn_warn_badge)}</span>` : ""}
                     <span class="mini-pill ${volCls}" title="${escapeHtml(d.vol_tooltip)}">${escapeHtml(d.rvol_status)}</span>
                     <span class="mini-pill pill-neutral">${escapeHtml(d.source)} · ${escapeHtml(d.session_badge)}</span>
@@ -1829,6 +1833,7 @@ function renderDetailPane(d) {
         </div>
         ${wave2BannerHtml}
         ${newsVetHtml}
+        ${xbrlSummaryHtml}
 
         <!-- 紅—藍—綠 視覺價位進度尺 -->
         <div class="ruler-card">

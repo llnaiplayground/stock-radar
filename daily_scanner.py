@@ -29,6 +29,7 @@ from analyzer import (
 )
 from radar_signals.trend_rs_vcp import evaluate_trend_rs_vcp
 from radar_signals.sec_form4 import fetch_us_insider_buy_signals, format_insider_buy_badge
+from radar_signals.sec_xbrl import fetch_us_xbrl_fundamental_signals, format_xbrl_badges
 from radar_signals.news_vetting import (
     attach_news_vetting_to_cache,
     format_news_vetting_digest_note,
@@ -731,6 +732,23 @@ def _render_single_row_and_card(
     is_outperform = is_daily_row and is_trend and (rs_val is not None and float(rs_val) > 0)
     insider_buy_usd = float(item.get("insider_buy_usd_60d") or 0.0)
     insider_badge_txt = item.get("insider_badge") or format_insider_buy_badge(insider_buy_usd)
+    xbrl_badge_txt = str(item.get("xbrl_badge") or "").strip()
+    xbrl_summary_txt = str(item.get("xbrl_summary") or "").strip()
+    is_xbrl_double_weak = bool(item.get("xbrl_double_weak"))
+    is_xbrl_rev_accel_up = bool(item.get("xbrl_rev_accel_up"))
+    if mkt_key == "US" and not xbrl_badge_txt and (item.get("xbrl_rev_yoy") is not None or item.get("xbrl_eps_yoy") is not None):
+        xbrl_badge_txt, xbrl_summary_txt = format_xbrl_badges({
+            "has_rev": item.get("xbrl_rev_yoy") is not None,
+            "has_eps": item.get("xbrl_eps_yoy") is not None,
+            "rev_yoy": item.get("xbrl_rev_yoy"),
+            "rev_accel": item.get("xbrl_rev_accel"),
+            "eps_yoy": item.get("xbrl_eps_yoy"),
+            "eps_accel": item.get("xbrl_eps_accel"),
+            "eps_turnaround": bool(item.get("xbrl_eps_turnaround")),
+            "double_weak": is_xbrl_double_weak,
+            "rev_accel_up": is_xbrl_rev_accel_up,
+            "eps_accel_up": bool(item.get("xbrl_eps_accel_up")),
+        })
     earn_days_raw = item.get("earnings_days")
     earn_warn_txt = ""
     is_earn_14d = False
@@ -863,6 +881,22 @@ def _render_single_row_and_card(
             if item.get("rs_line_near_high") else ""
         )
         insider_pill = f'<span class="mini-pill pill-insider">{insider_badge_txt}</span>' if insider_badge_txt else ""
+        if is_xbrl_double_weak:
+            xbrl_pill = f'<span class="mini-pill pill-warn" title="官方 SEC EDGAR XBRL（營收YoY<-5%且EPS YoY<-10%），已壓後至避險層：{xbrl_summary_txt}">{xbrl_badge_txt or "⚠️ 營收EPS雙弱"}</span>'
+            if "營收EPS雙弱" not in verdict_text:
+                verdict_text = f"⚠️ 【SEC財報雙弱壓後】{xbrl_summary_txt}（營收與EPS同步負增長，已壓後至避險層）。 {verdict_text}"
+                if verdict_cls == "verdict-good":
+                    verdict_cls = "verdict-warn"
+        elif xbrl_badge_txt:
+            xbrl_cls = "pill-good" if is_xbrl_rev_accel_up else "pill-insider"
+            xbrl_tip = (
+                f"官方 SEC EDGAR XBRL 營收增速轉正加速度（+15 軟加權）：{xbrl_summary_txt}"
+                if is_xbrl_rev_accel_up
+                else f"官方 SEC EDGAR XBRL EPS 增速加速（純參考徽章・+0.0 權重）：{xbrl_summary_txt}"
+            )
+            xbrl_pill = f'<span class="mini-pill {xbrl_cls}" title="{xbrl_tip}">{xbrl_badge_txt}</span>'
+        else:
+            xbrl_pill = ""
         rs_pill = f'<span class="mini-pill pill-rs">{rs_str}</span>'
         w2_info = evaluate_us_10ma_wave2(item)
         wave2_pill = (
@@ -870,7 +904,7 @@ def _render_single_row_and_card(
             'title="獨立參考：RS63>=25%+RS線近頂+貼10MA（2年鎖箱+51.6%/DD-6.1%；不搶20MA主榜格位）">🔥 10MA二波</span>'
             if w2_info["qualified"] else ""
         )
-        left_pills_html = f"{news_red_pill}{pos_pill_html}{news_mid_pill}{space_pill_html}{us_low_px_pill}{rs_pill}{rs_high_pill}{wave2_pill}{insider_pill}{vcp_pill}{news_unvetted_pill}"
+        left_pills_html = f"{news_red_pill}{pos_pill_html}{news_mid_pill}{space_pill_html}{us_low_px_pill}{rs_pill}{rs_high_pill}{wave2_pill}{xbrl_pill}{insider_pill}{vcp_pill}{news_unvetted_pill}"
     else:
         if mkt_key == "HK" and source_tag == "日線 1D":
             engine_badge_txt = f"🇭🇰 港股四關轉勢｜總分 {total_score}/10"
@@ -1044,6 +1078,10 @@ def _render_single_row_and_card(
         "is_outperform": is_outperform,
         "badge_text": item.get("badge_text", ""),
         "insider_badge": insider_badge_txt,
+        "xbrl_badge": xbrl_badge_txt if is_us_daily_mode else "",
+        "xbrl_summary": xbrl_summary_txt if is_us_daily_mode else "",
+        "xbrl_double_weak": is_xbrl_double_weak if is_us_daily_mode else False,
+        "xbrl_rev_accel_up": is_xbrl_rev_accel_up if is_us_daily_mode else False,
         "earn_warn_badge": earn_warn_txt,
         "news_vetting": news_vet,
         "engine_badge": engine_badge_txt,
@@ -1707,19 +1745,20 @@ def _us_investability_sort_key(item: dict) -> tuple:
     Tier 4 (最頂): 🟢 貼近20日線 (-1.5%~+5%) ＋ 無14日財報雷區 ＋ 非橫線鎖死
     Tier 3 (次選): ⏳ 強勢延伸 (>+5% 等回調低吸) ＋ 無14日財報雷區 ＋ 非橫線鎖死
     Tier 2 (觀察): ⚪ 暫處20日線下方 (<-1.5%) ＋ 無14日財報雷區 ＋ 非橫線鎖死
-    Tier 1 (避險): ⚠️ 14日內公布財報雷區 或 🚨 新聞排雷紅牌
+    Tier 1 (避險): ⚠️ 14日內公布財報雷區、🚨 新聞排雷紅牌 或 ⚠️ SEC 財報營收EPS雙弱 (F1)
     Tier 0 (墊底): ⚠️ BOLL寬度 < 3.0% 疑似收購橫線鎖死 (如 BRZE)
     同層內先按排雷狀態排序（✅ 新聞乾淨 ➔ ⚠️ 須留意 ➔ ⚪ 未審新聞），確保公開網頁最前段皆為已排雷乾淨股；
-    其後按「RS63 強度 + RS線近63日頂加分 (+15, 2年 IS+OOS 雙盲測 +34.87% / Ret/DD 2.90) + VCP 收縮加分 (+5)」由高至低排列；SEC Form 4 高層增持依 v2 乾淨回測降級為純參考徽章 (+0.0，不改動排序)。
+    其後按「RS63 強度 + RS線近63日頂加分 (+15, 2年 IS+OOS 雙盲測 +34.87% / Ret/DD 2.90) + SEC 營收加速加分 (+15, 2年 F8 +43.05% / R/DD 4.46 / LOCKBOX PASS) + VCP 收縮加分 (+5)」由高至低排列；EPS 加速與 SEC Form 4 高層增持皆為純參考徽章 (+0.0，不改動排序)。
     """
     is_flat, _ = _is_buyout_flatline_item(item)
     is_news_red = is_news_red_minefield(item)
     earn_14d = _is_earnings_minefield_14d(item)
+    is_xbrl_weak = bool(item.get("xbrl_double_weak"))
     dist_pct = _dist_to_boll_mid_pct(item)
 
     if is_flat:
         tier = 0
-    elif earn_14d or is_news_red:
+    elif earn_14d or is_news_red or is_xbrl_weak:
         tier = 1
     elif dist_pct is not None and -1.5 <= dist_pct <= 5.0:
         tier = 4
@@ -1731,9 +1770,10 @@ def _us_investability_sort_key(item: dict) -> tuple:
     news_rank = _news_vetting_sort_rank(item)
     rs_val = float(item.get("rs_value") or 0.0)
     rs_line_bonus = 15.0 if item.get("rs_line_near_high") else 0.0
+    rev_accel_bonus = 15.0 if item.get("xbrl_rev_accel_up") else 0.0
     vcp_bonus = 5.0 if item.get("vcp_tight") else 0.0
-    # v2 乾淨回測實證：疊加 V2(21d+1B) 組合下 +12 加權反輸純基準 -10.11%，降級為純參考徽章 (+0.0)
-    alpha_score = round(rs_val + rs_line_bonus + vcp_bonus, 3)
+    # v2 乾淨回測實證：疊加 V2(21d+1B) 組合下 Form 4 +12 反輸純基準；EPS_Accel 原始因子桶落後，皆維持純參考徽章 (+0.0)
+    alpha_score = round(rs_val + rs_line_bonus + rev_accel_bonus + vcp_bonus, 3)
     return (tier, news_rank, alpha_score, float(item.get("total_score") or 0.0))
 
 
@@ -1924,6 +1964,29 @@ def _attach_us_leader_earnings_days(items: list[dict], max_lookups: int = 18) ->
         except Exception as exc:
             print(f"[WARN] SEC Form 4 即時增持查詢略過：{exc}")
 
+    # 免費免 Key 官方 SEC EDGAR XBRL 財報成長／加速訊號（18h 本機快取；F1 雙弱壓底 + Rev_Accel +15 軟加權，EPS加速純徽章）
+    xbrl_targets = candidates[:40]
+    xbrl_syms = [normalize_ticker_for_yf(it.get("ticker", "")) for it in xbrl_targets if it.get("ticker")]
+    if xbrl_syms:
+        try:
+            xbrl_map = fetch_us_xbrl_fundamental_signals(xbrl_syms)
+            for it in xbrl_targets:
+                sym = normalize_ticker_for_yf(it.get("ticker", ""))
+                xs = xbrl_map.get(sym)
+                if xs and (xs.get("has_rev") or xs.get("has_eps")):
+                    it["xbrl_rev_yoy"] = xs.get("rev_yoy")
+                    it["xbrl_rev_accel"] = xs.get("rev_accel")
+                    it["xbrl_eps_yoy"] = xs.get("eps_yoy")
+                    it["xbrl_eps_accel"] = xs.get("eps_accel")
+                    it["xbrl_eps_turnaround"] = bool(xs.get("eps_turnaround"))
+                    it["xbrl_double_weak"] = bool(xs.get("double_weak"))
+                    it["xbrl_rev_accel_up"] = bool(xs.get("rev_accel_up"))
+                    it["xbrl_eps_accel_up"] = bool(xs.get("eps_accel_up"))
+                    it["xbrl_badge"] = xs.get("xbrl_badge", "")
+                    it["xbrl_summary"] = xs.get("xbrl_summary", "")
+        except Exception as exc:
+            print(f"[WARN] SEC EDGAR XBRL 財報加速查詢略過：{exc}")
+
     # 附加唯讀美股期權情報（Top 領頭羊 ＋ 現倉美股 ＋ SPY 大市快照；嚴格不影響排序或評分）
     held_us_set = {
         normalize_ticker_for_yf(s) for s in MY_HOLDINGS_US if str(s).strip()
@@ -2083,15 +2146,25 @@ def _format_digest_item_full(
         if opt_sum:
             opt_line = f"\n   [期權唯讀參考] {opt_sum}"
     news_note_line = format_news_vetting_digest_note(it)
+    xbrl_line = ""
+    if mkt_hint == "US" and it.get("xbrl_summary"):
+        xb_badge = str(it.get("xbrl_badge") or "").strip()
+        xb_sum = str(it.get("xbrl_summary") or "").strip()
+        xb_tag = ""
+        if it.get("xbrl_double_weak"):
+            xb_tag = " (F1雙弱已壓後)"
+        elif it.get("xbrl_rev_accel_up"):
+            xb_tag = " (Rev加速+15排前)"
+        xbrl_line = f"\n   [SEC財報] {(xb_badge + ' | ') if xb_badge else ''}{xb_sum}{xb_tag}"
     if hide_four_gates:
         return (
             f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{rs_high_s}{insider_s}{earn_warn}{flat_warn}\n"
-            f"   20日線(BOLL中):{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} ({r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%) | 動能標籤:{tag_s}{news_note_line}{atr_line}{opt_line}"
+            f"   20日線(BOLL中):{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} ({r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%) | 動能標籤:{tag_s}{xbrl_line}{news_note_line}{atr_line}{opt_line}"
         )
     return (
         f"{idx}. {sym}{name_str} | 現價:{close_v} ({chg_s}) | 總分:{it.get('total_score')}/10 (前:{it.get('prev_score', it.get('total_score'))}) | {it.get('fakeout_status', '')}{rr_s}{note_s}{entry_s}{insider_s}{earn_warn}{flat_warn}\n"
         f"   BOLL中:{it.get('boll_mid')} (下:{it.get('boll_low')}/上:{it.get('boll_up')}) | 阻力1:{r1_v} (距阻力1:{r1_pct:+.1f}%) 阻力2:{r2_v} ({r2_pct:+.1f}%) | 防守1:{s1_v} ({s1_pct:+.1f}%) 防守2:{s2_v} ({s2_pct:+.1f}%)\n"
-        f"   四關: BOLL({it.get('boll_tag')}) / MACD({it.get('macd_tag')}) / KDJ({it.get('kdj_tag')}) / RSI({it.get('rsi1')},{it.get('divergence')}) | 標籤:{tag_s}{news_note_line}{atr_line}{opt_line}"
+        f"   四關: BOLL({it.get('boll_tag')}) / MACD({it.get('macd_tag')}) / KDJ({it.get('kdj_tag')}) / RSI({it.get('rsi1')},{it.get('divergence')}) | 標籤:{tag_s}{xbrl_line}{news_note_line}{atr_line}{opt_line}"
     )
 
 
