@@ -680,6 +680,18 @@ def simulate_portfolio(data: dict, xbrl_cache: dict, variant: str, desc: str) ->
                             rank_s += 15.0
                         if e_a is not None and e_a > 0:
                             rank_s += 15.0
+                    elif variant == "F5a_RevAccel_Only_15":
+                        if r_a is not None and r_a > 0:
+                            rank_s += 15.0
+                    elif variant == "F5b_EPSAccel_Only_15":
+                        if e_a is not None and e_a > 0:
+                            rank_s += 15.0
+                    elif variant in ("F7_F1_Plus_RevAccel_10", "F8_F1_Plus_RevAccel_15", "F9_F1_Plus_RevAccel_20"):
+                        if fun["has_rev"] and fun["has_eps"] and r_y < -5.0 and e_y < -10.0:
+                            continue
+                        bonus = 10.0 if variant.endswith("_10") else (15.0 if variant.endswith("_15") else 20.0)
+                        if r_a is not None and r_a > 0:
+                            rank_s += bonus
                     elif variant == "F6_10MA_TopRS_Plus_CANSLIM":
                         if not (r_y is not None and r_y >= 15.0 and ((e_y is not None and e_y >= 20.0) or turn)):
                             continue
@@ -739,6 +751,7 @@ def simulate_portfolio(data: dict, xbrl_cache: dict, variant: str, desc: str) ->
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="SEC EDGAR XBRL Point-in-Time 基本面 EPS/營收加速 2Y Lockbox 回測")
     parser.add_argument("--fetch-only", action="store_true", help="僅下載／補齊本機 SEC XBRL 精簡快取")
+    parser.add_argument("--ablation", action="store_true", help="僅執行乾淨拆驗：F1 vs Rev_Accel vs EPS_Accel vs F1+Rev_Accel")
     args = parser.parse_args(argv)
 
     data = scan_candidate_dataset(years=2)
@@ -751,6 +764,32 @@ def main(argv: list[str] | None = None) -> int:
     xbrl_cache = json.loads(XBRL_CACHE_PATH.read_text(encoding="utf-8"))
     with_data = sum(1 for tk in data["unique_cands"] if (xbrl_cache.get(tk) or {}).get("rev") or (xbrl_cache.get(tk) or {}).get("eps"))
     print(f"[CACHE] XBRL coverage: {with_data}/{len(data['unique_cands'])} pool tickers have quarterly SEC data", flush=True)
+
+    if args.ablation:
+        ab_variants = [
+            ("F0_Baseline_PureTech", "現行v3.15純技術基線"),
+            ("F1_Filter_ExcludeWeak", "僅剔除雙弱(Rev<-5%且EPS<-10%)"),
+            ("F5a_RevAccel_Only_15", "僅營收加速 Rev_Accel>0 (+15)"),
+            ("F5b_EPSAccel_Only_15", "僅EPS加速 EPS_Accel>0 (+15)對照"),
+            ("F7_F1_Plus_RevAccel_10", "剔雙弱 + 營收加速(+10)"),
+            ("F8_F1_Plus_RevAccel_15", "剔雙弱 + 營收加速(+15)"),
+            ("F9_F1_Plus_RevAccel_20", "剔雙弱 + 營收加速(+20)"),
+        ]
+        ab_rows = [simulate_portfolio(data, xbrl_cache, v, d) for v, d in ab_variants]
+        ab_df = pd.DataFrame(ab_rows)
+        ab_out = ROOT / "backtest" / "results" / "us_fundamental_ablation_clean.csv"
+        ab_out.parent.mkdir(parents=True, exist_ok=True)
+        ab_df.to_csv(ab_out, index=False, encoding="utf-8-sig")
+        verdicts = ", ".join(f"{r['Variant']}={r['Lockbox_Verdict']}" for r in ab_rows)
+        peek = record_lockbox_peek(
+            "us_sec_xbrl_fundamentals",
+            "Clean ablation: F1 vs Rev_Accel vs EPS_Accel vs F1+Rev_Accel (+10/+15/+20)",
+            verdicts,
+        )
+        print(f"\n[LOCKBOX] Audit peek recorded: {peek}", flush=True)
+        print("\n=== CLEAN ABLATION: F1 + REV_ACCEL (NO EPS_ACCEL NOISE) ===")
+        print(ab_df.to_string(index=False))
+        return 0
 
     b_df = run_bucket_diagnostics(data, xbrl_cache)
     print("\n=== [1] POINT-IN-TIME SEC XBRL FUNDAMENTAL BUCKETS (20MA POOL, 21d ATR-OCO) ===")

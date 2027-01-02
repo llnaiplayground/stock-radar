@@ -1,0 +1,8 @@
+﻿Variant,Desc,Trades,WinRate_Pct,Dollar_PF,TotRet_2Y_Pct,MaxDD_2Y_Pct,Ret_to_DD,IS_PF,VAL_PF,LOCKBOX_N,LOCKBOX_Ret_Pct,LOCKBOX_PF,LOCKBOX_DD_Pct,Lockbox_Verdict
+F0_Baseline_PureTech,現行v3.15純技術基線,140,60.0,1.54,32.0,-11.37,2.81,1.88,1.91,37,8.18,2.74,-5.75,PASS
+F1_Filter_ExcludeWeak,僅剔除雙弱(Rev<-5%且EPS<-10%),141,61.7,1.64,37.82,-11.37,3.33,2.02,1.97,37,8.18,2.74,-5.75,PASS
+F5a_RevAccel_Only_15,僅營收加速 Rev_Accel>0 (+15),138,61.6,1.7,39.31,-9.65,4.07,2.05,2.05,32,7.81,2.45,-7.76,PASS
+F5b_EPSAccel_Only_15,僅EPS加速 EPS_Accel>0 (+15)對照,139,66.2,1.95,49.11,-7.61,6.45,2.43,2.21,33,9.7,3.29,-7.09,PASS
+F7_F1_Plus_RevAccel_10,剔雙弱 + 營收加速(+10),137,59.9,1.54,31.11,-9.65,3.22,1.91,1.91,32,7.81,2.45,-7.76,PASS
+F8_F1_Plus_RevAccel_15,剔雙弱 + 營收加速(+15),138,62.3,1.77,43.05,-9.65,4.46,2.17,2.05,32,7.81,2.45,-7.76,PASS
+F9_F1_Plus_RevAccel_20,剔雙弱 + 營收加速(+20),138,63.8,1.97,55.26,-9.65,5.73,2.54,2.08,33,8.99,2.61,-7.76,PASS

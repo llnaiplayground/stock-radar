@@ -34,5 +34,14 @@
     "weekly_used": 1,
     "weekly_quota": 3,
     "quota_exceeded": false
+  },
+  {
+    "ts_hkt": "2027-01-02 15:33:08 HKT",
+    "study_family": "us_sec_xbrl_fundamentals",
+    "description": "Clean ablation: F1 vs Rev_Accel vs EPS_Accel vs F1+Rev_Accel (+10/+15/+20)",
+    "verdict_summary": "F0_Baseline_PureTech=PASS, F1_Filter_ExcludeWeak=PASS, F5a_RevAccel_Only_15=PASS, F5b_EPSAccel_Only_15=PASS, F7_F1_Plus_RevAccel_10=PASS, F8_F1_Plus_RevAccel_15=PASS, F9_F1_Plus_RevAccel_20=PASS",
+    "weekly_used": 2,
+    "weekly_quota": 3,
+    "quota_exceeded": false
   }
 ]

@@ -1,9 +1,18 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-02 11:06 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-02 15:34 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2027-01-02 11:06 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2027-01-02 15:34 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成選項 A：SEC EDGAR XBRL 基本面加速因子乾淨拆驗（`F1 / Rev_Accel / EPS_Accel / F1+Rev_Accel(+10/+15/+20)`，`backtest/us_fundamental_accel_bt.py --ablation`、`backtest/results/us_fundamental_ablation_clean.csv`）**：
+    - **純研究暫未改動實盤**：`us_sec_xbrl_fundamentals` 本週 Lockbox 配額已用 `2/3`（餘 `1` 次）。
+    - **全部 5 個加速變體均全階段 `PASS` 並壓低最大回撤（`-11.37% -> -7.61%~-9.65%`）**：
+      - `F0`（純技術基線）：`+32.00%` / `$PF 1.54` / DD `-11.37%` / `IS 1.88 / VAL 1.91 / LB +8.18% (PF 2.74)`
+      - `F1`（僅剔雙弱 `Rev<-5% 且 EPS<-10%`）：**`+37.82%`** / `$PF 1.64` / DD `-11.37%` / `R/DD 3.33` / `IS 2.02 / VAL 1.97 / LB +8.18%`
+      - `F5a`（僅 `Rev_Accel>0` `+15`）：**`+39.31%`** / `$PF 1.70` / DD **`-9.65%`** / `R/DD 4.07` / `IS 2.05 / VAL 2.05 / LB +7.81%`
+      - `F5b`（僅 `EPS_Accel>0` `+15` 對照）：**`+49.11%`** / `$PF 1.95` / DD **`-7.61%`** / `R/DD 6.45` / `IS 2.43 / VAL 2.21 / LB +9.70% (PF 3.29)`
+      - `F7`（`F1 + Rev_Accel +10`）：`+31.11%` / DD `-9.65%`｜`F8`（`F1 + Rev_Accel +15`）：**`+43.05%`** / `$PF 1.77` / DD `-9.65%` / `R/DD 4.46`｜`F9`（`F1 + Rev_Accel +20`）：**`+55.26%`** / `$PF 1.97` / DD `-9.65%` / `R/DD 5.73` / `LB +8.99%`
+    - **反過擬合備註**：`+10 -> +20` 屬 6 格集中倉之單調跳升（部分源自少量換格放大），實盤不應預期字面 `+55%`；惟 `F1` 剔雙弱具零參數敏感度優勢，而 `Rev_Accel>0` 具單桶＋組合雙重證據。待用戶拍板實盤落地等級（`F1 + Rev_Accel(+15)` / `F1`＋純參考徽章 / 暫不改動）。
   - **完成選項 2：官方免費 SEC EDGAR XBRL `Point-in-Time` 基本面營收／EPS 成長與加速因子 2Y ＋ 三段式鎖箱盲測（`478/479` 隻美股真實 `filed <= signal_date` 零錯誤快取，`backtest/us_fundamental_accel_bt.py`、`backtest/results/us_fundamental_accel_*.csv`）**：
     - **純研究暫不改動實盤**：`us_sec_xbrl_fundamentals` 本週 Lockbox 配額已用 `1/3`（餘 `2` 次）。
     - **關鍵證偽（避開散戶硬門檻陷阱）**：硬性 CANSLIM 門檻 `F2`（`+23.57%` / `$PF 1.48`）及 `F3` 營收≥10%（`+22.82%` / `$PF 1.38`）均大幅輸畀純技術 `F0`（`+32.00%` / `$PF 1.54` / `LOCKBOX +8.18%`），主因 `Rev_YoY < 0%` 週期反轉股（`N=129`）反錄 `PF 1.53 / +1.71%`；`F6_10MA_TopRS_Plus_CANSLIM` 更錄 **`LOCKBOX -0.23% (PF 0.96)` ➔ `FAIL_LOCKBOX`**。
