@@ -25,5 +25,14 @@
     "weekly_used": 2,
     "weekly_quota": 3,
     "quota_exceeded": false
+  },
+  {
+    "ts_hkt": "2027-01-02 11:05:23 HKT",
+    "study_family": "us_sec_xbrl_fundamentals",
+    "description": "2Y Point-in-Time SEC EDGAR XBRL Rev/EPS growth & acceleration Lockbox test",
+    "verdict_summary": "F0_Baseline_PureTech=PASS, F1_Filter_ExcludeWeak=PASS, F2_Filter_CANSLIM_Hard=PASS, F3_Filter_RevGrowth10=PASS, F4_RankBonus_FundScore=PASS, F5_Accel_Only_Bonus=PASS, F6_10MA_TopRS_Plus_CANSLIM=FAIL_LOCKBOX",
+    "weekly_used": 1,
+    "weekly_quota": 3,
+    "quota_exceeded": false
   }
 ]

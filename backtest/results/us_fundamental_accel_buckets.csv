@@ -1,0 +1,14 @@
+﻿Bucket,N,WinRate_Pct,PF,AvgRet_Pct
+ALL_20MA_Pool_Top15,1106,46.1,1.31,1.06
+Rev_YoY >= +15%,394,44.7,1.4,1.6
+Rev_YoY 0%..+15%,511,46.0,1.18,0.53
+Rev_YoY < 0% (shrinking),129,51.2,1.53,1.71
+Rev_Accel > 0 (加速),638,46.9,1.38,1.29
+Rev_Accel < 0 (減速),395,45.1,1.23,0.78
+EPS_YoY >= +20% or Turnaround,594,46.8,1.41,1.46
+EPS_YoY < 0% (shrinking),275,44.4,1.21,0.71
+EPS_Accel > 0 (加速),544,46.1,1.25,0.83
+EPS_Accel < 0 (減速),459,46.4,1.36,1.19
+CANSLIM_Core (Rev>=15% & EPS>=20%/turn),311,46.3,1.4,1.63
+Double_Weak (Rev<-5% & EPS<-10%),33,39.4,1.06,0.25
+Unknown/No XBRL Data,6,33.3,0.38,-2.21

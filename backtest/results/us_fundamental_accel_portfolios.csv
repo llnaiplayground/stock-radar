@@ -1,0 +1,8 @@
+﻿Variant,Desc,Trades,WinRate_Pct,Dollar_PF,TotRet_2Y_Pct,MaxDD_2Y_Pct,Ret_to_DD,IS_PF,VAL_PF,LOCKBOX_N,LOCKBOX_Ret_Pct,LOCKBOX_PF,LOCKBOX_DD_Pct,Lockbox_Verdict
+F0_Baseline_PureTech,現行v3.15純技術基線(無基本面),140,60.0,1.54,32.0,-11.37,2.81,1.88,1.91,37,8.18,2.74,-5.75,PASS
+F1_Filter_ExcludeWeak,剔除雙弱(Rev<-5%且EPS<-10%),141,61.7,1.64,37.82,-11.37,3.33,2.02,1.97,37,8.18,2.74,-5.75,PASS
+F2_Filter_CANSLIM_Hard,嚴格CANSLIM(Rev>=15%且EPS>=20%/轉盈),121,57.0,1.48,23.57,-10.4,2.27,1.69,1.92,34,7.72,2.52,-5.47,PASS
+F3_Filter_RevGrowth10,硬要求營收YoY>=+10%,134,54.5,1.38,22.82,-11.07,2.06,1.79,1.78,32,3.11,1.85,-8.99,PASS
+F4_RankBonus_FundScore,"軟加權(成長+加速加分,雙弱扣分)",138,62.3,1.57,29.22,-10.97,2.66,1.89,1.49,35,14.13,3.35,-5.33,PASS
+F5_Accel_Only_Bonus,純加速度軟加權(Rev/EPS加速各+15),136,61.0,1.74,40.23,-9.61,4.19,2.3,1.74,34,10.9,2.94,-7.75,PASS
+F6_10MA_TopRS_Plus_CANSLIM,10MA強龍頭+嚴格CANSLIM,53,73.6,3.78,41.75,-4.82,8.67,8.98,5.18,11,-0.23,0.96,-4.35,FAIL_LOCKBOX

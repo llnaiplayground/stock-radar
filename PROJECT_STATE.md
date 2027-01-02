@@ -1,9 +1,16 @@
-# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-01 16:23 HKT
+# Stock-Radar 專案最新狀態 (PROJECT_STATE) - Latest Update 2027-01-02 11:06 HKT
 
 ## 基本資訊
 - **GitHub Repo:** `llnaiplayground/stock-radar`
-- **最後更新:** `2027-01-01 16:23 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
+- **最後更新:** `2027-01-02 11:06 HKT`（後續每次更新 `PROJECT_STATE.md` 均統一標註 `YYYY-MM-DD HH:MM HKT` 精確時間戳記）
 - **本次更新摘要:**
+  - **完成選項 2：官方免費 SEC EDGAR XBRL `Point-in-Time` 基本面營收／EPS 成長與加速因子 2Y ＋ 三段式鎖箱盲測（`478/479` 隻美股真實 `filed <= signal_date` 零錯誤快取，`backtest/us_fundamental_accel_bt.py`、`backtest/results/us_fundamental_accel_*.csv`）**：
+    - **純研究暫不改動實盤**：`us_sec_xbrl_fundamentals` 本週 Lockbox 配額已用 `1/3`（餘 `2` 次）。
+    - **關鍵證偽（避開散戶硬門檻陷阱）**：硬性 CANSLIM 門檻 `F2`（`+23.57%` / `$PF 1.48`）及 `F3` 營收≥10%（`+22.82%` / `$PF 1.38`）均大幅輸畀純技術 `F0`（`+32.00%` / `$PF 1.54` / `LOCKBOX +8.18%`），主因 `Rev_YoY < 0%` 週期反轉股（`N=129`）反錄 `PF 1.53 / +1.71%`；`F6_10MA_TopRS_Plus_CANSLIM` 更錄 **`LOCKBOX -0.23% (PF 0.96)` ➔ `FAIL_LOCKBOX`**。
+    - **兩大真實勝出訊號**：
+      - **`F1_Filter_ExcludeWeak`（僅剔除雙弱 `Rev<-5% 且 EPS<-10%`，`N=33` 桶均 `+0.25% / PF 1.06`）**：2Y **`+37.82%`**（贏 `F0` **`+5.82%`**）｜**`$PF 1.64`**｜DD `-11.37%`｜`R/DD 3.33`｜`IS 2.02 / VAL 1.97 / LOCKBOX +8.18% (PF 2.74)` ➔ **`PASS`**（全階段零退步）。
+      - **`F5_Accel_Only_Bonus`（軟加權 `Rev_Accel>0` / `EPS_Accel>0` 各 `+15`）**：2Y **`+40.23%`**（贏 `SPY` `+17.67%`）｜**`$PF 1.74`**｜DD 縮至 **`-9.61%`**｜**`R/DD 4.19`**｜`LOCKBOX +10.90% (PF 2.94)` ➔ **`PASS`**。
+    - **誠實因子分桶警惕**：單因子桶顯示 **`Rev_Accel > 0`（`N=638`：PF `1.38 / +1.29%` vs 減速 `1.23 / +0.78%`）** 為紮實真因子；惟 **`EPS_Accel > 0`（PF `1.25` vs 減速 `1.36`）** 單桶未見優勢，故上實盤前宜先單獨拆驗 **`F1 + Rev_Accel > 0`**（防止混入無效雜訊）。
   - **正式落地用戶拍板之「選擇 1（選項 A）：美股 `🔥 10MA 強龍頭二波` 獨立參考區（不搶 `20MA` 主榜排序）」（`daily_scanner.py`、`radar_template.html`、`GROK_SYSTEM_PROMPT.md`、`tests/test_daily_scanner.py`）**：
     - `daily_scanner.py`：新增 `evaluate_us_10ma_wave2()`（嚴格對齊 `LEG_10MA_TopRS_Only`：`trend_ok`、`RS63 >= 25%`、`RS線近頂`、`5% < 距20MA <= 15%`、`SMA10 > SMA20`、`距10MA -1%~+3%`、無財報/配股/鎖價雷區，向下相容 `chart_bars` 回退計算 `SMA10`），**完全零改動 `_us_investability_sort_key()`**，確保 `20MA` Tier 4 永遠排先於 `10MA` Tier 3。
     - 摘要與網頁同步：`_fmt_us_momentum_section()`（同步覆蓋 `ai_digest.txt` 及 `public_digest.txt`）於主榜後方獨立附加 Top 3 `🔥 【獨立參考區｜美股 10MA 強龍頭二波】`；`radar_template.html` 新增 `🔥 10MA強龍頭二波` 篩選膠囊、左清單徽章與右詳情琥珀色提示橫幅（零 `<script src>`）。
